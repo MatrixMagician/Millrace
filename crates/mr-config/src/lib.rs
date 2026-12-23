@@ -13,7 +13,7 @@ pub use file::write_atomic;
 pub use ini::Settings;
 pub use path::{clean_path, relative_path};
 pub use profile::{Directories, Profile, ProfileOptions};
-pub use store::{Setting, SettingsStore};
+pub use store::{Setting, SettingsStore, newest_settings};
 pub use value::Value;
 pub use variant::Variant;
 

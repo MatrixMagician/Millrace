@@ -22,11 +22,9 @@ struct State {
 impl SettingsStore {
     /// Reads the file. A missing file gives an empty store.
     pub fn open(path: Utf8PathBuf) -> io::Result<Self> {
-        // Upstream writes `<name>_new` first. If it is still there, an earlier run stopped before
-        // the rename and that file is the newer one.
-        let leftover = path.with_file_name(format!("{}_new.conf", path.file_stem().unwrap_or_default()));
-        if !read(&leftover)?.is_empty() {
-            fs::rename(&leftover, &path)?;
+        match newest_settings(&path)? {
+            Some(newest) if newest != path => fs::rename(newest, &path)?,
+            _ => {}
         }
         let state = State { values: read(&path)?, dirty: false };
         Ok(Self { path, state: Mutex::new(state) })
@@ -77,6 +75,16 @@ impl SettingsStore {
         state.dirty = false;
         Ok(())
     }
+}
+
+/// Upstream writes `<name>_new` first. If it is still there, an earlier run stopped before the rename
+/// and that file is the newer one. Returns `None` if there is neither.
+pub fn newest_settings(path: &Utf8Path) -> io::Result<Option<Utf8PathBuf>> {
+    let leftover = path.with_file_name(format!("{}_new.conf", path.file_stem().unwrap_or_default()));
+    if !read(&leftover)?.is_empty() {
+        return Ok(Some(leftover));
+    }
+    Ok(path.exists().then(|| path.to_owned()))
 }
 
 /// Upstream drops `@Invalid()` entries when it loads a file.

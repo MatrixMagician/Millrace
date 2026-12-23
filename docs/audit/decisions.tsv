@@ -46,3 +46,7 @@ ts	phase	decision	why	evidence	result
 2026-12-23T16:41:03Z	m2	have upstream upgrade five old settings files and compare	about 130 keys move or change, and a wrong one is easy to miss	tests/parity/recorded/upgraded-settings	all keys equal
 2026-12-23T16:41:03Z	m2	paths saved with --relative-fastresume are not converted on import	they are relative to the old folder. The option is rare, and the fix belongs with the SQLite store in M4	crates/mr-app/src/import.rs	open
 2026-12-23T16:41:03Z	m2	fatal signals do not print a stack trace yet	it needs a signal handler, which the spec puts next to the crash dialog	crates/mr-app/src/run.rs	open, due with the GUI shell
+2026-12-23T16:53:27Z	m2	two independent reviews of the session and the program	15 findings, all confirmed against upstream's source or by a run	crates/mr-core/tests/session/main.rs	all fixed. The five session tests fail on the code before the fixes
+2026-12-23T16:53:27Z	m2	refuse to import a profile that keeps its torrents in a database	it would report success with no torrents. The SQLite store is due in M4	crates/mr-app/src/import.rs	the message says how to convert the profile in qBittorrent
+2026-12-23T16:53:27Z	m2	mark an import until it is complete	a half-copied profile started as if it were whole, and could not be imported again	crates/mr-app/src/import.rs	a second import starts over
+2026-12-23T16:53:27Z	m2	new files are readable by their owner only	the settings hold passwords. An existing file keeps its permissions	crates/mr-config/src/file.rs	tested on the imported settings

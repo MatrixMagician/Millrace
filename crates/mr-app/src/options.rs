@@ -104,7 +104,8 @@ impl Options {
         match name {
             "--webui-port" => self.webui_port = Some(parse_port(name, text()?)?),
             "--torrenting-port" => self.torrenting_port = Some(parse_port(name, text()?)?),
-            "--profile" => self.profile = Some(text()?.into()),
+            // An empty path stands for the default profile.
+            "--profile" => self.profile = Some(text()?).filter(|path| !path.is_empty()).map(Utf8PathBuf::from),
             "--configuration" => self.configuration = text()?.to_owned(),
             "--save-path" => self.add.save_path = text()?.to_owned(),
             "--category" => self.add.category = text()?.to_owned(),
@@ -230,6 +231,7 @@ mod tests {
         assert_eq!((options.webui_port, options.daemon), (Some(81), true));
         assert_eq!((options.add.save_path.as_str(), options.add.category.as_str()), ("/a b", "x=y"));
         assert_eq!(options.add.stopped, Some(false));
+        assert_eq!(parse(&["--profile="], &[]).unwrap().profile, None);
         assert_eq!(options.add.sources, ["magnet:?a", "--b.torrent"]);
     }
 

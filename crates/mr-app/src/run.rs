@@ -13,7 +13,7 @@ use tokio::sync::mpsc;
 
 use crate::UPSTREAM_VERSION;
 use crate::file_log::FileLog;
-use crate::import::import;
+use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
 use crate::upgrade::upgrade;
@@ -61,15 +61,13 @@ fn start(program: &str, options: &Options) -> Result<()> {
         },
     )
     .context("cannot open the profile")?;
-    if let Some(source) = &options.import_profile {
-        let torrents = import(source, &profile).context("cannot import the profile")?;
-        println!("Imported {torrents} torrents into {}", profile.directories.config);
-        return Ok(());
-    }
-
     let mut instance = match Instance::acquire(&profile.directories.config).context("cannot lock the profile")? {
         Acquired::First(instance) => instance,
         Acquired::AnotherRuns => {
+            anyhow::ensure!(
+                options.import_profile.is_none(),
+                "cannot import into a profile while {program} runs on it"
+            );
             anyhow::ensure!(!options.daemon, "You cannot use -d (or --daemon): {program} is already running.");
             if std::env::args_os().len() == 1 {
                 println!("Another {program} instance is already running.");
@@ -78,6 +76,13 @@ fn start(program: &str, options: &Options) -> Result<()> {
                 .context("cannot reach the running instance");
         }
     };
+
+    if let Some(source) = &options.import_profile {
+        let torrents = import(source, &profile).context("cannot import the profile")?;
+        println!("Imported {torrents} torrents into {}", profile.directories.config);
+        return Ok(());
+    }
+    check_finished(&profile)?;
 
     let settings = Arc::new(SettingsStore::open(profile.settings_path()).context("cannot read the settings")?);
     let notes = upgrade(&settings, &profile.directories.config);

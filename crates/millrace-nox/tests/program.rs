@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::io::Read;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::thread::sleep;
@@ -325,5 +326,87 @@ fn options_also_come_from_the_environment() -> Result<()> {
     }
     assert_eq!(run(&["--confirm-legal-notice"])?, "");
     assert_eq!(run(&[])?, "");
+    Ok(())
+}
+
+/// Creates a small qBittorrent profile below `old` and returns its settings file.
+fn old_profile(rig: &Rig, settings: &str) -> Result<PathBuf> {
+    let backup = rig.path("old/qBittorrent/data/BT_backup");
+    fs::create_dir_all(&backup)?;
+    fs::create_dir_all(rig.path("old/qBittorrent/config"))?;
+    fs::write(backup.join("a.fastresume"), "")?;
+    let path = rig.path("old/qBittorrent/config/qBittorrent.conf");
+    fs::write(&path, format!("{settings}\n[Meta]\nMigrationVersion=12\n"))?;
+    Ok(path)
+}
+
+fn import(rig: &Rig) -> Result<Output> {
+    // A relative path, which must not end up in the settings.
+    Ok(rig.command(&["--import-profile=old"]).current_dir(rig.root.path()).output()?)
+}
+
+fn setting(rig: &Rig, key: &str) -> Result<Option<Value>> {
+    Ok(Settings::parse(&fs::read(rig.path("millrace/config/millrace.conf"))?).0.remove(key))
+}
+
+#[test]
+fn an_import_takes_the_newest_settings_and_absolute_paths() -> Result<()> {
+    const DEFAULT: &str = "BitTorrent/Session/DefaultSavePath";
+    let rig = Rig { root: tempfile::tempdir()? };
+    let settings = old_profile(&rig, "")?;
+    // Upstream crashed before it could rename the new file.
+    fs::rename(&settings, settings.with_file_name("qBittorrent_new.conf"))?;
+    let output = import(&rig)?;
+    assert!(output.status.success(), "{output:?}");
+    let downloads = rig.path("old/qBittorrent/downloads");
+    assert_eq!(setting(&rig, DEFAULT)?, Some(Value::String(text(&downloads)?.to_owned())));
+    let mode = fs::metadata(rig.path("millrace/config/millrace.conf"))?.permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+    Ok(())
+}
+
+#[test]
+fn an_import_refuses_what_it_cannot_do() -> Result<()> {
+    let rig = Rig { root: tempfile::tempdir()? };
+    let refusal = |expected: &str| -> Result<()> {
+        let output = import(&rig)?;
+        assert_eq!(output.status.code(), Some(1));
+        let message = String::from_utf8_lossy(&output.stderr);
+        ensure!(message.contains(expected), "{message}");
+        Ok(())
+    };
+    refusal("no qBittorrent profile")?;
+    old_profile(&rig, "[BitTorrent]\nSession\\ResumeDataStorageType=SQLite\n")?;
+    refusal("in a database")?;
+    old_profile(&rig, "")?;
+    let lock = rig.path("old/qBittorrent/config/lockfile");
+    fs::write(&lock, format!("{}\nqbittorrent\n", std::process::id()))?;
+    refusal("may be running")?;
+    fs::write(&lock, "1\nqbittorrent\nanother-computer\n")?;
+    refusal("may be running")?;
+    fs::remove_file(lock)?;
+    let program = rig.start(&[])?;
+    wait("lock", || rig.path("millrace/config/ipc-socket").exists())?;
+    refusal("while millrace-nox runs")?;
+    program.stop(Signal::SIGTERM)
+}
+
+#[test]
+fn an_interrupted_import_can_be_repeated() -> Result<()> {
+    let rig = Rig { root: tempfile::tempdir()? };
+    old_profile(&rig, "")?;
+    // What an import leaves when it stops after the first files.
+    fs::create_dir_all(rig.path("millrace/config"))?;
+    fs::create_dir_all(rig.path("millrace/data/BT_backup"))?;
+    fs::write(rig.path("millrace/config/import-unfinished"), "")?;
+    fs::write(rig.path("millrace/data/BT_backup/stale.fastresume"), "")?;
+    let start = rig.output(&[])?;
+    assert_eq!(start.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&start.stderr).contains("did not finish"), "{start:?}");
+
+    let output = import(&rig)?;
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(rig.saved_torrents(), [rig.path("millrace/data/BT_backup/a.fastresume")]);
+    assert!(!rig.path("millrace/config/import-unfinished").exists());
     Ok(())
 }

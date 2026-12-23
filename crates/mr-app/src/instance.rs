@@ -16,6 +16,7 @@ use tokio::net::UnixListener;
 
 use crate::options::AddRequest;
 
+pub const LOCK_FILE: &str = "lockfile";
 const TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_MESSAGE: u32 = 65_535;
 const ACKNOWLEDGED: &[u8; 3] = b"ack";
@@ -39,7 +40,7 @@ fn socket_path(directory: &File) -> PathBuf {
 
 impl Instance {
     pub fn acquire(directory: &Utf8Path) -> io::Result<Acquired> {
-        let file = OpenOptions::new().create(true).truncate(false).write(true).open(directory.join("lockfile"))?;
+        let file = OpenOptions::new().create(true).truncate(false).write(true).open(directory.join(LOCK_FILE))?;
         match Flock::lock(file, FlockArg::LockExclusiveNonblock) {
             Ok(lock) => Ok(Acquired::First(Self { lock, directory: File::open(directory)? })),
             Err((_, nix::Error::EWOULDBLOCK)) => Ok(Acquired::AnotherRuns),

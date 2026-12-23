@@ -1,15 +1,21 @@
 //! `--import-profile`: copies a qBittorrent profile into a new Millrace profile.
 
 use std::fs;
+use std::path::absolute;
 
 use anyhow::{Context, Result, bail, ensure};
-use mr_config::{Directories, Profile, Setting, Settings, Utf8Path, Utf8PathBuf, Value, write_atomic};
+use mr_config::{
+    Directories, Profile, Setting, Settings, Utf8Path, Utf8PathBuf, Value, clean_path, newest_settings, write_atomic,
+};
+use nix::errno::Errno;
 use nix::sys::signal::kill;
-use nix::unistd::Pid;
+use nix::unistd::{Pid, gethostname};
 
 use crate::upgrade;
 
 const UPSTREAM: &str = "qBittorrent";
+/// Exists while a profile is only partly copied.
+const MARKER: &str = "import-unfinished";
 
 struct Source {
     config: Utf8PathBuf,
@@ -21,56 +27,113 @@ struct Source {
 impl Source {
     /// `directory` is what `--profile` was, the folder inside it, or a home directory.
     fn find(directory: &Utf8Path) -> Result<Self> {
-        for base in [directory.join(UPSTREAM), directory.to_owned()] {
-            if base.join("config/qBittorrent.conf").exists() {
+        // The settings will name folders below it, wherever the program starts from.
+        let directory = absolute(directory)?;
+        let directory = clean_path(directory.to_str().context("the path is not UTF-8")?);
+        let has_settings = |config: &Utf8Path| Ok::<_, anyhow::Error>(settings_file(config, "")?.is_some());
+        for base in [directory.join(UPSTREAM), directory.clone()] {
+            if has_settings(&base.join("config"))? {
                 let downloads = Some(base.join("downloads"));
                 return Ok(Self { config: base.join("config"), data: base.join("data"), downloads });
             }
         }
         let config = directory.join(".config").join(UPSTREAM);
-        if config.join("qBittorrent.conf").exists() {
+        if has_settings(&config)? {
             return Ok(Self { config, data: directory.join(".local/share").join(UPSTREAM), downloads: None });
         }
         bail!("no qBittorrent profile in {directory}")
     }
 
+    /// The lock file names a process, its program and its computer, as `QLockFile` writes them.
     fn check_not_running(&self) -> Result<()> {
-        let Ok(lock) = fs::read_to_string(self.config.join("lockfile")) else { return Ok(()) };
-        let owner = lock.lines().next().and_then(|line| line.trim().parse().ok()).filter(|pid| *pid > 0);
-        // Sending no signal only asks whether the process exists.
-        let is_running = owner.is_some_and(|pid| kill(Pid::from_raw(pid), None).is_ok());
-        ensure!(!is_running, "qBittorrent is running on this profile. Close it first");
+        let path = self.config.join("lockfile");
+        let Ok(lock) = fs::read_to_string(&path) else { return Ok(()) };
+        let mut lines = lock.lines();
+        let owner = lines.next().and_then(|line| line.trim().parse().ok()).filter(|pid| *pid > 0);
+        let host = lines.nth(1).unwrap_or_default();
+        let is_here = host.is_empty() || gethostname().is_ok_and(|name| name.to_str() == Some(host));
+        // Sending no signal only asks whether the process exists. It may belong to another user.
+        let is_gone = owner.is_none_or(|pid| kill(Pid::from_raw(pid), None) == Err(Errno::ESRCH));
+        ensure!(
+            is_here && is_gone,
+            "qBittorrent may be running on this profile. Close it, or delete {path} if it does not run"
+        );
         Ok(())
     }
 }
 
-/// Returns the number of torrents copied.
+/// The settings file whose name ends in `suffix`.
+fn settings_file(config: &Utf8Path, suffix: &str) -> Result<Option<Utf8PathBuf>> {
+    let path = config.join(format!("{UPSTREAM}{suffix}.conf"));
+    newest_settings(&path).with_context(|| format!("reading {path}"))
+}
+
+/// Fails if an earlier import stopped halfway.
+pub fn check_finished(profile: &Profile) -> Result<()> {
+    let is_finished = !profile.directories.config.join(MARKER).exists();
+    ensure!(is_finished, "an import into this profile did not finish. Run it again with --import-profile");
+    Ok(())
+}
+
+/// Returns the number of torrents copied. The caller holds the lock of `target`.
 pub fn import(directory: &Utf8Path, target: &Profile) -> Result<usize> {
     let source = Source::find(directory)?;
     source.check_not_running()?;
-    let Directories { config, data, .. } = &target.directories;
-    for existing in [config, data] {
-        let mut entries = fs::read_dir(existing)?;
-        ensure!(entries.next().is_none(), "{existing} is not empty. Import needs a new profile");
-    }
-
-    let path = source.config.join("qBittorrent.conf");
+    let path = settings_file(&source.config, "")?.context("the settings are gone")?;
     let settings = Settings::parse(&fs::read(&path).with_context(|| format!("reading {path}"))?);
     let settings = convert(settings, source.downloads.as_deref())?;
+
+    let Directories { config, data, .. } = &target.directories;
+    let marker = config.join(MARKER);
+    if marker.exists() {
+        // Everything here is a copy that the last import made.
+        clear(config)?;
+        clear(data)?;
+    }
+    for existing in [config, data] {
+        let is_empty = entries(existing)?.iter().all(|path| path.ends_with(MARKER));
+        ensure!(is_empty, "{existing} is not empty. Import needs a new profile");
+    }
+    write_atomic(&marker, b"")?;
 
     for name in ["categories.json", "watched_folders.json", "plugins.json", "web_clientdata.json", "rss"] {
         copy(&source.config.join(name), &config.join(name))?;
     }
-    for name in ["BT_backup", "torrents.db", "GeoDB", "nova3", "plugins", "rss"] {
+    for name in ["BT_backup", "GeoDB", "nova3", "plugins", "rss"] {
         copy(&source.data.join(name), &data.join(name))?;
     }
-    copy(&source.config.join("qBittorrent-data.conf"), &target.named_settings_path("-data"))?;
-    // Last, because a profile with settings counts as complete.
+    for suffix in ["-data", "-rss"] {
+        if let Some(path) = settings_file(&source.config, suffix)? {
+            copy(&path, &target.named_settings_path(suffix))?;
+        }
+    }
     write_atomic(&target.settings_path(), &settings.to_bytes())?;
+    fs::remove_file(marker)?;
 
     let Ok(backup) = fs::read_dir(data.join("BT_backup")) else { return Ok(0) };
     let is_torrent = |name: &str| name.ends_with(".fastresume");
     Ok(backup.filter_map(Result::ok).filter(|entry| entry.file_name().to_str().is_some_and(is_torrent)).count())
+}
+
+/// What is in a profile directory, apart from the lock that this program holds.
+fn entries(directory: &Utf8Path) -> Result<Vec<Utf8PathBuf>> {
+    let mut found = Vec::new();
+    for entry in directory.read_dir_utf8()? {
+        let entry = entry?;
+        if entry.file_name() != crate::instance::LOCK_FILE {
+            found.push(entry.into_path());
+        }
+    }
+    Ok(found)
+}
+
+/// Keeps the marker, so that another interruption is noticed too.
+fn clear(directory: &Utf8Path) -> Result<()> {
+    for path in entries(directory)?.into_iter().filter(|path| !path.ends_with(MARKER)) {
+        let removed = if path.is_dir() { fs::remove_dir_all(&path) } else { fs::remove_file(&path) };
+        removed.with_context(|| format!("removing {path}"))?;
+    }
+    Ok(())
 }
 
 /// Leaves out what only Qt can use, which are window sizes, positions and column layouts.
@@ -78,6 +141,12 @@ fn convert(mut settings: Settings, downloads: Option<&Utf8Path>) -> Result<Setti
     // Older settings are brought up to date when the program first starts on them.
     let version = settings.0.get(upgrade::VERSION_KEY).and_then(i32::from_value).unwrap_or(0);
     ensure!(version <= upgrade::VERSION, "the profile is from a newer qBittorrent than {}", crate::UPSTREAM_VERSION);
+    let storage = settings.0.get("BitTorrent/Session/ResumeDataStorageType").and_then(String::from_value);
+    ensure!(
+        storage.as_deref() != Some("SQLite"),
+        "the profile keeps its torrents in a database, which Millrace cannot read yet. In qBittorrent's advanced \
+         options, set the resume data storage type to \"Fastresume files\" and restart it once"
+    );
     const GEOMETRY: [&str; 3] = ["@Size", "@Point", "@Rect"];
     const LAYOUT: [&str; 5] = ["HeaderState", "SplitterState", "SplitterSizes", "ViewState", "geometrySize"];
     settings.0.retain(|key, value| {
