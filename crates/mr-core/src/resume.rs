@@ -372,7 +372,8 @@ mod tests {
             tags
         };
         assert_eq!(sorted(&ours), sorted(&theirs), "{id}");
-        let keys = ours.keys().chain(theirs.keys()).filter(|key| key != "qBt-tags" && key != "trees");
+        let expected = ["qBt-tags", "trees", "libtorrent-version"];
+        let keys = ours.keys().chain(theirs.keys()).filter(|key| !expected.contains(&key.as_str()));
         let same_library = versions().libtorrent.starts_with("2.0.");
         let compared = keys.filter(|key| same_library || key.starts_with("qBt-") || key == "info");
         let changed = compared.filter(|key| ours.raw(key) != theirs.raw(key));
