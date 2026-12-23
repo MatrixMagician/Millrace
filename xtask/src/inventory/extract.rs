@@ -205,23 +205,7 @@ pub fn preferences(source: &Source) -> Result<Vec<Item>> {
 
 pub fn session_settings(source: &Source) -> Result<Vec<Item>> {
     let code = source.code("src/base/bittorrent/sessionimpl.cpp")?;
-    let settings = regex(r#"BITTORRENT_(SESSION_)?KEY\(u"(\w+)"_s\)"#);
-    let mut keys = Vec::new();
-    for capture in settings.captures_iter(&code) {
-        let prefix = if capture.get(1).is_some() {
-            "BitTorrent/Session/"
-        } else {
-            "BitTorrent/"
-        };
-        let key = format!("{prefix}{}", &capture[2]);
-        if !keys.contains(&key) {
-            keys.push(key);
-        }
-    }
-    let mut items: Vec<Item> = keys
-        .into_iter()
-        .map(|key| Item::new(key, "Stored setting"))
-        .collect();
+    let mut items = setting_keys(&code)?;
     items.extend(
         captures(
             r"\.set_(?:int|bool|str)\(\s*lt::settings_pack::(\w+)",
@@ -233,22 +217,78 @@ pub fn session_settings(source: &Source) -> Result<Vec<Item>> {
     Ok(items)
 }
 
+/// Every settings key a file names, either whole or through its `*_KEY(name)` macros.
+fn setting_keys(code: &str) -> Result<Vec<Item>> {
+    let define = regex(r#"#define (\w*KEY)\(name\) \(?(?:(\w+)\()?u"([^"]+)"(?:_s)?\)? name\)?"#);
+    let mut prefixes: BTreeMap<String, String> = BTreeMap::new();
+    for capture in define.captures_iter(code) {
+        let outer = match capture.get(2) {
+            Some(name) => prefixes
+                .get(name.as_str())
+                .with_context(|| format!("{} is not defined yet", name.as_str()))?,
+            None => "",
+        };
+        let prefix = format!("{outer}{}", &capture[3]);
+        prefixes.insert(capture[1].to_owned(), prefix);
+    }
+    ensure!(
+        prefixes.len() == code.matches("KEY(name)").count(),
+        "unparsed key macro"
+    );
+
+    let through_macro = regex(r#"\b(\w*KEY)\(u"([^"]+)""#);
+    let whole = regex(r#"(\w*)[({]?u"([A-Z]\w*(?:/\w+)+)"_s"#);
+    let mut items: Vec<Item> = Vec::new();
+    let mut push = |key: String, detail: &str| {
+        if !items.iter().any(|item| item.id == key) {
+            items.push(Item::new(key, detail));
+        }
+    };
+    for line in code
+        .lines()
+        .filter(|line| !line.contains("#define") && !line.contains("removeValue("))
+    {
+        for capture in through_macro.captures_iter(line) {
+            let prefix = prefixes
+                .get(&capture[1])
+                .with_context(|| format!("unknown macro in {line:?}"))?;
+            push(format!("{prefix}{}", &capture[2]), "Settings key");
+        }
+        if !line.contains("Path DATA_FOLDER") {
+            let legacy = line.contains("loadValue<") || line.contains("legacy");
+            let detail = if legacy {
+                "Settings key, read for migration"
+            } else {
+                "Settings key"
+            };
+            for capture in whole.captures_iter(line) {
+                if !capture[1].ends_with("KEY") {
+                    push(capture[2].to_owned(), detail);
+                }
+            }
+        }
+    }
+    Ok(items)
+}
+
 pub fn command_line(source: &Source) -> Result<Vec<Item>> {
-    let option = regex(r#"constexpr const (\w+)Option \w+ \{u"([\w-]+)"(?:, u'(\w)')?"#);
+    let option = regex(r#"constexpr const (\w+)Option (\w+) \{u"([\w-]+)"(?:, u'(\w)')?"#);
     let mut builds: BTreeMap<String, (String, Vec<&str>)> = BTreeMap::new();
     for (build, gui) in [("`millrace`", true), ("`millrace-nox`", false)] {
-        for capture in option.captures_iter(&source.code_for("src/app/cmdoptions.cpp", gui)?) {
-            let short = capture
-                .get(3)
-                .map(|short| format!(", short `-{}`", short.as_str()))
-                .unwrap_or_default();
-            let variable = capture[2].to_uppercase().replace('-', "_");
-            let detail = format!(
-                "{} option{short}, environment `QBT_{variable}`",
-                &capture[1]
-            );
+        let code = source.code_for("src/app/cmdoptions.cpp", gui)?;
+        for capture in option.captures_iter(&code) {
+            let mut detail = format!("{} option", &capture[1]);
+            if let Some(short) = capture.get(4) {
+                detail += &format!(", short `-{}`", short.as_str());
+            }
+            if code.contains(&format!("{}.value(env", &capture[2])) {
+                detail += &format!(
+                    ", environment `QBT_{}`",
+                    capture[3].to_uppercase().replace('-', "_")
+                );
+            }
             builds
-                .entry(capture[2].to_owned())
+                .entry(capture[3].to_owned())
                 .or_insert((detail, Vec::new()))
                 .1
                 .push(build);
@@ -280,33 +320,39 @@ pub fn profile(source: &Source) -> Result<Vec<Item>> {
     ) {
         push(format!("file:{name}"), "Profile file");
     }
-    let mut keys = Vec::new();
+    ensure!(
+        source
+            .code("src/base/settingsstorage.cpp")?
+            .contains(r#"m_nativeSettingsName {u"qBittorrent"_s}"#),
+        "the main settings file has a new name"
+    );
+    push("file:qBittorrent.conf".to_owned(), "Profile file");
     for directory in ["src/app", "src/base", "src/gui", "src/webui"] {
         for path in source.files(directory, "cpp")? {
+            // fs.cpp names files to delete from content folders. rsscontroller.cpp names a download.
+            // upgrade.cpp names retired keys.
+            if ["/utils/fs.cpp", "/rsscontroller.cpp", "/upgrade.cpp"]
+                .iter()
+                .any(|name| path.ends_with(name))
+            {
+                continue;
+            }
             let code = source.code(&path)?;
             for name in captures(FILES, &code) {
                 push(format!("file:{name}"), "Profile file");
             }
-            // sessionimpl.cpp belongs to checklist 7.3 and upgrade.cpp names retired keys.
-            if path.ends_with("sessionimpl.cpp") || path.ends_with("upgrade.cpp") {
-                continue;
-            }
-            for capture in
-                regex(r#"#define (\w*KEY\w*)\(name\) u?"([^"]+)" name"#).captures_iter(&code)
-            {
-                let uses = captures(&format!(r#"{}\(u?"([^"]+)""#, &capture[1]), &code);
-                keys.extend(uses.into_iter().map(|key| format!("{}{key}", &capture[2])));
+            // The keys in sessionimpl.cpp belong to checklist 7.3.
+            if !path.ends_with("/sessionimpl.cpp") {
+                for item in setting_keys(&code).with_context(|| path.clone())? {
+                    push(format!("key:{}", item.id), &item.detail);
+                }
             }
         }
     }
-    keys.extend(captures(
-        r#"u"(\w+(?:/\w+)+)"_s"#,
-        &source.code("src/base/preferences.cpp")?,
-    ));
-    for key in keys {
-        push(format!("key:{key}"), "Settings key");
-    }
     let resume = source.code("src/base/bittorrent/bencoderesumedatastorage.cpp")?;
+    for extension in captures(r#"u"[^"]*(\.fastresume|\.torrent)"_s"#, &resume) {
+        push(format!("file:<torrent id>{extension}"), "Profile file");
+    }
     for key in captures(r#""(qBt-\w+)""#, &resume) {
         push(format!("resume:{key}"), "Resume data key");
     }
@@ -331,25 +377,29 @@ pub fn signals_and_lua(source: &Source) -> Result<Vec<Item>> {
             .map(|name| Item::new(format!("lua:{name}"), "Event handler")),
     );
 
-    let member = regex(
-        r#"\.(beginNamespace|beginClass<\w+>|addProperty|addFunction)\("(\w+)"(?:, &\w+::\w+, &(\w+::set\w+))?"#,
-    );
+    let member = regex(r#"\.(beginNamespace|beginClass<\w+>|addProperty|addFunction)(\()"(\w+)""#);
     for path in [
         "src/base/plugins/luaclasses.cpp",
         "src/base/plugins/plugin.cpp",
     ] {
         let mut scope = String::new();
-        for capture in member.captures_iter(&source.code(path)?) {
-            let name = &capture[2];
-            match &capture[1] {
-                "addProperty" if capture.get(3).is_some() => items.push(Item::new(
-                    format!("lua:{scope}{name}"),
-                    "Read-write property",
-                )),
-                "addProperty" => items.push(Item::new(format!("lua:{scope}{name}"), "Property")),
-                "addFunction" => items.push(Item::new(format!("lua:{scope}{name}"), "Function")),
-                _ => scope = format!("{name}."),
-            }
+        let code = source.code(path)?;
+        for capture in member.captures_iter(&code) {
+            let open = capture
+                .get(2)
+                .context("the pattern always captures (")?
+                .start();
+            let detail = match &capture[1] {
+                // Name, getter and setter.
+                "addProperty" if arguments(&code, open)?.len() == 3 => "Read-write property",
+                "addProperty" => "Property",
+                "addFunction" => "Function",
+                _ => {
+                    scope = format!("{}.", &capture[3]);
+                    continue;
+                }
+            };
+            items.push(Item::new(format!("lua:{scope}{}", &capture[3]), detail));
         }
     }
     Ok(items)
@@ -424,6 +474,33 @@ pub fn gui(source: &Source) -> Result<Vec<Item>> {
             }
         }
     }
+    let call = regex(r"(?:\baddAction|\baddMenu|\bnew \w*Action)(\()");
+    let label = regex(r#"\btr\("((?:[^"\\]|\\.)*)""#);
+    for path in source.files("src/gui", "cpp")? {
+        let name = path
+            .trim_start_matches("src/gui/")
+            .trim_end_matches(".cpp")
+            .to_owned();
+        let code = source.code(&path)?;
+        let mut labels: Vec<String> = Vec::new();
+        for capture in call.captures_iter(&code) {
+            let open = capture
+                .get(1)
+                .context("the pattern always captures (")?
+                .start();
+            // The label comes before the slot, whose own text is not a label.
+            let found = arguments(&code, open)?
+                .iter()
+                .take(2)
+                .find_map(|argument| label.captures(argument).map(|found| found[1].to_owned()));
+            labels.extend(found.filter(|found| !labels.contains(found)));
+        }
+        items.extend(
+            labels
+                .into_iter()
+                .map(|label| Item::new(format!("{name}#{label}"), "Action built in code")),
+        );
+    }
     let advanced = source.code("src/gui/advancedsettings.cpp")?;
     for row in enumerators(between(&advanced, "enum AdvSettingsRows", "};")?) {
         if !row.ends_with("_HEADER") {
@@ -434,6 +511,40 @@ pub fn gui(source: &Source) -> Result<Vec<Item>> {
         }
     }
     Ok(items)
+}
+
+/// The top-level arguments of the call whose opening bracket is at `open`.
+fn arguments(code: &str, open: usize) -> Result<Vec<&str>> {
+    let mut found = Vec::new();
+    let mut depth = 0;
+    let mut start = open + 1;
+    let mut quoted = false;
+    let mut escaped = false;
+    for (offset, byte) in code[open..].bytes().enumerate() {
+        let index = open + offset;
+        if quoted {
+            quoted = escaped || byte != b'"';
+            escaped = !escaped && byte == b'\\';
+            continue;
+        }
+        match byte {
+            b'"' => quoted = true,
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    found.push(code[start..index].trim());
+                    return Ok(found);
+                }
+            }
+            b',' if depth == 1 => {
+                found.push(code[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    anyhow::bail!("unterminated call at byte {open}")
 }
 
 fn enumerators(body: &str) -> Vec<String> {
@@ -470,18 +581,22 @@ fn ui_objects(xml: &str) -> Result<Vec<(String, String)>> {
     let mut group_boxes: Vec<(String, bool)> = Vec::new();
     let mut in_checkable = false;
     loop {
-        match reader.read_event()? {
-            Event::Start(tag) => match tag.name().as_ref() {
-                "action" => objects.push(("QAction".into(), attribute(&tag, "name")?)),
+        let event = reader.read_event()?;
+        match event {
+            Event::Start(ref tag) | Event::Empty(ref tag) => match tag.name().as_ref() {
+                "action" => objects.push(("QAction".into(), attribute(tag, "name")?)),
                 "widget" => {
-                    let (class, name) = (attribute(&tag, "class")?, attribute(&tag, "name")?);
+                    let (class, name) = (attribute(tag, "class")?, attribute(tag, "name")?);
                     if class == "QGroupBox" {
                         group_boxes.push((name, false));
                     } else if !PASSIVE.contains(&class.as_str()) {
                         objects.push((class, name));
                     }
                 }
-                "property" => in_checkable = attribute(&tag, "name")? == "checkable",
+                "property" => {
+                    in_checkable =
+                        matches!(event, Event::Start(_)) && attribute(tag, "name")? == "checkable";
+                }
                 _ => {}
             },
             Event::Text(text) if in_checkable => {
@@ -499,4 +614,40 @@ fn ui_objects(xml: &str) -> Result<Vec<(String, String)>> {
     let checkable = group_boxes.into_iter().filter(|(_, checkable)| *checkable);
     objects.extend(checkable.map(|(name, _)| ("QGroupBox".to_owned(), name)));
     Ok(objects)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{arguments, setting_keys, ui_objects};
+
+    #[test]
+    fn self_closing_widgets_are_listed() {
+        let xml = r#"<ui><widget class="QWidget" name="w"><widget class="QLineEdit" name="a"/><widget class="QCheckBox" name="b"><property name="text"/></widget></widget></ui>"#;
+        let names: Vec<_> = ui_objects(xml)
+            .unwrap()
+            .into_iter()
+            .map(|(_, name)| name)
+            .collect();
+        assert_eq!(names, ["a", "b"]);
+    }
+
+    #[test]
+    fn keys_resolve_through_nested_macros() {
+        let code = r#"#define A_KEY(name) u"A/" name
+#define B_KEY(name) A_KEY(u"B/") name
+m_x(B_KEY(u"I2P/Port"_s)), m_y {u"Core/Y"_s}
+storage->removeValue(u"Old/Key"_s);"#;
+        let keys: Vec<_> = setting_keys(code)
+            .unwrap()
+            .into_iter()
+            .map(|item| item.id)
+            .collect();
+        assert_eq!(keys, ["A/B/I2P/Port", "Core/Y"]);
+    }
+
+    #[test]
+    fn arguments_ignore_nested_commas() {
+        let code = r#"f("a, )", [](int x, int y) { g(x, y); }, z)"#;
+        assert_eq!(arguments(code, 1).unwrap().len(), 3);
+    }
 }

@@ -97,9 +97,18 @@ fn differences(known: &Value, actual: &Value) -> Vec<String> {
 }
 
 /// Replaces values that change between runs. Upstream picks both listen ports at random for a
-/// fresh profile, and `--port` sets the WebUI port.
+/// fresh profile, `--port` sets the WebUI port, and Debian updates change the library versions.
 fn normalise(value: &mut Value) {
-    const VOLATILE: &[&str] = &["listen_port", "ssl_listen_port", "web_ui_port"];
+    const VOLATILE: &[&str] = &[
+        "listen_port",
+        "ssl_listen_port",
+        "web_ui_port",
+        "boost",
+        "libtorrent",
+        "openssl",
+        "qt",
+        "zlib",
+    ];
     if let Some(object) = value.as_object_mut() {
         for key in VOLATILE {
             if let Some(value) = object.get_mut(*key) {

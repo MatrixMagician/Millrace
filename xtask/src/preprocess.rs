@@ -6,10 +6,14 @@ use anyhow::{Context, Result, bail};
 const DEFINED: &[(&str, i64)] = &[
     ("Q_OS_LINUX", 1),
     ("Q_OS_UNIX", 1),
+    ("ENABLE_PLUGINS", 1),
     ("QBT_APP_64BIT", 1),
+    ("QBT_HAS_COLORSCHEME_OPTION", 1),
     ("QBT_USES_DBUS", 1),
     ("QBT_USES_LIBTORRENT2", 1),
+    ("STACKTRACE", 1),
     ("TORRENT_USE_I2P", 1),
+    ("TORRENT_USE_RTC", 1),
     // Qt 6.8.0 as QT_VERSION_CHECK encodes it.
     ("QT_VERSION", 0x060800),
 ];
