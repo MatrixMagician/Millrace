@@ -24,15 +24,9 @@ pub fn run(upstream: &Path, check: bool) -> Result<()> {
         let target = vendor.join(asset);
         if check {
             let present = read_dir(&target)?;
-            let differing: Vec<_> = wanted
-                .keys()
-                .chain(present.keys())
-                .filter(|path| wanted.get(*path) != present.get(*path))
-                .collect();
-            ensure!(
-                differing.is_empty(),
-                "{asset} differs from upstream: {differing:?}"
-            );
+            let differing: Vec<_> =
+                wanted.keys().chain(present.keys()).filter(|path| wanted.get(*path) != present.get(*path)).collect();
+            ensure!(differing.is_empty(), "{asset} differs from upstream: {differing:?}");
             continue;
         }
         if target.exists() {
@@ -44,10 +38,7 @@ pub fn run(upstream: &Path, check: bool) -> Result<()> {
             fs::write(path, bytes)?;
         }
     }
-    println!(
-        "{total} files {}",
-        if check { "match upstream" } else { "vendored" }
-    );
+    println!("{total} files {}", if check { "match upstream" } else { "vendored" });
     Ok(())
 }
 

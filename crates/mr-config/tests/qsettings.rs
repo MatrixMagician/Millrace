@@ -15,10 +15,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn unhex(text: &str) -> Vec<u8> {
-    (0..text.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap())
-        .collect()
+    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap()).collect()
 }
 
 fn describe(value: &Value) -> Json {
@@ -30,10 +27,7 @@ fn describe(value: &Value) -> Json {
             json!({"type": "list", "items": items.iter().map(describe).collect::<Vec<_>>()})
         }
         Value::Variant(Variant::IntegerHash(hash)) => {
-            let entries: BTreeMap<_, _> = hash
-                .iter()
-                .map(|(key, value)| (key, value.to_string()))
-                .collect();
+            let entries: BTreeMap<_, _> = hash.iter().map(|(key, value)| (key, value.to_string())).collect();
             json!({"type": "hash", "entries": entries})
         }
         Value::Opaque(_) => json!({"type": "opaque"}),
@@ -54,19 +48,12 @@ fn without_names(mut value: Json) -> Json {
 }
 
 fn describe_all(settings: &Settings) -> BTreeMap<String, Json> {
-    settings
-        .0
-        .iter()
-        .map(|(key, value)| (key.clone(), describe(value)))
-        .collect()
+    settings.0.iter().map(|(key, value)| (key.clone(), describe(value))).collect()
 }
 
 fn expected(entries: Json) -> BTreeMap<String, Json> {
     let entries: BTreeMap<String, Json> = serde_json::from_value(entries).unwrap();
-    entries
-        .into_iter()
-        .map(|(key, value)| (key, without_names(value)))
-        .collect()
+    entries.into_iter().map(|(key, value)| (key, without_names(value))).collect()
 }
 
 #[test]
@@ -76,12 +63,7 @@ fn reads_what_qt_wrote() {
     let wrong: Vec<_> = expected
         .iter()
         .filter(|(key, value)| actual.get(*key) != Some(value))
-        .map(|(key, value)| {
-            format!(
-                "{key:?}\n  qt   {value}\n  ours {:?}",
-                actual.get(key).map(Json::to_string)
-            )
-        })
+        .map(|(key, value)| format!("{key:?}\n  qt   {value}\n  ours {:?}", actual.get(key).map(Json::to_string)))
         .collect();
     assert!(
         wrong.is_empty(),
@@ -101,10 +83,7 @@ fn writes_the_lines_qt_writes() {
     let qt: BTreeSet<&str> = std::str::from_utf8(WRITTEN).unwrap().lines().collect();
     // Qt iterates a hash in arbitrary order, so those lines may list their entries differently.
     let differing = |a: &BTreeSet<&str>, b: &BTreeSet<&str>| -> Vec<String> {
-        a.difference(b)
-            .filter(|line| !line.contains("@Variant("))
-            .map(|line| line.to_string())
-            .collect()
+        a.difference(b).filter(|line| !line.contains("@Variant(")).map(|line| line.to_string()).collect()
     };
     let (missing, extra) = (differing(&qt, &ours), differing(&ours, &qt));
     assert!(
@@ -134,25 +113,16 @@ fn reads_malformed_input_as_qt_does() {
         let actual = describe_all(&Settings::parse(&input));
         total += 1;
         if actual != expected {
-            wrong.push(format!(
-                "{:?}\n  qt   {expected:?}\n  ours {actual:?}",
-                String::from_utf8_lossy(&input)
-            ));
+            wrong.push(format!("{:?}\n  qt   {expected:?}\n  ours {actual:?}", String::from_utf8_lossy(&input)));
         }
     }
-    assert!(
-        wrong.is_empty(),
-        "{} of {total} differ:\n{}",
-        wrong.len(),
-        wrong[..wrong.len().min(12)].join("\n")
-    );
+    assert!(wrong.is_empty(), "{} of {total} differ:\n{}", wrong.len(), wrong[..wrong.len().min(12)].join("\n"));
 }
 
 #[test]
 fn reads_the_all_time_totals() {
     let settings = Settings::parse(WRITTEN);
-    let Some(Value::Variant(Variant::IntegerHash(totals))) = settings.0.get("Stats/AllStats")
-    else {
+    let Some(Value::Variant(Variant::IntegerHash(totals))) = settings.0.get("Stats/AllStats") else {
         panic!("Stats/AllStats is {:?}", settings.0.get("Stats/AllStats"));
     };
     assert_eq!(totals["AlltimeDL"], 123_456_789_012);

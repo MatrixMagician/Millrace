@@ -32,12 +32,7 @@ pub fn run(port: u16, check: bool) -> Result<()> {
         if check {
             let known: Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
             let differences = differences(&known, &value);
-            ensure!(
-                differences.is_empty(),
-                "{action} differs from {}:\n{}",
-                path.display(),
-                differences.join("\n")
-            );
+            ensure!(differences.is_empty(), "{action} differs from {}:\n{}", path.display(), differences.join("\n"));
         } else {
             fs::write(&path, text)?;
         }
@@ -50,12 +45,8 @@ pub fn run(port: u16, check: bool) -> Result<()> {
 
 /// The generated checklist 7.2 and the running program must name the same readable keys.
 fn compare_with_inventory(preferences: &Value) -> Result<()> {
-    let served: BTreeSet<&str> = preferences
-        .as_object()
-        .context("preferences is not an object")?
-        .keys()
-        .map(String::as_str)
-        .collect();
+    let served: BTreeSet<&str> =
+        preferences.as_object().context("preferences is not an object")?.keys().map(String::as_str).collect();
     let checklist = fs::read_to_string(repo_root().join("docs/parity/7.2-preferences.md"))?;
     let listed: BTreeSet<&str> = checklist
         .lines()
@@ -63,52 +54,28 @@ fn compare_with_inventory(preferences: &Value) -> Result<()> {
         .filter_map(|line| line.strip_prefix("- [")?.split('`').nth(1))
         .collect();
     let difference: Vec<_> = served.symmetric_difference(&listed).collect();
-    ensure!(
-        difference.is_empty(),
-        "checklist 7.2 and the running upstream disagree on {difference:?}"
-    );
-    println!(
-        "checklist 7.2 matches the running upstream on {} keys",
-        served.len()
-    );
+    ensure!(difference.is_empty(), "checklist 7.2 and the running upstream disagree on {difference:?}");
+    println!("checklist 7.2 matches the running upstream on {} keys", served.len());
     Ok(())
 }
 
 /// One line per top-level key whose value differs.
 fn differences(known: &Value, actual: &Value) -> Vec<String> {
     let keys = |value: &Value| -> BTreeSet<String> {
-        value
-            .as_object()
-            .into_iter()
-            .flat_map(|object| object.keys().cloned())
-            .collect()
+        value.as_object().into_iter().flat_map(|object| object.keys().cloned()).collect()
     };
     keys(known)
         .union(&keys(actual))
         .filter(|key| known.get(key) != actual.get(key))
-        .map(|key| {
-            format!(
-                "  {key}: recorded {:?}, now {:?}",
-                known.get(key),
-                actual.get(key)
-            )
-        })
+        .map(|key| format!("  {key}: recorded {:?}, now {:?}", known.get(key), actual.get(key)))
         .collect()
 }
 
 /// Replaces values that change between runs. Upstream picks both listen ports at random for a
 /// fresh profile, `--port` sets the WebUI port, and Debian updates change the library versions.
 fn normalise(value: &mut Value) {
-    const VOLATILE: &[&str] = &[
-        "listen_port",
-        "ssl_listen_port",
-        "web_ui_port",
-        "boost",
-        "libtorrent",
-        "openssl",
-        "qt",
-        "zlib",
-    ];
+    const VOLATILE: &[&str] =
+        &["listen_port", "ssl_listen_port", "web_ui_port", "boost", "libtorrent", "openssl", "qt", "zlib"];
     if let Some(object) = value.as_object_mut() {
         for key in VOLATILE {
             if let Some(value) = object.get_mut(*key) {
@@ -152,11 +119,7 @@ impl Instance {
             .args([IMAGE, "--profile=/profile", "--confirm-legal-notice"])
             .arg(format!("--webui-port={port}"))
             .output()?;
-        ensure!(
-            output.status.success(),
-            "starting {IMAGE}: {}",
-            text(&output)
-        );
+        ensure!(output.status.success(), "starting {IMAGE}: {}", text(&output));
         instance.wait_until_ready()?;
         instance.login()?;
         Ok(instance)
@@ -170,57 +133,31 @@ impl Instance {
             }
             sleep(Duration::from_millis(200));
         }
-        let logs = Command::new(&self.runtime)
-            .args(["logs", &self.name])
-            .output()?;
-        bail!(
-            "upstream did not answer within {BOOT_TIMEOUT:?}. Its log:\n{}",
-            text(&logs)
-        )
+        let logs = Command::new(&self.runtime).args(["logs", &self.name]).output()?;
+        bail!("upstream did not answer within {BOOT_TIMEOUT:?}. Its log:\n{}", text(&logs))
     }
 
     fn login(&mut self) -> Result<()> {
         let response = agent()
             .post(format!("{}/api/v2/auth/login", self.base))
             .send_form([("username", USER), ("password", PASSWORD)])?;
-        ensure!(
-            response.status().is_success(),
-            "login returned {}",
-            response.status()
-        );
-        let cookie = response
-            .headers()
-            .get("set-cookie")
-            .context("login set no cookie")?;
-        self.cookie = cookie
-            .to_str()?
-            .split(';')
-            .next()
-            .unwrap_or_default()
-            .to_owned();
+        ensure!(response.status().is_success(), "login returned {}", response.status());
+        let cookie = response.headers().get("set-cookie").context("login set no cookie")?;
+        self.cookie = cookie.to_str()?.split(';').next().unwrap_or_default().to_owned();
         Ok(())
     }
 
     fn get(&self, action: &str) -> Result<String> {
-        let mut response = agent()
-            .get(format!("{}/api/v2/{action}", self.base))
-            .header("Cookie", &self.cookie)
-            .call()?;
-        ensure!(
-            response.status().is_success(),
-            "{action} returned {}",
-            response.status()
-        );
+        let mut response =
+            agent().get(format!("{}/api/v2/{action}", self.base)).header("Cookie", &self.cookie).call()?;
+        ensure!(response.status().is_success(), "{action} returned {}", response.status());
         Ok(response.body_mut().read_to_string()?)
     }
 }
 
 impl Drop for Instance {
     fn drop(&mut self) {
-        for arguments in [
-            &["stop", self.name.as_str()][..],
-            &["rm", self.name.as_str()][..],
-        ] {
+        for arguments in [&["stop", self.name.as_str()][..], &["rm", self.name.as_str()][..]] {
             match Command::new(&self.runtime).args(arguments).output() {
                 Ok(output) if output.status.success() => {}
                 Ok(output) => eprintln!("{} {arguments:?}: {}", self.runtime, text(&output)),
@@ -242,9 +179,7 @@ fn agent() -> ureq::Agent {
 }
 
 fn text(output: &Output) -> String {
-    [&output.stdout[..], &output.stderr[..]]
-        .map(String::from_utf8_lossy)
-        .concat()
+    [&output.stdout[..], &output.stderr[..]].map(String::from_utf8_lossy).concat()
 }
 
 /// `MR_CONTAINER` or the first of Apple's `container`, `docker` and `podman` that has the image.
@@ -253,9 +188,7 @@ fn runtime() -> Result<String> {
         return Ok(runtime);
     }
     for runtime in ["container", "docker", "podman"] {
-        let output = Command::new(runtime)
-            .args(["image", "inspect", IMAGE])
-            .output();
+        let output = Command::new(runtime).args(["image", "inspect", IMAGE]).output();
         if output.is_ok_and(|output| output.status.success()) {
             return Ok(runtime.to_owned());
         }
@@ -266,17 +199,10 @@ fn runtime() -> Result<String> {
 fn write_profile(profile: &Path) -> Result<()> {
     let salt = [7_u8; 16];
     let key = pbkdf2::pbkdf2_hmac_array::<sha2::Sha512, 64>(PASSWORD.as_bytes(), &salt, 100_000);
-    let hash = format!(
-        "{}:{}",
-        BASE64_STANDARD.encode(salt),
-        BASE64_STANDARD.encode(key)
-    );
+    let hash = format!("{}:{}", BASE64_STANDARD.encode(salt), BASE64_STANDARD.encode(key));
     let fixture = fs::read_to_string(repo_root().join("tests/parity/fixtures/qBittorrent.conf"))?;
     let directory = profile.join("qBittorrent/config");
     fs::create_dir_all(&directory)?;
-    fs::write(
-        directory.join("qBittorrent.conf"),
-        fixture.replace("{password_hash}", &hash),
-    )?;
+    fs::write(directory.join("qBittorrent.conf"), fixture.replace("{password_hash}", &hash))?;
     Ok(())
 }

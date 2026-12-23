@@ -29,24 +29,15 @@ pub fn linux(source: &str, libtorrent: i64, gui: bool) -> Result<String> {
     let lookup = |name: &str| match name {
         "LIBTORRENT_VERSION_NUM" => Some(libtorrent),
         "DISABLE_GUI" if !gui => Some(1),
-        _ => DEFINED
-            .iter()
-            .find(|(key, _)| *key == name)
-            .map(|(_, value)| *value),
+        _ => DEFINED.iter().find(|(key, _)| *key == name).map(|(_, value)| *value),
     };
     let mut blocks: Vec<Block> = Vec::new();
     let mut out = String::with_capacity(source.len());
     for (index, line) in source.lines().enumerate() {
         let context = || format!("line {}: {line}", index + 1);
         let active = blocks.last().is_none_or(|block| block.active);
-        let directive = line
-            .trim_start()
-            .strip_prefix('#')
-            .map(str::trim_start)
-            .unwrap_or("");
-        let word_end = directive
-            .find(|c: char| !c.is_ascii_alphabetic())
-            .unwrap_or(directive.len());
+        let directive = line.trim_start().strip_prefix('#').map(str::trim_start).unwrap_or("");
+        let word_end = directive.find(|c: char| !c.is_ascii_alphabetic()).unwrap_or(directive.len());
         let (word, rest) = directive.split_at(word_end);
         match word {
             "if" | "ifdef" | "ifndef" => {
@@ -56,17 +47,12 @@ pub fn linux(source: &str, libtorrent: i64, gui: bool) -> Result<String> {
                         "ifdef" => lookup(first_word(rest)).is_some(),
                         _ => lookup(first_word(rest)).is_none(),
                     };
-                blocks.push(Block {
-                    parent_active: active,
-                    taken: value,
-                    active: value,
-                });
+                blocks.push(Block { parent_active: active, taken: value, active: value });
             }
             "elif" | "else" => {
                 let block = blocks.last_mut().with_context(context)?;
                 let candidate = block.parent_active && !block.taken;
-                block.active = candidate
-                    && (word == "else" || evaluate(rest, &lookup).with_context(context)?);
+                block.active = candidate && (word == "else" || evaluate(rest, &lookup).with_context(context)?);
                 block.taken |= block.active;
             }
             "endif" => {
@@ -89,11 +75,7 @@ fn first_word(text: &str) -> &str {
 
 fn evaluate(text: &str, lookup: &dyn Fn(&str) -> Option<i64>) -> Result<bool> {
     let text = text.split("//").next().unwrap_or("");
-    let mut parser = Parser {
-        tokens: tokenize(text)?,
-        position: 0,
-        lookup,
-    };
+    let mut parser = Parser { tokens: tokenize(text)?, position: 0, lookup };
     let value = parser.binary(0)?;
     if let Some(token) = parser.peek() {
         bail!("unexpected {token:?}");
@@ -106,12 +88,8 @@ fn tokenize(text: &str) -> Result<Vec<String>> {
     let mut rest = text.trim_start();
     while let Some(first) = rest.chars().next() {
         let length = if first.is_ascii_alphanumeric() || first == '_' {
-            rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-                .unwrap_or(rest.len())
-        } else if ["&&", "||", ">=", "<=", "==", "!="]
-            .iter()
-            .any(|op| rest.starts_with(op))
-        {
+            rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(rest.len())
+        } else if ["&&", "||", ">=", "<=", "==", "!="].iter().any(|op| rest.starts_with(op)) {
             2
         } else if "()!<>,".contains(first) {
             1
@@ -131,18 +109,14 @@ struct Parser<'a> {
 }
 
 impl Parser<'_> {
-    const LEVELS: [&'static [&'static str]; 4] =
-        [&["||"], &["&&"], &["==", "!="], &["<", ">", "<=", ">="]];
+    const LEVELS: [&'static [&'static str]; 4] = [&["||"], &["&&"], &["==", "!="], &["<", ">", "<=", ">="]];
 
     fn peek(&self) -> Option<&str> {
         self.tokens.get(self.position).map(String::as_str)
     }
 
     fn next(&mut self) -> Result<String> {
-        let token = self
-            .tokens
-            .get(self.position)
-            .context("unexpected end of expression")?;
+        let token = self.tokens.get(self.position).context("unexpected end of expression")?;
         self.position += 1;
         Ok(token.clone())
     }
@@ -216,23 +190,18 @@ mod tests {
 
     fn active(source: &str, libtorrent: i64) -> Vec<String> {
         let text = linux(source, libtorrent, true).unwrap();
-        text.lines()
-            .filter(|line| !line.is_empty())
-            .map(str::to_owned)
-            .collect()
+        text.lines().filter(|line| !line.is_empty()).map(str::to_owned).collect()
     }
 
     #[test]
     fn selects_the_linux_branch() {
-        let source =
-            "#ifdef Q_OS_WIN\nwin\n#elif defined(Q_OS_MACOS)\nmac\n#else\nlinux\n#endif\nall";
+        let source = "#ifdef Q_OS_WIN\nwin\n#elif defined(Q_OS_MACOS)\nmac\n#else\nlinux\n#endif\nall";
         assert_eq!(active(source, 20011), ["linux", "all"]);
     }
 
     #[test]
     fn compares_libtorrent_versions() {
-        let source =
-            "#if (LIBTORRENT_VERSION_NUM >= 20100) && TORRENT_USE_I2P\nnew\n#else\nold\n#endif";
+        let source = "#if (LIBTORRENT_VERSION_NUM >= 20100) && TORRENT_USE_I2P\nnew\n#else\nold\n#endif";
         assert_eq!(active(source, 20011), ["old"]);
         assert_eq!(active(source, 20103), ["new"]);
     }

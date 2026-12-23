@@ -28,10 +28,7 @@ impl Value {
         if tagged == "Invalid()" {
             return Self::Invalid;
         }
-        let Some((tag, payload)) = tagged
-            .strip_suffix(')')
-            .and_then(|rest| rest.split_once('('))
-        else {
+        let Some((tag, payload)) = tagged.strip_suffix(')').and_then(|rest| rest.split_once('(')) else {
             return Self::String(text);
         };
         match tag {
@@ -69,7 +66,5 @@ fn tagged(tag: &str, bytes: &[u8]) -> String {
 
 /// `QString::toLatin1`, which replaces what it cannot represent.
 fn latin1(text: &str) -> Vec<u8> {
-    text.chars()
-        .map(|c| u8::try_from(c).unwrap_or(b'?'))
-        .collect()
+    text.chars().map(|c| u8::try_from(c).unwrap_or(b'?')).collect()
 }

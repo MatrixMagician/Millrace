@@ -19,10 +19,7 @@ impl Settings {
         while let Some(line) = next_line(bytes, &mut position) {
             let text = bytes[line.start..line.end].trim_ascii();
             if let Some(name) = text.strip_prefix(b"[") {
-                let end = name
-                    .iter()
-                    .position(|&byte| byte == b']')
-                    .unwrap_or(name.len());
+                let end = name.iter().position(|&byte| byte == b']').unwrap_or(name.len());
                 section = section_prefix(name[..end].trim_ascii());
             } else if let Some(equals) = line.equals {
                 let key = unescape_key(bytes[line.start..equals].trim_ascii());
@@ -54,8 +51,7 @@ impl Settings {
                 _ => writeln!(out, "[{}]", escape_key(section)).expect("writing to a string"),
             }
             for (name, value) in entries {
-                writeln!(out, "{}={}", escape_key(name), escape_value(value))
-                    .expect("writing to a string");
+                writeln!(out, "{}={}", escape_key(name), escape_value(value)).expect("writing to a string");
             }
         }
         out.into_bytes()
@@ -76,11 +72,7 @@ fn next_line(bytes: &[u8], position: &mut usize) -> Option<Line> {
     }
     let start = *position;
     bytes.get(start)?;
-    let mut line = Line {
-        start,
-        end: bytes.len(),
-        equals: None,
-    };
+    let mut line = Line { start, end: bytes.len(), equals: None };
     let mut quoted = false;
     let mut index = start;
     while let Some(&byte) = bytes.get(index) {
@@ -100,10 +92,7 @@ fn next_line(bytes: &[u8], position: &mut usize) -> Option<Line> {
             }
             b';' if !quoted => {
                 line.end = index;
-                while bytes
-                    .get(index)
-                    .is_some_and(|&byte| byte != b'\n' && byte != b'\r')
-                {
+                while bytes.get(index).is_some_and(|&byte| byte != b'\n' && byte != b'\r') {
                     index += 1;
                 }
                 break;
@@ -121,9 +110,7 @@ fn section_prefix(name: &[u8]) -> String {
         return String::new();
     }
     let name = match name.strip_prefix(b"%") {
-        Some(rest) if rest.eq_ignore_ascii_case(b"general") => {
-            String::from_utf8_lossy(rest).into_owned()
-        }
+        Some(rest) if rest.eq_ignore_ascii_case(b"general") => String::from_utf8_lossy(rest).into_owned(),
         _ => unescape_key(name),
     };
     format!("{name}/")
@@ -134,9 +121,7 @@ fn escape_key(key: &str) -> String {
     for unit in key.encode_utf16() {
         match u8::try_from(unit) {
             Ok(b'/') => out.push('\\'),
-            Ok(byte) if byte.is_ascii_alphanumeric() || b"_-.".contains(&byte) => {
-                out.push(char::from(byte))
-            }
+            Ok(byte) if byte.is_ascii_alphanumeric() || b"_-.".contains(&byte) => out.push(char::from(byte)),
             Ok(byte) => write!(out, "%{byte:02X}").expect("writing to a string"),
             Err(_) => write!(out, "%U{unit:04X}").expect("writing to a string"),
         }
@@ -154,14 +139,8 @@ fn unescape_key(key: &[u8]) -> String {
             continue;
         }
         if byte == b'%' {
-            let (start, digits) = if key.get(index) == Some(&b'U') {
-                (index + 1, 4)
-            } else {
-                (index, 2)
-            };
-            let code = key
-                .get(start..start + digits)
-                .and_then(|digits| std::str::from_utf8(digits).ok());
+            let (start, digits) = if key.get(index) == Some(&b'U') { (index + 1, 4) } else { (index, 2) };
+            let code = key.get(start..start + digits).and_then(|digits| std::str::from_utf8(digits).ok());
             if let Some(unit) = code.and_then(|digits| u16::from_str_radix(digits, 16).ok()) {
                 units.push(unit);
                 index = start + digits;
@@ -169,10 +148,7 @@ fn unescape_key(key: &[u8]) -> String {
             }
         }
         let rest = &key[index - 1..];
-        let run = 1 + rest[1..]
-            .iter()
-            .take_while(|byte| !b"\\%".contains(byte))
-            .count();
+        let run = 1 + rest[1..].iter().take_while(|byte| !b"\\%".contains(byte)).count();
         units.extend(String::from_utf8_lossy(&rest[..run]).encode_utf16());
         index += run - 1;
     }
@@ -181,19 +157,15 @@ fn unescape_key(key: &[u8]) -> String {
 
 fn escape_value(value: &Value) -> String {
     match value {
-        Value::List(items) if !items.is_empty() => items
-            .iter()
-            .map(|item| escape_text(&item.to_text()))
-            .collect::<Vec<_>>()
-            .join(", "),
+        Value::List(items) if !items.is_empty() => {
+            items.iter().map(|item| escape_text(&item.to_text())).collect::<Vec<_>>().join(", ")
+        }
         _ => escape_text(&value.to_text()),
     }
 }
 
 fn escape_text(text: &str) -> String {
-    let binary = ["@ByteArray(", "@Variant(", "@DateTime("]
-        .iter()
-        .any(|tag| text.starts_with(tag));
+    let binary = ["@ByteArray(", "@Variant(", "@DateTime("].iter().any(|tag| text.starts_with(tag));
     let mut out = String::with_capacity(text.len());
     // A digit straight after `\x1` would extend the escape, so it is escaped too.
     let mut after_escape = false;
@@ -301,16 +273,11 @@ fn unescape(bytes: &[u8], index: usize, item: &mut Item) -> usize {
         return index;
     };
     let numeric = |start: usize, radix: u32| {
-        let digits = bytes[start..]
-            .iter()
-            .take_while(|&&digit| char::from(digit).is_digit(radix))
-            .count();
+        let digits = bytes[start..].iter().take_while(|&&digit| char::from(digit).is_digit(radix)).count();
         let code = bytes[start..start + digits]
             .iter()
             .filter_map(|&digit| char::from(digit).to_digit(radix))
-            .fold(0_u32, |code, digit| {
-                (code.wrapping_mul(radix) + digit) & 0xFFFF
-            });
+            .fold(0_u32, |code, digit| (code.wrapping_mul(radix) + digit) & 0xFFFF);
         (code, start + digits)
     };
     match byte {

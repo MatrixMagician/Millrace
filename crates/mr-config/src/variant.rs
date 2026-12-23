@@ -52,9 +52,7 @@ impl Variant {
 }
 
 fn length(length: usize) -> [u8; 4] {
-    u32::try_from(length)
-        .expect("a settings value is far below 4 GiB")
-        .to_be_bytes()
+    u32::try_from(length).expect("a settings value is far below 4 GiB").to_be_bytes()
 }
 
 struct Input<'a>(&'a [u8]);
