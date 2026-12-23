@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs a command in the development image, against libtorrent 2.0 (default) or 2.1.
+# usage: containers/run [2.0|2.1] command...
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+version=2.0
+case "${1:-}" in 2.0 | 2.1) version=$1 && shift ;; esac
+cache=${MR_CACHE:-$HOME/.cache/millrace}
+mkdir -p "$cache/target-$version" "$cache/registry-$version"
+set -- "$@"
+if [ "$version" = 2.1 ]; then
+	prefix=/opt/libtorrent-2.1/lib
+	set -- env "PKG_CONFIG_PATH=$prefix/pkgconfig" "LD_LIBRARY_PATH=$prefix" "$@"
+fi
+exec "${MR_CONTAINER:-container}" run --rm --cpus "${MR_CPUS:-7}" --memory "${MR_MEMORY:-16g}" \
+	--volume "$root:/work" --volume "$cache/target-$version:/target" --volume "$cache/registry-$version:/opt/cargo/registry" \
+	--env CARGO_TARGET_DIR=/target millrace-dev:1 "$@"

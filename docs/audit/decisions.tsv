@@ -18,3 +18,8 @@ ts	phase	decision	why	evidence	result
 2026-12-23T14:34:08Z	m2	corrects the settings test row: 234 of 4000 malformed inputs differed, and the writer test failed too	the earlier row gave the wrong total	crates/mr-config/tests/qsettings.rs	both pass now
 2026-12-23T14:34:49Z	m0	taught the inventory four more Linux build switches	Appearance/ColorScheme and other code behind them was missing	xtask/src/preprocess.rs	GUI list 845, profile 310, total 2,627
 2026-12-23T14:36:48Z	review	the owner accepted the review's changes to the spec	M1 and M2 build on them	docs/spec-review.md	accepted
+2026-12-23T14:54:01Z	start	started M1 after the owner approved it and asked for the push	same session as the rows above	session acc30d59, commit ac2975a	GitHub checks passed on the pushed branch
+2026-12-23T14:54:01Z	m1	name torrents by a number we choose, not by info-hash	metadata can add a second hash to a hybrid torrent while it downloads	crates/mr-engine/src/engine.rs	the magnet-hybrid download keeps its key
+2026-12-23T14:54:01Z	m1	switch the process to UTF-8 inside the bridge	libtorrent 2.0 cannot open non-English file names when no language is set, as in many containers	crates/mr-lt-sys/shim/session.cpp	fixed, the tests run without a language set
+2026-12-23T14:54:01Z	m1	re-export the bridge's plain data types from mr-engine instead of copying them	a second set of identical types would add code and no safety	crates/mr-engine/src/lib.rs	done
+2026-12-23T14:54:01Z	m1	left the vendored libtorrent build for the packaging milestone	nothing before M11 needs a static binary	docs/spec.md section 12	open
