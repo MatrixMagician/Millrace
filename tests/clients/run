@@ -70,11 +70,13 @@ qbittorrent-api)
 	# The suite wants its server on this port, on its own machine.
 	inner=8080
 	start_server
-	"$runtime" run --rm --name "$name-test" --volume "$work/qbittorrent-api:/qbittorrent-api" --workdir /qbittorrent-api \
+	# It installs from a copy, because with Docker on Linux the files that pip leaves could not be removed here.
+	"$runtime" run --rm --name "$name-test" --volume "$work/qbittorrent-api:/source:ro" \
 		--volume "$here:/clients" --env QBITTORRENTAPI_HOST=localhost:8080 --env QBITTORRENTAPI_USERNAME=admin \
 		--env QBITTORRENTAPI_PASSWORD=adminadmin --env QBT_VER=v5.3.1 --env IS_QBT_DEV=false \
 		--env SETUPTOOLS_SCM_PRETEND_VERSION=2026.12.0 docker.io/library/python:3.13-slim \
-		sh -c 'pip install --quiet --disable-pip-version-check --root-user-action=ignore . pytest==9.2.0 &&
+		sh -c 'cp -R /source /qbittorrent-api && cd /qbittorrent-api &&
+			pip install --quiet --disable-pip-version-check --root-user-action=ignore . pytest==9.2.0 &&
 			{ python /clients/forward.py "$0" & } &&
 			exec setpriv --reuid=1000 --clear-groups python -m pytest -q -p no:cacheprovider "$@"' "$(server_address)" "$@"
 	;;

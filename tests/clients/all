@@ -11,6 +11,7 @@ part() { # <port> <name> <arguments for run>...
 		echo "ok      $name"
 	else
 		echo "FAILED  $name, see $logs/$name" | tee -a "$logs/failed"
+		tail -n 40 "$logs/$name" | sed "s/^/$name: /"
 	fi
 }
 suite() { # <port> <name> <pytest arguments>...
