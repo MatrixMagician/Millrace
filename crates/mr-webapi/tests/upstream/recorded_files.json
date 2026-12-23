@@ -1,0 +1,1878 @@
+{
+ "types": {
+  "private/addpeers.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/addtorrent.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/addtrackers.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/addwebseeds.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/confirmaddtorrents.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/confirmfeeddeletion.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/confirmruleclear.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/confirmruledeletion.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/confirmtrackerdeletion.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/css/Core.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "private/css/Layout.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "private/css/Tabs.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "private/css/Window.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "private/css/dynamicTable.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "private/css/noscript.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "private/css/style.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "private/css/vanillaSelectBox.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "private/download.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/editfeedurl.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/edittracker.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/editwebseed.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/images/L.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/application-exit.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/application-rss.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/application-url.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/browser-cookies.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/checked-completed.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/collapse.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/configure.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/connected.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/dialog-warning.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/directory.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/disconnected.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/download.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/downloading.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/edit-clear.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/edit-copy.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/edit-find.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/edit-rename.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/error.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/filter-active.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/filter-all.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/filter-inactive.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/filter-stalled.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/firewalled.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ad.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ae.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/af.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ag.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ai.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/al.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/am.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ao.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/aq.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ar.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/arab.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/as.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/at.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/au.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/aw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ax.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/az.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ba.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bb.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bd.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/be.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bf.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bh.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bi.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bj.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bl.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bo.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bq.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/br.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bs.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bt.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bv.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/by.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/bz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ca.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cc.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cd.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cefta.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cf.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ch.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ci.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ck.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cl.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/co.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cp.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cu.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cv.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cx.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cy.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/cz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/de.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/dg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/dj.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/dk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/dm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/do.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/dz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/eac.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ec.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ee.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/eg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/eh.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/er.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/es-ct.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/es-ga.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/es-pv.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/es.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/et.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/eu.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/fi.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/fj.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/fk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/fm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/fo.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/fr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ga.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gb-eng.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gb-nir.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gb-sct.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gb-wls.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gb.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gd.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ge.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gf.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gh.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gi.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gl.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gp.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gq.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gs.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gt.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gu.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/gy.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/hk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/hm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/hn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/hr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ht.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/hu.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ic.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/id.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ie.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/il.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/im.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/in.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/io.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/iq.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ir.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/is.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/it.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/je.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/jm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/jo.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/jp.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ke.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/kg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/kh.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ki.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/km.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/kn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/kp.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/kr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/kw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ky.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/kz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/la.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/lb.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/lc.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/li.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/lk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/lr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ls.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/lt.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/lu.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/lv.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ly.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ma.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mc.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/md.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/me.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mf.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mh.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ml.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mo.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mp.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mq.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ms.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mt.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mu.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mv.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mx.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/my.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/mz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/na.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/nc.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ne.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/nf.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ng.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ni.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/nl.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/no.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/np.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/nr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/nu.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/nz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/om.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pa.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pc.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pe.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pf.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ph.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pl.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ps.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pt.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/pw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/py.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/qa.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/re.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ro.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/rs.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ru.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/rw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sa.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sb.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sc.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sd.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/se.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sh-ac.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sh-hl.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sh-ta.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sh.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/si.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sj.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sl.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/so.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ss.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/st.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sv.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sx.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sy.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/sz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tc.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/td.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tf.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/th.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tj.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tl.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/to.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tr.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tt.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tv.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/tz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ua.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ug.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/um.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/un.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/us.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/uy.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/uz.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/va.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/vc.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ve.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/vg.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/vi.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/vn.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/vu.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/wf.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ws.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/xk.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/xx.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/ye.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/yt.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/za.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/zm.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/flags/zw.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/folder-documents.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/folder-new.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/force-recheck.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/go-bottom.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/go-down.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/go-top.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/go-up.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/handle-icon-horizontal.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/handle-icon.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/hash.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/help-about.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/help-contents.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/insert-link.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/ip-blocked.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/list-add.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/list-remove.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/mail-inbox.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/mascot.png": [
+   "image/png",
+   "private, max-age=604800"
+  ],
+  "private/images/name.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/network-connect.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/network-server.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/object-locked.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/pause-session.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/paused.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/peers-add.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/peers-remove.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/peers.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/plugins.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/preferences-advanced.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/preferences-bittorrent.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/preferences-desktop.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/preferences-webui.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/queued.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/ratio.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/reannounce.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/regex.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/set-location.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/slow.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/slow_off.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/spinner.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/stalledDL.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/stalledUP.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/stopped.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/system-log-out.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/tags.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/task-complete.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/task-reject.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/toolbox-divider.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/torrent-creator.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/torrent-magnet.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/torrent-start-forced.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/torrent-start.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/torrent-stop.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/tracker-error.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/tracker-warning.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/trackerless.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/trackers.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/upload.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/view-categories.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/view-refresh.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/view-statistics.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/images/wallet-open.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "private/index.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/newcategory.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/newfeed.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/newfolder.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/newrule.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/newtag.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/rename.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/rename_feed.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/rename_file.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/rename_files.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/rename_rule.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/scripts/addtorrent.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/cache.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/client-data.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/client.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/color-scheme.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/contextmenu.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/dynamicTable.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/file-tree.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/filesystem.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/lib/MooTools-Core-1.6.0-compat-compressed.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/lib/MooTools-More-1.6.0-compat-compressed.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/lib/clipboard-copy.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/lib/mocha.min.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/lib/vanillaSelectBox.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/localpreferences.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/misc.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/mocha-init.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/monkeypatch.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/pathAutofill.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/piecesbar.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/progressbar.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/prop-files.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/prop-general.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/prop-peers.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/prop-trackers.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/prop-webseeds.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/rename-files.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/search.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/statistics.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/scripts/torrent-content.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ],
+  "private/setlocation.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/shareratio.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/speedlimit.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/about.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/aboutToolbar.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/confirmAPIKey.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/confirmAutoTMM.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/confirmRecheck.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/confirmdeletion.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/cookies.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/createtorrent.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/filters.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/globalspeedlimits.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/installsearchplugin.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/log.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/logTabs.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/preferences.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/preferencesToolbar.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/properties.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/propertiesToolbar.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/rss.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/rssCloneRule.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/rssDownloader.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/search.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/searchplugins.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/statistics.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/torrentcreator.html": [
+   "text/html",
+   "no-store"
+  ],
+  "private/views/transferlist.html": [
+   "text/html",
+   "no-store"
+  ],
+  "public/css/login.css": [
+   "text/css",
+   "private, max-age=43200"
+  ],
+  "public/images/qbittorrent-tray.svg": [
+   "image/svg+xml",
+   "private, max-age=604800"
+  ],
+  "public/images/qbittorrent32.png": [
+   "image/png",
+   "private, max-age=604800"
+  ],
+  "public/robots.txt": [
+   "text/plain",
+   "no-store"
+  ],
+  "public/scripts/login.js": [
+   "text/javascript",
+   "private, max-age=43200"
+  ]
+ },
+ "hashes": {
+  "ar": "af76b847de650d2fd0485ac3d7784979638aaf702c81915c7e7249b01f5dd01a",
+  "az@latin": "0548a6c82a50130ddc193cc6d26da205916b706949318ca7a257ba0b7dc724e0",
+  "be": "48ef91980037c2f1800425322b707462892a2dc7868d086952d9ff6c76c28dec",
+  "bg": "c274cd4f5607bb5289ae7cccf907f3d7b95b351ee462bfa45ab079f286ca793f",
+  "bs": "194a735040320dfce1717df9fbe50388741477f2a9ef2d08cf4ac0eba33a1492",
+  "ca": "1dc0dad833500e04ea42d309720c57e62b3f9349c7416b68b64f7fddb84dcd30",
+  "cs": "b7362253c2c31713a684c003b1e3c89bac0131b71ad0c0a9593f4fbee79144b3",
+  "da": "15d868bfd0aea2e9a9b6c5da817a44e4a753859c2f03a7d4ae861b8f46c57c94",
+  "de": "fbefb302d1d828683ea15f3c56e3caab3e6fb89c6b8dd3d5e27dbc6bd937eb3b",
+  "el": "9e84f268142a6b79953b84642cc9973315cd29be5eafdb08171f4777fc7b336e",
+  "en": "567ec4be2a9471e0c8cf1a06e1a52cd25c7412a30f19520aa59fa48c90ce406e",
+  "en_AU": "a7f17dbee71b7fd0a557b042fcba0534f73429b630f082afddfd7a983ae58e83",
+  "en_GB": "879ddbebd438c7443dcbaaafb99555ad6104e17e595ed0196015d8ff185d41da",
+  "eo": "3dbff48787abc74a3aeda1e8561cba1dd2704428c0cf7491259307ebbee1b012",
+  "es": "8fd2df8603496cc51f981855219691f0ba40ab9d27c7a0b288c196c676095bb2",
+  "et": "f5cc6ca4e5a27cfd00fb6e4bac4bf7d7f4cdfe7ac09439f3f735765e2555d002",
+  "eu": "d4597237d6f5a9e4a497678eef12363a25e56b746afe5652f8f3e8c94951ca63",
+  "fa": "14162c4473457e76a95c3f3012f71c0b954acab4cd77007ef548f3954abfbc05",
+  "fi": "721a40b3a8f0575f02008317e8c0463e00733ee0e793ea81590ab6f8fbe28861",
+  "fr": "e9a12c785d3cea348a17ea4c7d10da79290d2d5ee771c5774f32d8bdcbb59de4",
+  "gl": "58f09b13b5558fc3405342bc0c2e5685abad0e2c9bb22d2f775521dd4acea95d",
+  "he": "ad5c9b5aaa3afd35506ba673e33f39654c9d00fefb6f85a758f861b4c50f161d",
+  "hi_IN": "7ed57b71091d5b5dcb4068b7c41863a6d779d2aae8302a2bd916432134bf3dfc",
+  "hr": "704aa704cdf9871ac53d701b4fa72b1efe839482ea364f97be5c8ad78a30abd3",
+  "hu": "4a6ee55d3d7a54b2a6e345d6ebaa5a879c52ead677cffc1a7940dce6ed4c020e",
+  "hy": "d03f22a570dee37c4b49acb1221452e9159d1ab4841b73351901d9107d27b9a0",
+  "id": "44387bed19ee38e6682b119d6c6b10e8a71f1971ba13e0e54785604e3d38fd76",
+  "is": "e9952f7dba985cf4f47f04f2fdf02e22e2570db14232f97f479a0fe96fa6e934",
+  "it": "98d20276160f55f1deafdef7d7bee99d114ae317db313e51cac951b40ba3fc7a",
+  "ja": "37221bc3952d7cce2beb9da02ff2f43a93f912c7eb344c63a47fe3f2ceb63b2a",
+  "ka": "699b0555ba808c152c0f5afee230fb9c1f7c4eae2fc23ccae016973c2aeb2442",
+  "kk": "f04e2eb0a0c9a8c79bab5fc75821588f0f43d18af90093a30f9070f7167244fe",
+  "ko": "7e1d02e55222c4da9d2e4f019d43c393b0e4b793e087666a9822266ad6e337ee",
+  "lt": "313952f1d9a23757485c8b89faf06163f77f09340a281af30b4fc4b134ec28af",
+  "ltg": "895cdde3ff9ce9cafa0a6d1aaf62269b180dec35343a364d53d1682ed006fb29",
+  "lv_LV": "6df477e60268a5fef09ab2dde70c46608749e921ce1a2b2a495f1460dea447d1",
+  "mn_MN": "b0413a2589a5b4e5d8df8a9829ed56827d031458ed3acbbc7c65c983cae226be",
+  "ms_MY": "51b46c7cf79b39eac25f44db2e0c7a5eb80d3663570918a0992e8414bbd66345",
+  "nb": "e562e38a95e6e5b20783be2faff2d82f4bf09af4f622149aeaf44541bfdaba1f",
+  "ne_NP": "1f2a50013d3e2e45c36f739632cf9f653b434010d9c8abda6f6ff74ad6630731",
+  "nl": "c3e420b0184e562a49c2972505b9155510ce10f0c25f64d44cc2c66c75b6ab13",
+  "oc": "1b7fd49fa2da719c05bdbab512e6fb9b79621aa8299820f3a3bb33fce153bc58",
+  "pl": "13ce089e4a063c63237200839276fe430f055bfdae66970f74b49d424b967ac2",
+  "pt_BR": "4f6f57663aab2a4336c220d0c670863c8fea5727be10deafc63a176839daae10",
+  "pt_PT": "0fc5cc7b160194d266687e53ca62d433bd6d40f1e12d1bb48f4d128a617855a1",
+  "ro": "d77e97b4b8e61f4489c7b54c7a6e469cfb93eb9fc93865192d48b19be43fdaba",
+  "ru": "216a8334717eaadfa402b2bd1dcbe79e76e5102fc105adbb44f163403e7ef955",
+  "sk": "0859e7b221dcabe7597841ce45c7fd04e201bb5fc68ae53a1c22b0a656d53c7b",
+  "sl": "da2669468ed679d86cf261aa684eb4bac8c86902d5b46be8e23946a756e83cc3",
+  "sq": "cc711ea428de3e5b97fb0c50d7fed4f0a6c49fe5b02261f45299e194f3d6739a",
+  "sr": "96b315f5dbfad90f3b7db43a21557dcbe08f6070c20c771c7e7f5daaa2686b39",
+  "sr@latin": "8d22ebf11bd8ddf95d5cbda59821baddda6361ffe847bb64caeb430ef4279e73",
+  "sv": "8a7b6c465195e670ab98af4c16308ec9922cc9045e6e0c8e4561ae31d220ad95",
+  "th": "e3ce92595ddeda7c80f810c4255953549b4189766631ae8b3bec0f2ae0088b7e",
+  "tr": "7fe742340b8de7bbd0fb63863689989063f2f1fa0cf86c3e49d3e950994d3b9d",
+  "uk": "5d0a79b4e0be2d6b5d7f0d0f610f771172bc4530b3ebdbabb2aa4675ee3cb1c1",
+  "uz@Latn": "6add6cbb8ac2742064e32cec58ad5b262ba0df623e76cd9cf879f0238dc15f20",
+  "vi": "07694a77a83c0a411673c0c98a1700fcca31beef12cf08df52d48869092eb827",
+  "zh_CN": "73f3707496b4b9db20974ff61223d7a8e433bfc5e9f3e45c8929c77967b85f47",
+  "zh_HK": "775045fda3326ba6aab96b01f9274babe7cd2b089272df88e7108099b6798e7d",
+  "zh_TW": "02bded5fcba15471bf3afc264defdca90dfb3035383371c0db31daec8fb2b669",
+  "C": "aa7a3e4a887f3305686f50356e4730a48dd00b03f7e0cd94f0862e44ea80d4e3",
+  "de_DE": "fbefb302d1d828683ea15f3c56e3caab3e6fb89c6b8dd3d5e27dbc6bd937eb3b",
+  "en_US": "567ec4be2a9471e0c8cf1a06e1a52cd25c7412a30f19520aa59fa48c90ce406e",
+  "pt": "f008e17c50279d50b462211d99dd0390755a99255640b1f21f9ef349f6b16247",
+  "nb_NO": "e562e38a95e6e5b20783be2faff2d82f4bf09af4f622149aeaf44541bfdaba1f",
+  "sr_RS@latin": "96b315f5dbfad90f3b7db43a21557dcbe08f6070c20c771c7e7f5daaa2686b39",
+  "zh": "0061eb050242da6d44ed565a489ec99852b121ed36feb2c2ac58ee5ed76fe824"
+ }
+}

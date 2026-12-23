@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, ensure};
 use mr_config::{Settings, Value};
 use mr_engine::AddParams;
-use mr_swarm::{LIMITS, Seed, fixtures};
+use mr_swarm::{LIMITS, Seed, fixtures, free_port};
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
 use tempfile::TempDir;
@@ -39,6 +39,7 @@ fn wait(what: &str, mut check: impl FnMut() -> bool) -> Result<()> {
 
 struct Rig {
     root: TempDir,
+    web_port: u16,
 }
 
 /// Ends the program if a test fails halfway.
@@ -67,7 +68,7 @@ impl Running {
 
 impl Rig {
     fn new(extra: &str) -> Result<Self> {
-        let rig = Self { root: tempfile::tempdir()? };
+        let rig = Self { root: tempfile::tempdir()?, web_port: free_port()? };
         rig.write_settings(extra)?;
         Ok(rig)
     }
@@ -84,6 +85,7 @@ impl Rig {
     fn command(&self, arguments: &[&str]) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_millrace-nox"));
         command.arg(format!("--profile={}", self.root.path().display())).args(arguments).stdin(Stdio::null());
+        command.env("QBT_WEBUI_PORT", self.web_port.to_string());
         command
     }
 
@@ -95,8 +97,13 @@ impl Rig {
         Ok(self.command(arguments).output()?)
     }
 
+    /// With the parts that were set aside when the file grew too large.
     fn log(&self) -> String {
-        fs::read_to_string(self.path("millrace/data/logs/millrace.log")).unwrap_or_default()
+        let Ok(entries) = fs::read_dir(self.path("millrace/data/logs")) else { return String::new() };
+        let mut files: Vec<_> = entries.filter_map(|entry| Some(entry.ok()?.path())).collect();
+        // `millrace.log` holds the newest lines.
+        files.sort_by_key(|file| (file.extension().is_some_and(|extension| extension == "log"), file.clone()));
+        files.iter().filter_map(|file| fs::read_to_string(file).ok()).collect()
     }
 
     /// Waits for the `count`th line that contains `text`.
@@ -189,7 +196,7 @@ fn a_kill_at_any_moment_leaves_a_profile_that_loads() -> Result<()> {
     rig.wait_for_log("Restored torrent.", before + saved)?;
     wait("saved torrents", || rig.saved_torrents().len() == torrents.len()).with_context(|| rig.log())?;
     program.stop(Signal::SIGTERM)?;
-    for failure in ["Failed to load torrent", "still restoring", "(C)"] {
+    for failure in ["Failed to load torrent", "still restoring", "\n(C)"] {
         assert!(!rig.log().contains(failure), "{}", rig.log());
     }
     Ok(())
@@ -272,15 +279,17 @@ fn an_added_file_is_deleted_if_the_settings_say_so() -> Result<()> {
 #[test]
 fn an_upstream_profile_can_be_imported() -> Result<()> {
     let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mr-core/tests/corpus/upstream-profile");
-    let rig = Rig { root: tempfile::tempdir()? };
+    let rig = Rig { root: tempfile::tempdir()?, web_port: free_port()? };
     // A copy, because torrents that follow the default path go to the old profile's downloads.
     let old = rig.path("old/qBittorrent");
     copy(&corpus, &old)?;
+    fs::write(old.join("data/web_clientdata.json"), "{}")?;
     let import = format!("--import-profile={}", rig.path("old").display());
     let output = rig.output(&[&import])?;
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let count = rig.saved_torrents().len();
     assert_eq!(count, 13);
+    assert!(rig.path("millrace/data/web_clientdata.json").exists());
     let settings = Settings::parse(&fs::read(rig.path("millrace/config/millrace.conf"))?);
     let default = settings.0.get("BitTorrent/Session/DefaultSavePath");
     assert_eq!(default, Some(&Value::String(text(&old.join("downloads"))?.to_owned())));
@@ -296,7 +305,7 @@ fn an_upstream_profile_can_be_imported() -> Result<()> {
     let program = rig.start(&[])?;
     rig.wait_for_log("Restored torrent.", count)?;
     program.stop(Signal::SIGTERM)?;
-    assert!(!rig.log().contains("(C)"), "{}", rig.log());
+    assert!(!rig.log().contains("\n(C)"), "{}", rig.log());
     assert_eq!(rig.saved_torrents().len(), count);
     Ok(())
 }
@@ -352,7 +361,7 @@ fn setting(rig: &Rig, key: &str) -> Result<Option<Value>> {
 #[test]
 fn an_import_takes_the_newest_settings_and_absolute_paths() -> Result<()> {
     const DEFAULT: &str = "BitTorrent/Session/DefaultSavePath";
-    let rig = Rig { root: tempfile::tempdir()? };
+    let rig = Rig { root: tempfile::tempdir()?, web_port: free_port()? };
     let settings = old_profile(&rig, "")?;
     // Upstream crashed before it could rename the new file.
     fs::rename(&settings, settings.with_file_name("qBittorrent_new.conf"))?;
@@ -367,7 +376,7 @@ fn an_import_takes_the_newest_settings_and_absolute_paths() -> Result<()> {
 
 #[test]
 fn an_import_refuses_what_it_cannot_do() -> Result<()> {
-    let rig = Rig { root: tempfile::tempdir()? };
+    let rig = Rig { root: tempfile::tempdir()?, web_port: free_port()? };
     let refusal = |expected: &str| -> Result<()> {
         let output = import(&rig)?;
         assert_eq!(output.status.code(), Some(1));
@@ -393,7 +402,7 @@ fn an_import_refuses_what_it_cannot_do() -> Result<()> {
 
 #[test]
 fn an_interrupted_import_can_be_repeated() -> Result<()> {
-    let rig = Rig { root: tempfile::tempdir()? };
+    let rig = Rig { root: tempfile::tempdir()?, web_port: free_port()? };
     old_profile(&rig, "")?;
     // What an import leaves when it stops after the first files.
     fs::create_dir_all(rig.path("millrace/config"))?;

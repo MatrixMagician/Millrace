@@ -17,6 +17,8 @@ mr-app = { path = "../mr-app" }
 anyhow = "1"
 mr-config = { path = "../mr-config" }
 mr-engine = { path = "../mr-engine" }
+mr-parity = { path = "../mr-parity" }
 mr-swarm = { path = "../mr-swarm" }
 nix = { version = "0.31", features = ["signal"] }
+serde_json = "1"
 tempfile = "3"

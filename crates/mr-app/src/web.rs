@@ -1,0 +1,74 @@
+//! Starts the WebUI and tells the user how to reach it. Ported from upstream's `application.cpp`.
+
+use std::sync::Arc;
+
+use mr_config::{Profile, SettingsStore};
+use mr_core::{CoreHandle, Log};
+use mr_net::Downloader;
+use mr_webapi::{WebConfig, WebUi, WebUiStatus, generate_password};
+use tokio::sync::mpsc::UnboundedSender;
+
+use crate::{UPSTREAM_API_VERSION, UPSTREAM_VERSION};
+
+pub struct Parts {
+    pub core: CoreHandle,
+    pub settings: Arc<SettingsStore>,
+    pub profile: Arc<Profile>,
+    pub log: Arc<Log>,
+    pub downloader: Downloader,
+    pub launch_time: u64,
+    /// Gets a message when a client asks the program to end.
+    pub quit: UnboundedSender<()>,
+}
+
+/// Waits for the saved torrents first. Returns `None` if the session ended before.
+pub async fn start(parts: Parts) -> Option<WebUi> {
+    let Parts { core, settings, profile, log, downloader, launch_time, quit } = parts;
+    if !core.restored().await {
+        return None;
+    }
+    let has_password = !settings.get("WebUI/Password_PBKDF2", Vec::<u8>::new()).is_empty();
+    let temporary_password = (!has_password).then(|| generate_password(9));
+    let user = settings.get("WebUI/Username", "admin".to_owned());
+    let web = WebUi::start(WebConfig {
+        core,
+        settings,
+        profile,
+        log,
+        downloader,
+        upstream_version: UPSTREAM_VERSION,
+        upstream_api_version: UPSTREAM_API_VERSION,
+        launch_time,
+        // The program may be ending already.
+        shut_down: Box::new(move || {
+            let _ = quit.send(());
+        }),
+        temporary_password: temporary_password.clone(),
+    })
+    .await;
+    announce(&web.status(), &user, temporary_password.as_deref());
+    Some(web)
+}
+
+fn announce(status: &WebUiStatus, user: &str, temporary_password: Option<&str>) {
+    println!("\n******** Information ********");
+    match status {
+        WebUiStatus::Listening { url } => {
+            println!("To control Millrace, access the WebUI at: {url}");
+            if let Some(password) = temporary_password {
+                println!("The WebUI administrator username is: {user}");
+                println!(
+                    "The WebUI administrator password was not set. A temporary password is provided for this session: {password}"
+                );
+                println!("You should set your own password in program preferences.");
+            }
+        }
+        WebUiStatus::Disabled => {
+            println!("The WebUI is disabled! To enable the WebUI, edit the config file manually.");
+        }
+        WebUiStatus::Failed(reason) => {
+            eprintln!("WebUI configuration failed. Reason: {reason}");
+            eprintln!("To fix the error, you may need to edit the config file manually.");
+        }
+    }
+}

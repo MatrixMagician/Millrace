@@ -96,10 +96,10 @@ pub fn import(directory: &Utf8Path, target: &Profile) -> Result<usize> {
     }
     write_atomic(&marker, b"")?;
 
-    for name in ["categories.json", "watched_folders.json", "plugins.json", "web_clientdata.json", "rss"] {
+    for name in ["categories.json", "watched_folders.json", "plugins.json", "rss"] {
         copy(&source.config.join(name), &config.join(name))?;
     }
-    for name in ["BT_backup", "GeoDB", "nova3", "plugins", "rss"] {
+    for name in ["BT_backup", "GeoDB", "nova3", "plugins", "rss", "web_clientdata.json"] {
         copy(&source.data.join(name), &data.join(name))?;
     }
     for suffix in ["-data", "-rss"] {

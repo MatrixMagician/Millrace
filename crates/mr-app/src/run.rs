@@ -1,7 +1,7 @@
 use std::io::{self, BufRead, IsTerminal, stdin, stdout};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
@@ -18,6 +18,7 @@ use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
 use crate::upgrade::upgrade;
+use crate::web;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
@@ -40,7 +41,7 @@ pub fn run(program: &str) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if options.version {
-        println!("{program} v{VERSION} (qBittorrent {UPSTREAM_VERSION})");
+        println!("{program} v{VERSION} (qBittorrent v{UPSTREAM_VERSION})");
         return ExitCode::SUCCESS;
     }
     match start(program, &options) {
@@ -170,6 +171,7 @@ async fn serve(
     notes: Vec<(LogKind, String)>,
     listener: io::Result<UnixListener>,
 ) -> Result<()> {
+    let launch_time = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let profile = Arc::new(profile);
@@ -180,11 +182,12 @@ async fn serve(
         log.add(kind, text);
     }
 
+    let downloader = Downloader::new(Arc::clone(&settings));
     let core = Core::start(CoreConfig {
-        profile,
+        profile: Arc::clone(&profile),
         settings: Arc::clone(&settings),
         log: Arc::clone(&log),
-        downloader: Downloader::new(Arc::clone(&settings)),
+        downloader: downloader.clone(),
         identity: identity(),
         torrenting_port: options.torrenting_port,
     })
@@ -210,16 +213,34 @@ async fn serve(
         }
     });
 
+    let (quit, mut quit_requested) = mpsc::unbounded_channel();
+    let parts = web::Parts {
+        core: core.handle.clone(),
+        settings: Arc::clone(&settings),
+        profile,
+        log: Arc::clone(&log),
+        downloader,
+        launch_time,
+        quit,
+    };
+    let web = tokio::spawn(web::start(parts));
+
     let mut save_settings = tokio::time::interval(SAVE_SETTINGS_EVERY);
     let outcome = loop {
         tokio::select! {
             _ = terminate.recv() => break Ok(()),
             _ = interrupt.recv() => break Ok(()),
+            Some(()) = quit_requested.recv() => break Ok(()),
             () = core.handle.closed() => break Err(anyhow::anyhow!("the BitTorrent session ended unexpectedly")),
             _ = save_settings.tick() => save(&settings, &log).await,
         }
     };
     log.add(LogKind::Normal, "Millrace termination initiated");
+    // This has no effect once the WebUI has started.
+    web.abort();
+    if let Ok(Some(web)) = web.await {
+        web.stop().await;
+    }
     core.shut_down().await;
     save(&settings, &log).await;
     log.add(LogKind::Normal, "Millrace is now ready to exit");
