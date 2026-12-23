@@ -30,7 +30,8 @@ fn describe(value: &Value) -> Json {
             let entries: BTreeMap<_, _> = hash.iter().map(|(key, value)| (key, value.to_string())).collect();
             json!({"type": "hash", "entries": entries})
         }
-        Value::Opaque(_) => json!({"type": "opaque"}),
+        // The recording names only the type of these.
+        Value::Opaque(_) | Value::Variant(Variant::UShort(_) | Variant::Time(_)) => json!({"type": "opaque"}),
     }
 }
 
@@ -127,4 +128,17 @@ fn reads_the_all_time_totals() {
     };
     assert_eq!(totals["AlltimeDL"], 123_456_789_012);
     assert_eq!(totals["AlltimeUL"], 987_654_321);
+}
+
+/// Upstream wrote these for port 1080, 23:59 and 24:00.
+#[test]
+fn numbers_and_times_in_binary_come_back_as_written() {
+    let text = "[Network]\nProxy\\Port=@Variant(\\0\\0\\0\\x85\\x4\\x38)\n\n[Preferences]\n\
+        Scheduler\\end_time=@Variant(\\0\\0\\0\\xf\\x5%q\\xa0)\n\
+        Scheduler\\start_time=@Variant(\\0\\0\\0\\xf\\xff\\xff\\xff\\xff)\n";
+    let settings = Settings::parse(text.as_bytes());
+    assert_eq!(settings.0["Network/Proxy/Port"], Value::Variant(Variant::UShort(1080)));
+    assert_eq!(settings.0["Preferences/Scheduler/end_time"], Value::Variant(Variant::Time((23 * 60 + 59) * 60_000)));
+    assert_eq!(settings.0["Preferences/Scheduler/start_time"], Value::Variant(Variant::Time(-1)));
+    assert_eq!(String::from_utf8(settings.to_bytes()).unwrap(), text);
 }

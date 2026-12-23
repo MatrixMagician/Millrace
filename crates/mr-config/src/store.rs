@@ -6,6 +6,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 
 use crate::ini::Settings;
 use crate::value::Value;
+use crate::variant::Variant;
 
 /// One settings file. Changes stay in memory until `save`.
 pub struct SettingsStore {
@@ -17,6 +18,14 @@ pub struct SettingsStore {
 struct State {
     values: BTreeMap<String, Value>,
     dirty: bool,
+    revision: u64,
+}
+
+impl State {
+    fn changed(&mut self) {
+        self.dirty = true;
+        self.revision += 1;
+    }
 }
 
 impl SettingsStore {
@@ -26,7 +35,7 @@ impl SettingsStore {
             Some(newest) if newest != path => fs::rename(newest, &path)?,
             _ => {}
         }
-        let state = State { values: read(&path)?, dirty: false };
+        let state = State { values: read(&path)?, ..State::default() };
         Ok(Self { path, state: Mutex::new(state) })
     }
 
@@ -45,13 +54,20 @@ impl SettingsStore {
         let mut state = self.state();
         if state.values.get(key) != Some(&value) {
             state.values.insert(key.to_owned(), value);
-            state.dirty = true;
+            state.changed();
         }
     }
 
     pub fn remove(&self, key: &str) {
         let mut state = self.state();
-        state.dirty |= state.values.remove(key).is_some();
+        if state.values.remove(key).is_some() {
+            state.changed();
+        }
+    }
+
+    /// Another number after every change, so that a reader can tell whether it has seen them all.
+    pub fn revision(&self) -> u64 {
+        self.state().revision
     }
 
     pub fn is_empty(&self) -> bool {
@@ -147,6 +163,9 @@ macro_rules! number {
         $(impl Setting for $type {
             /// Text that is not a number becomes 0, as in Qt.
             fn from_value(value: &Value) -> Option<Self> {
+                if let Value::Variant(Variant::UShort(number)) = value {
+                    return Self::try_from(*number).ok();
+                }
                 text(value).map(|text| text.trim().parse().unwrap_or_default())
             }
 
