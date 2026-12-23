@@ -1,0 +1,272 @@
+use std::io::{self, BufRead, IsTerminal, stdin, stdout};
+use std::process::ExitCode;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use anyhow::{Context, Result};
+use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
+use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind};
+use nix::sys::resource::{Resource, getrlimit, setrlimit};
+use tokio::net::UnixListener;
+use tokio::signal::unix::{SignalKind, signal};
+use tokio::sync::mpsc;
+
+use crate::UPSTREAM_VERSION;
+use crate::file_log::FileLog;
+use crate::import::import;
+use crate::instance::{self, Acquired, Instance};
+use crate::options::{AddRequest, Options, usage};
+use crate::upgrade::upgrade;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
+
+/// Runs the program without a graphical interface.
+pub fn run(program: &str) -> ExitCode {
+    let arguments = std::env::args_os().skip(1).map(|argument| argument.to_string_lossy().into_owned());
+    let options = match Options::parse(arguments, |name| std::env::var(name).ok()) {
+        Ok(options) => options,
+        Err(error) => {
+            eprintln!(
+                "Bad command line: \n{}\nRun application with -h option to read about command line parameters.",
+                error.0
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+    if options.help {
+        println!("{}", usage(program));
+        return ExitCode::SUCCESS;
+    }
+    if options.version {
+        println!("{program} v{VERSION} (qBittorrent {UPSTREAM_VERSION})");
+        return ExitCode::SUCCESS;
+    }
+    match start(program, &options) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{program} has encountered an unrecoverable error.\n{error:#}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn start(program: &str, options: &Options) -> Result<()> {
+    let profile = Profile::open(
+        APP_NAME,
+        &ProfileOptions {
+            root: options.profile.clone(),
+            configuration: options.configuration.clone(),
+            relative_paths: options.relative_fastresume,
+        },
+    )
+    .context("cannot open the profile")?;
+    if let Some(source) = &options.import_profile {
+        let torrents = import(source, &profile).context("cannot import the profile")?;
+        println!("Imported {torrents} torrents into {}", profile.directories.config);
+        return Ok(());
+    }
+
+    let mut instance = match Instance::acquire(&profile.directories.config).context("cannot lock the profile")? {
+        Acquired::First(instance) => instance,
+        Acquired::AnotherRuns => {
+            anyhow::ensure!(!options.daemon, "You cannot use -d (or --daemon): {program} is already running.");
+            if std::env::args_os().len() == 1 {
+                println!("Another {program} instance is already running.");
+            }
+            return instance::send(&profile.directories.config, &options.add)
+                .context("cannot reach the running instance");
+        }
+    };
+
+    let settings = Arc::new(SettingsStore::open(profile.settings_path()).context("cannot read the settings")?);
+    let notes = upgrade(&settings, &profile.directories.config);
+    if let Some(port) = options.webui_port {
+        settings.set("WebUI/Port", &port);
+    }
+    legal_notice(options, &settings);
+    settings.save().context("cannot save the settings")?;
+
+    if options.daemon {
+        // Before the first thread starts, because only the calling thread survives this.
+        nix::unistd::daemon(true, false).context("cannot run in the background")?;
+    }
+    raise_file_limit();
+    let runtime =
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().context("cannot start the runtime")?;
+    let outcome = runtime.block_on(async {
+        let listener = instance.listen();
+        serve(options, profile, settings, notes, listener).await
+    });
+    // The lock goes last, after everything is on disk.
+    drop(runtime);
+    drop(instance);
+    outcome
+}
+
+fn legal_notice(options: &Options, settings: &SettingsStore) {
+    const NOTICE: &str = "\n*** Legal Notice ***\n\
+        Millrace is a file sharing program. When you run a torrent, its data will be made available to others by means of upload. \
+        Any content you share is your sole responsibility.\n\nNo further notices will be issued.\n";
+    const KEY: &str = "LegalNotice/Accepted";
+    if options.confirm_legal_notice {
+        settings.set(KEY, &true);
+    }
+    if settings.get(KEY, false) {
+        return;
+    }
+    // In the background nobody can answer, so the notice comes again on the next start.
+    if !options.daemon && stdin().is_terminal() && stdout().is_terminal() {
+        println!("{NOTICE}\nPress 'Enter' key to continue...");
+        let _ = stdin().lock().read_line(&mut String::new());
+        settings.set(KEY, &true);
+    } else {
+        println!(
+            "{NOTICE}\nIf you have read the legal notice, you can use command line option `--confirm-legal-notice` to suppress this message."
+        );
+    }
+}
+
+/// Each peer and each open file takes a descriptor. A lower limit still works.
+fn raise_file_limit() {
+    if let Ok((_, most)) = getrlimit(Resource::RLIMIT_NOFILE) {
+        let _ = setrlimit(Resource::RLIMIT_NOFILE, most, most);
+    }
+}
+
+fn open_log(settings: &SettingsStore, profile: &Profile) -> Arc<Log> {
+    match FileLog::open(settings, profile) {
+        Ok(Some(file)) => {
+            let file = Mutex::new(file);
+            Arc::new(Log::with_listener(move |message| {
+                let mut file = file.lock().unwrap_or_else(PoisonError::into_inner);
+                if let Err(error) = file.write(message) {
+                    eprintln!("cannot write the log file: {error}");
+                }
+            }))
+        }
+        Ok(None) => Arc::default(),
+        Err(error) => {
+            let log = Log::default();
+            let text = format!(
+                "An error occurred while trying to open the log file. Logging to file is disabled. Error: \"{error}\"."
+            );
+            log.add(LogKind::Critical, text);
+            Arc::new(log)
+        }
+    }
+}
+
+async fn serve(
+    options: &Options,
+    profile: Profile,
+    settings: Arc<SettingsStore>,
+    notes: Vec<(LogKind, String)>,
+    listener: io::Result<UnixListener>,
+) -> Result<()> {
+    let mut terminate = signal(SignalKind::terminate())?;
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    let profile = Arc::new(profile);
+    let log = open_log(&settings, &profile);
+    log.add(LogKind::Normal, format!("Millrace v{VERSION} started. Process ID: {}", std::process::id()));
+    log.add(LogKind::Info, format!("Using config directory: {}", profile.directories.config));
+    for (kind, text) in notes {
+        log.add(kind, text);
+    }
+
+    let core = Core::start(CoreConfig {
+        profile,
+        settings: Arc::clone(&settings),
+        log: Arc::clone(&log),
+        identity: identity(),
+        torrenting_port: options.torrenting_port,
+    })
+    .await?;
+    let (sender, mut requests) = mpsc::unbounded_channel();
+    // The receiver is still here.
+    let _ = sender.send(options.add.clone());
+    match listener {
+        Ok(listener) => drop(tokio::spawn(receive_requests(listener, sender, Arc::clone(&log)))),
+        // Some network and container file systems have no sockets. Everything else works there.
+        Err(error) => {
+            let text = format!("Cannot listen for other instances, so they cannot add torrents: {error}");
+            log.add(LogKind::Warning, text);
+        }
+    }
+    let handle = core.handle.clone();
+    tokio::spawn(async move {
+        // Torrents that arrive earlier wait in the channel.
+        if handle.restored().await {
+            while let Some(request) = requests.recv().await {
+                add(&handle, request).await;
+            }
+        }
+    });
+
+    let mut save_settings = tokio::time::interval(SAVE_SETTINGS_EVERY);
+    let outcome = loop {
+        tokio::select! {
+            _ = terminate.recv() => break Ok(()),
+            _ = interrupt.recv() => break Ok(()),
+            () = core.handle.closed() => break Err(anyhow::anyhow!("the BitTorrent session ended unexpectedly")),
+            _ = save_settings.tick() => save(&settings, &log).await,
+        }
+    };
+    log.add(LogKind::Normal, "Millrace termination initiated");
+    core.shut_down().await;
+    save(&settings, &log).await;
+    log.add(LogKind::Normal, "Millrace is now ready to exit");
+    outcome
+}
+
+/// `-MR` and four digits, as libtorrent formats a version.
+fn identity() -> Identity {
+    let mut parts = VERSION.split('.').map(|part| part.parse().unwrap_or(0_u32));
+    let mut digit = || parts.next().and_then(|part| char::from_digit(part, 36)).unwrap_or('0').to_ascii_uppercase();
+    let (major, minor, patch) = (digit(), digit(), digit());
+    Identity { fingerprint: format!("-MR{major}{minor}{patch}0-"), user_agent: format!("Millrace/{VERSION}") }
+}
+
+async fn save(settings: &Arc<SettingsStore>, log: &Log) {
+    let store = Arc::clone(settings);
+    match tokio::task::spawn_blocking(move || store.save()).await {
+        Ok(Ok(())) => {}
+        Ok(Err(error)) => {
+            let text = format!("An access error occurred while trying to write the configuration file. {error}");
+            log.add(LogKind::Critical, text);
+        }
+        Err(error) => log.add(LogKind::Critical, error.to_string()),
+    }
+}
+
+async fn receive_requests(listener: UnixListener, requests: mpsc::UnboundedSender<AddRequest>, log: Arc<Log>) {
+    loop {
+        match instance::receive(&listener).await {
+            Ok(request) => {
+                if requests.send(request).is_err() {
+                    return;
+                }
+            }
+            Err(error) => {
+                log.add(LogKind::Warning, format!("Cannot read a request from another instance: {error}"));
+                // Some errors, such as too many open files, come back at once.
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+        }
+    }
+}
+
+async fn add(core: &CoreHandle, request: AddRequest) {
+    let options = AddOptions {
+        save_path: Utf8PathBuf::from(request.save_path),
+        stopped: request.stopped,
+        seed_mode: request.seed_mode,
+        category: request.category,
+        sequential: request.sequential,
+        first_last_piece_priority: request.first_and_last,
+        ..AddOptions::default()
+    };
+    for source in request.sources {
+        core.add_source(&source, &options).await;
+    }
+}

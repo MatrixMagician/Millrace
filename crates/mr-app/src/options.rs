@@ -1,0 +1,276 @@
+//! The command line. Upstream's `cmdoptions.cpp` is ported by hand, because its rules for values,
+//! environment variables and torrent files that look like options are its own.
+
+use std::fmt::Write;
+
+use mr_config::Utf8PathBuf;
+use serde::{Deserialize, Serialize};
+
+/// What to do with the torrents on the command line. Sent to a running instance as it is.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AddRequest {
+    pub sources: Vec<String>,
+    pub save_path: String,
+    pub stopped: Option<bool>,
+    pub seed_mode: bool,
+    pub category: String,
+    pub sequential: bool,
+    pub first_and_last: bool,
+    pub skip_dialog: Option<bool>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Options {
+    pub help: bool,
+    pub version: bool,
+    pub confirm_legal_notice: bool,
+    pub daemon: bool,
+    pub webui_port: Option<u16>,
+    pub torrenting_port: Option<u16>,
+    pub profile: Option<Utf8PathBuf>,
+    pub configuration: String,
+    pub relative_fastresume: bool,
+    /// The one option that upstream does not have.
+    pub import_profile: Option<Utf8PathBuf>,
+    pub add: AddRequest,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OptionsError(pub String);
+
+impl Options {
+    /// `arguments` excludes the program name. The command line overrides the environment.
+    pub fn parse(
+        arguments: impl IntoIterator<Item = String>,
+        environment: impl Fn(&str) -> Option<String>,
+    ) -> Result<Self, OptionsError> {
+        let mut options = Self::from_environment(environment);
+        for argument in arguments {
+            let is_option = (argument.starts_with("--") && !argument.ends_with(".torrent"))
+                || (argument.starts_with('-') && argument.chars().count() == 2);
+            if is_option {
+                options.apply(&argument)?;
+            } else {
+                // The running instance may have another working directory.
+                let path = std::path::absolute(&argument).ok().filter(|path| path.exists());
+                let path = path.and_then(|path| path.into_os_string().into_string().ok());
+                options.add.sources.push(path.unwrap_or(argument));
+            }
+        }
+        Ok(options)
+    }
+
+    fn from_environment(environment: impl Fn(&str) -> Option<String>) -> Self {
+        let text = |name| environment(name).map(|value| unquote(&value).to_owned()).unwrap_or_default();
+        let flag = |name| environment(name).is_some_and(|value| parse_bool(&value) == Some(true));
+        let choice =
+            |name| environment(name).and_then(|value| if value.is_empty() { Some(true) } else { parse_bool(&value) });
+        let port = |name| environment(name).and_then(|value| value.parse().ok()).filter(|port| *port > 0);
+        let path = |name| Some(text(name)).filter(|path| !path.is_empty()).map(Utf8PathBuf::from);
+        Self {
+            help: false,
+            version: false,
+            confirm_legal_notice: flag("QBT_CONFIRM_LEGAL_NOTICE"),
+            daemon: flag("QBT_DAEMON"),
+            webui_port: port("QBT_WEBUI_PORT"),
+            torrenting_port: port("QBT_TORRENTING_PORT"),
+            profile: path("QBT_PROFILE"),
+            configuration: text("QBT_CONFIGURATION"),
+            relative_fastresume: flag("QBT_RELATIVE_FASTRESUME"),
+            import_profile: None,
+            add: AddRequest {
+                sources: Vec::new(),
+                save_path: text("QBT_SAVE_PATH"),
+                stopped: choice("QBT_ADD_STOPPED"),
+                seed_mode: flag("QBT_SEED_MODE"),
+                category: text("QBT_CATEGORY"),
+                sequential: flag("QBT_SEQUENTIAL"),
+                first_and_last: flag("QBT_FIRST_AND_LAST"),
+                skip_dialog: choice("QBT_SKIP_DIALOG"),
+            },
+        }
+    }
+
+    fn apply(&mut self, argument: &str) -> Result<(), OptionsError> {
+        let (name, value) = match argument.split_once('=') {
+            Some((name, value)) => (name, Some(value)),
+            None => (argument, None),
+        };
+        let unknown = || Err(OptionsError(format!("{argument} is an unknown command line parameter.")));
+        let text = || match value {
+            Some(value) => Ok(unquote(value)),
+            None => Err(OptionsError(format!("Parameter '{name}' must follow syntax '{name}=<value>'"))),
+        };
+        match name {
+            "--webui-port" => self.webui_port = Some(parse_port(name, text()?)?),
+            "--torrenting-port" => self.torrenting_port = Some(parse_port(name, text()?)?),
+            "--profile" => self.profile = Some(text()?.into()),
+            "--configuration" => self.configuration = text()?.to_owned(),
+            "--save-path" => self.add.save_path = text()?.to_owned(),
+            "--category" => self.add.category = text()?.to_owned(),
+            "--import-profile" => self.import_profile = Some(text()?.into()),
+            "--add-stopped" | "--skip-dialog" => {
+                // Upstream does not know these without a value.
+                let Some(value) = value else { return unknown() };
+                let value = parse_bool(value).ok_or_else(|| {
+                    OptionsError(format!("Parameter '{name}' must follow syntax '{name}=<true|false>'"))
+                })?;
+                if name == "--add-stopped" {
+                    self.add.stopped = Some(value)
+                } else {
+                    self.add.skip_dialog = Some(value)
+                }
+            }
+            _ => {
+                let flag = match argument {
+                    "-h" | "--help" => &mut self.help,
+                    "-v" | "--version" => &mut self.version,
+                    "-d" | "--daemon" => &mut self.daemon,
+                    "--confirm-legal-notice" => &mut self.confirm_legal_notice,
+                    "--relative-fastresume" => &mut self.relative_fastresume,
+                    "--seed-mode" => &mut self.add.seed_mode,
+                    "--sequential" => &mut self.add.sequential,
+                    "--first-and-last" => &mut self.add.first_and_last,
+                    _ => return unknown(),
+                };
+                *flag = true;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn parse_bool(text: &str) -> Option<bool> {
+    match text {
+        "1" => Some(true),
+        "0" => Some(false),
+        _ if text.eq_ignore_ascii_case("true") => Some(true),
+        _ if text.eq_ignore_ascii_case("false") => Some(false),
+        _ => None,
+    }
+}
+
+fn parse_port(name: &str, text: &str) -> Result<u16, OptionsError> {
+    let number: i32 = text
+        .parse()
+        .map_err(|_| OptionsError(format!("Parameter '{name}' must follow syntax '{name}=<integer value>'")))?;
+    let port = u16::try_from(number).ok().filter(|port| *port > 0);
+    port.ok_or_else(|| OptionsError(format!("{name} must specify a valid port (1 to 65535).")))
+}
+
+fn unquote(text: &str) -> &str {
+    let quoted = ['"', '\''].into_iter().find_map(|quote| text.strip_prefix(quote)?.strip_suffix(quote));
+    quoted.unwrap_or(text)
+}
+
+pub fn usage(program: &str) -> String {
+    const ROWS: &[(&str, &str)] = &[
+        ("-h | --help", "Display this help message and exit"),
+        ("-v | --version", "Display program version and exit"),
+        ("--confirm-legal-notice", "Confirm the legal notice"),
+        ("--webui-port=<port>", "Change the WebUI port"),
+        ("--torrenting-port=<port>", "Change the torrenting port"),
+        ("-d | --daemon", "Run in daemon-mode (background)"),
+        ("--profile=<dir>", "Store configuration files in <dir>"),
+        ("--configuration=<name>", "Store configuration files in directories millrace_<name>"),
+        ("--relative-fastresume", "Make file paths in saved torrents relative to the profile directory"),
+        ("--import-profile=<dir>", "Copy a qBittorrent profile into a new Millrace profile and exit"),
+        ("files or URLs", "Download the torrents passed by the user"),
+        ("", ""),
+        ("--save-path=<path>", "Torrent save path"),
+        ("--add-stopped=<true|false>", "Add torrents as running or stopped"),
+        ("--seed-mode", "Seed mode"),
+        ("--category=<name>", "Assign torrents to category. If it does not exist, it will be created."),
+        ("--sequential", "Download files in sequential order"),
+        ("--first-and-last", "Download first and last pieces first"),
+        ("--skip-dialog=<true|false>", "Specify whether the \"Add New Torrent\" dialog opens"),
+    ];
+    let mut text = format!("Usage:\n    {program} [options] [(<filename> | <url>)...]\nOptions:\n");
+    for (option, description) in ROWS {
+        if option.is_empty() {
+            text.push_str("\nOptions when adding new torrents:\n");
+        } else {
+            writeln!(text, "    {option:<28}{description}").expect("writing to a string");
+        }
+    }
+    text.push_str(
+        "\nOption values may be supplied via environment variables. For option named 'parameter-name',\n\
+         environment variable name is 'QBT_PARAMETER_NAME' (in upper case, '-' replaced with '_').\n\
+         To pass flag values, set the variable to '1' or 'TRUE'.\n\
+         Command line parameters take precedence over environment variables\n",
+    );
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Options, usage};
+
+    fn parse(arguments: &[&str], environment: &[(&str, &str)]) -> Result<Options, String> {
+        let lookup =
+            |name: &str| environment.iter().find(|(key, _)| *key == name).map(|(_, value)| (*value).to_owned());
+        Options::parse(arguments.iter().map(|argument| (*argument).to_owned()), lookup).map_err(|error| error.0)
+    }
+
+    #[test]
+    fn values_and_flags() {
+        let options = parse(
+            &[
+                "--webui-port=81",
+                "-d",
+                "--save-path='/a b'",
+                "--add-stopped=0",
+                "--category=x=y",
+                "magnet:?a",
+                "--b.torrent",
+            ],
+            &[],
+        )
+        .unwrap();
+        assert_eq!((options.webui_port, options.daemon), (Some(81), true));
+        assert_eq!((options.add.save_path.as_str(), options.add.category.as_str()), ("/a b", "x=y"));
+        assert_eq!(options.add.stopped, Some(false));
+        assert_eq!(options.add.sources, ["magnet:?a", "--b.torrent"]);
+    }
+
+    #[test]
+    fn the_command_line_overrides_the_environment() {
+        let environment =
+            [("QBT_WEBUI_PORT", "90"), ("QBT_SEQUENTIAL", "TRUE"), ("QBT_ADD_STOPPED", ""), ("QBT_CATEGORY", "\"c\"")];
+        let options = parse(&["--webui-port=91"], &environment).unwrap();
+        assert_eq!((options.webui_port, options.add.sequential), (Some(91), true));
+        assert_eq!((options.add.stopped, options.add.category.as_str()), (Some(true), "c"));
+        assert_eq!(parse(&[], &[("QBT_WEBUI_PORT", "x"), ("QBT_DAEMON", "yes")]).unwrap(), Options::default());
+    }
+
+    #[test]
+    fn mistakes_get_upstreams_messages() {
+        for (argument, message) in [
+            ("--nope", "--nope is an unknown command line parameter."),
+            ("-x", "-x is an unknown command line parameter."),
+            ("--help=1", "--help=1 is an unknown command line parameter."),
+            ("--add-stopped", "--add-stopped is an unknown command line parameter."),
+            ("--profile", "Parameter '--profile' must follow syntax '--profile=<value>'"),
+            ("--webui-port=a", "Parameter '--webui-port' must follow syntax '--webui-port=<integer value>'"),
+            ("--webui-port=70000", "--webui-port must specify a valid port (1 to 65535)."),
+            ("--skip-dialog=maybe", "Parameter '--skip-dialog' must follow syntax '--skip-dialog=<true|false>'"),
+        ] {
+            assert_eq!(parse(&[argument], &[]).unwrap_err(), message);
+        }
+    }
+
+    /// Every option in the generated checklist is understood and documented.
+    #[test]
+    fn no_upstream_option_is_missing() {
+        let checklist = include_str!("../../../docs/parity/7.4-command-line.md");
+        let rows = checklist.lines().filter(|line| line.contains("`millrace-nox`") && line.starts_with("- ["));
+        let mut count = 0;
+        for name in rows.filter_map(|row| row.split('`').nth(1)) {
+            assert!(usage("x").contains(name), "{name} is not documented");
+            let forms = [name.to_owned(), format!("{name}=1")];
+            assert!(forms.iter().any(|form| parse(&[form], &[]).is_ok()), "{name} is not understood");
+            count += 1;
+        }
+        assert_eq!(count, 16);
+    }
+}

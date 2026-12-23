@@ -11,15 +11,22 @@ permissions:
 jobs:
   upstream:
     runs-on: ubuntu-24.04
+    env:
+      MR_CONTAINER: docker
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: rustup toolchain install
       - run: docker build --tag millrace-upstream-nox:5.3.1 --file containers/upstream-nox.Containerfile containers
-      - run: cargo xtask parity --check
+      - run: docker build --tag millrace-dev:1 --file containers/dev.Containerfile containers
+      - run: containers/run 2.0 cargo build --workspace --locked
         env:
-          MR_CONTAINER: docker
+          MR_CPUS: 4
+          MR_MEMORY: 12g
+      - run: cargo xtask parity --check
+      - run: cargo xtask cross-profile
+      - run: cargo xtask record-states && git diff --exit-code tests/parity/recorded/torrent-states.json
 
   engine:
     runs-on: ubuntu-24.04

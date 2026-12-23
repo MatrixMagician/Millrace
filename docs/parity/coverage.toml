@@ -1,2 +1,58 @@
 # Links checklist items to the test that covers them, or to the deviation that excludes them.
 # `items` is `<checklist>/<item id>` with an optional trailing `*`. A pattern that matches nothing is an error.
+
+[[covered]]
+items = "7.4/--add-stopped"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--category"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--configuration"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--confirm-legal-notice"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--daemon"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--help"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--profile"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--save-path"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--torrenting-port"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--version"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.4/--first-and-last"
+by = "`cargo xtask cross-profile`"
+
+[[covered]]
+items = "7.4/--sequential"
+by = "`cargo xtask cross-profile`"
+
+[[covered]]
+items = "7.4/--seed-mode"
+by = "`crates/mr-core/tests/session/states.rs`"
+
+[[covered]]
+items = "7.4/--relative-fastresume"
+by = "`crates/mr-core/src/resume.rs`"
