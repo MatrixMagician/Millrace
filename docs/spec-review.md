@@ -1,6 +1,6 @@
 # Review of the Millrace specification
 
-Reviewed `docs/spec.md` (draft 1) against upstream `release-5.3.1` at `f3cfbcc`. Paths of the form `src/...` are upstream paths. `docs/spec.md` stays as written. Where this review and the draft disagree, implementation follows this review unless the owner overrules it.
+Reviewed `docs/spec.md` (draft 1) against upstream `release-5.3.1` at `f3cfbcc`. Paths of the form `src/...` are upstream paths. `docs/spec.md` stays as written. The owner accepted this review on 2026-12-23. Where the two disagree, implementation follows this review.
 
 ## What holds
 

@@ -17,3 +17,4 @@ ts	phase	decision	why	evidence	result
 2026-12-23T14:34:08Z	m0	stopped comparing library versions in the nightly recording	a Debian update would fail the check without any change here	xtask/src/parity.rs	keys are still compared
 2026-12-23T14:34:08Z	m2	corrects the settings test row: 234 of 4000 malformed inputs differed, and the writer test failed too	the earlier row gave the wrong total	crates/mr-config/tests/qsettings.rs	both pass now
 2026-12-23T14:34:49Z	m0	taught the inventory four more Linux build switches	Appearance/ColorScheme and other code behind them was missing	xtask/src/preprocess.rs	GUI list 845, profile 310, total 2,627
+2026-12-23T14:36:48Z	review	the owner accepted the review's changes to the spec	M1 and M2 build on them	docs/spec-review.md	accepted
