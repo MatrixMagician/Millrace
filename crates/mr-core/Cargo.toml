@@ -1,0 +1,21 @@
+[package]
+name = "mr-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+mr-config = { path = "../mr-config" }
+mr-engine = { path = "../mr-engine" }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+
+[dev-dependencies]
+anyhow = "1"
+mr-swarm = { path = "../mr-swarm" }
+tempfile = "3"

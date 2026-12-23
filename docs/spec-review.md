@@ -54,6 +54,7 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C10 | 7.9 | The GUI checklist comes from `.ui` files and column enums. | Upstream builds many menu actions in C++ code, including the whole transfer-list context menu. The checklist lists those too. |
 | C11 | 6.3 | The `Engine` trait names torrents by `TorrentId`, an info-hash. | It names them by a number that the caller chooses. A hybrid torrent gains a second hash when its metadata arrives. `TorrentId` stays the name used above the engine. |
 | C12 | 6.13 | No mention of the locale. | libtorrent 2.0 cannot open non-ASCII file names in a process without a UTF-8 locale. Services and containers often have none. The bridge switches the character type to `C.UTF-8`, as Qt does. |
+| C13 | 6.4 | `TorrentId` is the v1 info-hash, or the truncated SHA-256 for v2-only torrents. | It is the truncated SHA-256 whenever the torrent has one, so for hybrid torrents too (`InfoHash::toTorrentID` calls `get_best`). File names in `BT_backup` depend on this. |
 
 ## Open questions
 

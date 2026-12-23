@@ -101,6 +101,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
+name = "camino"
+version = "1.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbbad30e4b4c14a39e3cc8aed085a12a327257c316619c93581e017bc52be591"
+
+[[package]]
 name = "cc"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -416,7 +422,22 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "mr-config"
 version = "0.1.0"
 dependencies = [
+ "camino",
  "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "mr-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "mr-config",
+ "mr-engine",
+ "mr-swarm",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]

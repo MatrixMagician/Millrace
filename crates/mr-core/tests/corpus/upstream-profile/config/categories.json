@@ -1,0 +1,29 @@
+{
+    "films": {
+        "download_path": "",
+        "inactive_seeding_time_limit": -2,
+        "ratio_limit": -2,
+        "save_path": "/data/films",
+        "seeding_time_limit": -2,
+        "share_limit_action": "Default",
+        "share_limits_mode": "Default"
+    },
+    "films/old é": {
+        "download_path": null,
+        "inactive_seeding_time_limit": -2,
+        "ratio_limit": 1.5,
+        "save_path": "",
+        "seeding_time_limit": -2,
+        "share_limit_action": "Default",
+        "share_limits_mode": "Default"
+    },
+    "plain": {
+        "download_path": false,
+        "inactive_seeding_time_limit": -2,
+        "ratio_limit": -2,
+        "save_path": "",
+        "seeding_time_limit": -2,
+        "share_limit_action": "Default",
+        "share_limits_mode": "Default"
+    }
+}

@@ -43,6 +43,109 @@ pub fn run(port: u16, check: bool) -> Result<()> {
     compare_with_inventory(&preferences)
 }
 
+/// Has upstream save one torrent of every kind with varied options, and keeps the profile it wrote
+/// as the corpus for `mr-core`'s resume data tests.
+pub fn record_profile(port: u16) -> Result<()> {
+    let upstream = Instance::boot(port)?;
+    let post = |action: &str, fields: &[(&str, &str)]| upstream.post(action, fields);
+    post(
+        "torrents/createCategory",
+        &[("category", "films"), ("savePath", "/data/films"), ("downloadPathEnabled", "true")],
+    )?;
+    post("torrents/createCategory", &[("category", "films/old \u{e9}"), ("savePath", ""), ("ratioLimit", "1.5")])?;
+    post("torrents/createCategory", &[("category", "plain"), ("savePath", ""), ("downloadPathEnabled", "false")])?;
+
+    let options: &[&[(&str, &str)]] = &[
+        &[("stopped", "true"), ("category", "films"), ("tags", "b,A10,a2"), ("autoTMM", "true")],
+        &[
+            ("stopped", "true"),
+            ("savepath", "/data/one"),
+            ("rename", "Renamed \u{4e2d}"),
+            ("contentLayout", "Subfolder"),
+        ],
+        &[("stopped", "true"), ("contentLayout", "NoSubfolder"), ("ratioLimit", "2.25"), ("seedingTimeLimit", "90")],
+        &[("stopped", "false"), ("forced", "true"), ("sequentialDownload", "true"), ("firstLastPiecePrio", "true")],
+        &[("stopped", "true"), ("downloadPath", "/data/part"), ("useDownloadPath", "true"), ("savepath", "/data/full")],
+        &[("stopped", "true"), ("dlLimit", "10240"), ("upLimit", "20480")],
+        &[("stopped", "false"), ("inactiveSeedingTimeLimit", "-1"), ("shareLimitAction", "RemoveWithContent")],
+        &[("stopped", "false"), ("stopCondition", "MetadataReceived"), ("shareLimitsMode", "MatchAll")],
+    ];
+    let fixtures = repo_root().join("tests/parity/fixtures/torrents");
+    let mut torrents: Vec<_> = fs::read_dir(&fixtures)?.collect::<std::io::Result<_>>()?;
+    torrents.sort_by_key(std::fs::DirEntry::file_name);
+    ensure!(!torrents.is_empty(), "no torrents in {}", fixtures.display());
+    for (torrent, options) in torrents.iter().zip(options.iter().cycle()) {
+        upstream.add_torrent(&fs::read(torrent.path())?, options)?;
+    }
+    let magnet =
+        "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+magnet&tr=http://127.0.0.1:9/announce";
+    post(
+        "torrents/add",
+        &[("urls", magnet), ("stopped", "false"), ("stopCondition", "MetadataReceived"), ("tags", "x")],
+    )?;
+
+    let expected = torrents.len() + 1;
+    let deadline = Instant::now() + BOOT_TIMEOUT;
+    let infos = loop {
+        let infos: Vec<Value> = serde_json::from_str(&upstream.get("torrents/info")?)?;
+        if infos.len() == expected {
+            break infos;
+        }
+        ensure!(Instant::now() < deadline, "upstream has {} of {expected} torrents", infos.len());
+        sleep(Duration::from_millis(200));
+    };
+    post("torrents/setComment", &[("hashes", infos[0]["hash"].as_str().unwrap_or_default()), ("comment", "edited")])?;
+    let private = infos.iter().find(|info| info["private"] == true).context("no private torrent")?;
+    let private = private["hash"].as_str().unwrap_or_default();
+    post("torrents/filePrio", &[("hash", private), ("id", "0|2"), ("priority", "0")])?;
+    post("torrents/filePrio", &[("hash", private), ("id", "1"), ("priority", "7")])?;
+    post("torrents/renameFile", &[("hash", private), ("oldPath", "multi/z.bin"), ("newPath", "multi/new name.bin")])?;
+    sleep(Duration::from_secs(1));
+    // A clean exit saves everything.
+    post("app/shutdown", &[])?;
+    upstream.wait_until_stopped()?;
+
+    let corpus = repo_root().join("crates/mr-core/tests/corpus/upstream-profile");
+    if corpus.exists() {
+        fs::remove_dir_all(&corpus)?;
+    }
+    let base = upstream.profile.join("qBittorrent");
+    let backup = base.join("data/BT_backup");
+    for entry in fs::read_dir(&backup)? {
+        let name = entry?.file_name();
+        copy_new(&backup.join(&name), &corpus.join("data/BT_backup").join(name))?;
+    }
+    for name in ["qBittorrent.conf", "categories.json"] {
+        copy_new(&base.join("config").join(name), &corpus.join("config").join(name))?;
+    }
+    let mut summary: Vec<Value> = infos;
+    summary.sort_by_key(|info| info["hash"].as_str().unwrap_or_default().to_owned());
+    for info in &mut summary {
+        let kept = [
+            "hash",
+            "name",
+            "category",
+            "tags",
+            "save_path",
+            "download_path",
+            "auto_tmm",
+            "force_start",
+            "seq_dl",
+            "f_l_piece_prio",
+        ];
+        *info = kept.iter().map(|key| ((*key).to_owned(), info[*key].clone())).collect();
+    }
+    fs::write(corpus.join("torrents.json"), serde_json::to_string_pretty(&summary)? + "\n")?;
+    println!("recorded {expected} torrents");
+    Ok(())
+}
+
+fn copy_new(from: &Path, to: &Path) -> Result<()> {
+    fs::create_dir_all(to.parent().context("a corpus file has a parent")?)?;
+    fs::copy(from, to).with_context(|| format!("copying {}", from.display()))?;
+    Ok(())
+}
+
 /// The generated checklist 7.2 and the running program must name the same readable keys.
 fn compare_with_inventory(preferences: &Value) -> Result<()> {
     let served: BTreeSet<&str> =
@@ -152,6 +255,49 @@ impl Instance {
             agent().get(format!("{}/api/v2/{action}", self.base)).header("Cookie", &self.cookie).call()?;
         ensure!(response.status().is_success(), "{action} returned {}", response.status());
         Ok(response.body_mut().read_to_string()?)
+    }
+
+    fn post(&self, action: &str, fields: &[(&str, &str)]) -> Result<()> {
+        let request = agent().post(format!("{}/api/v2/{action}", self.base)).header("Cookie", &self.cookie);
+        let mut response = request.send_form(fields.iter().copied())?;
+        let body = response.body_mut().read_to_string()?;
+        ensure!(response.status().is_success(), "{action} returned {}: {body}", response.status());
+        Ok(())
+    }
+
+    fn add_torrent(&self, torrent: &[u8], options: &[(&str, &str)]) -> Result<()> {
+        const BOUNDARY: &str = "millrace-parity";
+        let mut body = Vec::new();
+        for (name, value) in options {
+            let part = format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n");
+            body.extend(part.into_bytes());
+        }
+        let head = format!(
+            "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"torrents\"; filename=\"a.torrent\"\r\nContent-Type: application/x-bittorrent\r\n\r\n"
+        );
+        body.extend(head.into_bytes());
+        body.extend(torrent);
+        body.extend(format!("\r\n--{BOUNDARY}--\r\n").into_bytes());
+        let request = agent().post(format!("{}/api/v2/torrents/add", self.base)).header("Cookie", &self.cookie);
+        let mut response =
+            request.header("Content-Type", format!("multipart/form-data; boundary={BOUNDARY}")).send(&body)?;
+        let text = response.body_mut().read_to_string()?;
+        ensure!(response.status().is_success(), "torrents/add returned {}: {text}", response.status());
+        Ok(())
+    }
+
+    fn wait_until_stopped(&self) -> Result<()> {
+        let deadline = Instant::now() + BOOT_TIMEOUT;
+        while agent().get(&self.base).call().is_ok() {
+            ensure!(Instant::now() < deadline, "upstream did not stop");
+            sleep(Duration::from_millis(200));
+        }
+        // The WebUI closes before the last files are written. The container ends after them.
+        while Command::new(&self.runtime).args(["exec", &self.name, "true"]).output()?.status.success() {
+            ensure!(Instant::now() < deadline, "the container did not stop");
+            sleep(Duration::from_millis(200));
+        }
+        Ok(())
     }
 }
 
