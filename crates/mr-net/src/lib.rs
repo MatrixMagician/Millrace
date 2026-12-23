@@ -1,0 +1,90 @@
+//! Downloads over HTTP. Ported from upstream's `src/base/net`.
+
+mod address;
+mod cookie;
+mod error;
+mod fetch;
+mod jar;
+mod limit;
+mod proxy;
+mod size;
+#[cfg(test)]
+mod tests;
+mod tls;
+
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use mr_config::SettingsStore;
+
+pub use address::parse_ipv4;
+
+use crate::jar::Jar;
+use crate::limit::HostLimits;
+
+/// Downloads files with the proxy and the cookies from the settings. Cheap to clone.
+#[derive(Clone)]
+pub struct Downloader {
+    settings: Arc<SettingsStore>,
+    jar: Arc<Mutex<Jar>>,
+    hosts: HostLimits,
+    /// How long a transfer may stand still.
+    timeout: Duration,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Downloaded {
+    Data(Vec<u8>),
+    /// The server sent us on to a magnet link.
+    Magnet(String),
+}
+
+/// The text is upstream's.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("{0}")]
+pub struct DownloadError(pub String);
+
+/// A cookie that downloads send. The fields are those of `app/cookies`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cookie {
+    pub name: String,
+    pub domain: String,
+    pub path: String,
+    pub value: String,
+    /// Seconds since the Unix epoch. `None` for a session cookie.
+    pub expires: Option<i64>,
+}
+
+impl Downloader {
+    pub fn new(settings: Arc<SettingsStore>) -> Self {
+        let jar = Arc::new(Mutex::new(Jar::load(&settings)));
+        // Qt's default transfer timeout.
+        Self { settings, jar, hosts: HostLimits::default(), timeout: Duration::from_secs(30) }
+    }
+
+    /// Whether `download` can take this URL.
+    pub fn supports(url: &str) -> bool {
+        fetch::scheme(url).is_some()
+    }
+
+    /// `limit` is the largest answer to accept, in bytes. 0 means no limit.
+    pub async fn download(&self, url: &str, limit: u64) -> Result<Downloaded, DownloadError> {
+        fetch::download(self, url, limit).await
+    }
+
+    pub fn cookies(&self) -> Vec<Cookie> {
+        self.jar().list()
+    }
+
+    /// Replaces every cookie, without checking any of them, as upstream does.
+    pub fn set_cookies(&self, cookies: Vec<Cookie>) {
+        let mut jar = self.jar();
+        jar.replace(cookies);
+        jar.store(&self.settings);
+    }
+
+    // Every change to the jar leaves it whole, so a panic elsewhere cannot spoil it.
+    fn jar(&self) -> MutexGuard<'_, Jar> {
+        self.jar.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}

@@ -10,3 +10,9 @@ license = "GPL-2.0-or-later"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# Checking a password takes seconds without optimisation.
+[profile.dev.package]
+hmac.opt-level = 3
+pbkdf2.opt-level = 3
+sha2.opt-level = 3
