@@ -192,6 +192,10 @@ impl Session {
             let text = "The IP filter is enabled in the settings, but this version does not apply it yet";
             session.log.add(LogKind::Critical, text);
         }
+        if session.settings.uses_database() {
+            let text = "The settings say that torrents are saved in a database. This version cannot read it, and uses the BT_backup folder";
+            session.log.add(LogKind::Critical, text);
+        }
         session
     }
 
@@ -324,35 +328,49 @@ impl Session {
         true
     }
 
-    /// Returns false for an unknown name.
+    fn slots_where(&self, matches: impl Fn(&Torrent) -> bool) -> Vec<Slot> {
+        self.torrents.iter().filter(|(_, torrent)| matches(torrent)).map(|(slot, _)| *slot).collect()
+    }
+
+    /// Returns false for an unknown name. Ported from `SessionImpl::setCategoryOptions`.
     pub fn edit_category(&mut self, name: &str, options: CategoryOptions) -> bool {
-        if !Arc::make_mut(&mut self.categories).edit(name, options) {
-            return false;
+        let Some(current) = self.categories.get(name) else { return false };
+        if *current == options {
+            return true;
         }
+        let moves = current.save_path != options.save_path || current.download_path != options.download_path;
+        let slots = self.slots_where(|torrent| torrent.category == name);
+        if moves && self.settings.leave_auto_tmm_on_category_path_change() {
+            // Before the change, so that the torrents stay where they are.
+            for slot in &slots {
+                self.change_auto_tmm(*slot, false);
+            }
+        }
+        Arc::make_mut(&mut self.categories).edit(name, options);
         self.store_categories();
-        self.events.push(Event::CategoryOptionsChanged(name.to_owned()));
-        let below = format!("{name}/");
-        let affected =
-            |torrent: &Torrent| torrent.auto_tmm && (torrent.category == name || torrent.category.starts_with(&below));
-        let slots: Vec<Slot> =
-            self.torrents.iter().filter(|(_, torrent)| affected(torrent)).map(|(slot, _)| *slot).collect();
         for slot in slots {
-            self.adjust_location(slot);
+            if self.torrents[&slot].auto_tmm {
+                self.adjust_location(slot);
+            }
         }
+        self.events.push(Event::CategoryOptionsChanged(name.to_owned()));
         true
     }
 
-    /// Removes subcategories too. Their torrents are left without a category.
+    /// Removes subcategories too. Their torrents go to the parent category, or to none.
+    /// Ported from `SessionImpl::removeCategory`.
     pub fn remove_category(&mut self, name: &str) -> bool {
-        let removed = Arc::make_mut(&mut self.categories).remove(name);
-        if removed.is_empty() {
+        if !self.categories.contains(name) {
             return false;
         }
-        let slots: Vec<(Slot, String)> =
-            self.torrents.iter().map(|(slot, torrent)| (*slot, torrent.category.clone())).collect();
-        for (slot, _) in slots.into_iter().filter(|(_, category)| removed.contains(category)) {
-            self.change_category(slot, "");
+        let parent = name.rsplit_once('/').map_or("", |(parent, _)| parent);
+        let parent = if self.categories.contains(parent) { parent } else { "" };
+        let below = format!("{name}/");
+        // Before the removal, because a torrent that stays in place needs the old paths.
+        for slot in self.slots_where(|torrent| torrent.category == name || torrent.category.starts_with(&below)) {
+            self.change_category(slot, parent);
         }
+        let removed = Arc::make_mut(&mut self.categories).remove(name);
         self.store_categories();
         self.events.extend(removed.into_iter().map(Event::CategoryRemoved));
         true
@@ -695,7 +713,7 @@ impl Session {
             }
             PendingAdd::Restored { params } => (params, false),
         };
-        self.queue_changed = true;
+        self.queue_changed |= is_new;
         let slot = self.number();
         if let Some(info) = params.engine.metadata() {
             self.infos.insert(slot, Arc::new(info));
@@ -870,6 +888,10 @@ impl Session {
     }
 
     fn torrent_event(&mut self, key: Option<TorrentKey>, event: TorrentEvent, message: &str) {
+        let event = match event {
+            TorrentEvent::Conflict(metadata) => return self.merge_halves(metadata),
+            event => event,
+        };
         // These count even if the torrent is gone.
         match &event {
             TorrentEvent::ResumeData(_) | TorrentEvent::ResumeDataFailed(_) | TorrentEvent::ResumeDataUnmodified => {
@@ -1015,6 +1037,24 @@ impl Session {
         }
     }
 
+    /// A hybrid torrent was added once by each of its hashes. The one with the v2 hash stays.
+    /// Ported from `SessionImpl::handleTorrentConflictAlert`.
+    fn merge_halves(&mut self, metadata: TorrentInfo) {
+        let Ok(hashes) = metadata.describe().map(|metadata| metadata.info_hashes) else { return };
+        let v1 = self.slot(TorrentId::from_v1(hashes.v1));
+        let v2 = self.slot(TorrentId::new(&hashes));
+        if let (Some(v1), Some(v2)) = (v1, v2)
+            && v1 != v2
+        {
+            let id = self.torrents[&v1].id();
+            self.remove(id, false);
+        }
+        let kept = v2.or(v1).and_then(|slot| self.torrents.get(&slot));
+        if let Some(handle) = kept.and_then(|torrent| torrent.handle.clone()) {
+            self.jobs.push(Job::SetMetadata { handle, metadata });
+        }
+    }
+
     /// Ported from `TorrentImpl::handleMetadataReceived`.
     fn metadata_received(&mut self, slot: Slot, hashes: InfoHashes) {
         let Some(torrent) = self.torrent_mut(slot) else { return };
@@ -1098,7 +1138,11 @@ impl Session {
     fn finish_metadata(&mut self, slot: Slot, found: &FoundFiles) {
         let excluded = self.settings.excluded_names();
         let Some(metadata) = self.infos.get(&slot).and_then(|info| info.describe().ok()) else { return };
-        let Some(torrent) = self.torrent_mut(slot) else { return };
+        // Each save that came back in the meantime has started a search of its own. One is enough.
+        let Some(torrent) = self.torrent_mut(slot).filter(|torrent| torrent.maintenance == Maintenance::HandleMetadata)
+        else {
+            return;
+        };
         let mut fields = torrent.params.fields();
         let default = if fields.file_priorities.is_empty() { NORMAL } else { IGNORED };
         fields.file_priorities.resize(metadata.files.len(), default);
@@ -1642,6 +1686,10 @@ impl Session {
     }
 
     pub(crate) fn refresh(&mut self) {
+        // Until every torrent is back, the queue would be saved without the missing ones.
+        if !self.restored {
+            return;
+        }
         self.queue_save_needed |= std::mem::take(&mut self.queue_changed);
         self.report(self.engine.post_torrent_updates());
         self.report(self.engine.post_session_stats());
@@ -1661,7 +1709,7 @@ impl Session {
 
     pub(crate) fn begin_shutdown(&mut self) {
         self.report(self.engine.pause());
-        if std::mem::take(&mut self.queue_changed) {
+        if self.restored && std::mem::take(&mut self.queue_changed) {
             self.queue_save_needed = true;
             self.report(self.engine.post_torrent_updates());
         }

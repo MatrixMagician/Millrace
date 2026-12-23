@@ -44,10 +44,20 @@ pub fn apply_layout(layout: ContentLayout, paths: &mut [Utf8PathBuf]) {
     }
 }
 
-/// `Path::removedExtension`: up to the last dot of the file name, or the whole path.
+/// Extensions with a dot of their own that the shared MIME database knows, as Qt uses it.
+const LONG_EXTENSIONS: &str = "7z.001 abw.crashed abw.gz confext.raw cpio.gz dvi.bz2 dvi.gz eps.bz2 eps.gz \
+    epsf.bz2 epsf.gz epsi.bz2 epsi.gz fb2.zip geo.json img.xz pcf.gz pcf.z pdf.bz2 pdf.gz pdf.lz pdf.xz ps.bz2 ps.gz \
+    psf.gz qti.gz raw-disk-image.xz src.rpm svg.gz sysext.raw tar.bz tar.bz2 tar.bz3 tar.gz tar.lrz tar.lz tar.lz4 \
+    tar.lzma tar.lzo tar.xz tar.z tar.zst xcf.bz2 xcf.gz";
+
+/// `Path::removedExtension`, or the whole path if the name has no extension.
 fn without_extension(path: &Utf8Path) -> &Utf8Path {
     let name = path.file_name().unwrap_or_default();
-    match name.rfind('.') {
+    let lower = name.to_ascii_lowercase();
+    let long = LONG_EXTENSIONS.split_whitespace().find_map(|long| lower.strip_suffix(long)?.strip_suffix('.'));
+    // A dot at the very end starts no extension.
+    let last = || name.char_indices().next_back().and_then(|(end, _)| name[..end].rfind('.'));
+    match long.map(str::len).or_else(last) {
         Some(dot) => Utf8Path::new(&path.as_str()[..path.as_str().len() - (name.len() - dot)]),
         None => path,
     }
@@ -202,6 +212,20 @@ mod tests {
 
     fn paths(names: &[&str]) -> Vec<Utf8PathBuf> {
         names.iter().map(Utf8PathBuf::from).collect()
+    }
+
+    #[test]
+    fn extensions_follow_upstream() {
+        for (path, expected) in [
+            ("a/release.tar.gz", "a/release"),
+            ("A.TAR.GZ", "A"),
+            ("film.1080p.mkv", "film.1080p"),
+            ("none", "none"),
+            ("ends.", "ends."),
+            ("a.b.", "a"),
+        ] {
+            assert_eq!(super::without_extension(path.into()), expected, "{path}");
+        }
     }
 
     #[test]

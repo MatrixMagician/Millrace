@@ -58,7 +58,7 @@ impl Rig {
         self.path(&format!("test/data/BT_backup/{id}.{extension}"))
     }
 
-    async fn start(&self) -> Result<Running> {
+    async fn launch(&self) -> Result<(Core, Arc<Log>)> {
         let options = ProfileOptions { root: Some(self.path("")), ..ProfileOptions::default() };
         let profile = Arc::new(Profile::open("test", &options)?);
         let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
@@ -67,6 +67,11 @@ impl Rig {
         let core =
             Core::start(CoreConfig { profile, settings, log: Arc::clone(&log), identity, torrenting_port: None })
                 .await?;
+        Ok((core, log))
+    }
+
+    async fn start(&self) -> Result<Running> {
+        let (core, log) = self.launch().await?;
         let events = core.handle.subscribe();
         let running = Running { core, events, log };
         running.wait("restore", |handle| handle.view().is_restored.then_some(())).await?;
@@ -222,21 +227,23 @@ async fn a_magnet_link_changes_its_id_and_lays_out_its_files() -> Result<()> {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_category_moves_its_torrents() -> Result<()> {
     let source = Seed::start("v2-multi", 0)?;
-    let rig = Rig::new("Session\\DisableAutoTMMByDefault=false\n")?;
+    let rig = Rig::new(
+        "Session\\DisableAutoTMMByDefault=false\nSession\\DisableAutoTMMTriggers\\CategorySavePathChanged=false\n",
+    )?;
     let mut running = rig.start().await?;
-    let options = AddOptions { category: "films/old".to_owned(), ..AddOptions::default() };
+    let options = AddOptions { category: "films".to_owned(), ..AddOptions::default() };
     let id = running.add(source.params()?, options).await?.id;
     let torrent = running.state(id, TorrentState::StalledUploading).await?;
     assert!(torrent.is_auto_tmm);
-    source.check_files(rig.path("test/downloads/films/old").as_std_path(), str::to_owned)?;
+    source.check_files(rig.path("test/downloads/films").as_std_path(), str::to_owned)?;
 
     let target = rig.path("moved");
     let edited = CategoryOptions { save_path: target.clone(), ..CategoryOptions::default() };
     assert_eq!(running.handle().call(|session| session.edit_category("films", edited)).await, Some(true));
     assert_eq!(running.torrent(id)?.state, TorrentState::Moving);
-    running.wait("move", |handle| (handle.view().torrents[&id].location == target.join("old")).then_some(())).await?;
-    source.check_files(target.join("old").as_std_path(), str::to_owned)?;
-    assert!(!rig.path("test/downloads/films/old/multi/a.bin").exists());
+    running.wait("move", |handle| (handle.view().torrents[&id].location == target).then_some(())).await?;
+    source.check_files(target.as_std_path(), str::to_owned)?;
+    assert!(!rig.path("test/downloads/films/multi/a.bin").exists());
 
     assert_eq!(running.handle().call(|session| session.remove_category("films")).await, Some(true));
     running
@@ -357,6 +364,126 @@ async fn a_duplicate_is_refused_under_either_hash() -> Result<()> {
         running.event("duplicate", |event| matches!(event, Event::DuplicateTorrent { .. }).then_some(())).await?;
     }
     assert_eq!(running.handle().view().torrents.len(), 1);
+    running.core.shut_down().await;
+    Ok(())
+}
+
+/// Upstream's default: a new path is for new torrents. Files that are in place stay there.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_changed_or_removed_category_leaves_files_in_place() -> Result<()> {
+    let source = Seed::start("v1-multi", 0)?;
+    let rig =
+        Rig::new("Session\\DisableAutoTMMByDefault=false\nSession\\DisableAutoTMMTriggers\\CategoryChanged=true\n")?;
+    let mut running = rig.start().await?;
+    let films = rig.path("films");
+    let options = CategoryOptions { save_path: films.clone(), ..CategoryOptions::default() };
+    running.handle().call(|session| session.add_category("films", options)).await;
+    let options = AddOptions { category: "films".to_owned(), ..AddOptions::default() };
+    let id = running.add(source.params()?, options).await?.id;
+    running.state(id, TorrentState::StalledUploading).await?;
+    // Somebody else's file, where a category without a path of its own would put the torrent.
+    let other = rig.path("test/downloads/films/multi/a.bin");
+    fs::create_dir_all(other.parent().context("a parent")?)?;
+    fs::write(&other, "keep")?;
+
+    let removed = running.handle().call(|session| session.remove_category("films")).await;
+    let torrent = running.torrent(id)?;
+    assert_eq!((removed, torrent.is_auto_tmm, &torrent.save_path), (Some(true), false, &films));
+    assert_eq!((&torrent.state, torrent.category.as_str()), (&TorrentState::StalledUploading, ""));
+
+    running.handle().call(|session| session.add_category("shows", CategoryOptions::default())).await;
+    running.handle().call(move |session| session.set_category(id, "shows") && session.set_auto_tmm(id, true)).await;
+    let shows = rig.path("test/downloads/shows");
+    running.wait("move", |handle| (handle.view().torrents[&id].location == shows).then_some(())).await?;
+    let edited = CategoryOptions { save_path: rig.path("new"), ..CategoryOptions::default() };
+    running.handle().call(|session| session.edit_category("shows", edited)).await;
+    let torrent = running.torrent(id)?;
+    assert_eq!((torrent.is_auto_tmm, &torrent.save_path, &torrent.location), (false, &shows, &shows));
+    source.check_files(shows.as_std_path(), str::to_owned)?;
+    assert_eq!(fs::read(&other)?, b"keep");
+    running.core.shut_down().await;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_removed_subcategory_hands_its_torrents_to_the_parent() -> Result<()> {
+    let rig = Rig::new("Session\\DisableAutoTMMByDefault=false\n")?;
+    let mut running = rig.start().await?;
+    let torrent = fixture("v1").create(rig.root.path(), "http://127.0.0.1:9/announce", None)?;
+    let options = AddOptions { category: "films/old".to_owned(), stopped: Some(true), ..AddOptions::default() };
+    let id = running.add(AddParams::from_torrent(&torrent, LIMITS)?, options).await?.id;
+    assert_eq!(running.handle().call(|session| session.remove_category("films/old")).await, Some(true));
+    assert_eq!(running.torrent(id)?.category, "films");
+    assert_eq!(running.torrent(id)?.save_path, rig.path("test/downloads/films"));
+    running.core.shut_down().await;
+    Ok(())
+}
+
+/// Each change saves the torrent, and a save that returns while metadata is handled used to start
+/// the handling again.
+#[tokio::test(flavor = "multi_thread")]
+async fn changes_while_metadata_arrives_do_no_harm() -> Result<()> {
+    let source = Seed::start("magnet", 0)?;
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let id = running.add(source.params()?, AddOptions::default()).await?.id;
+    let tag = Tag::new("x").context("tag")?;
+    while running.torrent(id)?.state != TorrentState::StalledUploading {
+        let tag = tag.clone();
+        running.handle().call(move |session| session.add_tag(id, tag.clone()) && session.remove_tag(id, &tag)).await;
+    }
+    assert!(!running.log_text().contains("Failed to reload"), "{}", running.log_text());
+    running.handle().call(move |session| session.remove(id, true)).await;
+    running.wait("deletion", |_| running.log_text().contains("Torrent content removed").then_some(())).await?;
+    assert!(!rig.path("test/downloads/multi").exists());
+    running.core.shut_down().await;
+    let mut received = 0;
+    while let Some(event) = running.events.recv().await {
+        received += i32::from(matches!(event, Event::TorrentMetadataReceived(_)));
+    }
+    assert_eq!(received, 1);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_during_the_restore_keeps_the_queue() -> Result<()> {
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    for number in 0..300_u64 {
+        let magnet = format!("magnet:?xt=urn:btih:{:040x}", (number + 1) * 2_654_435_761);
+        let options = AddOptions { to_queue_top: Some(true), ..AddOptions::default() };
+        running.add(AddParams::from_magnet(&magnet)?, options).await?;
+    }
+    running.core.shut_down().await;
+    let queue = rig.path("test/data/BT_backup/queue");
+    let before = fs::read_to_string(&queue)?;
+    assert_eq!(before.lines().count(), 300);
+
+    let core = rig.launch().await?.0;
+    while core.handle.view().torrents.len() < 20 {
+        tokio::task::yield_now().await;
+    }
+    assert!(!core.handle.view().is_restored, "the restore was too fast for this test");
+    core.shut_down().await;
+    assert_eq!(fs::read_to_string(&queue)?, before);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_hybrid_torrent_added_by_both_hashes_becomes_one() -> Result<()> {
+    let source = Seed::start("magnet-hybrid", 0)?;
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let hashes = AddParams::from_torrent(&source.torrent, LIMITS)?.info().info_hashes;
+    let hex = |bytes: &[u8]| bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+    for topic in [format!("btih:{}", hex(&hashes.v1)), format!("btmh:1220{}", hex(&hashes.v2))] {
+        let magnet = format!("magnet:?xt=urn:{topic}&x.pe=127.0.0.1:{}", source.port);
+        running.add(AddParams::from_magnet(&magnet)?, AddOptions::default()).await?;
+    }
+    let id = TorrentId::new(&hashes);
+    running.state(id, TorrentState::StalledUploading).await?;
+    assert_eq!(running.handle().view().torrents.len(), 1);
+    source.check_files(rig.path("test/downloads").as_std_path(), str::to_owned)?;
     running.core.shut_down().await;
     Ok(())
 }

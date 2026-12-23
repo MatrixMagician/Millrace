@@ -76,6 +76,14 @@ impl SessionSettings {
         self.flag(key!("DisableAutoTMMTriggers/CategoryChanged"), false)
     }
 
+    pub fn leave_auto_tmm_on_category_path_change(&self) -> bool {
+        self.flag(key!("DisableAutoTMMTriggers/CategorySavePathChanged"), true)
+    }
+
+    pub fn uses_database(&self) -> bool {
+        self.text(key!("ResumeDataStorageType")) == "SQLite"
+    }
+
     pub fn append_extension(&self) -> bool {
         self.flag(key!("AddExtensionToIncompleteFiles"), false)
     }
