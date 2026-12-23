@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::thread::sleep;
@@ -219,6 +220,7 @@ impl Instance {
             fs::remove_dir_all(&profile)?;
         }
         write_profile(&profile, settings)?;
+        let owner = fs::metadata(&profile)?;
         let mut instance = Self {
             runtime: runtime()?,
             name,
@@ -231,6 +233,8 @@ impl Instance {
             .args(["run", "--detach", "--name", &instance.name])
             .arg("--publish")
             .arg(format!("127.0.0.1:{port}:{port}"))
+            // Docker on Linux keeps the owner of new files, and root's could not be moved or removed here.
+            .args(["--user", &format!("{}:{}", owner.uid(), owner.gid()), "--env", "HOME=/profile"])
             .arg("--volume")
             .arg(format!("{}:/profile", instance.profile.display()))
             .args(
