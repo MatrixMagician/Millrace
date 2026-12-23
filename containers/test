@@ -1,0 +1,34 @@
+#!/bin/sh
+# Builds the tests in the development image, then runs every test program at the same time.
+# usage: containers/test [2.0|2.1] [arguments for `cargo test`, such as -p mr-core]
+set -eu
+version=2.0
+case "${1:-}" in 2.0 | 2.1) version=$1 && shift ;; esac
+if [ $# = 0 ]; then set -- --workspace; fi
+exec "$(dirname "$0")/run" "$version" sh -euc '
+	logs=$(mktemp -d)
+	cargo test --locked --no-run --message-format=json "$@" >"$logs/build" || {
+		cargo test --locked --no-run "$@"
+		exit 1
+	}
+	# One line per program: its package folder and its path.
+	python3 -I - "$logs/build" >"$logs/programs" <<-"PY"
+		import json, os, sys
+		for line in open(sys.argv[1]):
+		    message = json.loads(line)
+		    if message.get("executable") and message["profile"]["test"]:
+		        print(os.path.dirname(message["manifest_path"]), message["executable"])
+	PY
+	while read -r folder program; do
+		name=$(basename "$program")
+		(cd "$folder" && CARGO_MANIFEST_DIR=$folder "$program" >"$logs/$name.log" 2>&1 || echo "$name" >>"$logs/failed") &
+	done <"$logs/programs"
+	wait
+	grep -h "^test result" "$logs"/*.log | sort | uniq -c
+	echo "$(wc -l <"$logs/programs") test programs"
+	if [ -e "$logs/failed" ]; then
+		while read -r name; do
+			echo "=== $name failed" && cat "$logs/$name.log"
+		done <"$logs/failed"
+		exit 1
+	fi' test "$@"

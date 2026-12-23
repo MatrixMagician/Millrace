@@ -1,0 +1,34 @@
+#!/bin/sh
+# Runs every client check at once, the long suite in parts with a server each.
+# usage: tests/clients/all <upstream|millrace>
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+logs=$(mktemp -d)
+part() { # <port> <name> <arguments for run>...
+	port=$1 name=$2
+	shift 2
+	if PORT=$port "$here/run" "$@" >"$logs/$name" 2>&1; then
+		echo "ok      $name"
+	else
+		echo "FAILED  $name, see $logs/$name" | tee -a "$logs/failed"
+	fi
+}
+suite() { # <port> <name> <pytest arguments>...
+	port=$1 name=$2
+	shift 2
+	part "$port" "$name" "$server" qbittorrent-api "$@"
+}
+server=$1
+"$here/run" "$server" fetch
+rest=$(printf -- '--ignore=tests/%s ' test_torrents.py test_torrent.py test_request.py test_rss.py test_search.py test_torrentcreator.py)
+part 18201 sonarr "$server" sonarr &
+part 18202 webui "$server" webui &
+suite 18203 api-torrents tests/test_torrents.py &
+suite 18204 api-torrent tests/test_torrent.py tests/test_request.py &
+# Millrace does not have these yet. On upstream, two tests of the torrent creator fail here.
+if [ "$server" = upstream ]; then suite 18205 api-later tests/test_rss.py tests/test_search.py tests/test_torrentcreator.py & fi
+# shellcheck disable=SC2086
+suite 18206 api-rest tests $rest &
+wait
+grep -hE '^(FAILED|ERROR) |^=+ .*(passed|failed)' "$logs"/* | sort -u || true
+[ ! -e "$logs/failed" ]

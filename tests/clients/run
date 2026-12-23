@@ -1,0 +1,99 @@
+#!/bin/sh
+# Runs third-party clients against a server, upstream's or ours.
+# usage: tests/clients/run <upstream|millrace> <qbittorrent-api|sonarr|webui|fetch> [arguments for pytest]
+#
+# Needs the images from containers/, and for `millrace` a build from `containers/run cargo build -p millrace-nox`.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+server=$1 client=$2
+shift 2
+runtime=${MR_CONTAINER:-container}
+cache=${MR_CACHE:-$HOME/.cache/millrace}
+port=${PORT:-18200}
+inner=$port
+name=millrace-client-$server-$client-$port
+work=$(mktemp -d "$cache/client.XXXXXX")
+trap '"$runtime" rm -f "$name" >/dev/null 2>&1 || true; "$runtime" rm -f "$name-test" >/dev/null 2>&1 || true; rm -r "$work"' EXIT
+
+# The commit is fixed, so that a change over there cannot break the check here.
+fetch_suite() {
+	suite=$cache/clients/qbittorrent-api
+	if [ ! -d "$suite" ]; then git clone --quiet https://github.com/rmartin16/qbittorrent-api "$suite"; fi
+	mkdir "$work/qbittorrent-api"
+	# Unlike a checkout, this can run several times at once.
+	git -C "$suite" archive 1c3e28edb2ebbafc34e183cacd700385c851a85c | tar -x -C "$work/qbittorrent-api"
+}
+
+start_server() {
+	case $server in
+	upstream) app=qBittorrent file=qBittorrent.conf program=qbittorrent-nox ;;
+	millrace) app=millrace file=millrace.conf program=/programs/millrace-nox ;;
+	esac
+	mkdir -p "$work/profile/$app/config"
+	# The hash is of "adminadmin". Without DHT and the like, only trackers and URLs of a test are contacted.
+	cat >"$work/profile/$app/config/$file" <<-'CONF'
+		[BitTorrent]
+		Session\DHTEnabled=false
+		Session\LSDEnabled=false
+		Session\PeXEnabled=false
+
+		[LegalNotice]
+		Accepted=true
+
+		[Preferences]
+		WebUI\Username=admin
+		WebUI\Password_PBKDF2="@ByteArray(ARQ77eY1NUZaQsuDHbIMCA==:0WMRkYTUWVT9wVvdDtHAjU9b3b7uB8NR1Gur2hmQCvCDpm39Q+PsJRJPaCU51dEiz+dTzh8qbPsL8WkFljQYFQ==)"
+	CONF
+	mkdir -p "$work/resources"
+	if [ -d "$work/qbittorrent-api" ]; then cp -R "$work/qbittorrent-api/tests/_resources/." "$work/resources"; fi
+	# Not as root, because some tests need folders that the server cannot write to.
+	"$runtime" run --detach --name "$name" --publish "127.0.0.1:$port:$inner" --user "$(id -u):$(id -g)" --env HOME=/profile \
+		--volume "$work/profile:/profile" --volume "$work/resources:/tmp/_resources" \
+		--volume "$cache/target-2.0/debug:/programs" \
+		--entrypoint sh millrace-upstream-nox:5.3.1 -c "exec $program --profile=/profile --webui-port=$inner" >/dev/null
+	for _ in $(seq 150); do
+		if curl --silent --output /dev/null "http://127.0.0.1:$port/"; then return; fi
+		sleep 0.2
+	done
+	"$runtime" logs "$name"
+	exit 1
+}
+
+# The address of the server as other containers see it.
+server_address() {
+	"$runtime" exec "$name" sh -c "hostname -I" | cut -d' ' -f1
+}
+
+case $client in
+qbittorrent-api)
+	fetch_suite
+	# The suite wants its server on this port, on its own machine.
+	inner=8080
+	start_server
+	"$runtime" run --rm --name "$name-test" --volume "$work/qbittorrent-api:/qbittorrent-api" --workdir /qbittorrent-api \
+		--volume "$here:/clients" --env QBITTORRENTAPI_HOST=localhost:8080 --env QBITTORRENTAPI_USERNAME=admin \
+		--env QBITTORRENTAPI_PASSWORD=adminadmin --env QBT_VER=v5.3.1 --env IS_QBT_DEV=false \
+		--env SETUPTOOLS_SCM_PRETEND_VERSION=2026.12.0 docker.io/library/python:3.13-slim \
+		sh -c 'pip install --quiet --disable-pip-version-check --root-user-action=ignore . pytest==9.2.0 &&
+			{ python /clients/forward.py "$0" & } &&
+			exec setpriv --reuid=1000 --clear-groups python -m pytest -q -p no:cacheprovider "$@"' "$(server_address)" "$@"
+	;;
+fetch)
+	fetch_suite
+	;;
+sonarr)
+	start_server
+	"$runtime" run --detach --name "$name-test" --publish "127.0.0.1:18989:8989" ghcr.io/linuxserver/sonarr@sha256:cc6192b35a9e29b784f7ea5f5d0aed048efbecc31289283c502814c51cb56ec7 >/dev/null
+	python3 -I "$here/sonarr.py" "$(server_address)" "$port" "$runtime" "$name-test"
+	;;
+webui)
+	start_server
+	cd "$here"
+	if [ ! -d node_modules ]; then npm ci --silent; fi
+	PORT=$port npx playwright test --reporter=line --output "test-results/$name"
+	;;
+*)
+	echo "unknown client: $client" >&2
+	exit 2
+	;;
+esac
