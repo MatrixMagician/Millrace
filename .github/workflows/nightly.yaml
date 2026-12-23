@@ -1,0 +1,40 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upstream:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: docker build --tag millrace-upstream-nox:5.3.1 --file containers/upstream-nox.Containerfile containers
+      - run: cargo xtask parity --check
+        env:
+          MR_CONTAINER: docker
+
+  engine:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        libtorrent: ["2.0", "2.1"]
+    env:
+      MR_CONTAINER: docker
+      MR_CPUS: 4
+      MR_MEMORY: 12g
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker build --tag millrace-dev:1 --file containers/dev.Containerfile containers
+      - run: containers/run ${{ matrix.libtorrent }} cargo test --workspace --locked
+      - run: containers/fuzz ${{ matrix.libtorrent }} 120 ${{ github.run_number }}

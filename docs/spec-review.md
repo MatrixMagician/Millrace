@@ -52,6 +52,8 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C8 | 3 (D14), 12 | glibc targets only, and a static `millrace-nox`. | A static glibc binary cannot load name-service modules, so host lookups inside libtorrent may fail. Use the musl targets for the static binary, or ship a dynamic one. Decide by M11. |
 | C9 | 7.3 | One settings list. | Some `settings_pack` fields need libtorrent 2.0.12, 2.0.13 or 2.1. The checklist marks the ones that are absent from 2.0.11, the version Debian 13 ships. |
 | C10 | 7.9 | The GUI checklist comes from `.ui` files and column enums. | Upstream builds many menu actions in C++ code, including the whole transfer-list context menu. The checklist lists those too. |
+| C11 | 6.3 | The `Engine` trait names torrents by `TorrentId`, an info-hash. | It names them by a number that the caller chooses. A hybrid torrent gains a second hash when its metadata arrives. `TorrentId` stays the name used above the engine. |
+| C12 | 6.13 | No mention of the locale. | libtorrent 2.0 cannot open non-ASCII file names in a process without a UTF-8 locale. Services and containers often have none. The bridge switches the character type to `C.UTF-8`, as Qt does. |
 
 ## Open questions
 
