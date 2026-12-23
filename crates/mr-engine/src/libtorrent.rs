@@ -8,8 +8,8 @@ use mr_lt_sys::ffi::{self, AlertKind};
 use crate::{
     AddFailure, AddParams, Alert, AlertBody, Endpoint, Engine, EngineSettings, IpFilter, Metric, MoveMode,
     PartialPiece, PeerInfo, PortProtocol, RemoveMode, Result, ResumeFlags, SessionOptions, SessionProxy, SettingValue,
-    TorrentEvent, TorrentFlags, TorrentHandle, TorrentInfo, TorrentKey, TorrentQueries, TorrentStatus, TrackerEntry,
-    TrackerSpec, Versions,
+    TorrentFlags, TorrentHandle, TorrentInfo, TorrentKey, TorrentQueries, TorrentStatus, TrackerEntry, TrackerSpec,
+    Versions,
 };
 
 pub fn versions() -> Versions {
@@ -89,7 +89,10 @@ impl Engine for LibtorrentEngine {
     }
 
     fn remove_torrent(&self, key: TorrentKey, mode: RemoveMode) -> Result<()> {
-        match self.read_handles().get(&key) {
+        // Later commands must not reach the torrent. If one resumes it now, libtorrent 2.1 keeps the
+        // removed torrent alive until a tracker timer fires a minute later.
+        let handle = self.write_handles().remove(&key);
+        match handle {
             Some(handle) => Ok(self.session.remove_torrent(&handle.0, mode)?),
             None => Ok(()),
         }
@@ -120,9 +123,6 @@ impl Engine for LibtorrentEngine {
                 kind => AlertBody::read(&batch, index, kind)?,
             };
             let Some(body) = body else { continue };
-            if let AlertBody::Torrent { key, event: TorrentEvent::Removed(_) } = &body {
-                self.write_handles().remove(key);
-            }
             out.push(Alert { message: batch.message(index)?, body });
         }
         Ok(())

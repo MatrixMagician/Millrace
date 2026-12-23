@@ -11,6 +11,7 @@ pub(crate) struct Request {
     pub query: String,
     /// The inclusive byte range of a `Range` header.
     pub range: Option<(u64, u64)>,
+    close: bool,
 }
 
 /// Serves `respond` on a free loopback port until the process ends.
@@ -43,6 +44,9 @@ fn answer(stream: &TcpStream, respond: &dyn Fn(&Request) -> Result<Vec<u8>>) -> 
         }
         writer.write_all(b"\r\n")?;
         writer.write_all(&body)?;
+        if request.close {
+            break;
+        }
     }
     Ok(())
 }
@@ -55,16 +59,18 @@ fn read_request(reader: &mut impl BufRead) -> Result<Option<Request>> {
     let target = line.split(' ').nth(1).context("malformed request line")?;
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let (path, query) = (path.to_owned(), query.to_owned());
-    let mut range = None;
+    let (mut range, mut close) = (None, false);
     loop {
         let mut header = String::new();
         reader.read_line(&mut header)?;
         let header = header.trim_end();
         if header.is_empty() {
-            return Ok(Some(Request { path, query, range }));
+            return Ok(Some(Request { path, query, range, close }));
         }
         let (name, value) = header.split_once(':').context("malformed header")?;
-        if name.eq_ignore_ascii_case("range") {
+        if name.eq_ignore_ascii_case("connection") {
+            close = value.trim().eq_ignore_ascii_case("close");
+        } else if name.eq_ignore_ascii_case("range") {
             let (first, last) =
                 value.trim().strip_prefix("bytes=").and_then(|value| value.split_once('-')).context("range")?;
             range = Some((first.parse()?, last.parse()?));

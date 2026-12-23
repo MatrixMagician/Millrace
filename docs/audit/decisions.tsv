@@ -23,3 +23,5 @@ ts	phase	decision	why	evidence	result
 2026-12-23T14:54:01Z	m1	switch the process to UTF-8 inside the bridge	libtorrent 2.0 cannot open non-English file names when no language is set, as in many containers	crates/mr-lt-sys/shim/session.cpp	fixed, the tests run without a language set
 2026-12-23T14:54:01Z	m1	re-export the bridge's plain data types from mr-engine instead of copying them	a second set of identical types would add code and no safety	crates/mr-engine/src/lib.rs	done
 2026-12-23T14:54:01Z	m1	left the vendored libtorrent build for the packaging milestone	nothing before M11 needs a static binary	docs/spec.md section 12	open
+2026-12-23T15:05:02Z	m1	a torrent is unreachable as soon as its removal is requested	resuming it after that made libtorrent 2.1 keep it alive for 60 seconds, in up to 5 of 16 runs	crates/mr-engine/src/libtorrent.rs	160 of 160 removals finish, and the libtorrent log showed the cause
+2026-12-23T15:05:02Z	m1	ruled out the disk layer before finding the real cause	two earlier guesses, a missed wake-up and a blocked main thread, did not survive a test	crates/mr-swarm/tests/operations.rs	the same wait showed on every disk backend

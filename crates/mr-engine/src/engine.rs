@@ -84,8 +84,9 @@ pub trait Engine: Send + Sync + 'static {
     fn apply_settings(&self, settings: &EngineSettings) -> Result<()>;
     /// The outcome arrives as `AlertBody::Added` with the same key.
     fn add_torrent(&self, params: &AddParams, key: TorrentKey) -> Result<()>;
+    /// Does nothing for an unknown key. The torrent is gone once `TorrentEvent::Removed` arrives.
     fn remove_torrent(&self, key: TorrentKey, mode: RemoveMode) -> Result<()>;
-    /// Available from the `Added` alert until the `Removed` alert.
+    /// Available from the `Added` alert until `remove_torrent`.
     fn handle(&self, key: TorrentKey) -> Option<Arc<dyn TorrentHandle>>;
     fn post_torrent_updates(&self) -> Result<()>;
     fn post_session_stats(&self) -> Result<()>;
