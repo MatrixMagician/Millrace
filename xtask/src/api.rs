@@ -123,8 +123,13 @@ impl Container {
         let container = Self { runtime: runtime()?, name: format!("millrace-parity-api-{}", std::process::id()) };
         let programs = programs("mr-parity")?;
         let parity = repo_root().join("tests/parity");
+        // The profile that Docker applies on Ubuntu forbids the mounts in `ISOLATED`. Apple's `container`
+        // has neither the profile nor the option.
+        let is_apple = Path::new(&container.runtime).ends_with("container");
+        let security: &[&str] = if is_apple { &[] } else { &["--security-opt", "apparmor=unconfined"] };
         let output = Command::new(&container.runtime)
             .args(["run", "--detach", "--name", &container.name, "--cap-add", "ALL"])
+            .args(security)
             .args(["--cpus", "4", "--memory", "4g"])
             .args(["--volume", &format!("{}:{SWARM}", programs.display())])
             .args(["--volume", &format!("{}:{PARITY}", parity.display())])
