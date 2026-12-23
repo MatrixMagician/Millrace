@@ -1,0 +1,26 @@
+#!/bin/sh
+# Fuzzes the libtorrent bridge with memory checks, on several seeds at once.
+# usage: containers/fuzz [2.0|2.1] <seconds> [first seed]
+set -eu
+version=2.0
+case "${1:-}" in 2.0 | 2.1) version=$1 && shift ;; esac
+# rustc links without the compiler's default libraries, so the checkers are named here. The explicit
+# target keeps them out of build scripts.
+exec "$(dirname "$0")/run" "$version" env MR_SANITIZE=address,undefined \
+	RUSTFLAGS="-Clink-arg=-lasan -Clink-arg=-lubsan" CARGO_TARGET_DIR=/target/fuzz \
+	sh -euc '
+	target=$(uname -m)-unknown-linux-gnu
+	cargo build --quiet --package mr-swarm --bin mr-fuzz --locked --target "$target"
+	# It must load first, or it does not see any allocation and reports nothing.
+	checker=$(realpath "$(cc -print-file-name=libasan.so)")
+	pids=""
+	for seed in $(seq "$2" $(($2 + $(nproc) - 1))); do
+		LD_PRELOAD=$checker "/target/fuzz/$target/debug/mr-fuzz" "$1" "$seed" & pids="$pids $!"
+	done
+	status=0
+	for pid in $pids; do
+		wait "$pid" && continue
+		status=1
+		if [ -f "/tmp/mr-fuzz-$pid" ]; then echo "input of $pid:" && base64 -w0 "/tmp/mr-fuzz-$pid" && echo; fi
+	done
+	exit $status' fuzz "$1" "${2:-1}"

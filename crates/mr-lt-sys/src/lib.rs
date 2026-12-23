@@ -424,6 +424,11 @@ pub mod ffi {
         /// Null when the torrent has no metadata yet.
         fn metadata(self: &AddParams) -> UniquePtr<TorrentInfo>;
         fn set_metadata(self: Pin<&mut AddParams>, metadata: &TorrentInfo);
+        /// Whether these parameters say which pieces are already complete.
+        fn has_pieces(self: &AddParams) -> bool;
+        fn clear_pieces(self: Pin<&mut AddParams>);
+        /// Copies complete, verified and partial pieces.
+        fn copy_pieces(self: Pin<&mut AddParams>, from: &AddParams);
         fn to_resume_data(self: &AddParams) -> Result<Vec<u8>>;
         fn to_torrent_file(self: &AddParams) -> Result<Vec<u8>>;
 

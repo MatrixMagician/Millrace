@@ -294,6 +294,25 @@ namespace mr
         native.ti = std::make_shared<lt::torrent_info>(*metadata.native);
     }
 
+    bool AddParams::has_pieces() const
+    {
+        return !native.have_pieces.empty();
+    }
+
+    void AddParams::clear_pieces()
+    {
+        native.have_pieces.clear();
+        native.verified_pieces.clear();
+        native.unfinished_pieces.clear();
+    }
+
+    void AddParams::copy_pieces(const AddParams &from)
+    {
+        native.have_pieces = from.native.have_pieces;
+        native.verified_pieces = from.native.verified_pieces;
+        native.unfinished_pieces = from.native.unfinished_pieces;
+    }
+
     rust::Vec<std::uint8_t> AddParams::to_resume_data() const
     {
         return bytes(lt::write_resume_data_buf(native));

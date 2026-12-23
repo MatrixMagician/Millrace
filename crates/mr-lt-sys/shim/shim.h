@@ -81,6 +81,9 @@ namespace mr
         ParamsInfo info() const;
         std::unique_ptr<TorrentInfo> metadata() const;
         void set_metadata(const TorrentInfo &metadata);
+        bool has_pieces() const;
+        void clear_pieces();
+        void copy_pieces(const AddParams &from);
         rust::Vec<std::uint8_t> to_resume_data() const;
         rust::Vec<std::uint8_t> to_torrent_file() const;
 

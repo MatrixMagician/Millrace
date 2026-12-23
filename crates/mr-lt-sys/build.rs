@@ -22,5 +22,10 @@ fn main() {
     for (name, value) in &library.defines {
         build.define(name, value.as_deref());
     }
+    // For the fuzzer. The final link needs the same flag, see containers/fuzz.
+    println!("cargo::rerun-if-env-changed=MR_SANITIZE");
+    if let Ok(sanitizers) = std::env::var("MR_SANITIZE") {
+        build.flag(format!("-fsanitize={sanitizers}")).flag("-fno-sanitize-recover=all");
+    }
     build.compile("mr-lt-shim");
 }

@@ -39,6 +39,20 @@ impl AddParams {
         self.0.pin_mut().set_metadata(&metadata.0);
     }
 
+    /// Whether these parameters say which pieces are already complete.
+    pub fn has_pieces(&self) -> bool {
+        self.0.has_pieces()
+    }
+
+    pub fn clear_pieces(&mut self) {
+        self.0.pin_mut().clear_pieces();
+    }
+
+    /// Copies complete, verified and partial pieces.
+    pub fn copy_pieces(&mut self, from: &Self) {
+        self.0.pin_mut().copy_pieces(&from.0);
+    }
+
     pub fn to_resume_data(&self) -> Result<Vec<u8>> {
         Ok(self.0.to_resume_data()?)
     }

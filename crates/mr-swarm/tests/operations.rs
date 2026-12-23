@@ -4,12 +4,15 @@ use std::fs;
 use std::net::Ipv4Addr;
 use std::path::Path;
 use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow, ensure};
 use mr_engine::{
     AddFailure, AddParams, AlertBody, CreateRequest, DiskIo, Endpoint, EngineSettings, IpFilter, LibtorrentEngine,
     MoveMode, NewFile, PortProtocol, RemoveMode, RenamedFile, ResumeFlags, SessionEvent, SessionOptions, SettingValue,
-    TorrentEvent, TorrentFlags, TorrentFormat, TorrentHandle, TorrentKey, TrackerSpec, create_torrent, session_metrics,
+    TorrentEvent, TorrentFlags, TorrentFormat, TorrentHandle, TorrentKey, TorrentState, TrackerSpec, create_torrent,
+    session_metrics,
 };
 use mr_swarm::{LIMITS, Peer, Tracker, fixtures};
 use tempfile::TempDir;
@@ -110,17 +113,23 @@ fn resume_data_restores_a_torrent_without_a_check() -> Result<()> {
     let params = AddParams::from_resume_data(&data, LIMITS)?;
     assert_eq!(params.fields().save_path, seeding.root.path().to_str().expect("a UTF-8 path"));
     assert!(params.info().has_metadata);
+
+    let mut cleared = params.clone();
+    cleared.clear_pieces();
+    assert!(params.has_pieces() && !cleared.has_pieces());
+    cleared.copy_pieces(&params);
+    assert_eq!(cleared.to_resume_data()?, data);
+
     let mut peer = Peer::start(DiskIo::Default)?;
-    let key = TorrentKey(5);
-    add(&mut peer, params, key, seeding.root.path())?;
-    let mut checked = false;
-    peer.wait_for_event("completion", key, |event| {
-        checked |= matches!(event, TorrentEvent::Checked | TorrentEvent::ResumeDataRejected { .. });
-        finished(event)
-    })
-    .or_else(|error| {
-        if peer.engine.handle(key).expect("a handle").status()?.progress == 1.0 { Ok(()) } else { Err(error) }
-    })?;
+    let handle = add(&mut peer, params, TorrentKey(5), seeding.root.path())?;
+    // A file check would pass through a state with less than full progress.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while TorrentState::from(&handle.status()?) == TorrentState::CheckingResumeData {
+        ensure!(Instant::now() < deadline, "still reading resume data");
+        thread::sleep(Duration::from_millis(5));
+    }
+    let status = handle.status()?;
+    assert_eq!((TorrentState::from(&status), status.progress), (TorrentState::Seeding, 1.0));
     Ok(())
 }
 
@@ -173,10 +182,10 @@ fn a_removed_torrent_answers_with_errors() -> Result<()> {
     seeding.peer.wait_for_event("removal", KEY, |event| matches!(event, TorrentEvent::Removed(_)).then_some(()))?;
     // libtorrent frees the torrent a little after the alert.
     let handle = &seeding.handle;
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(10);
     while handle.status().is_ok() {
-        ensure!(std::time::Instant::now() < deadline, "the torrent never went away");
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        ensure!(Instant::now() < deadline, "the torrent never went away");
+        thread::sleep(Duration::from_millis(10));
     }
     assert!(handle.pause().is_err());
     assert!(handle.trackers().is_err());
