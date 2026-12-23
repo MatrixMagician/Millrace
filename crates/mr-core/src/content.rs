@@ -12,10 +12,10 @@ pub const INCOMPLETE_EXTENSION: &str = ".!qB";
 const UNWANTED_FOLDER: &str = ".unwanted";
 
 /// The first path component that all files share.
-pub fn root_folder(paths: &[Utf8PathBuf]) -> Option<String> {
+pub fn root_folder<'a>(paths: impl IntoIterator<Item = &'a (impl AsRef<Utf8Path> + ?Sized + 'a)>) -> Option<String> {
     let mut root = None;
     for path in paths {
-        let (first, _) = path.as_str().split_once('/')?;
+        let (first, _) = path.as_ref().as_str().split_once('/')?;
         match root {
             None => root = Some(first),
             Some(root) if root == first => {}
@@ -26,7 +26,7 @@ pub fn root_folder(paths: &[Utf8PathBuf]) -> Option<String> {
 }
 
 pub fn apply_layout(layout: ContentLayout, paths: &mut [Utf8PathBuf]) {
-    let root = root_folder(paths);
+    let root = root_folder(&*paths);
     match (layout, root) {
         (ContentLayout::NoSubfolder, Some(root)) => {
             for path in paths {

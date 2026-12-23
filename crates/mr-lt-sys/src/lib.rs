@@ -204,6 +204,14 @@ pub mod ffi {
         pieces: Vec<u8>,
     }
 
+    /// A torrent as the session created it.
+    #[derive(Clone, Debug, Default)]
+    struct InitialState {
+        status: TorrentStatus,
+        trackers: Vec<TrackerSpec>,
+        url_seeds: Vec<String>,
+    }
+
     #[derive(Clone, Debug)]
     struct PeerInfo {
         endpoint: Endpoint,
@@ -410,6 +418,7 @@ pub mod ffi {
         fn set_str(self: Pin<&mut SettingsPack>, name: &str, value: &str) -> Result<()>;
 
         type TorrentInfo;
+        fn duplicate(self: &TorrentInfo) -> UniquePtr<TorrentInfo>;
         fn describe(self: &TorrentInfo) -> Result<Metadata>;
         /// Concatenated SHA-1 hashes. Empty for a v2-only torrent.
         fn piece_hashes(self: &TorrentInfo) -> Vec<u8>;
@@ -465,8 +474,8 @@ pub mod ffi {
         /// Dropping the proxy blocks until the session has shut down.
         fn abort(self: &Session) -> Result<UniquePtr<SessionProxy>>;
 
-        /// The status a torrent had when the session created it. Each key answers once.
-        fn take_initial_status(self: &Session, key: u64) -> Result<TorrentStatus>;
+        /// Each key answers once.
+        fn take_initial_state(self: &Session, key: u64) -> Result<InitialState>;
 
         type AlertBatch;
         fn count(self: &AlertBatch) -> usize;

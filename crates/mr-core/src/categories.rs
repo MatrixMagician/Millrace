@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use mr_config::{Utf8Path, Utf8PathBuf};
 use serde_json::{Map, Value};
 
-use crate::{CategoryOptions, DownloadPathOption};
+use crate::{CategoryOptions, DownloadPathOption, ShareLimits};
 
 /// The paths torrents without a category use.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -107,6 +107,16 @@ impl Categories {
         }
     }
 
+    /// The limits of the category, with those of its parents and of the session for what it leaves open.
+    pub fn share_limits(&self, name: &str, defaults: ShareLimits) -> ShareLimits {
+        let names = std::iter::successors(Some(name), |name| name.rsplit_once('/').map(|(parent, _)| parent));
+        let mut limits = ShareLimits::default();
+        for options in names.filter_map(|name| self.get(name)) {
+            limits = limits.or(options.share_limits);
+        }
+        limits.or(defaults)
+    }
+
     /// Where incomplete torrents go, or `None` when they stay in the save path.
     pub fn download_path(&self, name: &str, defaults: &DefaultPaths) -> Option<Utf8PathBuf> {
         let option = self.inherited_download_path(name);
@@ -170,7 +180,7 @@ fn valid_file_name(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{Categories, DefaultPaths};
-    use crate::{CategoryOptions, DownloadPathOption};
+    use crate::{CategoryOptions, DownloadPathOption, ShareLimitAction, ShareLimits, ShareLimitsMode};
 
     fn defaults() -> DefaultPaths {
         DefaultPaths { save: "/save".into(), download: "/part".into(), download_enabled: false }
@@ -214,6 +224,27 @@ mod tests {
         ] {
             assert_eq!(categories.save_path(name, &defaults()), path, "{name}");
         }
+    }
+
+    #[test]
+    fn share_limits_inherit_one_by_one() {
+        let limits = |ratio, seeding_minutes| ShareLimits { ratio, seeding_minutes, ..ShareLimits::default() };
+        let mut categories = Categories::default();
+        let options = |share_limits| CategoryOptions { share_limits, ..CategoryOptions::default() };
+        categories.add("a", options(limits(2.0, 30)));
+        categories.add("a/b", options(limits(-1.0, -2)));
+        let session = ShareLimits {
+            ratio: 5.0,
+            seeding_minutes: -1,
+            inactive_seeding_minutes: 7,
+            mode: ShareLimitsMode::MatchAny,
+            action: ShareLimitAction::Stop,
+        };
+        assert_eq!(categories.share_limits("", session), session);
+        assert_eq!(categories.share_limits("unknown", session), session);
+        assert_eq!(categories.share_limits("a", session), ShareLimits { ratio: 2.0, seeding_minutes: 30, ..session });
+        let inner = ShareLimits { ratio: -1.0, seeding_minutes: 30, ..session };
+        assert_eq!(categories.share_limits("a/b", session), inner);
     }
 
     #[test]

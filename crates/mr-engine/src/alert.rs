@@ -3,8 +3,8 @@ use std::sync::Arc;
 use mr_lt_sys::ffi::{self, AlertKind};
 
 use crate::{
-    AddParams, BlockReason, Endpoint, ErrorInfo, InfoHashes, ListenEvent, PortmapEvent, Result, TorrentHandle,
-    TorrentInfo, TorrentKey, TorrentStatus, TrackerEvent,
+    AddParams, BlockReason, Endpoint, ErrorInfo, InfoHashes, InitialState, ListenEvent, PortmapEvent, Result,
+    TorrentHandle, TorrentInfo, TorrentKey, TorrentStatus, TrackerEvent,
 };
 
 pub struct Alert {
@@ -37,8 +37,7 @@ pub enum AlertBody {
 #[derive(Clone)]
 pub struct Added {
     pub handle: Arc<dyn TorrentHandle>,
-    /// As it was when the session created the torrent.
-    pub status: Box<TorrentStatus>,
+    pub state: Box<InitialState>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

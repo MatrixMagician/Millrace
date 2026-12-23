@@ -1,6 +1,11 @@
 //! The session against real peers on the loopback interface.
 
+mod control;
+mod edit;
+mod metadata;
 mod states;
+mod tracker_list;
+mod url;
 
 use std::fs;
 use std::path::Path;
@@ -11,9 +16,10 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
     AddOptions, CategoryOptions, ContentLayout, Core, CoreConfig, CoreHandle, Event, Identity, Log, OperatingMode,
-    StopCondition, Tag, TorrentId, TorrentState, TorrentView,
+    Session, StopCondition, Tag, TorrentId, TorrentState, TorrentView,
 };
 use mr_engine::AddParams;
+use mr_net::Downloader;
 use mr_swarm::{Fixture, LIMITS, Seed, fixtures};
 use tempfile::TempDir;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -39,6 +45,7 @@ struct Running {
     core: Core,
     events: UnboundedReceiver<Event>,
     log: Arc<Log>,
+    settings: Arc<SettingsStore>,
 }
 
 impl Rig {
@@ -58,22 +65,24 @@ impl Rig {
         self.path(&format!("test/data/BT_backup/{id}.{extension}"))
     }
 
-    async fn launch(&self) -> Result<(Core, Arc<Log>)> {
+    async fn launch(&self) -> Result<(Core, Arc<Log>, Arc<SettingsStore>)> {
         let options = ProfileOptions { root: Some(self.path("")), ..ProfileOptions::default() };
         let profile = Arc::new(Profile::open("test", &options)?);
         let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
+        let store = Arc::clone(&settings);
         let log = Arc::new(Log::default());
         let identity = Identity { fingerprint: "-MR0100-".to_owned(), user_agent: "Millrace/test".to_owned() };
-        let core =
-            Core::start(CoreConfig { profile, settings, log: Arc::clone(&log), identity, torrenting_port: None })
-                .await?;
-        Ok((core, log))
+        let downloader = Downloader::new(Arc::clone(&settings));
+        let config =
+            CoreConfig { profile, settings, log: Arc::clone(&log), identity, downloader, torrenting_port: None };
+        let core = Core::start(config).await?;
+        Ok((core, log, store))
     }
 
     async fn start(&self) -> Result<Running> {
-        let (core, log) = self.launch().await?;
+        let (core, log, settings) = self.launch().await?;
         let events = core.handle.subscribe();
-        let running = Running { core, events, log };
+        let running = Running { core, events, log, settings };
         running.wait("restore", |handle| handle.view().is_restored.then_some(())).await?;
         Ok(running)
     }
@@ -94,6 +103,12 @@ impl Running {
             }
         };
         timeout(PATIENCE, poll).await.map_err(|_| anyhow!("no {what}. Log:\n{}", self.log_text()))
+    }
+
+    /// Saves the settings too, as the program does.
+    async fn stop(self) -> Result<()> {
+        self.core.shut_down().await;
+        Ok(self.settings.save()?)
     }
 
     fn log_text(&self) -> String {
@@ -123,6 +138,31 @@ impl Running {
             _ => None,
         })
         .await?
+    }
+
+    async fn call<T: Send + 'static>(&self, command: impl FnOnce(&mut Session) -> T + Send + 'static) -> Result<T> {
+        self.handle().call(command).await.context("no session")
+    }
+
+    /// Adds a fixture that is stopped, below `folder`, without its files. Its tracker answers nothing.
+    async fn add_stopped(&mut self, rig: &Rig, name: &str, options: AddOptions) -> Result<TorrentId> {
+        let torrent = fixture(name).create(rig.path("source").as_std_path(), "http://127.0.0.1:9/announce", None)?;
+        let options = AddOptions { stopped: Some(true), ..options };
+        Ok(self.add(AddParams::from_torrent(&torrent, LIMITS)?, options).await?.id)
+    }
+
+    /// Adds a fixture whose files are all there, and waits until it seeds.
+    async fn add_complete(&mut self, rig: &Rig, name: &str) -> Result<TorrentId> {
+        let files = rig.path("complete");
+        let torrent = fixture(name).create(files.as_std_path(), "http://127.0.0.1:9/announce", None)?;
+        let options = AddOptions { save_path: files, ..AddOptions::default() };
+        let id = self.add(AddParams::from_torrent(&torrent, LIMITS)?, options).await?.id;
+        self.state(id, TorrentState::StalledUploading).await?;
+        Ok(id)
+    }
+
+    async fn until(&self, id: TorrentId, what: &str, check: impl Fn(&TorrentView) -> bool) -> Result<Arc<TorrentView>> {
+        self.wait(what, |handle| handle.view().torrents.get(&id).filter(|torrent| check(torrent)).cloned()).await
     }
 
     fn torrent(&self, id: TorrentId) -> Result<Arc<TorrentView>> {
@@ -240,7 +280,9 @@ async fn a_category_moves_its_torrents() -> Result<()> {
     let target = rig.path("moved");
     let edited = CategoryOptions { save_path: target.clone(), ..CategoryOptions::default() };
     assert_eq!(running.handle().call(|session| session.edit_category("films", edited)).await, Some(true));
-    assert_eq!(running.torrent(id)?.state, TorrentState::Moving);
+    // On one disk the move may be over already.
+    let torrent = running.torrent(id)?;
+    assert!(torrent.state == TorrentState::Moving || torrent.location == target, "{:?}", torrent.state);
     running.wait("move", |handle| (handle.view().torrents[&id].location == target).then_some(())).await?;
     source.check_files(target.as_std_path(), str::to_owned)?;
     assert!(!rig.path("test/downloads/films/multi/a.bin").exists());

@@ -1,16 +1,21 @@
 //! One torrent of the session. Ported from upstream's `torrentimpl.cpp`.
 
 use std::collections::{BTreeSet, VecDeque};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_engine::{
-    AddParams, InfoHashes, Metadata, TorrentFlags, TorrentHandle, TorrentKey, TorrentState as EngineState,
-    TorrentStatus,
+    AddParams, InfoHashes, InitialState, Metadata, TorrentFlags, TorrentHandle, TorrentKey,
+    TorrentState as EngineState, TorrentStatus, clock_now,
 };
 
 use crate::content::{actual_path, user_path};
-use crate::{ContentLayout, OperatingMode, ShareLimits, SslParameters, StopCondition, Tag, TorrentId, TorrentParams};
+use crate::speed::SpeedMonitor;
+use crate::view::{FileView, MAX_ETA};
+use crate::{
+    ContentLayout, OperatingMode, ShareLimits, ShareLimitsMode, SslParameters, StopCondition, Tag, TorrentId,
+    TorrentParams, TrackerStatus,
+};
 
 /// The states of upstream's `TorrentState`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -87,17 +92,34 @@ pub(crate) struct File {
     pub completed: bool,
 }
 
+type EngineCommand = Box<dyn FnOnce(&dyn TorrentHandle) -> mr_engine::Result<()> + Send>;
+
+impl File {
+    /// The name on disk that goes with a name for the user.
+    pub fn disk_path(&self, path: &Utf8Path, append_extension: bool, unwanted_folder: bool) -> Utf8PathBuf {
+        let incomplete = append_extension && self.size > 0 && !self.completed;
+        actual_path(path, incomplete, unwanted_folder && self.priority == IGNORED)
+    }
+}
+
 pub(crate) struct Torrent {
     pub key: TorrentKey,
     /// `None` while the torrent is being added to the engine again.
     pub handle: Option<Arc<dyn TorrentHandle>>,
+    /// Commands that arrived while there was no handle.
+    waiting: Vec<EngineCommand>,
     pub hashes: InfoHashes,
     pub status: TorrentStatus,
     pub state: TorrentState,
     /// Kept in step with the engine, for saving and for adding the torrent again.
     pub params: AddParams,
     pub metadata: Option<Arc<Metadata>>,
-    pub files: Vec<File>,
+    files: Vec<File>,
+    /// `files` as readers see them, built when somebody asks after a change.
+    file_views: OnceLock<Arc<[FileView]>>,
+    pub trackers: Arc<[TrackerStatus]>,
+    pub url_seeds: Arc<[String]>,
+    pub speeds: SpeedMonitor,
 
     pub name: String,
     pub category: String,
@@ -105,6 +127,11 @@ pub(crate) struct Torrent {
     pub save_path: Utf8PathBuf,
     pub download_path: Utf8PathBuf,
     pub comment: String,
+    pub creator: String,
+    pub creation_date: i64,
+    /// Bytes per second. 0 means no limit.
+    pub download_limit: i32,
+    pub upload_limit: i32,
     pub content_layout: ContentLayout,
     pub operating_mode: OperatingMode,
     pub auto_tmm: bool,
@@ -129,23 +156,34 @@ pub(crate) struct Torrent {
 }
 
 impl Torrent {
-    pub fn new(key: TorrentKey, handle: Arc<dyn TorrentHandle>, status: TorrentStatus, params: TorrentParams) -> Self {
+    pub fn new(key: TorrentKey, handle: Arc<dyn TorrentHandle>, state: InitialState, params: TorrentParams) -> Self {
         let info = params.engine.info();
+        let fields = params.engine.fields();
+        let status = state.status;
         let mut torrent = Self {
             key,
             handle: Some(handle),
+            waiting: Vec::new(),
             hashes: status.info_hashes,
             state: TorrentState::CheckingResumeData,
             status,
             params: params.engine,
             metadata: None,
             files: Vec::new(),
+            file_views: OnceLock::new(),
+            trackers: state.trackers.into_iter().map(TrackerStatus::new).collect(),
+            url_seeds: state.url_seeds.into(),
+            speeds: SpeedMonitor::default(),
             name: params.name,
             category: params.category,
             tags: params.tags,
             save_path: params.save_path,
             download_path: params.download_path,
             comment: if params.comment.is_empty() { info.comment } else { params.comment },
+            creator: info.created_by,
+            creation_date: info.creation_date,
+            download_limit: clean_limit(fields.download_limit),
+            upload_limit: clean_limit(fields.upload_limit),
             content_layout: params.content_layout,
             operating_mode: params.operating_mode,
             auto_tmm: params.auto_tmm,
@@ -191,7 +229,133 @@ impl Torrent {
             }
         });
         self.files = files.collect();
+        self.file_views.take();
         self.metadata = Some(Arc::new(metadata));
+    }
+
+    pub fn files(&self) -> &[File] {
+        &self.files
+    }
+
+    pub fn files_mut(&mut self) -> &mut [File] {
+        self.file_views.take();
+        &mut self.files
+    }
+
+    pub fn file_views(&self) -> Arc<[FileView]> {
+        Arc::clone(self.file_views.get_or_init(|| {
+            let is_complete = self.files.iter().all(|file| file.completed);
+            let views = self.files.iter().map(|file| FileView {
+                path: file.path.clone(),
+                size: file.size,
+                priority: file.priority,
+                progress: if is_complete { 1.0 } else { self.file_progress(file) },
+                disk_path: file.actual.clone(),
+                engine_index: file.engine_index,
+            });
+            views.collect()
+        }))
+    }
+
+    /// Counts whole pieces, as `TorrentImpl::updateProgress` does.
+    fn file_progress(&self, file: &File) -> f64 {
+        let Some(metadata) = &self.metadata else { return 0.0 };
+        let entry = usize::try_from(file.engine_index).ok().and_then(|index| metadata.files.get(index));
+        let Some(entry) = entry.filter(|entry| entry.size > 0) else { return 1.0 };
+        let piece_length = i64::from(metadata.piece_length.max(1));
+        let (start, end) = (entry.offset, entry.offset + entry.size);
+        let pieces = start / piece_length..=(end - 1) / piece_length;
+        let present = pieces.filter(|piece| {
+            let byte = usize::try_from(piece / 8).ok().and_then(|byte| self.status.pieces.get(byte));
+            byte.is_some_and(|byte| byte & (0x80 >> (piece % 8)) != 0)
+        });
+        let done: i64 =
+            present.map(|piece| end.min((piece + 1) * piece_length) - start.max(piece * piece_length)).sum();
+        if done == entry.size { 1.0 } else { done as f64 / entry.size as f64 }
+    }
+
+    /// Takes over what the engine reports.
+    pub fn set_status(&mut self, status: TorrentStatus) {
+        if status.num_pieces != self.status.num_pieces {
+            self.file_views.take();
+        }
+        self.speeds.add(status.download_payload_rate, status.upload_payload_rate);
+        self.status = status;
+    }
+
+    /// Until the engine has checked the files again.
+    pub fn forget_progress(&mut self) {
+        self.status.num_pieces = 0;
+        self.status.pieces.fill(0);
+        for file in self.files_mut() {
+            file.completed = false;
+        }
+    }
+
+    /// Tells the engine something about this torrent, as soon as it has it.
+    pub fn tell(
+        &mut self,
+        command: impl FnOnce(&dyn TorrentHandle) -> mr_engine::Result<()> + Send + 'static,
+    ) -> mr_engine::Result<()> {
+        match &self.handle {
+            Some(handle) => command(&**handle),
+            None => {
+                self.waiting.push(Box::new(command));
+                Ok(())
+            }
+        }
+    }
+
+    pub fn take_waiting(&mut self) -> Vec<EngineCommand> {
+        std::mem::take(&mut self.waiting)
+    }
+
+    /// Forgets what the trackers answered. Ported from `TorrentImpl::resetTrackerEntryStatuses`.
+    pub fn reset_trackers(&mut self) {
+        let spec = |tracker: &TrackerStatus| TrackerStatus {
+            url: tracker.url.clone(),
+            tier: tracker.tier,
+            ..TrackerStatus::default()
+        };
+        self.trackers = self.trackers.iter().map(spec).collect();
+    }
+
+    /// Ported from `TorrentImpl::eta`.
+    pub fn eta(&self, limits: &ShareLimits) -> i64 {
+        if self.stopped {
+            return MAX_ETA;
+        }
+        let speed = self.speeds.average();
+        let status = &self.status;
+        if !self.is_complete() {
+            let left = status.total_wanted - status.total_wanted_done;
+            return if speed.download == 0.0 { MAX_ETA } else { (left as f64 / speed.download) as i64 };
+        }
+        let mut candidates = Vec::new();
+        if limits.ratio >= 0.0 {
+            let downloaded = if status.all_time_download > 0 { status.all_time_download } else { status.total_wanted };
+            let left = downloaded as f64 * limits.ratio - status.all_time_upload as f64;
+            candidates.push(if left <= 0.0 {
+                0
+            } else if speed.upload > 0.0 {
+                (left / speed.upload) as i64
+            } else {
+                MAX_ETA
+            });
+        }
+        let mut until = |minutes: i32, passed: i64| {
+            if minutes >= 0 {
+                candidates.push((i64::from(minutes) * 60 - passed).max(0));
+            }
+        };
+        until(limits.seeding_minutes, status.finished_seconds);
+        until(limits.inactive_seeding_minutes, seconds_since_activity(status).unwrap_or(-1));
+        let chosen = if limits.mode == ShareLimitsMode::MatchAny {
+            candidates.into_iter().min()
+        } else {
+            candidates.into_iter().max()
+        };
+        chosen.unwrap_or(MAX_ETA)
     }
 
     pub fn id(&self) -> TorrentId {
@@ -223,7 +387,7 @@ impl Torrent {
         matches!(EngineState::from(&self.status), EngineState::Finished | EngineState::Seeding)
     }
 
-    fn flags(&self) -> TorrentFlags {
+    pub fn flags(&self) -> TorrentFlags {
         TorrentFlags::from_bits_retain(self.status.flags)
     }
 
@@ -236,6 +400,8 @@ impl Torrent {
             f64::from(self.status.progress)
         } else if self.status.total_wanted == 0 {
             0.0
+        } else if self.status.total_wanted_done == self.status.total_wanted {
+            1.0
         } else {
             self.status.total_wanted_done as f64 / self.status.total_wanted as f64
         }
@@ -294,12 +460,6 @@ impl Torrent {
         }
     }
 
-    /// The name on disk that a file should have now.
-    pub fn target_path(&self, file: &File, append_extension: bool, unwanted_folder: bool) -> Utf8PathBuf {
-        let incomplete = append_extension && file.size > 0 && !file.completed;
-        actual_path(&file.path, incomplete, unwanted_folder && file.priority == IGNORED)
-    }
-
     /// Ported from `TorrentImpl::applyFirstLastPiecePriority`.
     pub fn piece_priorities(&self, first_last: bool) -> Vec<u8> {
         let Some(metadata) = &self.metadata else { return Vec::new() };
@@ -354,6 +514,17 @@ impl Torrent {
     }
 }
 
+/// How libtorrent itself reads a rate limit.
+pub(crate) fn clean_limit(limit: i32) -> i32 {
+    if limit < 0 || limit == i32::MAX { 0 } else { limit }
+}
+
+/// `None` if the torrent never transferred anything. Ported from `TorrentImpl::timeSinceActivity`.
+pub(crate) fn seconds_since_activity(status: &TorrentStatus) -> Option<i64> {
+    let times = [status.last_upload, status.last_download];
+    times.into_iter().filter(|time| *time != 0).max().map(|time| clock_now() - time)
+}
+
 pub(crate) const IGNORED: u8 = 0;
 /// Upstream's normal priority. libtorrent's own default is 4.
 pub(crate) const NORMAL: u8 = 1;
@@ -361,10 +532,11 @@ pub(crate) const MAXIMUM: u8 = 7;
 
 #[cfg(test)]
 mod tests {
-    use mr_engine::ErrorInfo;
+    use mr_engine::{ErrorInfo, TorrentStatus};
 
-    use super::{Metadata, OperatingMode, StopCondition, Torrent, TorrentState};
+    use super::{Metadata, OperatingMode, ShareLimits, ShareLimitsMode, StopCondition, Torrent, TorrentState};
     use crate::testing::{metadata, torrent};
+    use crate::view::MAX_ETA;
 
     /// Each row changes a running, incomplete torrent with metadata.
     #[test]
@@ -426,6 +598,63 @@ mod tests {
         torrent.status.state = 1;
         torrent.set_stop_condition(StopCondition::FilesChecked);
         assert_eq!(torrent.stop_condition, StopCondition::FilesChecked);
+    }
+
+    #[test]
+    fn estimates_follow_the_average_speed_and_the_limits() {
+        const SEEDING: i32 = 5;
+        type Change = fn(&mut Torrent, &mut ShareLimits);
+        let rows: &[(i64, Change)] = &[
+            (95, |_, _| {}),
+            (MAX_ETA, |t, _| t.stopped = true),
+            (MAX_ETA, |t, _| t.speeds.reset()),
+            (MAX_ETA, |t, _| t.status.state = SEEDING),
+            // 1000 downloaded at a ratio of 2 leaves 1500 to upload at 5 per second.
+            (300, |t, limits| (t.status.state, limits.ratio) = (SEEDING, 2.0)),
+            (0, |t, limits| (t.status.state, limits.ratio) = (SEEDING, 0.1)),
+            (50, |t, limits| (t.status.state, limits.seeding_minutes) = (SEEDING, 1)),
+            (50, |t, limits| (t.status.state, limits.ratio, limits.seeding_minutes) = (SEEDING, 2.0, 1)),
+            (300, |t, limits| {
+                (t.status.state, limits.ratio, limits.seeding_minutes) = (SEEDING, 2.0, 1);
+                limits.mode = ShareLimitsMode::MatchAll;
+            }),
+        ];
+        for (number, (expected, change)) in rows.iter().enumerate() {
+            let mut torrent = torrent();
+            torrent.status = TorrentStatus {
+                total_wanted: 2000,
+                total_wanted_done: 1050,
+                all_time_download: 1000,
+                all_time_upload: 500,
+                finished_seconds: 10,
+                ..torrent.status
+            };
+            torrent.speeds.add(5, 0);
+            torrent.speeds.add(15, 10);
+            let mut limits = ShareLimits {
+                ratio: -1.0,
+                seeding_minutes: -1,
+                inactive_seeding_minutes: -1,
+                mode: ShareLimitsMode::MatchAny,
+                ..ShareLimits::default()
+            };
+            change(&mut torrent, &mut limits);
+            assert_eq!(torrent.eta(&limits), *expected, "row {number}");
+        }
+    }
+
+    #[test]
+    fn files_progress_by_whole_pieces() {
+        let mut torrent = torrent();
+        torrent.set_metadata(metadata(&[16384 * 3 / 2, 16384 / 2, 0, 16384 * 8]));
+        let progress = |torrent: &Torrent| torrent.file_views().iter().map(|file| file.progress).collect::<Vec<_>>();
+        assert_eq!(progress(&torrent), [0.0, 0.0, 1.0, 0.0]);
+        // The second piece holds the end of the first file and all of the second.
+        let status = TorrentStatus { num_pieces: 2, pieces: vec![0b0110_0000, 0], ..torrent.status.clone() };
+        torrent.set_status(status);
+        assert_eq!(progress(&torrent), [1.0 / 3.0, 1.0, 1.0, 0.125]);
+        torrent.forget_progress();
+        assert_eq!(progress(&torrent), [0.0, 0.0, 1.0, 0.0]);
     }
 
     #[test]

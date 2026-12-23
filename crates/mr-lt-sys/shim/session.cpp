@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <clocale>
 #include <mutex>
+#include <set>
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
@@ -8,6 +9,7 @@
 #include <langinfo.h>
 #include <boost/version.hpp>
 #include <libtorrent/alert_types.hpp>
+#include <libtorrent/announce_entry.hpp>
 #include <libtorrent/extensions.hpp>
 #include <libtorrent/extensions/smart_ban.hpp>
 #include <libtorrent/extensions/ut_metadata.hpp>
@@ -54,6 +56,13 @@ namespace mr
             lt::torrent_status::state_t m_state = lt::torrent_status::checking_resume_data;
         };
 
+        struct NativeState
+        {
+            lt::torrent_status status;
+            std::vector<lt::announce_entry> trackers;
+            std::set<std::string> url_seeds;
+        };
+
         int setting_index(const rust::Str name, const int type)
         {
             const int index = lt::setting_by_name(native(name));
@@ -69,12 +78,12 @@ namespace mr
     public:
         bool is_listening() const { return m_listening.load(std::memory_order_relaxed); }
 
-        lt::torrent_status take_status(const std::uint64_t key)
+        NativeState take_state(const std::uint64_t key)
         {
             const std::lock_guard lock {m_mutex};
-            const auto entry = m_statuses.extract(key);
+            const auto entry = m_states.extract(key);
             if (entry.empty())
-                throw std::out_of_range {"no initial status"};
+                throw std::out_of_range {"no initial state"};
             return std::move(entry.mapped());
         }
 
@@ -86,9 +95,9 @@ namespace mr
         {
             if (const std::uint64_t key = to_key(data); key != 0)
             {
-                lt::torrent_status status = torrent.status();
+                NativeState state {torrent.status(), torrent.trackers(), torrent.url_seeds()};
                 const std::lock_guard lock {m_mutex};
-                m_statuses.insert_or_assign(key, std::move(status));
+                m_states.insert_or_assign(key, std::move(state));
             }
             return std::make_shared<TorrentPlugin>(torrent);
         }
@@ -109,7 +118,7 @@ namespace mr
         lt::session_handle m_session;
         std::atomic<bool> m_listening = false;
         std::mutex m_mutex;
-        std::unordered_map<std::uint64_t, lt::torrent_status> m_statuses;
+        std::unordered_map<std::uint64_t, NativeState> m_states;
     };
 
     void ensure_utf8_locale()
@@ -321,9 +330,15 @@ namespace mr
         return std::make_unique<AlertBatch>(m_native, m_outstanding);
     }
 
-    TorrentStatus Session::take_initial_status(const std::uint64_t key) const
+    InitialState Session::take_initial_state(const std::uint64_t key) const
     {
-        return to_status(m_plugin->take_status(key));
+        const NativeState state = m_plugin->take_state(key);
+        InitialState result {to_status(state.status), {}, {}};
+        for (const lt::announce_entry &tracker : state.trackers)
+            result.trackers.push_back({text(tracker.url), tracker.tier});
+        for (const std::string &url : state.url_seeds)
+            result.url_seeds.push_back(text(url));
+        return result;
     }
 
     bool Session::wait_for_alert(const std::int32_t milliseconds) const

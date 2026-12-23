@@ -164,6 +164,11 @@ namespace mr
     {
     }
 
+    std::unique_ptr<TorrentInfo> TorrentInfo::duplicate() const
+    {
+        return std::make_unique<TorrentInfo>(native);
+    }
+
     Metadata TorrentInfo::describe() const
     {
         const lt::file_storage &storage = file_storage(*native);

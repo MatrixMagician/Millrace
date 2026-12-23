@@ -1,5 +1,5 @@
 use std::collections::VecDeque;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The values are those of the Web API.
@@ -19,21 +19,56 @@ pub struct LogMessage {
     pub text: String,
 }
 
+/// A peer that was banned or refused.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LoggedPeer {
+    pub id: u64,
+    pub unix_seconds: u64,
+    pub address: String,
+    /// False for a ban.
+    pub blocked: bool,
+    pub reason: String,
+}
+
 const CAPACITY: usize = 20_000;
 
 type Listener = Box<dyn Fn(&LogMessage) + Send + Sync>;
 
-/// The program's log: the last 20,000 messages, and listeners that see each new one.
+/// The program's log: the last 20,000 messages and peers, and a listener that sees each new message.
 #[derive(Default)]
 pub struct Log {
-    messages: Mutex<Messages>,
+    messages: Mutex<Recent<LogMessage>>,
+    peers: Mutex<Recent<LoggedPeer>>,
     listener: Option<Listener>,
 }
 
-#[derive(Default)]
-struct Messages {
+struct Recent<T> {
     next_id: u64,
-    kept: VecDeque<LogMessage>,
+    kept: VecDeque<T>,
+}
+
+impl<T> Default for Recent<T> {
+    fn default() -> Self {
+        Self { next_id: 0, kept: VecDeque::new() }
+    }
+}
+
+impl<T: Clone> Recent<T> {
+    fn add(&mut self, build: impl FnOnce(u64) -> T) -> T {
+        let entry = build(self.next_id);
+        self.next_id += 1;
+        if self.kept.len() == CAPACITY {
+            self.kept.pop_front();
+        }
+        self.kept.push_back(entry.clone());
+        entry
+    }
+
+    fn since(&self, last_known: Option<u64>) -> Vec<T> {
+        let first = self.next_id - self.kept.len() as u64;
+        let skipped = last_known.map_or(0, |id| id.saturating_add(1).saturating_sub(first));
+        self.kept.iter().skip(usize::try_from(skipped).unwrap_or(usize::MAX)).cloned().collect()
+    }
 }
 
 impl Log {
@@ -43,17 +78,9 @@ impl Log {
     }
 
     pub fn add(&self, kind: LogKind, text: impl Into<String>) {
-        let unix_seconds = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
-        let message = {
-            let mut messages = self.messages.lock().unwrap_or_else(PoisonError::into_inner);
-            let message = LogMessage { id: messages.next_id, unix_seconds, kind, text: text.into() };
-            messages.next_id += 1;
-            if messages.kept.len() == CAPACITY {
-                messages.kept.pop_front();
-            }
-            messages.kept.push_back(message.clone());
-            message
-        };
+        let unix_seconds = unix_time();
+        let build = |id| LogMessage { id, unix_seconds, kind, text: text.into() };
+        let message = lock(&self.messages).add(build);
         if let Some(listener) = &self.listener {
             listener(&message);
         }
@@ -61,7 +88,48 @@ impl Log {
 
     /// Messages with a greater ID, or all of them.
     pub fn since(&self, last_known: Option<u64>) -> Vec<LogMessage> {
-        let messages = self.messages.lock().unwrap_or_else(PoisonError::into_inner);
-        messages.kept.iter().filter(|message| last_known.is_none_or(|id| message.id > id)).cloned().collect()
+        lock(&self.messages).since(last_known)
+    }
+
+    pub fn add_peer(&self, address: &str, blocked: bool, reason: &str) {
+        let (address, reason) = (address.to_owned(), reason.to_owned());
+        lock(&self.peers).add(|id| LoggedPeer { id, unix_seconds: unix_time(), address, blocked, reason });
+    }
+
+    /// Peers with a greater ID, or all of them.
+    pub fn peers_since(&self, last_known: Option<u64>) -> Vec<LoggedPeer> {
+        lock(&self.peers).since(last_known)
+    }
+}
+
+fn lock<T>(entries: &Mutex<Recent<T>>) -> MutexGuard<'_, Recent<T>> {
+    entries.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn unix_time() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CAPACITY, Log, LogKind};
+
+    #[test]
+    fn readers_continue_where_they_stopped() {
+        let log = Log::default();
+        assert!(log.peers_since(None).is_empty());
+        for number in 0..CAPACITY + 5 {
+            log.add_peer(&number.to_string(), number % 2 == 0, "IP filter");
+        }
+        let all = log.peers_since(None);
+        assert_eq!((all.len(), all[0].id, all[0].address.as_str()), (CAPACITY, 5, "5"));
+        assert_eq!(log.peers_since(Some(1)).len(), CAPACITY);
+        let last = CAPACITY as u64 + 4;
+        let newest = log.peers_since(Some(last - 1));
+        assert_eq!((newest.len(), newest[0].id, newest[0].blocked), (1, last, true));
+        assert!(log.peers_since(Some(last)).is_empty() && log.peers_since(Some(u64::MAX)).is_empty());
+
+        log.add(LogKind::Info, "a");
+        assert_eq!(log.since(None)[0].id, 0);
     }
 }

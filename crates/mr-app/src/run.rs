@@ -6,6 +6,7 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind};
+use mr_net::Downloader;
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -183,6 +184,7 @@ async fn serve(
         profile,
         settings: Arc::clone(&settings),
         log: Arc::clone(&log),
+        downloader: Downloader::new(Arc::clone(&settings)),
         identity: identity(),
         torrenting_port: options.torrenting_port,
     })

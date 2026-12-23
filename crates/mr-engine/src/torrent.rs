@@ -96,6 +96,12 @@ impl TorrentInfo {
     }
 }
 
+impl Clone for TorrentInfo {
+    fn clone(&self) -> Self {
+        Self(self.0.duplicate())
+    }
+}
+
 /// Reads and hashes every file, so it blocks. `on_piece` gets the piece and the total, and returns
 /// false to cancel.
 pub fn create_torrent(

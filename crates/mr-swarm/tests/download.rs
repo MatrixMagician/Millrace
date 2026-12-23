@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::thread;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, ensure};
 use mr_engine::{AddParams, DiskIo, TorrentEvent, TorrentFlags, TorrentKey};
@@ -42,7 +43,13 @@ fn download(fixture: Fixture, disk_io: DiskIo) -> Result<()> {
     leecher.wait_for_event("finished download", KEY, finished)?;
 
     for (path, expected) in fixture.files() {
-        let actual = fs::read(target.path().join(path)).with_context(|| path.to_owned())?;
+        let file = target.path().join(path);
+        // libtorrent 2.1 can report the end of a download a moment before the last blocks are on the disk.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while fs::read(&file).ok().as_ref() != Some(&expected) && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(1));
+        }
+        let actual = fs::read(&file).with_context(|| path.to_owned())?;
         ensure!(actual == expected, "{path} differs from the source");
     }
     let expected = AddParams::from_torrent(&torrent, LIMITS)?;

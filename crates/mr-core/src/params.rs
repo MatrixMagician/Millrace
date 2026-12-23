@@ -77,6 +77,18 @@ pub struct ShareLimits {
 impl ShareLimits {
     pub const INHERIT: i32 = -2;
     pub const UNLIMITED: i32 = -1;
+
+    /// Takes from `other` what these leave open.
+    pub(crate) fn or(self, other: Self) -> Self {
+        let pick = |own: i32, other: i32| if own == Self::INHERIT { other } else { own };
+        Self {
+            ratio: if self.ratio == f64::from(Self::INHERIT) { other.ratio } else { self.ratio },
+            seeding_minutes: pick(self.seeding_minutes, other.seeding_minutes),
+            inactive_seeding_minutes: pick(self.inactive_seeding_minutes, other.inactive_seeding_minutes),
+            mode: if self.mode == ShareLimitsMode::Default { other.mode } else { self.mode },
+            action: if self.action == ShareLimitAction::Default { other.action } else { self.action },
+        }
+    }
 }
 
 impl Default for ShareLimits {
@@ -97,6 +109,12 @@ pub struct SslParameters {
     pub certificate: Vec<u8>,
     pub private_key: Vec<u8>,
     pub dh_params: Vec<u8>,
+}
+
+impl SslParameters {
+    pub(crate) fn is_complete(&self) -> bool {
+        [&self.certificate, &self.private_key, &self.dh_params].iter().all(|text| !text.is_empty())
+    }
 }
 
 /// Everything the session keeps about a torrent between runs.

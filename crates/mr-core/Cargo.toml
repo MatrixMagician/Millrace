@@ -13,7 +13,8 @@ workspace = true
 arc-swap = "1.9"
 mr-config = { path = "../mr-config" }
 mr-engine = { path = "../mr-engine" }
-nix = { version = "0.31", features = ["net"] }
+mr-net = { path = "../mr-net" }
+nix = { version = "0.31", features = ["fs", "net"] }
 rand = "0.9"
 regex = "1"
 serde = "1"

@@ -67,7 +67,7 @@ impl LibtorrentEngine {
         } else {
             let handle = Arc::new(Handle(handle));
             self.write_handles().insert(key, Arc::clone(&handle));
-            Ok(Added { handle, status: Box::new(self.session.take_initial_status(key.get())?) })
+            Ok(Added { handle, state: Box::new(self.session.take_initial_state(key.get())?) })
         };
         Ok(AlertBody::Added { key, result })
     }

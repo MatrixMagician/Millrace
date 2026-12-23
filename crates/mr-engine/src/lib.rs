@@ -13,9 +13,9 @@ pub use engine::{
 pub use libtorrent::{LibtorrentEngine, clock_now, has_setting, session_metrics, versions};
 pub use mr_lt_sys::ffi::{
     AnnounceFailure, AnnounceInfo, BlockReason, CreateRequest, CreatedTorrent, DiskIo, Endpoint, ErrorInfo, FileEntry,
-    InfoHashes, ListenEvent, LoadLimits, Metadata, Metric, NewFile, ParamsFields, ParamsInfo, PartialPiece, PeerInfo,
-    PortProtocol, PortmapEvent, RenamedFile, SessionOptions, TorrentFormat, TorrentStatus, TrackerEndpoint,
-    TrackerEntry, TrackerEvent, TrackerSpec, Versions,
+    InfoHashes, InitialState, ListenEvent, LoadLimits, Metadata, Metric, NewFile, ParamsFields, ParamsInfo,
+    PartialPiece, PeerInfo, PortProtocol, PortmapEvent, RenamedFile, SessionOptions, TorrentFormat, TorrentStatus,
+    TrackerEndpoint, TrackerEntry, TrackerEvent, TrackerSpec, Versions,
 };
 pub use torrent::{AddParams, TorrentInfo, TorrentState, create_torrent};
 

@@ -24,6 +24,7 @@ namespace mr
     struct Endpoint;
     struct ErrorInfo;
     struct InfoHashes;
+    struct InitialState;
     struct IpRange4;
     struct IpRange6;
     struct ListenEvent;
@@ -63,6 +64,7 @@ namespace mr
     public:
         explicit TorrentInfo(std::shared_ptr<const lt::torrent_info> info);
 
+        std::unique_ptr<TorrentInfo> duplicate() const;
         Metadata describe() const;
         rust::Vec<std::uint8_t> piece_hashes() const;
         rust::Vec<std::uint8_t> info_section() const;
@@ -207,7 +209,7 @@ namespace mr
         rust::Vec<std::int32_t> add_port_mapping(PortProtocol protocol, std::uint16_t port) const;
         void delete_port_mapping(std::int32_t mapping) const;
         std::unique_ptr<AlertBatch> pop_alerts() const;
-        TorrentStatus take_initial_status(std::uint64_t key) const;
+        InitialState take_initial_state(std::uint64_t key) const;
         bool wait_for_alert(std::int32_t milliseconds) const;
         std::unique_ptr<SessionProxy> abort() const;
 

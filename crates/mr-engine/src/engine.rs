@@ -27,7 +27,7 @@ impl TorrentKey {
         }
     }
 
-    pub(crate) fn get(self) -> u64 {
+    pub fn get(self) -> u64 {
         self.0.get()
     }
 }

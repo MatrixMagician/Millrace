@@ -5,12 +5,12 @@ use std::net::IpAddr;
 use std::sync::Arc;
 
 use mr_config::{SettingsStore, Utf8PathBuf};
-use mr_engine::{DiskIo, EngineSettings, LoadLimits, SessionOptions, SettingValue, has_setting, versions};
+use mr_engine::{DiskIo, EngineSettings, LoadLimits, SessionOptions, SettingValue, TrackerSpec, has_setting, versions};
 
 use crate::categories::DefaultPaths;
 use crate::content::ExcludedNames;
 use crate::params::AutoDelete;
-use crate::{ContentLayout, Log, LogKind, StopCondition};
+use crate::{ContentLayout, Log, LogKind, ShareLimitAction, ShareLimits, ShareLimitsMode, StopCondition};
 
 /// The key of a session setting.
 macro_rules! key {
@@ -62,6 +62,15 @@ impl SessionSettings {
             download_enabled: self.flag(key!("TempPathEnabled"), false),
             save,
         }
+    }
+
+    /// Without one, the download path follows the save path at the next start only.
+    pub fn has_download_path(&self) -> bool {
+        self.store.contains(key!("TempPath"))
+    }
+
+    pub fn leave_auto_tmm_on_default_path_change(&self) -> bool {
+        self.flag(key!("DisableAutoTMMTriggers/DefaultSavePathChanged"), true)
     }
 
     pub fn auto_tmm_by_default(&self) -> bool {
@@ -168,10 +177,111 @@ impl SessionSettings {
         self.store.get("Core/AutoDeleteAddedTorrentFile", AutoDelete::Never)
     }
 
+    /// The limits for torrents that neither have their own nor get some from their category.
+    pub fn share_limits(&self) -> ShareLimits {
+        let minutes = |key| self.int(key, ShareLimits::UNLIMITED).max(ShareLimits::UNLIMITED);
+        let ratio: f64 = self.store.get(key!("GlobalMaxRatio"), -1.0);
+        let mode = self.store.get(key!("ShareLimitsMode"), ShareLimitsMode::MatchAny);
+        let action = self.store.get(key!("ShareLimitAction"), ShareLimitAction::Stop);
+        ShareLimits {
+            ratio: if ratio < 0.0 { -1.0 } else { ratio },
+            seeding_minutes: minutes(key!("GlobalMaxSeedingMinutes")),
+            inactive_seeding_minutes: minutes(key!("GlobalMaxInactiveSeedingMinutes")),
+            mode: if mode == ShareLimitsMode::Default { ShareLimitsMode::MatchAny } else { mode },
+            action: if action == ShareLimitAction::Default { ShareLimitAction::Stop } else { action },
+        }
+    }
+
+    /// `None` saves the all-time totals at the end only.
+    pub fn statistics_interval_minutes(&self) -> Option<u64> {
+        u64::try_from(self.int(key!("SaveStatisticsInterval"), 15)).ok().filter(|minutes| *minutes > 0)
+    }
+
+    pub fn reannounces_on_address_change(&self) -> bool {
+        self.flag(key!("ReannounceWhenAddressChanged"), false)
+    }
+
+    pub fn uses_alternative_limits(&self) -> bool {
+        self.flag(key!("UseAlternativeGlobalSpeedLimit"), false)
+    }
+
+    pub fn use_alternative_limits(&self, enabled: bool) {
+        self.store.set(key!("UseAlternativeGlobalSpeedLimit"), &enabled);
+    }
+
+    fn speed_limit(&self, alternative: bool, download: bool) -> (&'static str, i32) {
+        let (key, default) = match (alternative, download) {
+            (false, true) => (key!("GlobalDLSpeedLimit"), 0),
+            (false, false) => (key!("GlobalUPSpeedLimit"), 0),
+            (true, true) => (key!("AlternativeGlobalDLSpeedLimit"), 10),
+            (true, false) => (key!("AlternativeGlobalUPSpeedLimit"), 10),
+        };
+        // Upstream keeps these in KiB/s on disk and passes them around in bytes.
+        (key, self.int(key, default).max(0).saturating_mul(1024))
+    }
+
+    /// Download and upload in bytes per second. 0 means no limit.
+    pub fn speed_limits(&self, alternative: bool) -> (i32, i32) {
+        (self.speed_limit(alternative, true).1, self.speed_limit(alternative, false).1)
+    }
+
+    /// Ported from `SessionImpl::setGlobalDownloadSpeedLimit`.
+    pub fn set_speed_limit(&self, alternative: bool, download: bool, limit: i32) {
+        let (key, current) = self.speed_limit(alternative, download);
+        if limit != current {
+            self.store.set(key, &if limit <= 0 { 0 } else { (limit / 1024).max(1) });
+        }
+    }
+
+    pub fn banned_addresses(&self) -> Vec<String> {
+        self.store.get("State/BannedIPs", Vec::new())
+    }
+
+    pub fn set_banned_addresses(&self, addresses: &Vec<String>) {
+        self.store.set("State/BannedIPs", addresses);
+    }
+
+    /// Trackers for every new torrent that is not private. An empty line starts the next tier.
+    pub fn additional_trackers(&self) -> Vec<TrackerSpec> {
+        if !self.flag(key!("AddTrackersEnabled"), false) {
+            return Vec::new();
+        }
+        parse_trackers(&self.text(key!("AdditionalTrackers")))
+    }
+
+    /// Where to fetch more trackers from, or `None` if that is off.
+    pub(crate) fn tracker_list_url(&self) -> Option<String> {
+        self.flag(key!("AddTrackersFromURLEnabled"), false).then(|| self.text(key!("AdditionalTrackersURL")))
+    }
+
+    /// Settings whose change upstream logs.
+    pub(crate) fn switches(&self) -> Switches {
+        Switches {
+            dht: self.flag(key!("DHTEnabled"), true),
+            lsd: self.flag(key!("LSDEnabled"), true),
+            pex: self.flag(key!("PeXEnabled"), true),
+            anonymous: self.flag(key!("AnonymousModeEnabled"), false),
+            encryption: self.int(key!("Encryption"), 0),
+        }
+    }
+
+    pub(crate) fn network(&self) -> Network {
+        Network {
+            port: self.int(key!("Port"), -1),
+            ssl_port: self.flag(key!("SSL/Enabled"), false).then(|| self.int(key!("SSL/Port"), -1)),
+            interface: self.text(key!("Interface")),
+            address: self.text(key!("InterfaceAddress")),
+        }
+    }
+
+    /// In bytes.
+    pub fn torrent_size_limit(&self) -> i64 {
+        self.store.get("BitTorrent/TorrentFileSizeLimit", 100 * 1024 * 1024)
+    }
+
     pub fn load_limits(&self) -> LoadLimits {
-        let size: i64 = self.store.get("BitTorrent/TorrentFileSizeLimit", 100 * 1024 * 1024);
         LoadLimits {
-            max_buffer_size: i32::try_from(size).unwrap_or(i32::MAX),
+            max_buffer_size: i32::try_from(self.torrent_size_limit()).unwrap_or(i32::MAX),
             max_pieces: 0x20_0000,
             max_decode_depth: self.int("BitTorrent/BdecodeDepthLimit", 100),
             max_decode_tokens: self.int("BitTorrent/BdecodeTokenLimit", 10_000_000),
@@ -206,7 +316,8 @@ impl SessionSettings {
 
     /// Settings that upstream gives a new session on top of `engine_settings`.
     pub fn startup_settings(&self, fingerprint: &str, user_agent: &str, log: &Log) -> EngineSettings {
-        let mut pack = Pack(self.engine_settings(log));
+        let mut pack = Pack(self.engine_settings());
+        pack.0.extend(self.network().engine_settings(log));
         pack.text("peer_fingerprint", fingerprint);
         pack.text("user_agent", user_agent);
         pack.flag("listen_system_port_fallback", false);
@@ -223,8 +334,8 @@ impl SessionSettings {
         pack.0
     }
 
-    /// Ported from `SessionImpl::loadLTSettings`.
-    pub fn engine_settings(&self, log: &Log) -> EngineSettings {
+    /// Everything but the settings of `Network`. Ported from `SessionImpl::loadLTSettings`.
+    pub fn engine_settings(&self) -> EngineSettings {
         let is_2_1 = !versions().libtorrent.starts_with("2.0.");
         let mut pack = Pack::default();
         let pass_int = |pack: &mut Pack, name: &str, key: &str, default: i32| pack.int(name, self.int(key, default));
@@ -240,17 +351,10 @@ impl SessionSettings {
         pass_int(&mut pack, "send_socket_buffer_size", key!("SocketSendBufferSize"), 0);
         pass_int(&mut pack, "recv_socket_buffer_size", key!("SocketReceiveBufferSize"), 0);
         pass_int(&mut pack, "listen_queue_size", key!("SocketBacklogSize"), 30);
-        self.network_interfaces(&mut pack, log);
 
-        // Upstream keeps these in KiB/s on disk and applies them in bytes.
-        let alternative = self.flag(key!("UseAlternativeGlobalSpeedLimit"), false);
-        let (down, up, default) = if alternative {
-            (key!("AlternativeGlobalDLSpeedLimit"), key!("AlternativeGlobalUPSpeedLimit"), 10)
-        } else {
-            (key!("GlobalDLSpeedLimit"), key!("GlobalUPSpeedLimit"), 0)
-        };
-        pack.int("download_rate_limit", self.int(down, default).max(0).saturating_mul(1024));
-        pack.int("upload_rate_limit", self.int(up, default).max(0).saturating_mul(1024));
+        let (download, upload) = self.speed_limits(self.uses_alternative_limits());
+        pack.int("download_rate_limit", download);
+        pack.int("upload_rate_limit", upload);
 
         pack.int("allowed_enc_level", 2);
         pack.flag("prefer_rc4", true);
@@ -291,7 +395,8 @@ impl SessionSettings {
 
         pass_int(&mut pack, "aio_threads", key!("AsyncIOThreadsCount"), 10);
         pass_int(&mut pack, "hashing_threads", key!("HashingThreadsCount"), 1);
-        pass_int(&mut pack, "file_pool_size", key!("FilePoolSize"), 100);
+        // Below 0, libtorrent takes memory until the system ends the program.
+        pack.int("file_pool_size", self.int(key!("FilePoolSize"), 100).max(0));
         pack.int("checking_mem_usage", self.int(key!("CheckingMemUsageSize"), 32).saturating_mul(64));
         let disk_queue = if is_2_1 { 100 * 1024 * 1024 } else { 1024 * 1024 };
         pass_int(&mut pack, "max_queued_disk_bytes", key!("DiskQueueSize"), disk_queue);
@@ -375,6 +480,13 @@ impl SessionSettings {
         pack.0
     }
 
+    /// Whether peers are reached through the proxy. The session then has no TCP socket to listen on.
+    pub(crate) fn proxies_peers(&self) -> bool {
+        self.flag("Network/Proxy/Profiles/BitTorrent", false)
+            && self.flag(key!("ProxyPeerConnections"), false)
+            && !matches!(self.text("Network/Proxy/Type").as_str(), "" | "None")
+    }
+
     fn proxy(&self, pack: &mut Pack) {
         let get = |name: &str| self.text(&format!("Network/Proxy/{name}"));
         let authenticated = self.flag("Network/Proxy/AuthEnabled", false);
@@ -400,19 +512,55 @@ impl SessionSettings {
         pack.flag("proxy_peer_connections", self.flag(key!("ProxyPeerConnections"), false));
         pack.flag("proxy_hostnames", self.flag("Network/Proxy/HostnameLookupEnabled", true));
     }
+}
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Switches {
+    pub dht: bool,
+    pub lsd: bool,
+    pub pex: bool,
+    pub anonymous: bool,
+    encryption: i32,
+}
+
+impl Switches {
+    /// Each switch as upstream logs it.
+    pub fn describe(&self) -> [(&'static str, &'static str); 5] {
+        let on = |enabled| if enabled { "ON" } else { "OFF" };
+        let encryption = match self.encryption {
+            0 => "ON",
+            1 => "FORCED",
+            _ => "OFF",
+        };
+        [
+            ("Distributed Hash Table (DHT) support", on(self.dht)),
+            ("Local Peer Discovery support", on(self.lsd)),
+            ("Peer Exchange (PeX) support", on(self.pex)),
+            ("Anonymous mode", on(self.anonymous)),
+            ("Encryption support", encryption),
+        ]
+    }
+}
+
+/// What the session listens on. Applying it again without a change would only repeat the log.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Network {
+    port: i32,
+    ssl_port: Option<i32>,
+    interface: String,
+    address: String,
+}
+
+impl Network {
     /// Ported from `SessionImpl::applyNetworkInterfacesSettings`.
-    fn network_interfaces(&self, pack: &mut Pack, log: &Log) {
-        let port = self.int(key!("Port"), -1);
-        if port > 0 {
+    pub fn engine_settings(&self, log: &Log) -> EngineSettings {
+        let mut pack = Pack::default();
+        if self.port > 0 {
             pack.int("max_retry_port_bind", 0);
         }
-        let mut ports = vec![port.to_string()];
-        if self.flag(key!("SSL/Enabled"), false) {
-            ports.push(format!("{}s", self.int(key!("SSL/Port"), -1)));
-        }
-        let interface = self.text(key!("Interface"));
-        let addresses = listen_addresses(&interface, &self.text(key!("InterfaceAddress")), &interface_addresses(), log);
+        let mut ports = vec![self.port.to_string()];
+        ports.extend(self.ssl_port.map(|port| format!("{port}s")));
+        let addresses = listen_addresses(&self.interface, &self.address, &interface_addresses(), log);
         let endpoint = |address: &String, port: &String| match address.parse::<IpAddr>() {
             Ok(IpAddr::V6(address)) => format!("[{address}]:{port}"),
             _ => format!("{address}:{port}"),
@@ -425,7 +573,22 @@ impl SessionSettings {
         let outgoing: Vec<String> =
             addresses.into_iter().filter(|address| address != "0.0.0.0" && address != "::").collect();
         pack.text("outgoing_interfaces", &outgoing.join(","));
+        pack.0
     }
+}
+
+/// Ported from `parseTrackerEntries`.
+pub(crate) fn parse_trackers(text: &str) -> Vec<TrackerSpec> {
+    let mut tier = 0_u8;
+    let mut trackers = Vec::new();
+    for line in text.split('\n').map(str::trim) {
+        if line.is_empty() {
+            tier = tier.saturating_add(1);
+        } else {
+            trackers.push(TrackerSpec { url: line.to_owned(), tier });
+        }
+    }
+    trackers
 }
 
 /// `lt::settings_pack::mmap_write_mode_t::always_pwrite`.
@@ -571,8 +734,8 @@ mod tests {
 
     #[test]
     fn conversions_match_upstream() {
-        let text = "Session\\Encryption=1\nSession\\GlobalDLSpeedLimit=100\nSession\\MaxConnections=0\nSession\\BTProtocol=TCP\nSession\\ChokingAlgorithm=RateBased\nSession\\DiskIOReadMode=DisableOSCache\nSession\\DiskIOWriteMode=WriteThrough\n";
-        let pack = settings(text).1.engine_settings(&Log::default());
+        let text = "Session\\Encryption=1\nSession\\GlobalDLSpeedLimit=100\nSession\\MaxConnections=0\nSession\\BTProtocol=TCP\nSession\\ChokingAlgorithm=RateBased\nSession\\DiskIOReadMode=DisableOSCache\nSession\\DiskIOWriteMode=WriteThrough\nSession\\FilePoolSize=-5\n";
+        let pack = settings(text).1.engine_settings();
         for (name, value) in [
             ("in_enc_policy", 0),
             ("download_rate_limit", 102_400),
@@ -580,6 +743,7 @@ mod tests {
             ("choking_algorithm", 2),
             ("disk_io_read_mode", 2),
             ("disk_io_write_mode", 3),
+            ("file_pool_size", 0),
             ("active_downloads", -1),
             ("proxy_type", 0),
             ("send_buffer_watermark", 512_000),
@@ -588,6 +752,34 @@ mod tests {
         }
         assert_eq!(pack["enable_outgoing_utp"], SettingValue::Bool(false));
         assert!(!pack.contains_key("proxy_hostname"));
+    }
+
+    #[test]
+    fn speed_limits_round_like_upstream() {
+        let (_directory, settings) = settings("");
+        assert_eq!((settings.speed_limits(false), settings.speed_limits(true)), ((0, 0), (10240, 10240)));
+        for (limit, stored) in [(1, 1024), (1024, 1024), (1025, 1024), (2048, 2048), (3000, 2048), (-5, 0), (0, 0)] {
+            settings.set_speed_limit(false, false, limit);
+            assert_eq!(settings.speed_limits(false), (0, stored), "{limit}");
+        }
+        settings.set_speed_limit(true, true, 0);
+        assert_eq!(settings.speed_limits(true), (0, 10240));
+    }
+
+    /// From upstream's `test/testbittorrenttrackerentry.cpp`.
+    #[test]
+    fn empty_lines_separate_tiers() {
+        let parse = |text| super::parse_trackers(text).into_iter().map(|t| (t.url, t.tier)).collect::<Vec<_>>();
+        assert_eq!(parse(""), []);
+        for (text, tiers) in [
+            ("  http://localhost:1234     \n http://[::1]:4567", [0, 0]),
+            ("\n http://localhost:1234 \n http://[::1]:4567", [1, 1]),
+            ("http://localhost:1234 \n \n http://[::1]:4567", [0, 1]),
+            ("\n \n \n http://localhost:1234 \n \n \n \n http://[::1]:4567 \n \n \n", [3, 6]),
+        ] {
+            let urls = ["http://localhost:1234", "http://[::1]:4567"].map(str::to_owned);
+            assert_eq!(parse(text), urls.into_iter().zip(tiers).collect::<Vec<_>>(), "{text:?}");
+        }
     }
 
     #[test]
