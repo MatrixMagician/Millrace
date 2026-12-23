@@ -1,0 +1,2 @@
+vendor/** -text linguist-vendored
+docs/parity/7.* linguist-generated
