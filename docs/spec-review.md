@@ -10,9 +10,9 @@ These claims were checked against the source and are correct: the tag and commit
 
 ### A1. Publish a snapshot after every mutation, not only on the refresh tick (6.1)
 
-Upstream changes state on one thread, so a request sees the effect of the request before it. `TorrentImpl::setCategory` assigns `m_category` before it returns. With snapshots published only on the tick, `POST torrents/setCategory` followed by `GET torrents/info` returns the old category for up to 1.5 seconds. That breaks wire parity, and Sonarr and the WebUI both use this pattern.
+Upstream applies most changes to an existing torrent on one thread, before it answers. For example, `TorrentImpl::setCategory` assigns `m_category` before it returns. With snapshots published only on the tick, `POST torrents/setCategory` followed by `GET torrents/info` returns the old category for up to 1.5 seconds. That breaks wire parity, and Sonarr and the WebUI both use this pattern.
 
-The actor publishes a new snapshot before it answers a mutating command. The tick remains for values that arrive from libtorrent.
+The actor publishes a new snapshot before it answers a mutating command. Adding a torrent stays asynchronous, as it is upstream. The tick remains for values that arrive from libtorrent.
 
 ### A2. Do not use a lossy channel for session events (6.1)
 
@@ -20,9 +20,11 @@ A `tokio::sync::broadcast` receiver that falls behind loses events. Upstream sig
 
 Each subscriber gets its own unbounded `mpsc` queue. Subscribers are few and fixed. Each event carries an `Arc` of the torrent entry as it was when the event fired.
 
-### A3. Removal needs an ordering rule (6.1, 6.9)
+### A3. Plugin handlers run later than upstream's (6.1, 6.9)
 
-Upstream sends `torrentAboutToBeRemoved` before it removes the torrent, and handlers may still read the torrent. An asynchronous event arrives after removal. The `Arc` from A2 keeps the data readable. A plugin that calls a mutating method inside `onTorrentAboutToBeRemoved` gets an error, where upstream lets the call through. This is a new deviation, V12.
+Upstream calls every plugin handler synchronously, inside the signal. The session cannot change until the handler returns. The draft puts plugins on their own thread, so by the time a handler runs, the session may have moved on. The `Arc` from A2 lets the handler read the torrent as it was when the event fired.
+
+Removal is the case that shows. Upstream sends `torrentAboutToBeRemoved` before it removes the torrent, and a handler may still change the torrent. In Millrace that change gets an error, because the torrent is already gone. This is a new deviation, V12.
 
 ### A4. The actor must never wait for the Lua thread (6.9)
 
@@ -30,7 +32,7 @@ A plugin setter waits for the actor. If the actor ever waits for a plugin, both 
 
 ### A5. Decode one kind of `@Variant` value (6.5, R5)
 
-R5 keeps unknown values verbatim. The all-time totals are not unknown. Upstream writes `Stats/AllStats` as a `QVariantHash`, which QSettings stores as a binary `@Variant(...)`. An importer that does not decode it loses the user's lifetime upload and download figures. `mr-config` needs a `QDataStream` reader and writer for a hash of strings to 64-bit integers.
+R5 keeps unknown values verbatim, so copying the file is safe. Reading and updating the all-time totals is not possible that way. Upstream writes `Stats/AllStats` as a `QVariantHash`, which QSettings stores as a binary `@Variant(...)`. Without decoding, Millrace would show zero and then overwrite the user's lifetime figures. `mr-config` needs a `QDataStream` reader and writer for a hash of strings to 64-bit integers.
 
 ### A6. Build the two binaries as two packages (6.2)
 
@@ -49,6 +51,7 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C7 | 3 (D10), 8 | Everything is GPL-2.0-or-later. | Upstream's source is GPL-2.0-or-later with an OpenSSL linking exception. Its binaries are GPL-3.0-or-later because some icons are. Millrace vendors those icons, so its binaries are GPL-3.0-or-later too, and `cargo deny` should check against version 3. The repository `LICENSE` is already the version 3 text. The OpenSSL exception must be carried over for code ported from upstream. |
 | C8 | 3 (D14), 12 | glibc targets only, and a static `millrace-nox`. | A static glibc binary cannot load name-service modules, so host lookups inside libtorrent may fail. Use the musl targets for the static binary, or ship a dynamic one. Decide by M11. |
 | C9 | 7.3 | One settings list. | Some `settings_pack` fields need libtorrent 2.0.12, 2.0.13 or 2.1. The checklist marks the ones that are absent from 2.0.11, the version Debian 13 ships. |
+| C10 | 7.9 | The GUI checklist comes from `.ui` files and column enums. | Upstream builds many menu actions in C++ code, including the whole transfer-list context menu. The checklist lists those too. |
 
 ## Open questions
 
@@ -59,4 +62,4 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 
 ## Size
 
-`cargo xtask inventory` lists 2,375 items to cover. Upstream has 133,000 lines of C++. This is a programme of many changes, and M3 is the first point at which it is useful to a user.
+`cargo xtask inventory` lists 2,627 items to cover. Upstream has 133,000 lines of C++. This is a programme of many changes, and M3 is the first point at which it is useful to a user.

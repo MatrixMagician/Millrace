@@ -34,4 +34,4 @@ container run --rm -v "$PWD/crates/mr-config/tests/corpus:/corpus" millrace-qset
 
 ## Licence
 
-Source code is GPL-2.0-or-later. Files under `vendor/upstream` come from qBittorrent and keep their own licences.
+Source code is GPL-2.0-or-later. As upstream does, the copyright holders also permit linking it with OpenSSL and distributing the result. Binaries are GPL-3.0-or-later, because they include GPL-3.0-or-later icons. Files under `vendor/upstream` come from qBittorrent and keep their own licences.

@@ -11,3 +11,9 @@ ts	phase	decision	why	evidence	result
 2026-12-23T14:27:28Z	m2	wrote the settings file format early, while the images were building	it needs no container and the spec names it as risk R5	crates/mr-config	done
 2026-12-23T14:27:28Z	m2	tested the settings format against recordings of Qt itself	the first version came from memory and could have been wrong in the same way as its tests	crates/mr-config/tests/qsettings.rs	234 differences at first, 0 of 5501 now
 2026-12-23T14:27:28Z	m2	left invalid UTF-8 out of the recordings	Qt never writes it, and its reading of it depends on decoder state	tests/oracles/qsettings/main.cpp	not matched, by choice
+2026-12-23T14:34:08Z	review	corrects the second row: the tool code was written before the review document	only the source checks came first, and the rows were logged in batches, so their times are not decision times	commits 9f3af1c, a129fcf	supersedes row 2
+2026-12-23T14:34:08Z	m0	a reviewer on another model found missing and invented checklist items	my recount had the same blind spots as the parser	xtask/src/inventory/extract.rs	GUI list 641 to 845, session settings 230 to 249, profile 281 to 309
+2026-12-23T14:34:08Z	m0	added menu actions that upstream builds in code to checklist 7.9	the spec promises every menu action, and its method would miss them	docs/spec-review.md C10	about 140 more actions listed
+2026-12-23T14:34:08Z	m0	stopped comparing library versions in the nightly recording	a Debian update would fail the check without any change here	xtask/src/parity.rs	keys are still compared
+2026-12-23T14:34:08Z	m2	corrects the settings test row: 234 of 4000 malformed inputs differed, and the writer test failed too	the earlier row gave the wrong total	crates/mr-config/tests/qsettings.rs	both pass now
+2026-12-23T14:34:49Z	m0	taught the inventory four more Linux build switches	Appearance/ColorScheme and other code behind them was missing	xtask/src/preprocess.rs	GUI list 845, profile 310, total 2,627
