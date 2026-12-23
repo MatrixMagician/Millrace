@@ -1,0 +1,13 @@
+ts	phase	decision	why	evidence	result
+2026-12-23T14:19:57Z	start	began the run from docs/spec.md, saved word for word	the review and the code both need a fixed text to point at	docs/spec.md, session acc30d59	saved, 498 lines
+2026-12-23T14:19:57Z	review	checked the spec against the upstream source before writing code	a wrong claim is cheapest to fix now	docs/spec-review.md	6 architecture changes and 9 corrections
+2026-12-23T14:19:57Z	m0	evaluate #if blocks for Linux in the inventory generator	a plain search would list Windows and macOS items as required	xtask/src/preprocess.rs	7 unit tests pass
+2026-12-23T14:19:57Z	m0	recounted the checklists with separate tools and fixed what they missed	the first version missed request parameters named through constants	xtask/src/inventory/extract.rs	Web API list went from 325 to 366 items
+2026-12-23T14:19:57Z	m0	left src/lang out of vendor/ for now	it is 38 MB and nothing reads it before the translations work	xtask/src/vendor.rs	539 files vendored, 17 MB
+2026-12-23T14:19:57Z	m0	stopped two image builds and restarted them with explicit sizes	container build ignored the builder size and used 2 CPUs and 2 GB	README.md	open
+2026-12-23T14:27:28Z	m0	force-stopped the old image builder and rebuilt both images at 12 CPUs and 32 GB	it was stuck at 2 GB and would not shut down, and only this run had used it	containers/	both images built, supersedes the open row above
+2026-12-23T14:27:28Z	m0	compared checklist 7.2 with the running upstream instead of only with its source	it is the authority the spec names	xtask/src/parity.rs	found 2 missing keys, now 241 of 241 match
+2026-12-23T14:27:28Z	m0	treat ssl_listen_port as a changing value	upstream picks it at random for a fresh profile	xtask/src/parity.rs	two boots in parallel record the same response
+2026-12-23T14:27:28Z	m2	wrote the settings file format early, while the images were building	it needs no container and the spec names it as risk R5	crates/mr-config	done
+2026-12-23T14:27:28Z	m2	tested the settings format against recordings of Qt itself	the first version came from memory and could have been wrong in the same way as its tests	crates/mr-config/tests/qsettings.rs	234 differences at first, 0 of 5501 now
+2026-12-23T14:27:28Z	m2	left invalid UTF-8 out of the recordings	Qt never writes it, and its reading of it depends on decoder state	tests/oracles/qsettings/main.cpp	not matched, by choice

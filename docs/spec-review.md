@@ -59,4 +59,4 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 
 ## Size
 
-`cargo xtask inventory` lists about 2,370 items to cover. Upstream has 133,000 lines of C++. This is a programme of many changes, and M3 is the first point at which it is useful to a user.
+`cargo xtask inventory` lists 2,375 items to cover. Upstream has 133,000 lines of C++. This is a programme of many changes, and M3 is the first point at which it is useful to a user.
