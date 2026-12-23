@@ -30,10 +30,13 @@ pub fn run(port: u16, check: bool) -> Result<()> {
         let text = serde_json::to_string_pretty(&value)? + "\n";
         let path = recorded.join(format!("{}.json", action.replace('/', "_")));
         if check {
+            let known: Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
+            let differences = differences(&known, &value);
             ensure!(
-                fs::read_to_string(&path)? == text,
-                "{action} differs from {}",
-                path.display()
+                differences.is_empty(),
+                "{action} differs from {}:\n{}",
+                path.display(),
+                differences.join("\n")
             );
         } else {
             fs::write(&path, text)?;
@@ -71,9 +74,32 @@ fn compare_with_inventory(preferences: &Value) -> Result<()> {
     Ok(())
 }
 
-/// Replaces values that change between runs.
+/// One line per top-level key whose value differs.
+fn differences(known: &Value, actual: &Value) -> Vec<String> {
+    let keys = |value: &Value| -> BTreeSet<String> {
+        value
+            .as_object()
+            .into_iter()
+            .flat_map(|object| object.keys().cloned())
+            .collect()
+    };
+    keys(known)
+        .union(&keys(actual))
+        .filter(|key| known.get(key) != actual.get(key))
+        .map(|key| {
+            format!(
+                "  {key}: recorded {:?}, now {:?}",
+                known.get(key),
+                actual.get(key)
+            )
+        })
+        .collect()
+}
+
+/// Replaces values that change between runs. Upstream picks both listen ports at random for a
+/// fresh profile, and `--port` sets the WebUI port.
 fn normalise(value: &mut Value) {
-    const VOLATILE: &[&str] = &["listen_port", "web_ui_port"];
+    const VOLATILE: &[&str] = &["listen_port", "ssl_listen_port", "web_ui_port"];
     if let Some(object) = value.as_object_mut() {
         for key in VOLATILE {
             if let Some(value) = object.get_mut(*key) {

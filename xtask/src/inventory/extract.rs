@@ -172,7 +172,7 @@ fn parameter_helpers(code: &str) -> Result<Vec<(String, Vec<String>)>> {
 }
 
 pub fn preferences(source: &Source) -> Result<Vec<Item>> {
-    let code = source.code("src/webui/api/appcontroller.cpp")?;
+    let code = inline_constants(&source.code("src/webui/api/appcontroller.cpp")?);
     let read = captures(
         r#"data\[u"(\w+)"_s\]"#,
         between(&code, "::preferencesAction()", "\n}\n")?,
