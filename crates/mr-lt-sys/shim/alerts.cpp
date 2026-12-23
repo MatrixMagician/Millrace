@@ -162,6 +162,12 @@ namespace mr
         return (torrent && torrent->handle.is_valid()) ? std::make_unique<TorrentHandle>(torrent->handle) : nullptr;
     }
 
+    bool AlertBatch::is_unmodified(const std::size_t index) const
+    {
+        return read_as<lt::save_resume_data_failed_alert>
+            (m_alerts.at(index), [](const auto &alert) { return alert.error == lt::errors::resume_data_not_modified; });
+    }
+
     std::int32_t AlertBatch::file_index(const std::size_t index) const
     {
         return read_as<lt::file_completed_alert, lt::file_rename_failed_alert, lt::file_renamed_alert>

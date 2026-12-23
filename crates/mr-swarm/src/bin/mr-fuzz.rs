@@ -105,7 +105,7 @@ fn add_and_remove(peer: &mut Peer, params: AddParams, key: TorrentKey, root: &st
     peer.engine.post_torrent_updates()?;
     peer.engine.remove_torrent(key, RemoveMode::KeepAll)?;
     peer.wait_for("removal", |alert| {
-        matches!(&alert.body, AlertBody::Torrent { key: from, event: TorrentEvent::Removed(_) } if *from == key)
+        matches!(&alert.body, AlertBody::Torrent { key: from, event: TorrentEvent::Removed(_) } if *from == Some(key))
             .then_some(())
     })?;
     Ok(true)

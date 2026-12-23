@@ -6,10 +6,10 @@ use mr_lt_sys::AlertWaker;
 use mr_lt_sys::ffi::{self, AlertKind};
 
 use crate::{
-    AddFailure, AddParams, Alert, AlertBody, Endpoint, Engine, EngineError, EngineSettings, IpFilter, Metric, MoveMode,
-    PartialPiece, PeerInfo, PortProtocol, RemoveMode, Result, ResumeFlags, SessionOptions, SessionProxy, SettingValue,
-    TorrentFlags, TorrentHandle, TorrentInfo, TorrentKey, TorrentQueries, TorrentStatus, TrackerEntry, TrackerSpec,
-    Versions,
+    AddFailure, AddParams, Added, Alert, AlertBody, Endpoint, Engine, EngineError, EngineSettings, IpFilter, Metric,
+    MoveMode, PartialPiece, PeerInfo, PortProtocol, RemoveMode, Result, ResumeFlags, SessionOptions, SessionProxy,
+    SettingValue, TorrentFlags, TorrentHandle, TorrentInfo, TorrentKey, TorrentQueries, TorrentStatus, TrackerEntry,
+    TrackerSpec, Versions,
 };
 
 pub fn versions() -> Versions {
@@ -24,6 +24,11 @@ pub fn clock_now() -> i64 {
 
 pub fn session_metrics() -> Vec<Metric> {
     ffi::session_metrics()
+}
+
+/// Whether this libtorrent knows a setting. Some are newer than the oldest supported version.
+pub fn has_setting(name: &str) -> bool {
+    ffi::has_setting(name)
 }
 
 type Handles = HashMap<TorrentKey, Arc<Handle>>;
@@ -62,7 +67,7 @@ impl LibtorrentEngine {
         } else {
             let handle = Arc::new(Handle(handle));
             self.write_handles().insert(key, Arc::clone(&handle));
-            Ok(handle as Arc<dyn TorrentHandle>)
+            Ok(Added { handle, status: Box::new(self.session.take_initial_status(key.get())?) })
         };
         Ok(AlertBody::Added { key, result })
     }

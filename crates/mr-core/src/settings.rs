@@ -1,0 +1,613 @@
+//! Reads upstream's session settings and turns them into libtorrent's. Keys, defaults and
+//! conversions are those of `sessionimpl.cpp`.
+
+use std::net::IpAddr;
+use std::sync::Arc;
+
+use mr_config::{SettingsStore, Utf8PathBuf};
+use mr_engine::{DiskIo, EngineSettings, LoadLimits, SessionOptions, SettingValue, has_setting, versions};
+
+use crate::categories::DefaultPaths;
+use crate::content::ExcludedNames;
+use crate::{ContentLayout, Log, LogKind, StopCondition};
+
+/// The key of a session setting.
+macro_rules! key {
+    ($name:literal) => {
+        concat!("BitTorrent/Session/", $name)
+    };
+}
+
+#[derive(Clone)]
+pub struct SessionSettings {
+    store: Arc<SettingsStore>,
+    downloads: Utf8PathBuf,
+}
+
+impl SessionSettings {
+    /// `downloads` is the default save path of the profile.
+    pub fn new(store: Arc<SettingsStore>, downloads: Utf8PathBuf) -> Self {
+        // Upstream picks a port once and keeps it.
+        let port: i32 = store.get(key!("Port"), -1);
+        let port = if port < 0 { rand::random_range(1024..65535) } else { port };
+        store.set(key!("Port"), &port);
+        if store.get(key!("SSL/Port"), -1) < 0 {
+            let other = std::iter::repeat_with(|| rand::random_range(1024..65535)).find(|other| *other != port);
+            store.set(key!("SSL/Port"), &other.expect("the iterator does not end"));
+        }
+        Self { store, downloads }
+    }
+
+    fn flag(&self, key: &str, default: bool) -> bool {
+        self.store.get(key, default)
+    }
+
+    fn int(&self, key: &str, default: i32) -> i32 {
+        self.store.get(key, default)
+    }
+
+    fn text(&self, key: &str) -> String {
+        self.store.get(key, String::new())
+    }
+
+    pub fn set_torrenting_port(&self, port: u16) {
+        self.store.set(key!("Port"), &i32::from(port));
+    }
+
+    pub fn default_paths(&self) -> DefaultPaths {
+        let save: Utf8PathBuf = self.store.get(key!("DefaultSavePath"), self.downloads.clone());
+        DefaultPaths {
+            download: self.store.get(key!("TempPath"), save.join("temp")),
+            download_enabled: self.flag(key!("TempPathEnabled"), false),
+            save,
+        }
+    }
+
+    pub fn auto_tmm_by_default(&self) -> bool {
+        !self.flag(key!("DisableAutoTMMByDefault"), true)
+    }
+
+    pub fn category_paths_in_manual_mode(&self) -> bool {
+        self.flag(key!("UseCategoryPathsInManualMode"), false)
+    }
+
+    pub fn leave_auto_tmm_on_category_change(&self) -> bool {
+        self.flag(key!("DisableAutoTMMTriggers/CategoryChanged"), false)
+    }
+
+    pub fn append_extension(&self) -> bool {
+        self.flag(key!("AddExtensionToIncompleteFiles"), false)
+    }
+
+    pub fn unwanted_folder(&self) -> bool {
+        self.flag(key!("UseUnwantedFolder"), false)
+    }
+
+    pub fn preallocate(&self) -> bool {
+        self.flag(key!("Preallocation"), false)
+    }
+
+    pub fn queueing(&self) -> bool {
+        self.flag(key!("QueueingSystemEnabled"), false)
+    }
+
+    pub fn add_stopped(&self) -> bool {
+        self.flag(key!("AddTorrentStopped"), false)
+    }
+
+    pub fn add_to_queue_top(&self) -> bool {
+        self.flag(key!("AddTorrentToTopOfQueue"), false)
+    }
+
+    pub fn stop_condition(&self) -> StopCondition {
+        self.store.get(key!("TorrentStopCondition"), StopCondition::None)
+    }
+
+    pub fn content_layout(&self) -> ContentLayout {
+        self.store.get(key!("TorrentContentLayout"), ContentLayout::Original)
+    }
+
+    pub fn merge_trackers(&self) -> bool {
+        self.flag("BitTorrent/MergeTrackersEnabled", false)
+    }
+
+    pub fn recheck_on_completion(&self) -> bool {
+        self.flag("Preferences/Advanced/RecheckOnCompletion", false)
+    }
+
+    pub fn start_paused(&self) -> bool {
+        self.flag(key!("StartPaused"), false)
+    }
+
+    pub fn refresh_interval_ms(&self) -> u64 {
+        self.int(key!("RefreshInterval"), 1500).max(1).unsigned_abs().into()
+    }
+
+    /// `None` turns regular saving off.
+    pub fn save_interval_minutes(&self) -> Option<u64> {
+        u64::try_from(self.int(key!("SaveResumeDataInterval"), 60)).ok().filter(|minutes| *minutes > 0)
+    }
+
+    /// `None` waits as long as it takes.
+    pub fn shutdown_timeout_seconds(&self) -> Option<u64> {
+        u64::try_from(self.int(key!("ShutdownTimeout"), -1)).ok()
+    }
+
+    pub fn max_connections_per_torrent(&self) -> i32 {
+        limit(self.int(key!("MaxConnectionsPerTorrent"), 100))
+    }
+
+    pub fn max_uploads_per_torrent(&self) -> i32 {
+        limit(self.int(key!("MaxUploadsPerTorrent"), 4))
+    }
+
+    /// `None` when no names are excluded.
+    pub fn excluded_names(&self) -> Option<ExcludedNames> {
+        let enabled = self.flag("BitTorrent/ExcludedFileNamesEnabled", false);
+        enabled.then(|| ExcludedNames::new(&self.store.get(key!("ExcludedFileNames"), Vec::new())))
+    }
+
+    pub fn tags(&self) -> Vec<String> {
+        self.store.get(key!("Tags"), Vec::new())
+    }
+
+    pub fn set_tags(&self, tags: &Vec<String>) {
+        self.store.set(key!("Tags"), tags);
+    }
+
+    pub fn load_limits(&self) -> LoadLimits {
+        let size: i64 = self.store.get("BitTorrent/TorrentFileSizeLimit", 100 * 1024 * 1024);
+        LoadLimits {
+            max_buffer_size: i32::try_from(size).unwrap_or(i32::MAX),
+            max_pieces: 0x20_0000,
+            max_decode_depth: self.int("BitTorrent/BdecodeDepthLimit", 100),
+            max_decode_tokens: self.int("BitTorrent/BdecodeTokenLimit", 10_000_000),
+        }
+    }
+
+    pub fn is_ip_filter_enabled(&self) -> bool {
+        self.flag(key!("IPFilteringEnabled"), false)
+    }
+
+    pub fn ignores_limits_on_lan(&self) -> bool {
+        self.flag(key!("IgnoreLimitsOnLAN"), false)
+    }
+
+    pub fn limits_utp(&self) -> bool {
+        self.flag(key!("uTPRateLimited"), true)
+    }
+
+    pub fn session_options(&self) -> SessionOptions {
+        let disk_io = match self.text(key!("DiskIOType")).as_str() {
+            "MMap" | "SimplePreadPwrite" => DiskIo::Mmap,
+            "Posix" => DiskIo::Posix,
+            "PreadPwrite" => DiskIo::Pread,
+            _ => DiskIo::Default,
+        };
+        SessionOptions {
+            disk_io,
+            pex: self.flag(key!("PeXEnabled"), true),
+            i2p_pex: self.flag(key!("I2P/PeXEnabled"), true),
+        }
+    }
+
+    /// Settings that upstream gives a new session on top of `engine_settings`.
+    pub fn startup_settings(&self, fingerprint: &str, user_agent: &str, log: &Log) -> EngineSettings {
+        let mut pack = Pack(self.engine_settings(log));
+        pack.text("peer_fingerprint", fingerprint);
+        pack.text("user_agent", user_agent);
+        pack.flag("listen_system_port_fallback", false);
+        pack.flag("use_dht_as_fallback", false);
+        pack.int("auto_scrape_interval", 1200);
+        pack.int("auto_scrape_min_interval", 900);
+        pack.flag("enable_upnp", false);
+        pack.flag("enable_natpmp", false);
+        pack.flag("enable_set_file_valid_data", true);
+        if self.text(key!("DiskIOType")) == "SimplePreadPwrite" {
+            pack.int("mmap_file_size_cutoff", i32::MAX);
+            pack.int("disk_write_mode", ALWAYS_PWRITE);
+        }
+        pack.0
+    }
+
+    /// Ported from `SessionImpl::loadLTSettings`.
+    pub fn engine_settings(&self, log: &Log) -> EngineSettings {
+        let is_2_1 = !versions().libtorrent.starts_with("2.0.");
+        let mut pack = Pack::default();
+        let pass_int = |pack: &mut Pack, name: &str, key: &str, default: i32| pack.int(name, self.int(key, default));
+        let pass_flag =
+            |pack: &mut Pack, name: &str, key: &str, default: bool| pack.flag(name, self.flag(key, default));
+
+        let performance = if self.flag(key!("PerformanceWarning"), false) { 1 << 9 } else { 0 };
+        // Errors, peers, port mapping, storage, trackers, status, IP block, file progress.
+        pack.int("alert_mask", [0, 1, 2, 3, 4, 6, 8, 21].iter().fold(performance, |mask, bit| mask | 1 << bit));
+
+        pass_int(&mut pack, "connection_speed", key!("ConnectionSpeed"), 30);
+        pass_flag(&mut pack, "seeding_outgoing_connections", key!("SeedingOutgoingConnectionsEnabled"), true);
+        pass_int(&mut pack, "send_socket_buffer_size", key!("SocketSendBufferSize"), 0);
+        pass_int(&mut pack, "recv_socket_buffer_size", key!("SocketReceiveBufferSize"), 0);
+        pass_int(&mut pack, "listen_queue_size", key!("SocketBacklogSize"), 30);
+        self.network_interfaces(&mut pack, log);
+
+        // Upstream keeps these in KiB/s on disk and applies them in bytes.
+        let alternative = self.flag(key!("UseAlternativeGlobalSpeedLimit"), false);
+        let (down, up, default) = if alternative {
+            (key!("AlternativeGlobalDLSpeedLimit"), key!("AlternativeGlobalUPSpeedLimit"), 10)
+        } else {
+            (key!("GlobalDLSpeedLimit"), key!("GlobalUPSpeedLimit"), 0)
+        };
+        pack.int("download_rate_limit", self.int(down, default).max(0).saturating_mul(1024));
+        pack.int("upload_rate_limit", self.int(up, default).max(0).saturating_mul(1024));
+
+        pack.int("allowed_enc_level", 2);
+        pack.flag("prefer_rc4", true);
+        // libtorrent: 0 forced, 1 enabled, 2 disabled.
+        let policy = match self.int(key!("Encryption"), 0) {
+            0 => 1,
+            1 => 0,
+            _ => 2,
+        };
+        pack.int("out_enc_policy", policy);
+        pack.int("in_enc_policy", policy);
+        pass_int(&mut pack, "active_checking", key!("MaxActiveCheckingTorrents"), 1);
+
+        let i2p = self.flag(key!("I2P/Enabled"), false);
+        let i2p_address = self.store.get(key!("I2P/Address"), "127.0.0.1".to_owned());
+        pack.text("i2p_hostname", if i2p { &i2p_address } else { "" });
+        pack.int("i2p_port", if i2p { self.int(key!("I2P/Port"), 7656) } else { 0 });
+        pack.flag("allow_i2p_mixed", i2p && self.flag(key!("I2P/MixedMode"), false));
+        pack.int("i2p_inbound_quantity", self.int(key!("I2P/InboundQuantity"), 3).clamp(1, 16));
+        pack.int("i2p_outbound_quantity", self.int(key!("I2P/OutboundQuantity"), 3).clamp(1, 16));
+        pack.int("i2p_inbound_length", self.int(key!("I2P/InboundLength"), 3).clamp(0, 7));
+        pack.int("i2p_outbound_length", self.int(key!("I2P/OutboundLength"), 3).clamp(0, 7));
+        pack.newer_int("i2p_inbound_length_variance", self.int(key!("I2P/InboundLengthVariance"), 0).clamp(-7, 7));
+        pack.newer_int("i2p_outbound_length_variance", self.int(key!("I2P/OutboundLengthVariance"), 0).clamp(-7, 7));
+
+        self.proxy(&mut pack);
+
+        pass_flag(&mut pack, "announce_to_all_trackers", key!("AnnounceToAllTrackers"), false);
+        pass_flag(&mut pack, "announce_to_all_tiers", key!("AnnounceToAllTiers"), true);
+        pass_int(&mut pack, "peer_turnover", key!("PeerTurnover"), 4);
+        pass_int(&mut pack, "peer_turnover_cutoff", key!("PeerTurnoverCutOff"), 90);
+        pass_int(&mut pack, "peer_turnover_interval", key!("PeerTurnoverInterval"), 300);
+        // Upstream raised the default with libtorrent 2.1.3.
+        let queue_size = if is_2_1 && patch_version() >= 3 { 1500 } else { 500 };
+        pass_int(&mut pack, "max_out_request_queue", key!("RequestQueueSize"), queue_size);
+        pass_int(&mut pack, "max_allowed_in_request_queue", key!("MaxOutstandingBlockRequests"), 2000);
+        pass_int(&mut pack, "metadata_token_limit", "BitTorrent/BdecodeTokenLimit", 10_000_000);
+
+        pass_int(&mut pack, "aio_threads", key!("AsyncIOThreadsCount"), 10);
+        pass_int(&mut pack, "hashing_threads", key!("HashingThreadsCount"), 1);
+        pass_int(&mut pack, "file_pool_size", key!("FilePoolSize"), 100);
+        pack.int("checking_mem_usage", self.int(key!("CheckingMemUsageSize"), 32).saturating_mul(64));
+        let disk_queue = if is_2_1 { 100 * 1024 * 1024 } else { 1024 * 1024 };
+        pass_int(&mut pack, "max_queued_disk_bytes", key!("DiskQueueSize"), disk_queue);
+        let cache_mode = |key| match self.text(key).as_str() {
+            "DisableOSCache" => 2,
+            "WriteThrough" => 3,
+            _ => 0,
+        };
+        // Write-through is not a read mode.
+        pack.int("disk_io_read_mode", cache_mode(key!("DiskIOReadMode")) % 3);
+        pack.int("disk_io_write_mode", cache_mode(key!("DiskIOWriteMode")));
+        pass_flag(&mut pack, "piece_extent_affinity", key!("PieceExtentAffinity"), false);
+        pack.int("suggest_mode", self.flag(key!("SuggestMode"), false).into());
+        pack.int("send_buffer_watermark", self.int(key!("SendBufferWatermark"), 500).saturating_mul(1024));
+        pack.int("send_buffer_low_watermark", self.int(key!("SendBufferLowWatermark"), 10).saturating_mul(1024));
+        pass_int(&mut pack, "send_buffer_watermark_factor", key!("SendBufferWatermarkFactor"), 50);
+        pass_flag(&mut pack, "anonymous_mode", key!("AnonymousModeEnabled"), false);
+
+        if self.queueing() {
+            pack.int("active_downloads", self.int(key!("MaxActiveDownloads"), 3).max(-1));
+            pack.int("active_limit", self.int(key!("MaxActiveTorrents"), 5).max(-1));
+            pack.int("active_seeds", self.int(key!("MaxActiveUploads"), 3).max(-1));
+            pass_flag(&mut pack, "dont_count_slow_torrents", key!("IgnoreSlowTorrentsForQueueing"), false);
+            pack.int("inactive_down_rate", self.int(key!("SlowTorrentsDownloadRate"), 2).saturating_mul(1024));
+            pack.int("inactive_up_rate", self.int(key!("SlowTorrentsUploadRate"), 2).saturating_mul(1024));
+            pass_int(&mut pack, "auto_manage_startup", key!("SlowTorrentsInactivityTimer"), 60);
+        } else {
+            for name in ["active_downloads", "active_seeds", "active_limit"] {
+                pack.int(name, -1);
+            }
+        }
+        for name in ["active_tracker_limit", "active_dht_limit", "active_lsd_limit"] {
+            pack.int(name, -1);
+        }
+        pack.int("alert_queue_size", i32::MAX / 2);
+
+        let (first_port, last_port) = (self.int(key!("OutgoingPortsMin"), 0), self.int(key!("OutgoingPortsMax"), 0));
+        pack.int("outgoing_port", first_port);
+        pack.int("num_outgoing_ports", last_port.saturating_sub(first_port));
+        let lease = self.int(key!("UPnPLeaseDuration"), 0);
+        pack.int("upnp_lease_duration", lease);
+        pack.newer_int("natpmp_lease_duration", lease);
+        pass_int(&mut pack, "peer_dscp", key!("PeerToS"), 1);
+        pass_flag(&mut pack, "rate_limit_ip_overhead", key!("IncludeOverheadInLimits"), false);
+        pack.text("announce_ip", &self.text(key!("AnnounceIP")));
+        pack.newer_int("announce_port", self.int(key!("AnnouncePort"), 0));
+        pass_int(&mut pack, "max_concurrent_http_announces", key!("MaxConcurrentHTTPAnnounces"), 50);
+        pass_int(&mut pack, "stop_tracker_timeout", key!("StopTrackerTimeout"), 2);
+        pack.int("connections_limit", limit(self.int(key!("MaxConnections"), 500)));
+        pack.int("unchoke_slots_limit", limit(self.int(key!("MaxUploads"), 20)));
+
+        let protocol = self.text(key!("BTProtocol"));
+        for (name, enabled) in [("tcp", protocol != "UTP"), ("utp", protocol != "TCP")] {
+            pack.flag(&format!("enable_incoming_{name}"), enabled);
+            pack.flag(&format!("enable_outgoing_{name}"), enabled);
+        }
+        pack.int("mixed_mode_algorithm", (self.text(key!("uTPMixedMode")) == "Proportional").into());
+        pass_int(&mut pack, "resolver_cache_timeout", key!("HostnameCacheTTL"), 1200);
+        pass_flag(&mut pack, "allow_idna", key!("IDNSupportEnabled"), false);
+        pass_flag(&mut pack, "allow_multiple_connections_per_ip", key!("MultiConnectionsPerIp"), false);
+        pack.newer_flag("allow_multiple_connections_per_pid", self.flag(key!("MultiConnectionsPerPeerID"), false));
+        pass_flag(&mut pack, "validate_https_trackers", key!("ValidateHTTPSTrackerCertificate"), true);
+        pass_flag(&mut pack, "ssrf_mitigation", key!("SSRFMitigation"), true);
+        pass_flag(&mut pack, "no_connect_privileged_ports", key!("BlockPeersOnPrivilegedPorts"), false);
+        pass_flag(&mut pack, "apply_ip_filter_to_trackers", key!("TrackerFilteringEnabled"), false);
+        let nodes = self.text(key!("DHTBootstrapNodes"));
+        pack.text("dht_bootstrap_nodes", if nodes.is_empty() { DHT_BOOTSTRAP_NODES } else { &nodes });
+        if has_setting("webtorrent_stun_server") {
+            let server = self.store.get(key!("WebTorrentSTUNServer"), "stun.l.google.com:19302".to_owned());
+            pack.text("webtorrent_stun_server", &server);
+        }
+        pass_flag(&mut pack, "enable_dht", key!("DHTEnabled"), true);
+        pass_flag(&mut pack, "enable_lsd", key!("LSDEnabled"), true);
+        pack.int("choking_algorithm", if self.text(key!("ChokingAlgorithm")) == "RateBased" { 2 } else { 0 });
+        let seed_choking = match self.text(key!("SeedChokingAlgorithm")).as_str() {
+            "RoundRobin" => 0,
+            "AntiLeech" => 2,
+            _ => 1,
+        };
+        pack.int("seed_choking_algorithm", seed_choking);
+        pack.0
+    }
+
+    fn proxy(&self, pack: &mut Pack) {
+        let get = |name: &str| self.text(&format!("Network/Proxy/{name}"));
+        let authenticated = self.flag("Network/Proxy/AuthEnabled", false);
+        let kind = match (get("Type").as_str(), authenticated) {
+            _ if !self.flag("Network/Proxy/Profiles/BitTorrent", false) => 0,
+            ("SOCKS4", _) => 1,
+            ("SOCKS5", false) => 2,
+            ("SOCKS5", true) => 3,
+            ("HTTP", false) => 4,
+            ("HTTP", true) => 5,
+            _ => 0,
+        };
+        pack.int("proxy_type", kind);
+        if kind == 0 {
+            return;
+        }
+        pack.text("proxy_hostname", &self.store.get("Network/Proxy/IP", "0.0.0.0".to_owned()));
+        pack.int("proxy_port", self.int("Network/Proxy/Port", 8080));
+        if authenticated {
+            pack.text("proxy_username", &get("Username"));
+            pack.text("proxy_password", &get("Password"));
+        }
+        pack.flag("proxy_peer_connections", self.flag(key!("ProxyPeerConnections"), false));
+        pack.flag("proxy_hostnames", self.flag("Network/Proxy/HostnameLookupEnabled", true));
+    }
+
+    /// Ported from `SessionImpl::applyNetworkInterfacesSettings`.
+    fn network_interfaces(&self, pack: &mut Pack, log: &Log) {
+        let port = self.int(key!("Port"), -1);
+        if port > 0 {
+            pack.int("max_retry_port_bind", 0);
+        }
+        let mut ports = vec![port.to_string()];
+        if self.flag(key!("SSL/Enabled"), false) {
+            ports.push(format!("{}s", self.int(key!("SSL/Port"), -1)));
+        }
+        let interface = self.text(key!("Interface"));
+        let addresses = listen_addresses(&interface, &self.text(key!("InterfaceAddress")), &interface_addresses(), log);
+        let endpoint = |address: &String, port: &String| match address.parse::<IpAddr>() {
+            Ok(IpAddr::V6(address)) => format!("[{address}]:{port}"),
+            _ => format!("{address}:{port}"),
+        };
+        let endpoints: Vec<String> =
+            addresses.iter().flat_map(|address| ports.iter().map(move |port| endpoint(address, port))).collect();
+        let endpoints = endpoints.join(",");
+        log.add(LogKind::Normal, format!("Trying to listen on the following list of IP addresses: \"{endpoints}\""));
+        pack.text("listen_interfaces", &endpoints);
+        let outgoing: Vec<String> =
+            addresses.into_iter().filter(|address| address != "0.0.0.0" && address != "::").collect();
+        pack.text("outgoing_interfaces", &outgoing.join(","));
+    }
+}
+
+/// `lt::settings_pack::mmap_write_mode_t::always_pwrite`.
+const ALWAYS_PWRITE: i32 = 0;
+const DHT_BOOTSTRAP_NODES: &str = "dht.libtorrent.org:25401, dht.transmissionbt.com:6881, router.bt.ouinet.work:6881";
+
+fn patch_version() -> u32 {
+    versions().libtorrent.split('.').nth(2).and_then(|patch| patch.parse().ok()).unwrap_or(0)
+}
+
+/// Upstream stores "no limit" as -1 and reads anything below 1 as that.
+fn limit(value: i32) -> i32 {
+    if value > 0 { value } else { -1 }
+}
+
+/// Each address of this machine with the name of its interface.
+fn interface_addresses() -> Vec<(String, IpAddr)> {
+    let interfaces = nix::ifaddrs::getifaddrs().into_iter().flatten();
+    let address = |storage: nix::sys::socket::SockaddrStorage| {
+        let v4 = storage.as_sockaddr_in().map(|address| IpAddr::V4(address.ip()));
+        v4.or_else(|| storage.as_sockaddr_in6().map(|address| IpAddr::V6(address.ip())))
+    };
+    interfaces.filter_map(|entry| Some((entry.interface_name, address(entry.address?)?))).collect()
+}
+
+/// What to listen on. When the configured interface or address is missing, the result still names
+/// it. libtorrent then listens nowhere until it appears, and no traffic takes another way out.
+/// Ported from `SessionImpl::getListeningIPs`.
+fn listen_addresses(interface: &str, address: &str, present: &[(String, IpAddr)], log: &Log) -> Vec<String> {
+    let every_v4 = address == "0.0.0.0";
+    let every_v6 = address == "::";
+    let configured: Option<IpAddr> = address.parse().ok();
+    if !address.is_empty() && configured.is_none() {
+        log.add(LogKind::Critical, format!("The configured network address is invalid. Address: \"{address}\""));
+        return vec![address.to_owned()];
+    }
+    if interface.is_empty() {
+        match address {
+            "" => return vec!["0.0.0.0".to_owned(), "::".to_owned()],
+            _ if every_v4 || every_v6 => return vec![address.to_owned()],
+            _ => {}
+        }
+    } else if !present.iter().any(|(name, _)| name == interface) {
+        log.add(LogKind::Critical, format!("The configured network interface is invalid. Interface: \"{interface}\""));
+        return vec![interface.to_owned()];
+    } else if address.is_empty() {
+        return vec![interface.to_owned()];
+    }
+    let wanted =
+        |found: &IpAddr| (every_v4 && found.is_ipv4()) || (every_v6 && found.is_ipv6()) || configured == Some(*found);
+    let on_interface = present.iter().filter(|(name, _)| interface.is_empty() || name == interface);
+    let found: Vec<String> =
+        on_interface.map(|(_, found)| found).filter(|found| wanted(found)).map(IpAddr::to_string).collect();
+    if found.is_empty() {
+        let text = format!("Failed to find the configured network address to listen on. Address: \"{address}\"");
+        log.add(LogKind::Critical, text);
+        // Upstream returns the address here too. For "every address" of an interface that has none,
+        // it would then listen on the other interfaces. See V13 in docs/spec-review.md.
+        let every = every_v4 || every_v6;
+        return vec![if every { interface } else { address }.to_owned()];
+    }
+    found
+}
+
+#[derive(Default)]
+struct Pack(EngineSettings);
+
+impl Pack {
+    fn int(&mut self, name: &str, value: i32) {
+        self.0.insert(name.to_owned(), SettingValue::Int(value));
+    }
+
+    fn flag(&mut self, name: &str, value: bool) {
+        self.0.insert(name.to_owned(), SettingValue::Bool(value));
+    }
+
+    fn text(&mut self, name: &str, value: &str) {
+        self.0.insert(name.to_owned(), SettingValue::Str(value.to_owned()));
+    }
+
+    /// For a setting that the oldest supported libtorrent lacks.
+    fn newer_int(&mut self, name: &str, value: i32) {
+        if has_setting(name) {
+            self.int(name, value);
+        }
+    }
+
+    fn newer_flag(&mut self, name: &str, value: bool) {
+        if has_setting(name) {
+            self.flag(name, value);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::sync::Arc;
+
+    use mr_config::{SettingsStore, Utf8PathBuf};
+    use mr_engine::{EngineSettings, LibtorrentEngine, SettingValue};
+
+    use super::{SessionSettings, listen_addresses};
+    use crate::Log;
+
+    fn settings(text: &str) -> (tempfile::TempDir, SessionSettings) {
+        let directory = tempfile::tempdir().unwrap();
+        let path = Utf8PathBuf::from_path_buf(directory.path().join("a.conf")).unwrap();
+        fs::write(&path, format!("[BitTorrent]\n{text}")).unwrap();
+        let store = Arc::new(SettingsStore::open(path).unwrap());
+        (directory, SessionSettings::new(store, "/downloads".into()))
+    }
+
+    fn int(settings: &EngineSettings, name: &str) -> i32 {
+        match settings.get(name) {
+            Some(SettingValue::Int(value)) => *value,
+            other => panic!("{name} is {other:?}"),
+        }
+    }
+
+    /// Every setting that upstream passes to libtorrent, from the generated checklist.
+    #[test]
+    fn every_upstream_setting_is_passed() {
+        let checklist = include_str!("../../../docs/parity/7.3-session-settings.md");
+        let expected: Vec<&str> = checklist
+            .split('`')
+            .filter_map(|word| word.strip_prefix("settings_pack::"))
+            .filter(|name| mr_engine::has_setting(name))
+            .collect();
+        assert!(expected.len() > 90, "{}", expected.len());
+        let log = Log::default();
+        let text = "Session\\QueueingSystemEnabled=true\nSession\\DiskIOType=SimplePreadPwrite\n\n[Network]\nProxy\\Type=SOCKS5\nProxy\\AuthEnabled=true\nProxy\\Profiles\\BitTorrent=true\n";
+        let actual = settings(text).1.startup_settings("-MR0100-", "Millrace", &log);
+        let missing: Vec<_> = expected.iter().filter(|name| !actual.contains_key(**name)).collect();
+        assert!(missing.is_empty(), "{missing:?}");
+        // libtorrent accepts every name and type.
+        LibtorrentEngine::new(
+            &settings("Session\\Interface=lo\n").1.startup_settings("-MR0100-", "Millrace", &log),
+            settings("").1.session_options(),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn conversions_match_upstream() {
+        let text = "Session\\Encryption=1\nSession\\GlobalDLSpeedLimit=100\nSession\\MaxConnections=0\nSession\\BTProtocol=TCP\nSession\\ChokingAlgorithm=RateBased\nSession\\DiskIOReadMode=DisableOSCache\nSession\\DiskIOWriteMode=WriteThrough\n";
+        let pack = settings(text).1.engine_settings(&Log::default());
+        for (name, value) in [
+            ("in_enc_policy", 0),
+            ("download_rate_limit", 102_400),
+            ("connections_limit", -1),
+            ("choking_algorithm", 2),
+            ("disk_io_read_mode", 2),
+            ("disk_io_write_mode", 3),
+            ("active_downloads", -1),
+            ("proxy_type", 0),
+            ("send_buffer_watermark", 512_000),
+        ] {
+            assert_eq!(int(&pack, name), value, "{name}");
+        }
+        assert_eq!(pack["enable_outgoing_utp"], SettingValue::Bool(false));
+        assert!(!pack.contains_key("proxy_hostname"));
+    }
+
+    #[test]
+    fn a_port_is_chosen_once() {
+        let (_directory, settings) = settings("");
+        let port = settings.int("BitTorrent/Session/Port", -1);
+        assert!((1024..65535).contains(&port));
+        let again = SessionSettings::new(Arc::clone(&settings.store), "/downloads".into());
+        assert_eq!(again.int("BitTorrent/Session/Port", -1), port);
+    }
+
+    /// A profile tied to a VPN interface must not fall back to another one.
+    #[test]
+    fn a_missing_interface_never_widens_the_binding() {
+        let present: Vec<_> = [("eth0", "192.0.2.1"), ("eth0", "2001:db8::1"), ("tun0", "10.8.0.2")]
+            .map(|(n, a)| (n.to_owned(), a.parse().unwrap()))
+            .into();
+        for (interface, address, expected, warns) in [
+            ("", "", &["0.0.0.0", "::"][..], false),
+            ("", "0.0.0.0", &["0.0.0.0"], false),
+            ("tun0", "", &["tun0"], false),
+            ("tun1", "", &["tun1"], true),
+            ("tun1", "0.0.0.0", &["tun1"], true),
+            ("tun0", "10.8.0.2", &["10.8.0.2"], false),
+            ("tun0", "10.8.0.9", &["10.8.0.9"], true),
+            ("tun0", "::", &["tun0"], true),
+            ("eth0", "0.0.0.0", &["192.0.2.1"], false),
+            ("", "203.0.113.5", &["203.0.113.5"], true),
+            ("", "nonsense", &["nonsense"], true),
+        ] {
+            let log = Log::default();
+            assert_eq!(listen_addresses(interface, address, &present, &log), expected, "{interface:?} {address:?}");
+            assert_eq!(!log.since(None).is_empty(), warns, "{interface:?} {address:?}");
+        }
+    }
+}

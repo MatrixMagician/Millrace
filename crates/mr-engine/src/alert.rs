@@ -16,10 +16,11 @@ pub struct Alert {
 pub enum AlertBody {
     Added {
         key: TorrentKey,
-        result: std::result::Result<Arc<dyn TorrentHandle>, AddFailure>,
+        result: std::result::Result<Added, AddFailure>,
     },
+    /// The key is `None` when the torrent is already gone.
     Torrent {
-        key: TorrentKey,
+        key: Option<TorrentKey>,
         event: TorrentEvent,
     },
     /// The files of a removed torrent are gone, or could not be deleted.
@@ -33,6 +34,13 @@ pub enum AlertBody {
     Session(SessionEvent),
 }
 
+#[derive(Clone)]
+pub struct Added {
+    pub handle: Arc<dyn TorrentHandle>,
+    /// As it was when the session created the torrent.
+    pub status: Box<TorrentStatus>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AddFailure {
     Duplicate(TorrentKey),
@@ -41,13 +49,16 @@ pub enum AddFailure {
 
 pub enum TorrentEvent {
     Removed(InfoHashes),
-    MetadataReceived,
+    /// With the info-hashes that the metadata has.
+    MetadataReceived(InfoHashes),
     Checked,
     Finished,
     NeedCertificate,
     /// Received metadata belongs to a hybrid torrent whose other half is already in the session.
     Conflict(TorrentInfo),
     ResumeData(AddParams),
+    /// Nothing changed since the last save.
+    ResumeDataUnmodified,
     ResumeDataFailed(ErrorInfo),
     ResumeDataRejected {
         path: String,
@@ -132,7 +143,7 @@ impl AlertBody {
                 return Ok(Some(Self::FilesDeleted { hashes: batch.info_hashes(index)?, error: Some(error()?) }));
             }
             AlertKind::TorrentRemoved => T::Removed(batch.info_hashes(index)?),
-            AlertKind::MetadataReceived => T::MetadataReceived,
+            AlertKind::MetadataReceived => T::MetadataReceived(batch.info_hashes(index)?),
             AlertKind::TorrentChecked => T::Checked,
             AlertKind::TorrentFinished => T::Finished,
             AlertKind::TorrentNeedCert => T::NeedCertificate,
@@ -141,6 +152,7 @@ impl AlertBody {
                 None => return Ok(None),
             },
             AlertKind::SaveResumeData => T::ResumeData(AddParams(batch.params(index)?)),
+            AlertKind::SaveResumeDataFailed if batch.is_unmodified(index)? => T::ResumeDataUnmodified,
             AlertKind::SaveResumeDataFailed => T::ResumeDataFailed(error()?),
             AlertKind::FastresumeRejected => T::ResumeDataRejected { path: batch.path(index)?, error: error()? },
             AlertKind::FileCompleted => T::FileCompleted(batch.file_index(index)?),
@@ -163,7 +175,7 @@ impl AlertBody {
             }
             _ => return Ok(SessionEvent::read(batch, index, kind)?.map(Self::Session)),
         };
-        Ok(TorrentKey::new(batch.torrent_key(index)?).map(|key| Self::Torrent { key, event }))
+        Ok(Some(Self::Torrent { key: TorrentKey::new(batch.torrent_key(index)?), event }))
     }
 }
 

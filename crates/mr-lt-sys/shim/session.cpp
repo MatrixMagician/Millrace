@@ -3,6 +3,7 @@
 #include <mutex>
 #include <stdexcept>
 #include <string_view>
+#include <unordered_map>
 
 #include <langinfo.h>
 #include <boost/version.hpp>
@@ -68,12 +69,27 @@ namespace mr
     public:
         bool is_listening() const { return m_listening.load(std::memory_order_relaxed); }
 
+        lt::torrent_status take_status(const std::uint64_t key)
+        {
+            const std::lock_guard lock {m_mutex};
+            const auto entry = m_statuses.extract(key);
+            if (entry.empty())
+                throw std::out_of_range {"no initial status"};
+            return std::move(entry.mapped());
+        }
+
     private:
         void added(const lt::session_handle &session) override { m_session = session; }
         lt::feature_flags_t implemented_features() override { return alert_feature; }
 
-        std::shared_ptr<lt::torrent_plugin> new_torrent(const lt::torrent_handle &torrent, lt::client_data_t) override
+        std::shared_ptr<lt::torrent_plugin> new_torrent(const lt::torrent_handle &torrent, const lt::client_data_t data) override
         {
+            if (const std::uint64_t key = to_key(data); key != 0)
+            {
+                lt::torrent_status status = torrent.status();
+                const std::lock_guard lock {m_mutex};
+                m_statuses.insert_or_assign(key, std::move(status));
+            }
             return std::make_shared<TorrentPlugin>(torrent);
         }
 
@@ -92,6 +108,8 @@ namespace mr
 
         lt::session_handle m_session;
         std::atomic<bool> m_listening = false;
+        std::mutex m_mutex;
+        std::unordered_map<std::uint64_t, lt::torrent_status> m_statuses;
     };
 
     void ensure_utf8_locale()
@@ -128,6 +146,11 @@ namespace mr
     std::unique_ptr<SettingsPack> new_settings_pack()
     {
         return std::make_unique<SettingsPack>();
+    }
+
+    bool has_setting(const rust::Str name)
+    {
+        return lt::setting_by_name(native(name)) >= 0;
     }
 
     void SettingsPack::set_int(const rust::Str name, const std::int32_t value)
@@ -296,6 +319,11 @@ namespace mr
         if (m_outstanding->test_and_set(std::memory_order_acquire))
             throw std::logic_error {"the previous alert batch is still alive"};
         return std::make_unique<AlertBatch>(m_native, m_outstanding);
+    }
+
+    TorrentStatus Session::take_initial_status(const std::uint64_t key) const
+    {
+        return to_status(m_plugin->take_status(key));
     }
 
     bool Session::wait_for_alert(const std::int32_t milliseconds) const

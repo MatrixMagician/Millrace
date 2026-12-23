@@ -5,12 +5,12 @@ mod engine;
 mod libtorrent;
 mod torrent;
 
-pub use alert::{AddFailure, Alert, AlertBody, SessionEvent, TorrentEvent};
+pub use alert::{AddFailure, Added, Alert, AlertBody, SessionEvent, TorrentEvent};
 pub use engine::{
     Engine, EngineSettings, IpFilter, IpRange, MoveMode, RemoveMode, ResumeFlags, SessionProxy, SettingValue,
     TorrentFlags, TorrentHandle, TorrentKey, TorrentQueries,
 };
-pub use libtorrent::{LibtorrentEngine, clock_now, session_metrics, versions};
+pub use libtorrent::{LibtorrentEngine, clock_now, has_setting, session_metrics, versions};
 pub use mr_lt_sys::ffi::{
     AnnounceFailure, AnnounceInfo, BlockReason, CreateRequest, CreatedTorrent, DiskIo, Endpoint, ErrorInfo, FileEntry,
     InfoHashes, ListenEvent, LoadLimits, Metadata, Metric, NewFile, ParamsFields, ParamsInfo, PartialPiece, PeerInfo,

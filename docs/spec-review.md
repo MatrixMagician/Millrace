@@ -38,6 +38,13 @@ R5 keeps unknown values verbatim, so copying the file is safe. Reading and updat
 
 Cargo merges the features of one package across a workspace build. If `gui` is a feature of `mr-app`, `cargo build --workspace` links GTK into `millrace-nox`. `mr-app` becomes a library without a `gui` feature. Two small packages, `millrace` and `millrace-nox`, depend on it, and only the first depends on `mr-gui`.
 
+### New deviations
+
+| ID | Upstream behaviour | Millrace |
+|---|---|---|
+| V12 | A plugin can still change a torrent while handling `onTorrentAboutToBeRemoved`. | The change gets an error. See A3. |
+| V13 | With a network interface and "all IPv6 addresses" configured, and no IPv6 address on that interface, upstream listens on every interface. The same holds for IPv4. | Listens on the configured interface only, so a profile tied to a VPN does not leak. |
+
 ## Corrections
 
 | ID | Section | Draft | Correction |

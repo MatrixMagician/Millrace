@@ -156,6 +156,7 @@ namespace mr
         InfoHashes info_hashes(std::size_t index) const;
         ErrorInfo error(std::size_t index) const;
         std::unique_ptr<TorrentHandle> handle(std::size_t index) const;
+        bool is_unmodified(std::size_t index) const;
         std::int32_t file_index(std::size_t index) const;
         rust::String path(std::size_t index) const;
         rust::String old_path(std::size_t index) const;
@@ -206,6 +207,7 @@ namespace mr
         rust::Vec<std::int32_t> add_port_mapping(PortProtocol protocol, std::uint16_t port) const;
         void delete_port_mapping(std::int32_t mapping) const;
         std::unique_ptr<AlertBatch> pop_alerts() const;
+        TorrentStatus take_initial_status(std::uint64_t key) const;
         bool wait_for_alert(std::int32_t milliseconds) const;
         std::unique_ptr<SessionProxy> abort() const;
 
@@ -219,6 +221,7 @@ namespace mr
     std::int64_t clock_now();
     rust::Vec<Metric> session_metrics();
     std::unique_ptr<SettingsPack> new_settings_pack();
+    bool has_setting(rust::Str name);
     std::unique_ptr<Session> new_session(const SettingsPack &settings, SessionOptions options);
     std::unique_ptr<AddParams> params_from_torrent(Bytes data, LoadLimits limits);
     std::unique_ptr<AddParams> params_from_magnet(rust::Str uri);

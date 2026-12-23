@@ -1,0 +1,314 @@
+use std::sync::Arc;
+use std::time::Duration;
+use std::{fs, io};
+
+use arc_swap::ArcSwap;
+use mr_config::{Profile, SettingsStore, Utf8Path, Utf8PathBuf};
+use mr_engine::{EngineError, LibtorrentEngine};
+use tokio::sync::{Notify, mpsc, oneshot};
+use tokio::task::{JoinHandle, spawn_blocking};
+use tokio::time::{Instant, MissedTickBehavior, interval, sleep_until};
+
+use crate::resume::{ResumeError, ResumeStore};
+use crate::session::{Job, Session};
+use crate::view::{Event, SessionView};
+use crate::{FoundFiles, Log, LogKind, SessionSettings, TorrentId, TorrentParams};
+
+/// What the program calls itself to peers and trackers.
+#[derive(Clone, Debug)]
+pub struct Identity {
+    /// The start of the peer ID, such as `-MR0100-`.
+    pub fingerprint: String,
+    pub user_agent: String,
+}
+
+pub struct CoreConfig {
+    pub profile: Arc<Profile>,
+    pub settings: Arc<SettingsStore>,
+    pub log: Arc<Log>,
+    pub identity: Identity,
+    pub torrenting_port: Option<u16>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum CoreError {
+    #[error(transparent)]
+    Io(#[from] io::Error),
+    #[error("cannot start the BitTorrent session: {0}")]
+    Engine(#[from] EngineError),
+}
+
+/// A command answers after the view that shows its effect is published. It returns that answer as a
+/// second step for this reason.
+type Command = Box<dyn FnOnce(&mut Session) -> Box<dyn FnOnce() + Send> + Send>;
+
+/// Access to the session from any task. Cheap to clone.
+#[derive(Clone)]
+pub struct CoreHandle {
+    commands: mpsc::UnboundedSender<Command>,
+    subscriptions: mpsc::UnboundedSender<mpsc::UnboundedSender<Event>>,
+    view: Arc<ArcSwap<SessionView>>,
+}
+
+impl CoreHandle {
+    /// The latest state. It shows the effect of every command that has answered.
+    pub fn view(&self) -> Arc<SessionView> {
+        self.view.load_full()
+    }
+
+    /// Runs `command` on the session. Returns `None` once the session has shut down.
+    pub async fn call<T: Send + 'static>(&self, command: impl FnOnce(&mut Session) -> T + Send + 'static) -> Option<T> {
+        let (sender, receiver) = oneshot::channel();
+        let command: Command = Box::new(move |session| {
+            let answer = command(session);
+            // The caller may have stopped waiting.
+            Box::new(move || drop(sender.send(answer)))
+        });
+        self.commands.send(command).ok()?;
+        receiver.await.ok()
+    }
+
+    /// Every event from now on. None is dropped, so the receiver has to keep reading.
+    pub fn subscribe(&self) -> mpsc::UnboundedReceiver<Event> {
+        let (sender, receiver) = mpsc::unbounded_channel();
+        // Without a session the receiver sees the end at once.
+        let _ = self.subscriptions.send(sender);
+        receiver
+    }
+}
+
+/// The running session.
+pub struct Core {
+    pub handle: CoreHandle,
+    stop: oneshot::Sender<()>,
+    task: JoinHandle<()>,
+}
+
+impl Core {
+    /// Starts the session and begins to restore saved torrents.
+    pub async fn start(config: CoreConfig) -> Result<Self, CoreError> {
+        let CoreConfig { profile, settings, log, identity, torrenting_port } = config;
+        let settings = SessionSettings::new(settings, profile.directories.downloads.clone());
+        if let Some(port) = torrenting_port {
+            settings.set_torrenting_port(port);
+        }
+        let wake = Arc::new(Notify::new());
+        let (session, store) = {
+            let (settings, log, wake) = (settings.clone(), Arc::clone(&log), Arc::clone(&wake));
+            let start = move || -> Result<_, CoreError> {
+                let store =
+                    Arc::new(ResumeStore::open(Arc::clone(&profile), settings.load_limits(), Arc::clone(&log))?);
+                let pack = settings.startup_settings(&identity.fingerprint, &identity.user_agent, &log);
+                let engine = LibtorrentEngine::new(&pack, settings.session_options())?;
+                log.add(LogKind::Info, format!("Peer ID: \"{}\"", identity.fingerprint));
+                log.add(LogKind::Info, format!("HTTP User-Agent: \"{}\"", identity.user_agent));
+                let engine: Box<dyn mr_engine::Engine> = Box::new(engine);
+                engine.configure_peer_classes(settings.ignores_limits_on_lan(), settings.limits_utp())?;
+                engine.set_alert_waker(Box::new(move || wake.notify_one()));
+                Ok((Session::new(engine, settings, profile, Arc::clone(&store), log), store))
+            };
+            spawn_blocking(start).await.map_err(io::Error::from)??
+        };
+
+        let (commands, command_receiver) = mpsc::unbounded_channel();
+        let (subscriptions, subscription_receiver) = mpsc::unbounded_channel();
+        let view = Arc::new(ArcSwap::from_pointee(SessionView::default()));
+        let (stop, stopped) = oneshot::channel();
+        let (results, job_results) = mpsc::unbounded_channel();
+        let actor = Actor {
+            session,
+            settings,
+            log,
+            wake,
+            commands: command_receiver,
+            subscriptions: subscription_receiver,
+            subscribers: Vec::new(),
+            view: Arc::clone(&view),
+            results,
+            job_results,
+            restoring: Some(load_saved(store)),
+        };
+        let task = tokio::spawn(actor.run(stopped));
+        Ok(Self { handle: CoreHandle { commands, subscriptions, view }, stop, task })
+    }
+
+    /// Saves every torrent, then ends the session. Returns once both are done.
+    pub async fn shut_down(self) {
+        // The actor may have ended by itself after a panic.
+        let _ = self.stop.send(());
+        let _ = self.task.await;
+    }
+}
+
+type Loaded = (TorrentId, Result<TorrentParams, ResumeError>);
+
+/// Reads saved torrents ahead of the session, but not all of them into memory at once.
+fn load_saved(store: Arc<ResumeStore>) -> mpsc::Receiver<Loaded> {
+    let (sender, receiver) = mpsc::channel(50);
+    spawn_blocking(move || {
+        for &id in store.torrents() {
+            if sender.blocking_send((id, store.load(id))).is_err() {
+                break;
+            }
+        }
+    });
+    receiver
+}
+
+struct Actor {
+    session: Session,
+    settings: SessionSettings,
+    log: Arc<Log>,
+    wake: Arc<Notify>,
+    commands: mpsc::UnboundedReceiver<Command>,
+    subscriptions: mpsc::UnboundedReceiver<mpsc::UnboundedSender<Event>>,
+    subscribers: Vec<mpsc::UnboundedSender<Event>>,
+    view: Arc<ArcSwap<SessionView>>,
+    results: mpsc::UnboundedSender<(u64, FoundFiles)>,
+    job_results: mpsc::UnboundedReceiver<(u64, FoundFiles)>,
+    /// `None` once every saved torrent was read.
+    restoring: Option<mpsc::Receiver<Loaded>>,
+}
+
+impl Actor {
+    async fn run(mut self, mut stop: oneshot::Receiver<()>) {
+        let mut refresh = interval(Duration::from_millis(self.settings.refresh_interval_ms()));
+        refresh.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        let minutes = self.settings.save_interval_minutes();
+        let mut save = interval(Duration::from_secs(60 * minutes.unwrap_or(60)));
+        save.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        save.reset();
+        loop {
+            tokio::select! {
+                // In this order, so that a stop is not kept waiting and events keep theirs.
+                biased;
+                _ = &mut stop => break,
+                Some(subscriber) = self.subscriptions.recv() => {
+                    self.subscribers.push(subscriber);
+                    continue;
+                }
+                () = self.wake.notified() => {
+                    self.session.drain_alerts();
+                }
+                Some((token, found)) = self.job_results.recv() => self.session.files_found(token, found),
+                Some(command) = self.commands.recv() => {
+                    let answer = command(&mut self.session);
+                    self.end_turn();
+                    answer();
+                    continue;
+                }
+                loaded = next_loaded(&mut self.restoring) => match loaded {
+                    Some((id, params)) => self.session.restore(id, params),
+                    None => self.restoring = None,
+                },
+                _ = refresh.tick() => self.session.refresh(),
+                _ = save.tick(), if minutes.is_some() => self.session.save_changed(),
+            }
+            if self.restoring.is_none() && !self.view.load().is_restored && !self.session.has_pending_adds() {
+                self.session.finish_restoring();
+            }
+            self.end_turn();
+        }
+        self.shut_down().await;
+    }
+
+    /// Carries out what the last change to the session left behind.
+    fn end_turn(&mut self) {
+        self.session.flush();
+        if let Some(view) = self.session.take_view() {
+            self.view.store(Arc::new(view));
+        }
+        for event in self.session.events.drain(..) {
+            self.subscribers.retain(|subscriber| subscriber.send(event.clone()).is_ok());
+        }
+        for job in self.session.jobs.drain(..) {
+            match job {
+                Job::FindFiles { token, search } => {
+                    let results = self.results.clone();
+                    // The actor may stop before the search ends.
+                    spawn_blocking(move || drop(results.send((token, search.run()))));
+                }
+                Job::DeleteContent { name, location, files } => {
+                    let log = Arc::clone(&self.log);
+                    spawn_blocking(move || delete_content(&name, &location, &files, &log));
+                }
+            }
+        }
+    }
+
+    /// Ported from `SessionImpl::saveResumeData` and the destructor.
+    async fn shut_down(mut self) {
+        const PATIENCE: Duration = Duration::from_secs(30);
+        self.commands.close();
+        self.session.begin_shutdown();
+        let mut deadline = Instant::now() + PATIENCE;
+        while !self.session.is_settled() {
+            tokio::select! {
+                () = self.wake.notified() => {
+                    if self.session.drain_alerts() > 0 {
+                        deadline = Instant::now() + PATIENCE;
+                    }
+                    // A change during shutdown is saved too, before the count is checked again.
+                    self.end_turn();
+                }
+                () = sleep_until(deadline) => {
+                    if self.session.is_moving() {
+                        // Files on their way are never abandoned.
+                        deadline = Instant::now() + PATIENCE;
+                        continue;
+                    }
+                    let count = self.session.outstanding_saves();
+                    let text = format!("Aborted saving resume data. Number of outstanding torrents: {count}");
+                    self.log.add(LogKind::Critical, text);
+                    break;
+                }
+            }
+        }
+        let timeout = self.settings.shutdown_timeout_seconds().map(Duration::from_secs);
+        let log = Arc::clone(&self.log);
+        let engine = self.session.into_engine();
+        let end = spawn_blocking(move || {
+            // Dropping the proxy waits until trackers know that the torrents stopped.
+            drop(engine.abort());
+        });
+        let finished = match timeout {
+            Some(timeout) => tokio::time::timeout(timeout, end).await.is_ok(),
+            None => end.await.is_ok(),
+        };
+        let text = if finished { "BitTorrent session successfully finished." } else { "Session shutdown timed out." };
+        log.add(LogKind::Normal, text);
+    }
+}
+
+/// Never ready once everything was read.
+async fn next_loaded(restoring: &mut Option<mpsc::Receiver<Loaded>>) -> Option<Loaded> {
+    match restoring {
+        Some(receiver) => receiver.recv().await,
+        None => std::future::pending().await,
+    }
+}
+
+/// Deletes a torrent's files and the folders this leaves empty.
+fn delete_content(name: &str, location: &Utf8Path, files: &[Utf8PathBuf], log: &Log) {
+    let mut failure = None;
+    for file in files {
+        match fs::remove_file(location.join(file)) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => failure = Some(error),
+            _ => {}
+        }
+        let mut folder = file.parent();
+        while let Some(path) = folder.filter(|path| !path.as_str().is_empty()) {
+            if fs::remove_dir(location.join(path)).is_err() {
+                break;
+            }
+            folder = path.parent();
+        }
+    }
+    match failure {
+        None => log.add(LogKind::Normal, format!("Torrent content removed. Torrent: \"{name}\"")),
+        Some(error) => {
+            let text = format!("Failed to remove torrent content. Torrent: \"{name}\". Error: \"{error}\"");
+            log.add(LogKind::Warning, text);
+        }
+    }
+}

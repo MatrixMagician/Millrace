@@ -64,7 +64,7 @@ impl Peer {
         params.set_fields(&fields);
         self.engine.add_torrent(&params, key)?;
         self.wait_for("the add result", |alert| match &alert.body {
-            AlertBody::Added { key: added, result } if *added == key => Some(result.clone()),
+            AlertBody::Added { key: added, result } if *added == key => Some(result.clone().map(|added| added.handle)),
             _ => None,
         })
     }
@@ -77,7 +77,7 @@ impl Peer {
         mut pick: impl FnMut(&TorrentEvent) -> Option<T>,
     ) -> Result<T> {
         self.wait_for(what, |alert| match &alert.body {
-            AlertBody::Torrent { key: from, event } if *from == key => pick(event),
+            AlertBody::Torrent { key: from, event } if *from == Some(key) => pick(event),
             _ => None,
         })
     }
@@ -109,8 +109,10 @@ impl Peer {
     /// The bridge stops a torrent after a file check and after metadata arrives.
     fn start_if_stopped(&self, alert: &Alert) -> Result<()> {
         if self.resume_stopped
-            && let AlertBody::Torrent { key, event: TorrentEvent::Checked | TorrentEvent::MetadataReceived } =
-                &alert.body
+            && let AlertBody::Torrent {
+                key: Some(key),
+                event: TorrentEvent::Checked | TorrentEvent::MetadataReceived(_),
+            } = &alert.body
             && let Some(handle) = self.engine.handle(*key)
         {
             handle.resume()?;

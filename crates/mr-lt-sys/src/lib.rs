@@ -155,7 +155,7 @@ pub mod ffi {
     }
 
     /// Times named `*_time` are Unix seconds. `last_upload` and `last_download` are on `clock_now`.
-    #[derive(Clone, Debug)]
+    #[derive(Clone, Debug, Default)]
     struct TorrentStatus {
         key: u64,
         info_hashes: InfoHashes,
@@ -402,6 +402,7 @@ pub mod ffi {
 
         type SettingsPack;
         fn new_settings_pack() -> UniquePtr<SettingsPack>;
+        fn has_setting(name: &str) -> bool;
         /// Fails when no setting of this type has this name.
         fn set_int(self: Pin<&mut SettingsPack>, name: &str, value: i32) -> Result<()>;
         fn set_bool(self: Pin<&mut SettingsPack>, name: &str, value: bool) -> Result<()>;
@@ -463,6 +464,9 @@ pub mod ffi {
         /// Dropping the proxy blocks until the session has shut down.
         fn abort(self: &Session) -> Result<UniquePtr<SessionProxy>>;
 
+        /// The status a torrent had when the session created it. Each key answers once.
+        fn take_initial_status(self: &Session, key: u64) -> Result<TorrentStatus>;
+
         type AlertBatch;
         fn count(self: &AlertBatch) -> usize;
         fn kind(self: &AlertBatch, index: usize) -> Result<AlertKind>;
@@ -473,6 +477,8 @@ pub mod ffi {
         fn error(self: &AlertBatch, index: usize) -> Result<ErrorInfo>;
         /// Null when the torrent is gone.
         fn handle(self: &AlertBatch, index: usize) -> Result<UniquePtr<TorrentHandle>>;
+        /// Whether `SaveResumeDataFailed` only means that nothing changed.
+        fn is_unmodified(self: &AlertBatch, index: usize) -> Result<bool>;
         fn file_index(self: &AlertBatch, index: usize) -> Result<i32>;
         /// The new file name, the new storage path, the path that failed or the URL of a web seed.
         fn path(self: &AlertBatch, index: usize) -> Result<String>;
