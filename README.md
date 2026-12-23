@@ -2,12 +2,14 @@
 
 A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 5.3.1 in Rust, for Linux. It keeps libtorrent-rasterbar as the BitTorrent engine.
 
-`millrace-nox` runs: it downloads and seeds torrents from files and magnet links, keeps them across restarts and imports a qBittorrent profile. It has no web interface yet, so the command line can only add torrents. The repository holds:
+`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. The settings of features that do not work yet are kept, but have no effect. [What does not work yet](docs/spec-review.md#open-after-m3) lists them. The repository holds:
 
 - the tooling, the vendored upstream assets and the parity checklists
 - `mr-config`, which reads and writes the settings file format
 - `mr-lt-sys` and `mr-engine`, the bridge to libtorrent 2.0.10+ and 2.1
 - `mr-core`, the torrent session, and `mr-app` with `millrace-nox`, the program around it
+- `mr-webapi`, the Web API and the WebUI, and `mr-net`, which downloads over HTTP
+- `mr-parity`, which compares the Web API with recorded answers of qBittorrent
 - `mr-swarm`, a BitTorrent swarm on the loopback interface for tests
 
 - [Specification](docs/spec.md) and [its review](docs/spec-review.md)
@@ -17,6 +19,7 @@ A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 
 
 ```sh
 containers/run 2.0 cargo build -p millrace-nox
+millrace-nox --profile=/some/folder --webui-port=8080             # prints a password for the WebUI
 millrace-nox --profile=/some/folder --save-path=/some/downloads file.torrent
 millrace-nox --profile=/some/folder "magnet:?xt=urn:btih:..."   # hands the link to the running one
 millrace-nox --import-profile=$HOME                              # copies a qBittorrent profile
@@ -33,13 +36,15 @@ cargo xtask vendor      # copy upstream assets into vendor/
 cargo xtask inventory   # regenerate docs/parity
 cargo xtask parity      # boot upstream in a container and record its responses
 cargo xtask record-states    # record the torrent states that upstream reports
+cargo xtask record-api       # record what upstream answers to the scenarios of the Web API
+cargo xtask record-preferences  # record what upstream makes of app/setPreferences
 cargo xtask record-upgrades  # record what upstream makes of old settings
 cargo xtask cross-profile    # take a profile from upstream to Millrace and back
 ```
 
-`record-states` and `cross-profile` run test programs beside upstream. Build them first with `containers/run cargo build --workspace`.
+`record-states`, `record-api` and `cross-profile` run test programs beside upstream. Build them first with `containers/run cargo build --workspace`.
 
-The last four need the image from `containers/upstream-nox.Containerfile`, tagged `millrace-upstream-nox:5.3.1`, and one of `container`, `docker` or `podman`. Set `MR_CONTAINER` to choose one. On macOS, give Apple's builder enough memory:
+The last six need the image from `containers/upstream-nox.Containerfile`, tagged `millrace-upstream-nox:5.3.1`, and one of `container`, `docker` or `podman`. Set `MR_CONTAINER` to choose one. On macOS, give Apple's builder enough memory:
 
 ```sh
 container build --cpus 12 --memory 32g -t millrace-upstream-nox:5.3.1 \
@@ -51,6 +56,8 @@ The engine crates need Linux. Build `containers/dev.Containerfile` as `millrace-
 ```sh
 containers/run 2.0 cargo test --workspace
 containers/run 2.1 cargo test --workspace
+containers/test 2.0      # the same tests, every program at the same time
+tests/clients/all millrace   # Sonarr, qbittorrent-api and a browser against the build for 2.0
 containers/fuzz 2.1 60   # 60 seconds of damaged input, with memory checks
 ```
 

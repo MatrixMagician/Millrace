@@ -44,6 +44,7 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 |---|---|---|
 | V12 | A plugin can still change a torrent while handling `onTorrentAboutToBeRemoved`. | The change gets an error. See A3. |
 | V13 | With a network interface and "all IPv6 addresses" configured, and no IPv6 address on that interface, upstream listens on every interface. The same holds for IPv4. | Listens on the configured interface only, so a profile tied to a VPN does not leak. |
+| V14 | The WebUI's server takes request lines of up to 70 MB and characters that HTTP does not allow in them. | A request line over 64 KiB gets status 414, and one that is not valid HTTP gets 400. Forms sent with `POST` have upstream's limits. |
 
 ## Corrections
 
@@ -62,6 +63,29 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C11 | 6.3 | The `Engine` trait names torrents by `TorrentId`, an info-hash. | It names them by a number that the caller chooses. A hybrid torrent gains a second hash when its metadata arrives. `TorrentId` stays the name used above the engine. |
 | C12 | 6.13 | No mention of the locale. | libtorrent 2.0 cannot open non-ASCII file names in a process without a UTF-8 locale. Services and containers often have none. The bridge switches the character type to `C.UTF-8`, as Qt does. |
 | C13 | 6.4 | `TorrentId` is the v1 info-hash, or the truncated SHA-256 for v2-only torrents. | It is the truncated SHA-256 whenever the torrent has one, so for hybrid torrents too (`InfoHash::toTorrentID` calls `get_best`). File names in `BT_backup` depend on this. |
+| C14 | 6.5 | `web_clientdata.json` is in the config directory. | It is in the data directory, as a running upstream 5.3.1 shows. |
+| C15 | 8 | `multer` parses forms and `cookie_store` keeps cookies. | Both are our own code. Upstream's form parser and cookie format differ from what these crates do. |
+| C16 | 6.10 | The code that finds the changes for `sync/maindata` is ported exactly. | The answers are upstream's, but the changes come from comparing two snapshots and not from signals. |
+
+## Open after M3
+
+These features have settings that Millrace reads, corrects and returns as upstream does, but that have no effect yet:
+
+- share limits and what happens when one is reached, the speed scheduler, the IP filter file (M4)
+- watched folders, programs that run when a torrent is added or finished, notification mail and `app/sendTestEmail` (M4)
+- port forwarding for the WebUI, dynamic DNS, countries and host names of peers (M4)
+- the embedded tracker, copies of torrent files, the SQLite store, the torrent creator (M4)
+- RSS (M5), search (M6) and plugins (M7)
+
+A change to the settings of the log file takes effect with the next start. Upstream applies it at once. Upstream also announces again after the computer wakes up, which Millrace does not do yet.
+
+`tests/parity/known-differences.json` lists the differences that the recorded scenarios show. No scenario shows these:
+
+- International host names in the addresses of trackers and web seeds keep their spelling. Upstream converts some.
+- An IPv6 address of a peer loses the interface after `%`, in `torrents/addPeers` and `transfer/banPeers`.
+- A banned IPv6 range whose end comes before its start stays in the list, as in upstream, but libtorrent does not get it.
+- A new torrent waits until the files of the torrents before it are checked. In upstream, a magnet link does not wait.
+- An HTTPS key that does not match its certificate makes the WebUI fall back to HTTP. Upstream then answers nobody.
 
 ## Open questions
 

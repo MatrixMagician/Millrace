@@ -56,3 +56,99 @@ by = "`crates/mr-core/tests/session/states.rs`"
 [[covered]]
 items = "7.4/--relative-fastresume"
 by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.1/app/webapiVersion"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/version"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/buildInfo"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/processInfo"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/shutdown"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/preferences"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/setPreferences*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/defaultSavePath"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/getDirectoryContent*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/getFreeSpaceAtPath*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/cookies"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/setCookies*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/rotateAPIKey"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/deleteAPIKey"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/app/networkInterface*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/auth/*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/clientdata/*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/log/*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/sync/*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/torrents/*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.1/transfer/*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.2/*"
+by = "`tests/parity/scenarios/api/prefs-*.json`, which read, set and store it. Checklist 7.3 covers what it does"
+
+[[covered]]
+items = "7.5/file:web_clientdata.json"
+by = "`crates/mr-webapi/src/api/torrents/live.rs`"
+
+[[covered]]
+items = "7.4/--webui-port"
+by = "`crates/millrace-nox/tests/webapi.rs`"
