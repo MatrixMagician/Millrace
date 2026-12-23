@@ -1,0 +1,13 @@
+{
+  "about": "Folders that are watched for torrents.",
+  "steps": [
+    {"do": "POST app/setPreferences", "note": "one of every kind", "form": {"json": {"scan_dirs": {"{profile}/watch/a": 0, "{profile}/watch/b": 1, "{profile}/watch/c": "{profile}/target", "{profile}/content": "1"}}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "one goes, one changes", "form": {"json": {"scan_dirs": {"{profile}/watch/a": 1}}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "a relative one", "form": {"json": {"scan_dirs": {"watch": 1, "": 1}}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "none", "form": {"json": {"scan_dirs": {}}}},
+    {"do": "GET app/preferences"}
+  ]
+}

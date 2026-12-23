@@ -1,0 +1,385 @@
+{
+  "steps": [
+    {
+      "do": "POST auth/login",
+      "note": "a warning",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a normal message",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "a critical message",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self'; upgrade-insecure-requests;",
+        "content-type": "text/plain; charset=UTF-8",
+        "cross-origin-opener-policy": "same-origin",
+        "referrer-policy": "same-origin",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "secure": true,
+          "value": "<text>"
+        },
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "information",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "all of them",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: invalid credentials, attempt count: 1, IP: ::ffff:127.0.0.1, username: x",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebAPI login success. IP: ::ffff:127.0.0.1",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: HTTPS setup failed, fallback to HTTP",
+          "timestamp": "<time>",
+          "type": 8
+        },
+        {
+          "id": "<integer>",
+          "message": "Trying to listen on the following list of IP addresses: \"127.0.0.1:{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"TCP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"UTP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: invalid credentials, attempt count: 1, IP: ::ffff:127.0.0.1, username: x",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: HTTPS setup failed, fallback to HTTP",
+          "timestamp": "<time>",
+          "type": 8
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"TCP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"UTP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: invalid credentials, attempt count: 1, IP: ::ffff:127.0.0.1, username: x",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebAPI login success. IP: ::ffff:127.0.0.1",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: HTTPS setup failed, fallback to HTTP",
+          "timestamp": "<time>",
+          "type": 8
+        },
+        {
+          "id": "<integer>",
+          "message": "Trying to listen on the following list of IP addresses: \"127.0.0.1:{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 1
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebAPI login success. IP: ::ffff:127.0.0.1",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: HTTPS setup failed, fallback to HTTP",
+          "timestamp": "<time>",
+          "type": 8
+        },
+        {
+          "id": "<integer>",
+          "message": "Trying to listen on the following list of IP addresses: \"127.0.0.1:{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"TCP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"UTP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: invalid credentials, attempt count: 1, IP: ::ffff:127.0.0.1, username: x",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebAPI login success. IP: ::ffff:127.0.0.1",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Trying to listen on the following list of IP addresses: \"127.0.0.1:{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"TCP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"UTP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET log/main",
+      "note": "a value that is not a truth value",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: invalid credentials, attempt count: 1, IP: ::ffff:127.0.0.1, username: x",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebAPI login success. IP: ::ffff:127.0.0.1",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: HTTPS setup failed, fallback to HTTP",
+          "timestamp": "<time>",
+          "type": 8
+        },
+        {
+          "id": "<integer>",
+          "message": "Trying to listen on the following list of IP addresses: \"127.0.0.1:{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"TCP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Successfully listening on IP. IP: \"127.0.0.1\". Port: \"UTP/{seeder_port}\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "a number that does not exist yet",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET log/nothing",
+      "note": "unknown action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Endpoint does not exist"
+    },
+    {
+      "do": "GET log/peers",
+      "note": "nobody was blocked",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET log/peers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    }
+  ]
+}

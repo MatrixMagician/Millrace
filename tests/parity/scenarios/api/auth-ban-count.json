@@ -1,0 +1,17 @@
+{
+  "about": "A login resets the count of failures.",
+  "login": false,
+  "settings": {
+    "WebUI/MaxAuthenticationFailCount": "2"
+  },
+  "steps": [
+    {"do": "POST auth/login", "note": "1st failure", "form": {"username": "{user}", "password": "1"}},
+    {"do": "POST auth/login", "note": "right password", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "POST auth/login", "note": "1st failure again", "form": {"username": "{user}", "password": "1"}, "client": "b"},
+    {"do": "POST auth/login", "note": "not banned yet", "form": {"username": "{user}", "password": "{password}"}, "client": "b"},
+    {"do": "POST auth/login", "note": "1st", "form": {"username": "{user}", "password": "1"}, "client": "c"},
+    {"do": "POST auth/login", "note": "2nd", "form": {"username": "{user}", "password": "1"}, "client": "c"},
+    {"do": "POST auth/login", "note": "banned", "form": {"username": "{user}", "password": "{password}"}, "client": "c"},
+    {"do": "GET app/version", "note": "a session goes on during the ban"}
+  ]
+}

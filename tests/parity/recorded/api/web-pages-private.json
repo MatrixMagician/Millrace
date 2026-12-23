@@ -1,0 +1,217 @@
+{
+  "steps": [
+    {
+      "do": "GET /",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "dc38c29337e6496bea8ac0ead317b52e1d43a174124940ac398f80161d955c04",
+        "size": 27713
+      }
+    },
+    {
+      "do": "HEAD /",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-length": "<digits>",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET /index.html",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "dc38c29337e6496bea8ac0ead317b52e1d43a174124940ac398f80161d955c04",
+        "size": 27713
+      }
+    },
+    {
+      "do": "GET /views/preferences.html",
+      "note": "has the list of languages",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "7bc70e4dbd1d466477d9d09dc5c048e2883db4985341e267bc7326f5dbc9c5d4",
+        "size": 211519
+      }
+    },
+    {
+      "do": "GET /views/about.html",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "2e915106fc004a9119120b2c8c21be2d10c14bfd6dd5413dfd1f1f481723dd4b",
+        "size": 51236
+      }
+    },
+    {
+      "do": "GET /views/log.html",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "dd2c0b2adaaf5a3ccef3909a17b9e68e341e208d8e0c296341021749fd8f51ff",
+        "size": 15181
+      }
+    },
+    {
+      "do": "GET /css/style.css",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=43200",
+        "content-type": "text/css",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "5e74c0d4cd673eb945256725bf2e38fc3cf6b6b830396bf80dacac40611863f6",
+        "size": 17306
+      }
+    },
+    {
+      "do": "GET /scripts/client.js",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=43200",
+        "content-type": "text/javascript",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "43ae145bbb8b28ac09041c1bea997a3cfe96425b7df7b887916a89ab6d0c4184",
+        "size": 88137
+      }
+    },
+    {
+      "do": "GET /images/application-exit.svg",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=604800",
+        "content-type": "image/svg+xml",
+        "standard headers": true
+      },
+      "body": "<svg height=\"32\" viewBox=\"0 0 32 32\" width=\"32\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"m289.94 256 95-95a24.020427 24.020427 0 0 0 -33.94-34l-95 95-95-95a24.041631 24.041631 0 0 0 -34 34l95 95-95 95a24.041631 24.041631 0 1 0 34 34l95-95 95 95a24.041631 24.041631 0 0 0 34-34z\" fill=\"#f00\" stroke=\"#f00\" stroke-width=\"59.1357\" transform=\"matrix(.08463163 0 0 .08463086 -5.665433 -5.665764)\"/></svg>"
+    },
+    {
+      "do": "GET /images/flags/de.svg",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=604800",
+        "content-type": "image/svg+xml",
+        "standard headers": true
+      },
+      "body": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"flag-icons-de\" viewBox=\"0 0 640 480\">\n  <path fill=\"#fc0\" d=\"M0 320h640v160H0z\"/>\n  <path fill=\"#000001\" d=\"M0 0h640v160H0z\"/>\n  <path fill=\"red\" d=\"M0 160h640v160H0z\"/>\n</svg>\n"
+    },
+    {
+      "do": "GET /upload.html",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /download.html",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "87b88ea56b2f19505b92f39f65704517de10306a065526432bfe447bdbe6a326",
+        "size": 4474
+      }
+    },
+    {
+      "do": "GET /addtorrent.html",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "4ced4bfed3c26564c1863b40cae0c66c59343f9323201c4898905e77aabe1843",
+        "size": 21093
+      }
+    },
+    {
+      "do": "GET /scripts/lib/MooTools-Core-1.6.0-compat-compressed.js",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=43200",
+        "content-type": "text/javascript",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "50b8575befa15955f266ffb33ba3352c276e4f7bc2eda944064b63e2cf792dd9",
+        "size": 96586
+      }
+    },
+    {
+      "do": "GET /css/login.css",
+      "note": "only in the public tree",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=43200",
+        "content-type": "text/css",
+        "standard headers": true
+      },
+      "body": "body {\n    font-family: Arial, Helvetica, sans-serif;\n    font-size: 12px;\n    line-height: 18px;\n    margin: 0;\n    text-align: left;\n}\n\n.col {\n    display: inline-block;\n    vertical-align: middle;\n}\n\n.row {\n    margin-bottom: 5px;\n}\n\n#main {\n    align-items: center;\n    display: flex;\n    flex-direction: column;\n    margin-left: auto;\n    margin-right: auto;\n    padding-top: 5em;\n    text-align: center;\n}\n\n.login-input {\n    box-sizing: border-box;\n    font-size: 1rem;\n    margin: 0.5rem 0;\n    padding: 0.5rem;\n    width: 100%;\n}\n\n#formplace {\n    padding: 10px;\n    text-align: left;\n}\n\n#error_msg {\n    color: #ff0000;\n    white-space: pre;\n}\n\n#loginButton {\n    font-size: 1rem;\n    padding: 0.5rem;\n    width: 100%;\n}\n\n#logo img {\n    height: 11em;\n}\n"
+    },
+    {
+      "do": "GET /robots.txt",
+      "note": "only in the public tree",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/plain",
+        "standard headers": true
+      },
+      "body": "User-agent: *\nDisallow: /\n"
+    },
+    {
+      "do": "GET /nothing.html",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /views",
+      "note": "a directory",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/x-zerosize",
+        "standard headers": true
+      },
+      "body": null
+    }
+  ]
+}

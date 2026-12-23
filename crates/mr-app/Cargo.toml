@@ -1,0 +1,25 @@
+[package]
+name = "mr-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+jiff = "1"
+mr-config = { path = "../mr-config" }
+mr-core = { path = "../mr-core" }
+mr-net = { path = "../mr-net" }
+mr-webapi = { path = "../mr-webapi" }
+nix = { version = "0.31", features = ["fs", "hostname", "process", "resource", "signal"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+
+[dev-dependencies]
+tempfile = "3"

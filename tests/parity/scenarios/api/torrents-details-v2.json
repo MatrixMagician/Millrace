@@ -1,0 +1,15 @@
+{
+  "about": "Everything about the torrent v2, which is complete.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopCondition": "FilesChecked", "savepath": "{profile}/content"}, "files": {"v2.torrent": "{torrent:v2}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v2}"}, "until": {"/0/state": "stoppedUP"}, "silent": true},
+    {"do": "GET torrents/info", "query": {"includeFiles": "true", "includeTrackers": "true", "hashes": "{id:v2}"}},
+    {"do": "GET torrents/properties", "query": {"hash": "{id:v2}"}},
+    {"do": "GET torrents/files", "query": {"hash": "{id:v2}"}},
+    {"do": "GET torrents/pieceStates", "query": {"hash": "{id:v2}"}},
+    {"do": "GET torrents/pieceAvailability", "query": {"hash": "{id:v2}"}},
+    {"do": "GET torrents/trackers", "query": {"hash": "{id:v2}"}},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:v2}"}},
+    {"do": "GET torrents/export", "query": {"hash": "{id:v2}"}}
+  ]
+}

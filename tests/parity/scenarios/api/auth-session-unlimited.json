@@ -1,0 +1,14 @@
+{
+  "about": "A limit of 0 allows any number of sessions.",
+  "login": false,
+  "settings": {
+    "WebUI/SessionsCountLimit": "0"
+  },
+  "steps": [
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "client": "a"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "client": "b"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "client": "c"},
+    {"do": "GET app/version", "client": "a"},
+    {"do": "GET app/version", "client": "b"}
+  ]
+}

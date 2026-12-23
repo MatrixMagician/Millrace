@@ -1,0 +1,86 @@
+{
+  "steps": [
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 0,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/version",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "renews the session",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 0,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "still valid, because it was used",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 0,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "too late",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET /",
+      "note": "the login page",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    }
+  ]
+}

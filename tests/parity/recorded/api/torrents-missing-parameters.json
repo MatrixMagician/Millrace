@@ -1,0 +1,547 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/addWebSeeds",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, urls"
+    },
+    {
+      "do": "POST torrents/editWebSeed",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, origUrl, newUrl"
+    },
+    {
+      "do": "POST torrents/removeWebSeeds",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, urls"
+    },
+    {
+      "do": "POST torrents/start",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/stop",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/recheck",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/reannounce",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/rename",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, name"
+    },
+    {
+      "do": "POST torrents/setComment",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, comment"
+    },
+    {
+      "do": "POST torrents/setCategory",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, category"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: category"
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: category"
+    },
+    {
+      "do": "POST torrents/removeCategories",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: categories"
+    },
+    {
+      "do": "POST torrents/addTags",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, tags"
+    },
+    {
+      "do": "POST torrents/setTags",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, tags"
+    },
+    {
+      "do": "POST torrents/removeTags",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/createTags",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: tags"
+    },
+    {
+      "do": "POST torrents/deleteTags",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: tags"
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, deleteFiles"
+    },
+    {
+      "do": "POST torrents/addTrackers",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, urls"
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, url"
+    },
+    {
+      "do": "POST torrents/removeTrackers",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, urls"
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, peers"
+    },
+    {
+      "do": "POST torrents/filePrio",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, id, priority"
+    },
+    {
+      "do": "POST torrents/setUploadLimit",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, limit"
+    },
+    {
+      "do": "POST torrents/setDownloadLimit",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, limit"
+    },
+    {
+      "do": "POST torrents/setShareLimits",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, ratioLimit, seedingTimeLimit, inactiveSeedingTimeLimit, shareLimitAction, shareLimitsMode"
+    },
+    {
+      "do": "POST torrents/increasePrio",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/decreasePrio",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/topPrio",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/bottomPrio",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/setLocation",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, location"
+    },
+    {
+      "do": "POST torrents/setSavePath",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: id, path"
+    },
+    {
+      "do": "POST torrents/setDownloadPath",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: id, path"
+    },
+    {
+      "do": "POST torrents/setAutoManagement",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, enable"
+    },
+    {
+      "do": "POST torrents/setSuperSeeding",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, value"
+    },
+    {
+      "do": "POST torrents/setForceStart",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes, value"
+    },
+    {
+      "do": "POST torrents/toggleSequentialDownload",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/toggleFirstLastPiecePrio",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "POST torrents/renameFile",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, oldPath, newPath"
+    },
+    {
+      "do": "POST torrents/renameFolder",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, oldPath, newPath"
+    },
+    {
+      "do": "POST torrents/setSSLParameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, ssl_certificate, ssl_private_key, ssl_dh_params"
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: source"
+    },
+    {
+      "do": "POST torrents/parseMetadata",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Must specify torrent file(s)"
+    },
+    {
+      "do": "GET torrents/properties",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/files",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/pieceHashes",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/pieceStates",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/pieceAvailability",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/webseeds",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/export",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/SSLParameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "GET torrents/downloadFile",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash, file"
+    },
+    {
+      "do": "GET torrents/uploadLimit",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "GET torrents/downloadLimit",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    },
+    {
+      "do": "GET torrents/saveMetadata",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: source"
+    },
+    {
+      "do": "POST torrents/setLocation",
+      "note": "one of two",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: location"
+    },
+    {
+      "do": "POST torrents/renameFile",
+      "note": "two of three",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hash"
+    },
+    {
+      "do": "POST torrents/delete",
+      "note": "one of two",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: hashes"
+    }
+  ]
+}

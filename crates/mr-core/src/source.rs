@@ -1,0 +1,280 @@
+//! Adding torrents from what a user types: a magnet link, a hash or a file.
+//! Ported from upstream's `addtorrentmanager.cpp` and `torrentdescriptor.cpp`.
+
+use std::collections::HashSet;
+use std::fs::{self, File};
+use std::io::Read;
+use std::sync::{MutexGuard, PoisonError};
+
+use mr_config::{Utf8Path, Utf8PathBuf};
+use mr_engine::{AddParams, InfoHashes, LoadLimits, has_setting};
+use mr_net::{DownloadError, Downloaded};
+use tokio::task::spawn_blocking;
+
+use crate::params::AutoDelete;
+use crate::{AddError, AddOptions, CoreHandle, Event, LogKind, TorrentId};
+
+enum Source {
+    Magnet(String),
+    Url,
+    File(Utf8PathBuf),
+}
+
+impl From<&str> for Source {
+    fn from(text: &str) -> Self {
+        let starts = |prefix: &str| text.get(..prefix.len()).is_some_and(|start| start.eq_ignore_ascii_case(prefix));
+        let is_hex = text.bytes().all(|byte| byte.is_ascii_hexdigit());
+        let is_base32 = text.bytes().all(|byte| byte.is_ascii_alphabetic() || (b'2'..=b'7').contains(&byte));
+        match text.len() {
+            _ if starts("magnet:") => Self::Magnet(text.to_owned()),
+            _ if starts("http:") || starts("https:") => Self::Url,
+            _ if starts("file://") => Self::File(percent_decode(&text["file://".len()..]).into()),
+            64 if is_hex => Self::Magnet(format!("magnet:?xt=urn:btmh:1220{text}")),
+            40 if is_hex => Self::Magnet(format!("magnet:?xt=urn:btih:{text}")),
+            32 if is_base32 => Self::Magnet(format!("magnet:?xt=urn:btih:{text}")),
+            _ => Self::File(text.into()),
+        }
+    }
+}
+
+fn percent_decode(text: &str) -> String {
+    let mut bytes = Vec::with_capacity(text.len());
+    let mut rest = text.as_bytes();
+    while let [first, tail @ ..] = rest {
+        let code = tail.first_chunk().filter(|_| *first == b'%').and_then(|digits: &[u8; 2]| {
+            let digits =
+                str::from_utf8(digits).ok().filter(|digits| digits.bytes().all(|byte| byte.is_ascii_hexdigit()))?;
+            u8::from_str_radix(digits, 16).ok()
+        });
+        bytes.push(code.unwrap_or(*first));
+        rest = if code.is_some() { &tail[2..] } else { tail };
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// Upstream has libtorrent read the file, and logs its message with the number behind it.
+fn in_libtorrents_words(error: &std::io::Error) -> String {
+    let text = error.to_string();
+    match error.raw_os_error() {
+        Some(number) => text.replace(&format!(" (os error {number})"), &format!(" [generic:{number}]")),
+        None => text,
+    }
+}
+
+fn read_torrent(path: &Utf8Path, limits: LoadLimits) -> Result<AddParams, String> {
+    let mut data = Vec::new();
+    // One byte more than allowed is enough for the engine to refuse the file.
+    let most = u64::try_from(limits.max_buffer_size).unwrap_or(0) + 1;
+    let read = File::open(path).and_then(|file| file.take(most).read_to_end(&mut data));
+    read.map_err(|error| in_libtorrents_words(&error))?;
+    parse_torrent(&data, limits)
+}
+
+fn parse_torrent(data: &[u8], limits: LoadLimits) -> Result<AddParams, String> {
+    let params = AddParams::from_torrent(data, limits).map_err(|error| error.to_string())?;
+    Ok(without_unsupported_trackers(params))
+}
+
+fn read_magnet(uri: &str) -> Result<AddParams, String> {
+    let params = AddParams::from_magnet(uri).map_err(|error| error.to_string())?;
+    Ok(without_unsupported_trackers(params))
+}
+
+fn read_download(answer: Result<Downloaded, DownloadError>, limits: LoadLimits) -> Result<AddParams, String> {
+    match answer.map_err(|error| error.to_string())? {
+        Downloaded::Data(data) => parse_torrent(&data, limits),
+        Downloaded::Magnet(uri) => read_magnet(&uri),
+    }
+}
+
+/// Drops trackers that upstream does not hand to the engine.
+fn without_unsupported_trackers(mut params: AddParams) -> AddParams {
+    let mut fields = params.fields();
+    let before = fields.trackers.len();
+    fields.trackers.retain(|tracker| is_supported_tracker(&tracker.url));
+    if fields.trackers.len() != before {
+        params.set_fields(&fields);
+    }
+    params
+}
+
+fn is_supported_tracker(url: &str) -> bool {
+    let Some((scheme, rest)) = url.split_once("://") else { return false };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let host = authority.rsplit('@').next().unwrap_or_default();
+    let is_web_socket = || has_setting("webtorrent_stun_server");
+    match scheme.to_ascii_lowercase().as_str() {
+        "http" | "https" | "udp" => !host.is_empty() && !host.starts_with(':'),
+        "ws" | "wss" => is_web_socket() && !host.is_empty() && !host.starts_with(':'),
+        _ => false,
+    }
+}
+
+/// Reads a magnet link or an info-hash. Ported from `TorrentDescriptor::parse`.
+pub fn parse_magnet(text: &str) -> Result<AddParams, String> {
+    let Source::Magnet(uri) = Source::from(text) else { return Err("not a magnet link".to_owned()) };
+    read_magnet(&uri)
+}
+
+/// What became of a source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AddOutcome {
+    Added(TorrentId),
+    /// It downloads first. Failures go to the log.
+    Pending,
+    /// The log says why.
+    Refused,
+}
+
+impl CoreHandle {
+    /// What the settings allow a torrent file to hold.
+    pub fn load_limits(&self) -> LoadLimits {
+        self.settings.load_limits()
+    }
+
+    /// Adds a magnet link, a hash, a torrent file or a URL.
+    pub async fn add_source(&self, source: &str, options: &AddOptions) -> AddOutcome {
+        match Source::from(source) {
+            Source::Url => {
+                self.start_download(source, options);
+                AddOutcome::Pending
+            }
+            Source::Magnet(uri) => self.add_loaded(source, read_magnet(&uri), options, None).await,
+            Source::File(path) => {
+                let limits = self.settings.load_limits();
+                let file = path.clone();
+                let read = spawn_blocking(move || read_torrent(&path, limits)).await;
+                let loaded = read.unwrap_or_else(|error| Err(error.to_string()));
+                self.add_loaded(source, loaded, options, Some(file)).await
+            }
+        }
+    }
+
+    fn under_way(&self) -> MutexGuard<'_, HashSet<String>> {
+        self.downloading.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Ported from `AddTorrentManager::addTorrent` and `onDownloadFinished`.
+    fn start_download(&self, url: &str, options: &AddOptions) {
+        if !self.under_way().insert(url.to_owned()) {
+            return;
+        }
+        self.log.add(LogKind::Normal, format!("Downloading torrent... Source: \"{url}\""));
+        let (core, url, options) = (self.clone(), url.to_owned(), options.clone());
+        tokio::spawn(async move {
+            let limits = core.settings.load_limits();
+            let limit = u64::try_from(core.settings.torrent_size_limit()).unwrap_or(0);
+            let answer = core.downloader.download(&url, limit).await;
+            core.under_way().remove(&url);
+            core.add_loaded(&url, read_download(answer, limits), &options, None).await;
+        });
+    }
+
+    async fn add_loaded(
+        &self,
+        source: &str,
+        loaded: Result<AddParams, String>,
+        options: &AddOptions,
+        file: Option<Utf8PathBuf>,
+    ) -> AddOutcome {
+        let fail = |reason: &str| {
+            let text = format!("Failed to add torrent. Source: \"{source}\". Reason: \"{reason}\"");
+            self.log.add(LogKind::Warning, text);
+            AddOutcome::Refused
+        };
+        let params = match loaded {
+            Ok(params) => params,
+            Err(reason) => return fail(&reason),
+        };
+        let hashes = params.info().info_hashes;
+        let mode = self.settings.auto_delete();
+        let file = file.filter(|_| mode != AutoDelete::Never);
+        // Before the command, so that the answer cannot be missed.
+        let events = file.map(|file| (file, self.subscribe()));
+        let (options, origin) = (options.clone(), source.to_owned());
+        match self.call(move |session| session.add_torrent_from(params, &options, Some(&origin))).await {
+            Some(Ok(())) => {
+                if let Some((file, events)) = events {
+                    tokio::spawn(delete_when_added(file, hashes, events));
+                }
+                AddOutcome::Added(TorrentId::new(&hashes))
+            }
+            Some(Err(AddError::Duplicate(_))) => {
+                if let Some((file, _)) = events.filter(|_| mode == AutoDelete::Always) {
+                    // As in upstream, a file that cannot be deleted stays.
+                    let _ = fs::remove_file(file);
+                }
+                AddOutcome::Refused
+            }
+            Some(Err(error)) => fail(&error.to_string()),
+            None => fail("the session has ended"),
+        }
+    }
+}
+
+async fn delete_when_added(
+    file: Utf8PathBuf,
+    hashes: InfoHashes,
+    mut events: tokio::sync::mpsc::UnboundedReceiver<Event>,
+) {
+    while let Some(event) = events.recv().await {
+        match event {
+            Event::TorrentAdded(torrent) if torrent.hashes == hashes => {
+                let _ = fs::remove_file(file);
+                return;
+            }
+            Event::AddTorrentFailed { hashes: failed, .. } if failed == hashes => return,
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use mr_net::{DownloadError, Downloaded};
+    use mr_swarm::LIMITS;
+
+    use super::{Source, is_supported_tracker, read_download};
+
+    #[test]
+    fn sources() {
+        let magnet = |text: &str| match Source::from(text) {
+            Source::Magnet(uri) => uri,
+            _ => panic!("{text} is not a magnet link"),
+        };
+        let file = |text: &str| match Source::from(text) {
+            Source::File(path) => path.to_string(),
+            _ => panic!("{text} is not a file"),
+        };
+        assert_eq!(magnet("Magnet:?xt=a"), "Magnet:?xt=a");
+        assert_eq!(magnet(&"a".repeat(40)), format!("magnet:?xt=urn:btih:{}", "a".repeat(40)));
+        assert_eq!(magnet(&"a2".repeat(16)), format!("magnet:?xt=urn:btih:{}", "a2".repeat(16)));
+        assert_eq!(magnet(&"0".repeat(64)), format!("magnet:?xt=urn:btmh:1220{}", "0".repeat(64)));
+        assert_eq!(file(&"0".repeat(32)), "0".repeat(32));
+        assert_eq!(file("file:///a%20b%2gé%"), "/a b%2gé%");
+        assert_eq!(file("é.torrent"), "é.torrent");
+        assert!(matches!(Source::from("HTTPS://x/a.torrent"), Source::Url));
+    }
+
+    #[test]
+    fn a_download_is_a_torrent_or_leads_to_a_magnet_link() {
+        let hash = "0123456789abcdef0123456789abcdef01234567";
+        let magnet = format!("magnet:?xt=urn:btih:{hash}&tr=http://a/&tr=ftp://b/");
+        let params = read_download(Ok(Downloaded::Magnet(magnet)), LIMITS).unwrap();
+        assert_eq!(params.info().info_hashes.v1[..3], [1, 0x23, 0x45]);
+        assert_eq!(params.fields().trackers.len(), 1);
+        assert!(read_download(Ok(Downloaded::Data(b"<html>".to_vec())), LIMITS).is_err());
+        let failure = read_download(Err(DownloadError("no route".to_owned())), LIMITS);
+        assert_eq!(failure.err().as_deref(), Some("no route"));
+    }
+
+    #[test]
+    fn trackers() {
+        for url in ["http://a/announce", "HTTPS://a:1", "udp://user@[::1]:80/x"] {
+            assert!(is_supported_tracker(url), "{url}");
+        }
+        for url in ["", "a", "ftp://a/", "http:///announce", "udp://:80"] {
+            assert!(!is_supported_tracker(url), "{url}");
+        }
+    }
+}

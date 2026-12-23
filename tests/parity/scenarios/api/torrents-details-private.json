@@ -1,0 +1,16 @@
+{
+  "about": "Everything about the torrent private, which is not there yet.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"private.torrent": "{torrent:private}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:private}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "GET torrents/info", "query": {"includeFiles": "true", "includeTrackers": "true", "hashes": "{id:private}"}},
+    {"do": "GET torrents/properties", "query": {"hash": "{id:private}"}},
+    {"do": "GET torrents/files", "query": {"hash": "{id:private}"}},
+    {"do": "GET torrents/pieceHashes", "query": {"hash": "{id:private}"}},
+    {"do": "GET torrents/pieceStates", "query": {"hash": "{id:private}"}},
+    {"do": "GET torrents/pieceAvailability", "query": {"hash": "{id:private}"}},
+    {"do": "GET torrents/trackers", "query": {"hash": "{id:private}"}},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:private}"}},
+    {"do": "GET torrents/export", "query": {"hash": "{id:private}"}}
+  ]
+}

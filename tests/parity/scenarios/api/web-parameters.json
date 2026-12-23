@@ -1,0 +1,13 @@
+{
+  "about": "How parameters are read.",
+  "steps": [
+    {"do": "POST torrents/createTags", "note": "from the query of a POST, which does not count", "query": {"tags": "query"}},
+    {"do": "POST torrents/createTags", "note": "plus and percent signs", "body": "tags=a+b%2Cc%26d%2Be", "headers": {"Content-Type": "application/x-www-form-urlencoded"}},
+    {"do": "POST torrents/createTags", "note": "the last one of two", "body": "tags=first&tags=last", "headers": {"Content-Type": "application/x-www-form-urlencoded"}},
+    {"do": "POST torrents/createTags", "note": "not only ASCII", "form": {"tags": "é中😀"}},
+    {"do": "GET torrents/tags"},
+    {"do": "GET app/getDirectoryContent?dirPath=%2Fnothing&dirPath=", "note": "the last one of two"},
+    {"do": "GET app/getDirectoryContent?dirPath", "note": "a name without a value"},
+    {"do": "GET app/getDirectoryContent?=x&&dirPath=/nothing+here"}
+  ]
+}

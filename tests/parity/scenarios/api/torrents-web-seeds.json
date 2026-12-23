@@ -1,0 +1,33 @@
+{
+  "about": "Web seeds are added, changed and removed.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"web-seed.torrent": "{torrent:web-seed}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:web-seed}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:web-seed}"}},
+    {"do": "POST torrents/addWebSeeds", "note": "an encoded space", "form": {"hash": "{id:web-seed}", "urls": "http://127.0.0.1:9/a%20b"}},
+    {"do": "POST torrents/addWebSeeds", "form": {"hash": "{id:web-seed}", "urls": "http://127.0.0.1:9/b|https%3A%2F%2F127.0.0.1%3A9%2Fc|http://127.0.0.1:9/"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:web-seed}"}},
+    {"do": "POST torrents/addWebSeeds", "note": "nothing", "form": {"hash": "{id:web-seed}", "urls": ""}},
+    {"do": "POST torrents/addWebSeeds", "note": "another scheme", "form": {"hash": "{id:web-seed}", "urls": "udp://127.0.0.1/"}},
+    {"do": "POST torrents/addWebSeeds", "note": "not an address", "form": {"hash": "{id:web-seed}", "urls": "nonsense"}},
+    {"do": "POST torrents/addWebSeeds", "note": "one of two is wrong", "form": {"hash": "{id:web-seed}", "urls": "http://127.0.0.1:9/e|http://[x"}},
+    {"do": "POST torrents/editWebSeed", "form": {"hash": "{id:web-seed}", "origUrl": "http://127.0.0.1:9/b", "newUrl": "ftp://127.0.0.1:9/f"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:web-seed}"}},
+    {"do": "POST torrents/editWebSeed", "note": "unknown", "form": {"hash": "{id:web-seed}", "origUrl": "http://127.0.0.1:9/x", "newUrl": "http://127.0.0.1:9/y"}},
+    {"do": "POST torrents/editWebSeed", "note": "the same", "form": {"hash": "{id:web-seed}", "origUrl": "http://127.0.0.1:9/x", "newUrl": "http://127.0.0.1:9/x"}},
+    {"do": "POST torrents/editWebSeed", "note": "not an address", "form": {"hash": "{id:web-seed}", "origUrl": "x", "newUrl": "http://127.0.0.1:9/y"}},
+    {"do": "POST torrents/editWebSeed", "note": "another scheme", "form": {"hash": "{id:web-seed}", "origUrl": "http://127.0.0.1:9/", "newUrl": "x://y"}},
+    {"do": "POST torrents/editWebSeed", "note": "exists already", "form": {"hash": "{id:web-seed}", "origUrl": "http://127.0.0.1:9/", "newUrl": "ftp://127.0.0.1:9/f"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:web-seed}"}},
+    {"do": "POST torrents/removeWebSeeds", "form": {"hash": "{id:web-seed}", "urls": "ftp://127.0.0.1:9/f|http://127.0.0.1:9/x"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:web-seed}"}},
+    {"do": "POST torrents/removeWebSeeds", "note": "not an address", "form": {"hash": "{id:web-seed}", "urls": "x"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:web-seed}"}}
+  ]
+}

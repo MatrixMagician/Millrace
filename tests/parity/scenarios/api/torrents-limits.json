@@ -1,0 +1,24 @@
+{
+  "about": "Speed limits of torrents.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "GET torrents/uploadLimit", "query": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/downloadLimit", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setUploadLimit", "form": {"hashes": "{id:v1}", "limit": "10240"}},
+    {"do": "POST torrents/setDownloadLimit", "note": "not a multiple of 1024", "form": {"hashes": "{id:v1}", "limit": "1500"}},
+    {"do": "GET torrents/uploadLimit", "query": {"hashes": "{id:v1}|x"}},
+    {"do": "GET torrents/downloadLimit", "query": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/properties", "query": {"hash": "{id:v1}"}},
+    {"do": "POST torrents/setUploadLimit", "note": "off", "form": {"hashes": "all", "limit": "0"}},
+    {"do": "POST torrents/setDownloadLimit", "note": "negative", "form": {"hashes": "all", "limit": "-5"}},
+    {"do": "GET torrents/uploadLimit", "query": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/downloadLimit", "query": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setUploadLimit", "note": "not a number", "form": {"hashes": "{id:v1}", "limit": "x"}},
+    {"do": "GET torrents/uploadLimit", "note": "all is not a hash here", "query": {"hashes": "all"}},
+    {"do": "POST torrents/uploadLimit", "note": "POST", "form": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/downloadLimit", "note": "POST", "form": {"hashes": "{id:v1}"}}
+  ]
+}

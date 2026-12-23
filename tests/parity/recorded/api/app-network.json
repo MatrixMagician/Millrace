@@ -1,0 +1,63 @@
+{
+  "steps": [
+    {
+      "do": "GET app/networkInterfaceList",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "lo",
+          "value": "lo"
+        }
+      ]
+    },
+    {
+      "do": "GET app/networkInterfaceAddressList",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "127.0.0.1",
+        "::1"
+      ]
+    },
+    {
+      "do": "GET app/networkInterfaceAddressList",
+      "note": "all interfaces",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "127.0.0.1",
+        "::1"
+      ]
+    },
+    {
+      "do": "GET app/networkInterfaceAddressList",
+      "note": "unknown",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET app/networkInterfaceAddressList",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: iface"
+    }
+  ]
+}

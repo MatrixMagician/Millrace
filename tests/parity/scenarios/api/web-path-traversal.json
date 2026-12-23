@@ -1,0 +1,29 @@
+{
+  "about": "Paths that try to leave the tree.",
+  "steps": [
+    {"do": "GET /../public/index.html", "client": "nobody"},
+    {"do": "GET /css/../index.html", "client": "nobody"},
+    {"do": "GET /css/./login.css", "client": "nobody"},
+    {"do": "GET /%2e%2e/index.html", "client": "nobody"},
+    {"do": "GET /css/%2e%2e/index.html", "client": "nobody"},
+    {"do": "GET /..%2findex.html", "client": "nobody"},
+    {"do": "GET /css\\login.css", "client": "nobody"},
+    {"do": "GET /css%5clogin.css", "client": "nobody"},
+    {"do": "GET /...", "client": "nobody"},
+    {"do": "GET /css/..", "client": "nobody"},
+    {"do": "GET /../../../etc/passwd", "client": "nobody"},
+    {"do": "GET /..;/index.html", "client": "nobody"},
+    {"do": "GET /../public/index.html"},
+    {"do": "GET /css/../index.html"},
+    {"do": "GET /css/./login.css"},
+    {"do": "GET /%2e%2e/index.html"},
+    {"do": "GET /css/%2e%2e/index.html"},
+    {"do": "GET /..%2findex.html"},
+    {"do": "GET /css\\login.css"},
+    {"do": "GET /css%5clogin.css"},
+    {"do": "GET /..."},
+    {"do": "GET /css/.."},
+    {"do": "GET /../../../etc/passwd"},
+    {"do": "GET /..;/index.html"}
+  ]
+}

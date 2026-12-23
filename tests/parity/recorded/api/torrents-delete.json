@@ -1,0 +1,159 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "b46b171d871db536974e0890275a40f8ca9498a1"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/multi",
+        "{profile}/content/single.bin"
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/single.bin"
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET torrents/count",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "POST torrents/delete",
+      "note": "no truth value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Torrent download finished. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"multi\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Torrent download finished. Torrent: \"multi\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Torrent removed. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Torrent removed. Torrent: \"multi\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Torrent content removed. Torrent: \"multi\"",
+          "timestamp": "<time>",
+          "type": 1
+        }
+      ]
+    }
+  ]
+}

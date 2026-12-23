@@ -1,0 +1,16 @@
+{
+  "about": "Everything about the torrent web-seed-multi, which is not there yet.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"web-seed-multi.torrent": "{torrent:web-seed-multi}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:web-seed-multi}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "GET torrents/info", "query": {"includeFiles": "true", "includeTrackers": "true", "hashes": "{id:web-seed-multi}"}},
+    {"do": "GET torrents/properties", "query": {"hash": "{id:web-seed-multi}"}},
+    {"do": "GET torrents/files", "query": {"hash": "{id:web-seed-multi}"}},
+    {"do": "GET torrents/pieceHashes", "query": {"hash": "{id:web-seed-multi}"}},
+    {"do": "GET torrents/pieceStates", "query": {"hash": "{id:web-seed-multi}"}},
+    {"do": "GET torrents/pieceAvailability", "query": {"hash": "{id:web-seed-multi}"}},
+    {"do": "GET torrents/trackers", "query": {"hash": "{id:web-seed-multi}"}},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:web-seed-multi}"}},
+    {"do": "GET torrents/export", "query": {"hash": "{id:web-seed-multi}"}}
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "about": "A torrent that is downloaded from another peer.",
+  "seeder": {"torrent": "v1", "rate": 16000},
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stalledDL"}, "silent": true},
+    {"do": "GET sync/torrentPeers", "note": "nobody yet", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "POST torrents/addPeers", "form": {"hashes": "{id:v1}", "peers": "{seeder}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "downloading", "/0/num_seeds": 1}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "a full update", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "nothing but volatile fields", "query": {"hash": "{id:v1}", "rid": "1"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "unknown number", "query": {"hash": "{id:v1}", "rid": "99"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "an old number", "query": {"hash": "{id:v1}", "rid": "1"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "the number of the last answer", "query": {"hash": "{id:v1}", "rid": "4"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "no number", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "no number again", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "GET torrents/properties", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "GET torrents/trackers", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "GET torrents/pieceAvailability", "query": {"hash": "{id:v1}"}},
+    {"do": "GET torrents/files", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "GET sync/maindata", "in_transit": true},
+    {"do": "GET transfer/info", "in_transit": true},
+    {"do": "GET torrents/info", "query": {"filter": "active"}, "pick": ["hash"]},
+    {"do": "GET torrents/info", "query": {"filter": "downloading"}, "pick": ["hash"]},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}},
+    {"do": "POST app/setPreferences", "note": "countries", "form": {"json": {"resolve_peer_countries": true}}},
+    {"do": "GET sync/torrentPeers", "query": {"hash": "{id:v1}"}, "in_transit": true}
+  ]
+}

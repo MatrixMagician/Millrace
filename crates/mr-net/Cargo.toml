@@ -1,0 +1,25 @@
+[package]
+name = "mr-net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+mr-config = { path = "../mr-config" }
+thiserror = "2"
+flate2 = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "socks"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = "0.7"
+tokio = { version = "1.55", features = ["sync", "time"] }
+
+[dev-dependencies]
+camino = "1"
+tempfile = "3"
+tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }

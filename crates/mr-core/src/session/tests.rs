@@ -1,0 +1,224 @@
+//! What the session tells the engine, and what it makes of events that a real engine sends rarely.
+
+use mr_engine::{
+    AddFailure, AddParams, AlertBody, BlockReason, Endpoint, ErrorInfo, SessionEvent, TorrentEvent, TorrentKey,
+    TrackerEvent, TrackerSpec,
+};
+use tokio::sync::oneshot::error::TryRecvError;
+
+use super::JobResult;
+use crate::testing::{Rig, magnet_params, take};
+use crate::view::Event;
+use crate::{AddOptions, TrackerState};
+
+const A: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000a&tr=http://a/";
+const B: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000b&tr=http://a/";
+
+#[test]
+fn only_changed_settings_reach_torrents_and_the_filter() {
+    let mut rig = Rig::new();
+    rig.add(A);
+    rig.add(B);
+    take(&rig.calls);
+    rig.session.apply_settings();
+    assert_eq!(take(&rig.calls), ["apply_settings listen=false", "configure_peer_classes false true"]);
+
+    rig.settings.set("BitTorrent/Session/MaxUploadsPerTorrent", &0);
+    rig.settings.set("BitTorrent/Session/Port", &1234);
+    rig.settings.set("BitTorrent/Session/ReannounceWhenAddressChanged", &true);
+    rig.settings.set("State/BannedIPs", &"10.0.0.1".to_owned());
+    rig.session.apply_settings();
+    let calls = take(&rig.calls);
+    let count = |text: &str| calls.iter().filter(|call| call.contains(text)).count();
+    assert_eq!(count("set_max_uploads -1"), 2, "{calls:?}");
+    assert_eq!(count("set_max_connections"), 0);
+    assert_eq!(count("set_ip_filter [10.0.0.1..=10.0.0.1] []"), 1);
+    assert_eq!((count("listen=true"), count("force_reannounce None")), (1, 2));
+}
+
+/// libtorrent crashes when it gets a new size while a proxy takes the peers.
+#[test]
+fn buffer_sizes_wait_until_no_proxy_takes_the_peers() {
+    let mut rig = Rig::new();
+    let mut apply = |settings: &[(&str, &str)]| {
+        for (key, value) in settings {
+            rig.settings.set(key, &(*value).to_owned());
+        }
+        rig.session.apply_settings();
+        let mut calls = take(&rig.calls);
+        calls.retain(|call| call.starts_with("apply_settings"));
+        calls
+    };
+    let proxied = [
+        ("Network/Proxy/Type", "SOCKS5"),
+        ("Network/Proxy/Profiles/BitTorrent", "true"),
+        ("BitTorrent/Session/ProxyPeerConnections", "true"),
+    ];
+    assert_eq!(apply(&proxied), ["apply_settings listen=false without buffer sizes"]);
+    let size = ("BitTorrent/Session/SocketReceiveBufferSize", "4096");
+    assert_eq!(apply(&[size]), ["apply_settings listen=false without buffer sizes"]);
+    let sizes = r#"apply_settings {"recv_socket_buffer_size": Int(4096), "send_socket_buffer_size": Int(0)}"#;
+    assert_eq!(apply(&[("Network/Proxy/Type", "None")]), ["apply_settings listen=false without buffer sizes", sizes]);
+    assert_eq!(apply(&[]), ["apply_settings listen=false"]);
+}
+
+#[test]
+fn a_pause_forgets_what_trackers_said() {
+    let mut rig = Rig::new();
+    let key = rig.add(A);
+    let url = "http://a/".to_owned();
+    let event = TrackerEvent { url, local: Endpoint::default(), protocol_version: 1, num_peers: 9 };
+    rig.event(key, TorrentEvent::TrackerReply(event.clone()));
+    // These come before the engine answers, so one more question covers them.
+    rig.event(key, TorrentEvent::TrackerAnnounce(event.clone()));
+    rig.event(key, TorrentEvent::TrackerWarning(event));
+    assert_eq!((rig.answer_questions(), rig.answer_questions(), rig.answer_questions()), (1, 1, 0));
+    let tracker = |rig: &mut Rig| rig.view().torrents.values().next().unwrap().trackers[0].status.clone();
+    let status = tracker(&mut rig);
+    assert_eq!((status.state, status.num_peers), (TrackerState::Working, 9));
+
+    take(&rig.calls);
+    rig.session.pause();
+    rig.session.pause();
+    assert_eq!(tracker(&mut rig).state, TrackerState::NotContacted);
+    rig.session.resume();
+    assert_eq!(take(&rig.calls), ["pause", "resume"]);
+}
+
+#[test]
+fn a_new_address_is_shown_and_announced() {
+    let mut rig = Rig::new();
+    rig.add(A);
+    rig.settings.set("BitTorrent/Session/ReannounceWhenAddressChanged", &true);
+    take(&rig.calls);
+    for (address, announces) in [("1.2.3.4", 0), ("2001:db8::1", 0), ("1.2.3.4", 0), ("1.2.3.5", 1)] {
+        rig.alert(AlertBody::Session(SessionEvent::ExternalIp(address.to_owned())));
+        assert_eq!(take(&rig.calls).len(), announces, "{address}");
+    }
+    let status = rig.view().status;
+    assert_eq!((status.external_ipv4.as_str(), status.external_ipv6.as_str()), ("1.2.3.5", "2001:db8::1"));
+}
+
+#[test]
+fn refused_peers_are_logged_with_the_reason() {
+    let mut rig = Rig::new();
+    let peer = Endpoint { address: "1.2.3.4".to_owned(), port: 80 };
+    for (reason, text) in [
+        (BlockReason::IpFilter, "IP filter"),
+        (BlockReason::PortFilter, "filtered port (80)"),
+        (BlockReason::I2pMixed, "I2P mixed mode restrictions"),
+        (BlockReason::PrivilegedPorts, "privileged port (80)"),
+        (BlockReason::UtpDisabled, "\u{3bc}TP is disabled"),
+        (BlockReason::TcpDisabled, "TCP is disabled"),
+    ] {
+        rig.alert(AlertBody::Session(SessionEvent::PeerBlocked { peer: peer.clone(), reason }));
+        let logged = rig.log.peers_since(None).pop().unwrap();
+        assert_eq!((logged.address.as_str(), logged.blocked, logged.reason.as_str()), ("1.2.3.4", true, text));
+    }
+    rig.alert(AlertBody::Session(SessionEvent::PeerBanned(peer)));
+    let logged = rig.log.peers_since(None).pop().unwrap();
+    assert_eq!((logged.id, logged.blocked, logged.reason.as_str()), (6, false, ""));
+}
+
+#[test]
+fn a_torrent_replaces_its_metadata_download() {
+    let mut rig = Rig::new();
+    let mut receiver = rig.session.download_metadata(magnet_params(A)).unwrap();
+    // The engine has not answered, so it can neither remove the hidden torrent nor take the new one.
+    rig.session.add_torrent(magnet_params(A), &AddOptions::default()).unwrap();
+    assert_eq!(receiver.try_recv().err(), Some(TryRecvError::Closed));
+    assert_eq!(take(&rig.calls).iter().filter(|call| call.starts_with("add")).count(), 1);
+    assert!(rig.session.is_known(&magnet_params(A).info().info_hashes));
+    rig.confirm_add().unwrap();
+    let calls = take(&rig.calls);
+    assert!(calls[0].starts_with("remove") && calls[1].starts_with("add"), "{calls:?}");
+    rig.confirm_add().unwrap();
+    assert_eq!(rig.view().torrents.len(), 1);
+}
+
+#[test]
+fn a_metadata_download_that_the_engine_refuses_ends() {
+    let mut rig = Rig::new();
+    let mut receiver = rig.session.download_metadata(magnet_params(A)).unwrap();
+    // The first key that a session gives out.
+    let key = TorrentKey::new(2).unwrap();
+    let result = Err(AddFailure::Error(ErrorInfo { value: 1, ..ErrorInfo::default() }));
+    rig.alert(AlertBody::Added { key, result });
+    assert_eq!(receiver.try_recv().err(), Some(TryRecvError::Closed));
+    assert!(!rig.session.is_known(&magnet_params(A).info().info_hashes));
+    assert!(rig.log.since(None).pop().unwrap().text.starts_with("Failed to download torrent metadata. Reason:"));
+}
+
+#[test]
+fn replacing_the_trackers_tells_the_engine_once() {
+    let mut rig = Rig::new();
+    rig.add(A);
+    take(&rig.calls);
+    let id = *rig.view().torrents.keys().next().unwrap();
+    let list = |url: &str| [TrackerSpec { url: url.to_owned(), tier: 1 }];
+    rig.session.replace_trackers(id, &list("http://b/"));
+    let calls = take(&rig.calls);
+    assert_eq!(calls.len(), 1);
+    assert!(calls[0].contains("replace_trackers [TrackerSpec { url: \"http://b/\", tier: 1 }]"), "{calls:?}");
+    rig.session.remove_trackers(id, &["http://unknown/".to_owned()]);
+    rig.session.add_trackers(id, &list("http://b/"));
+    assert!(take(&rig.calls).is_empty());
+}
+
+/// The storage of one torrent may be slow. The queue still gets the order of the commands.
+#[test]
+fn torrents_reach_the_engine_in_the_order_of_the_commands() {
+    let mut rig = Rig::new();
+    let files = tempfile::tempdir().unwrap();
+    for name in ["v1", "v1-multi"] {
+        let fixture = mr_swarm::fixtures().find(|fixture| fixture.name == name).unwrap();
+        let torrent = fixture.create(files.path(), "http://a/", None).unwrap();
+        let params = AddParams::from_torrent(&torrent, mr_swarm::LIMITS).unwrap();
+        rig.session.add_torrent(params, &AddOptions::default()).unwrap();
+    }
+    rig.session.add_torrent(magnet_params(A), &AddOptions::default()).unwrap();
+    take(&rig.calls);
+    for (token, search) in rig.searches().into_iter().rev() {
+        assert!(take(&rig.calls).is_empty(), "a later torrent went first");
+        rig.session.job_done(JobResult::FilesFound { token, found: search.run() });
+    }
+    let mut names = Vec::new();
+    while rig.confirm_add().is_some() {
+        rig.view();
+        let added = rig.session.events.iter().filter_map(|event| match event {
+            Event::TorrentAdded(torrent) => Some(torrent.name.clone()),
+            _ => None,
+        });
+        names = added.collect();
+    }
+    assert_eq!(names, ["single.bin", "multi", "000000000000000000000000000000000000000a"]);
+}
+
+/// Prints what a turn costs: `cargo test --release -p mr-core --lib ten_thousand -- --ignored --nocapture`.
+#[test]
+#[ignore = "a measurement"]
+fn ten_thousand_torrents() {
+    use std::time::Instant;
+    let mut rig = Rig::new();
+    for number in 1..=10_000 {
+        rig.add(&format!("magnet:?xt=urn:btih:{number:040x}&tr=http://a/&dn=a%20name%20of%20usual%20length"));
+        rig.session.flush();
+    }
+    rig.view();
+    rig.session.flush();
+    let measure = |what: &str, rig: &mut Rig, turn: &dyn Fn(&mut Rig, i64)| {
+        let start = Instant::now();
+        for number in 0..100 {
+            turn(rig, number);
+            rig.session.flush();
+            rig.session.take_view();
+        }
+        println!("{what}: {:?} per turn", start.elapsed() / 100);
+    };
+    measure("nothing", &mut rig, &|_, _| {});
+    measure("statistics", &mut rig, &|rig, number| rig.alert(AlertBody::SessionStats(vec![number; 1000])));
+    let id = *rig.session.views.keys().next().unwrap();
+    measure("one torrent", &mut rig, &|rig, number| {
+        rig.session.set_comment(id, &number.to_string());
+    });
+}

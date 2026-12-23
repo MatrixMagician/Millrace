@@ -1,0 +1,10 @@
+{
+  "about": "Trackers from an address.",
+  "steps": [
+    {"do": "POST app/setPreferences", "form": {"json": {"add_trackers_from_url_enabled": true, "add_trackers_url": "{world}/trackers.txt"}}},
+    {"do": "sleep 500", "note": "the first answer carries the renewed cookie, so it has to hold the list"},
+    {"do": "GET app/preferences", "until": {"/add_trackers_url_list": "http://127.0.0.1:9/announce-a\n\nhttp://127.0.0.1:9/announce-b\n"}},
+    {"do": "POST app/setPreferences", "note": "off", "form": {"json": {"add_trackers_from_url_enabled": false}}},
+    {"do": "GET app/preferences"}
+  ]
+}

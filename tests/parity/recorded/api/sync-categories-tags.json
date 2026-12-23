@@ -1,0 +1,578 @@
+{
+  "steps": [
+    {
+      "do": "GET sync/maindata",
+      "note": "the first answer is a full update",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "rid": 1,
+        "server_state": {
+          "alltime_dl": 0,
+          "alltime_ul": 0,
+          "average_time_queue": "<integer>",
+          "connection_status": "firewalled",
+          "dht_nodes": 0,
+          "dl_info_data": 0,
+          "dl_info_speed": "<integer>",
+          "dl_rate_limit": 0,
+          "free_space_on_disk": "<integer>",
+          "global_ratio": "-",
+          "last_external_address_v4": "",
+          "last_external_address_v6": "",
+          "queued_io_jobs": "<integer>",
+          "queued_tracker_announces": 0,
+          "queueing": true,
+          "read_cache_hits": "0",
+          "read_cache_overload": "0",
+          "refresh_interval": 250,
+          "request_latency": 0,
+          "session_state": false,
+          "total_buffers_size": "<integer>",
+          "total_peer_connections": 0,
+          "total_queued_size": 0,
+          "total_wasted_session": 0,
+          "up_info_data": 0,
+          "up_info_speed": "<integer>",
+          "up_rate_limit": 0,
+          "use_alt_speed_limits": false,
+          "write_cache_overload": "0"
+        }
+      }
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "nothing has changed",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "rid": 2
+      }
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createTags",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET sync/maindata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories": {
+          "films": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "films",
+            "ratio_limit": -2,
+            "savePath": "{profile}/films",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          }
+        },
+        "rid": 3,
+        "tags": [
+          "one",
+          "two"
+        ]
+      }
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "the same number again, so the changes come again",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories": {
+          "films": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "films",
+            "ratio_limit": -2,
+            "savePath": "{profile}/films",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          }
+        },
+        "rid": 4,
+        "tags": [
+          "one",
+          "two"
+        ]
+      }
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/deleteTags",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "changes add up until they are accepted",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories": {
+          "books": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "books",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          },
+          "films": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "films",
+            "ratio_limit": -2,
+            "savePath": "{profile}/movies",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          }
+        },
+        "rid": 5,
+        "tags": [
+          "two"
+        ],
+        "tags_removed": [
+          "one"
+        ]
+      }
+    },
+    {
+      "do": "GET sync/maindata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "rid": 6
+      }
+    },
+    {
+      "do": "POST torrents/removeCategories",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/deleteTags",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET sync/maindata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories_removed": [
+          "films"
+        ],
+        "rid": 7,
+        "tags_removed": [
+          "two"
+        ]
+      }
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "back again before the removal was accepted",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createTags",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET sync/maindata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories": {
+          "films": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "films",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          }
+        },
+        "rid": 8,
+        "tags": [
+          "two"
+        ]
+      }
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "a number that was never sent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories": {
+          "books": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "books",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          },
+          "films": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "films",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          }
+        },
+        "full_update": true,
+        "rid": 9,
+        "server_state": {
+          "alltime_dl": 0,
+          "alltime_ul": 0,
+          "average_time_queue": "<integer>",
+          "connection_status": "firewalled",
+          "dht_nodes": 0,
+          "dl_info_data": 0,
+          "dl_info_speed": "<integer>",
+          "dl_rate_limit": 0,
+          "free_space_on_disk": "<integer>",
+          "global_ratio": "-",
+          "last_external_address_v4": "",
+          "last_external_address_v6": "",
+          "queued_io_jobs": "<integer>",
+          "queued_tracker_announces": 0,
+          "queueing": true,
+          "read_cache_hits": "0",
+          "read_cache_overload": "0",
+          "refresh_interval": 250,
+          "request_latency": 0,
+          "session_state": false,
+          "total_buffers_size": "<integer>",
+          "total_peer_connections": 0,
+          "total_queued_size": 0,
+          "total_wasted_session": 0,
+          "up_info_data": 0,
+          "up_info_speed": "<integer>",
+          "up_rate_limit": 0,
+          "use_alt_speed_limits": false,
+          "write_cache_overload": "0"
+        },
+        "tags": [
+          "two"
+        ]
+      }
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "an old number",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories": {
+          "books": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "books",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          },
+          "films": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "films",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          }
+        },
+        "full_update": true,
+        "rid": 10,
+        "server_state": {
+          "alltime_dl": 0,
+          "alltime_ul": 0,
+          "average_time_queue": "<integer>",
+          "connection_status": "firewalled",
+          "dht_nodes": 0,
+          "dl_info_data": 0,
+          "dl_info_speed": "<integer>",
+          "dl_rate_limit": 0,
+          "free_space_on_disk": "<integer>",
+          "global_ratio": "-",
+          "last_external_address_v4": "",
+          "last_external_address_v6": "",
+          "queued_io_jobs": "<integer>",
+          "queued_tracker_announces": 0,
+          "queueing": true,
+          "read_cache_hits": "0",
+          "read_cache_overload": "0",
+          "refresh_interval": 250,
+          "request_latency": 0,
+          "session_state": false,
+          "total_buffers_size": "<integer>",
+          "total_peer_connections": 0,
+          "total_queued_size": 0,
+          "total_wasted_session": 0,
+          "up_info_data": 0,
+          "up_info_speed": "<integer>",
+          "up_rate_limit": 0,
+          "use_alt_speed_limits": false,
+          "write_cache_overload": "0"
+        },
+        "tags": [
+          "two"
+        ]
+      }
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "not a number",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories": {
+          "books": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "books",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          },
+          "films": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "films",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          }
+        },
+        "full_update": true,
+        "rid": 11,
+        "server_state": {
+          "alltime_dl": 0,
+          "alltime_ul": 0,
+          "average_time_queue": "<integer>",
+          "connection_status": "firewalled",
+          "dht_nodes": 0,
+          "dl_info_data": 0,
+          "dl_info_speed": "<integer>",
+          "dl_rate_limit": 0,
+          "free_space_on_disk": "<integer>",
+          "global_ratio": "-",
+          "last_external_address_v4": "",
+          "last_external_address_v6": "",
+          "queued_io_jobs": "<integer>",
+          "queued_tracker_announces": 0,
+          "queueing": true,
+          "read_cache_hits": "0",
+          "read_cache_overload": "0",
+          "refresh_interval": 250,
+          "request_latency": 0,
+          "session_state": false,
+          "total_buffers_size": "<integer>",
+          "total_peer_connections": 0,
+          "total_queued_size": 0,
+          "total_wasted_session": 0,
+          "up_info_data": 0,
+          "up_info_speed": "<integer>",
+          "up_rate_limit": 0,
+          "use_alt_speed_limits": false,
+          "write_cache_overload": "0"
+        },
+        "tags": [
+          "two"
+        ]
+      }
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "no number",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "categories": {
+          "books": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "books",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          },
+          "films": {
+            "download_path": null,
+            "inactive_seeding_time_limit": -2,
+            "name": "films",
+            "ratio_limit": -2,
+            "savePath": "",
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default"
+          }
+        },
+        "full_update": true,
+        "rid": 12,
+        "server_state": {
+          "alltime_dl": 0,
+          "alltime_ul": 0,
+          "average_time_queue": "<integer>",
+          "connection_status": "firewalled",
+          "dht_nodes": 0,
+          "dl_info_data": 0,
+          "dl_info_speed": "<integer>",
+          "dl_rate_limit": 0,
+          "free_space_on_disk": "<integer>",
+          "global_ratio": "-",
+          "last_external_address_v4": "",
+          "last_external_address_v6": "",
+          "queued_io_jobs": "<integer>",
+          "queued_tracker_announces": 0,
+          "queueing": true,
+          "read_cache_hits": "0",
+          "read_cache_overload": "0",
+          "refresh_interval": 250,
+          "request_latency": 0,
+          "session_state": false,
+          "total_buffers_size": "<integer>",
+          "total_peer_connections": 0,
+          "total_queued_size": 0,
+          "total_wasted_session": 0,
+          "up_info_data": 0,
+          "up_info_speed": "<integer>",
+          "up_rate_limit": 0,
+          "use_alt_speed_limits": false,
+          "write_cache_overload": "0"
+        },
+        "tags": [
+          "two"
+        ]
+      }
+    },
+    {
+      "do": "POST sync/maindata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "rid": 13
+      }
+    }
+  ]
+}

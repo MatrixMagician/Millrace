@@ -1,0 +1,24 @@
+{
+  "steps": [
+    {
+      "do": "POST auth/login",
+      "note": "failure",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "banned as well",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Your IP address has been banned after too many failed authentication attempts."
+    }
+  ]
+}

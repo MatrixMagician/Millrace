@@ -1,0 +1,16 @@
+{
+  "about": "When a torrent stops by itself, and torrents that are taken as complete.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopCondition": "FilesChecked", "savepath": "{profile}/content"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedUP"}},
+    {"do": "POST torrents/add", "note": "a path without the content", "form": {"stopCondition": "FilesChecked"}, "files": {"v2.torrent": "{torrent:v2}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v2}"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "POST torrents/add", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "stopCondition": "MetadataReceived"}},
+    {"do": "GET torrents/info", "query": {"hashes": "0123456789abcdef0123456789abcdef01234567"}, "until": {"/0/state": "metaDL"}},
+    {"do": "POST torrents/add", "note": "taken as complete", "form": {"seedMode": "true"}, "files": {"v1-multi.torrent": "{torrent:v1-multi}"}},
+    {"do": "GET torrents/info", "note": "the files are missing", "query": {"hashes": "{id:v1-multi}"}, "until": {"/0/state": "missingFiles"}, "pick": ["hash", "state"]},
+    {"do": "POST torrents/add", "note": "taken as complete, and the content is there", "form": {"seedMode": "true", "savepath": "{profile}/content"}, "files": {"hybrid.torrent": "{torrent:hybrid}"}},
+    {"do": "sleep 2500"},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:hybrid}"}}
+  ]
+}

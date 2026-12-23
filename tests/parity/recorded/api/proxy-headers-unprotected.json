@@ -1,0 +1,21 @@
+{
+  "steps": [
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "None",
+          "secure": true,
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    }
+  ]
+}

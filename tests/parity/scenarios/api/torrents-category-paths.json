@@ -1,0 +1,32 @@
+{
+  "about": "A torrent follows the paths of its category.",
+  "steps": [
+    {"do": "POST torrents/createCategory", "form": {"category": "films", "savePath": "{profile}/films"}},
+    {"do": "POST torrents/createCategory", "form": {"category": "films/old"}},
+    {"do": "POST torrents/createCategory", "form": {"category": "rel", "savePath": "sub"}},
+    {"do": "POST torrents/add", "form": {"autoTMM": "true", "stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "POST torrents/setCategory", "form": {"hashes": "{id:v1}", "category": "films"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setCategory", "note": "the path of its parent", "form": {"hashes": "{id:v1}", "category": "films/old"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setCategory", "form": {"hashes": "{id:v1}", "category": "rel"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/editCategory", "form": {"category": "rel", "savePath": "{profile}/new"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "note": "the path has changed, which ends the management", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setAutoManagement", "form": {"hashes": "{id:v1}", "enable": "true"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/removeCategories", "form": {"categories": "rel"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "note": "the category is gone", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setCategory", "note": "none", "form": {"hashes": "{id:v1}", "category": ""}},
+    {"do": "POST torrents/setCategory", "note": "unknown", "form": {"hashes": "{id:v1}", "category": "nothing"}},
+    {"do": "POST torrents/setCategory", "note": "wrong name", "form": {"hashes": "{id:v1}", "category": "a//b"}},
+    {"do": "GET torrents/categories"}
+  ]
+}

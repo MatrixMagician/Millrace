@@ -1,0 +1,85 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST transfer/banPeers",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "82fedc2d5cde21e83894b38534a26d02d00dc323": {
+          "added": 1,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "do": "GET log/peers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "blocked": true,
+          "id": "<integer>",
+          "ip": "127.0.0.1",
+          "reason": "IP filter",
+          "timestamp": "<time>"
+        }
+      ]
+    },
+    {
+      "do": "GET log/peers",
+      "note": "newer ones",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "nobody",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "peers": {},
+        "rid": 1,
+        "show_flags": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "about": "Network interfaces. Only the loopback interface is compared.",
+  "steps": [
+    {"do": "GET app/networkInterfaceList"},
+    {"do": "GET app/networkInterfaceAddressList", "query": {"iface": "lo"}},
+    {"do": "GET app/networkInterfaceAddressList", "note": "all interfaces", "query": {"iface": ""}},
+    {"do": "GET app/networkInterfaceAddressList", "note": "unknown", "query": {"iface": "nothing"}},
+    {"do": "GET app/networkInterfaceAddressList", "note": "no parameter"}
+  ]
+}

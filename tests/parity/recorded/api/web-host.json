@@ -1,0 +1,117 @@
+{
+  "steps": [
+    {
+      "do": "GET app/version",
+      "note": "a name",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "no port",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another port",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "IPv6",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "no header",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "empty",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "nonsense",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "with a scheme",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET /",
+      "note": "a page",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebUI: Invalid Host header, port mismatch. Request source IP: '::ffff:127.0.0.1'. Server port: '{web_port}'. Received Host header: '127.0.0.1:1'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Invalid Host header, port mismatch. Request source IP: '::ffff:127.0.0.1'. Server port: '{web_port}'. Received Host header: 'example.org:1'",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    }
+  ]
+}

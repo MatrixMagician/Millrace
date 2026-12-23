@@ -1,0 +1,176 @@
+{
+  "steps": [
+    {
+      "do": "GET app/version",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "POST app/version",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "HEAD app/version",
+      "status": 200,
+      "headers": {
+        "content-length": "<digits>",
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/webapiVersion",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "2.16.2"
+    },
+    {
+      "do": "GET app/buildInfo",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "bitness": 64,
+        "boost": "<text>",
+        "libtorrent": "<text>",
+        "openssl": "<text>",
+        "platform": "linux",
+        "qt": "<text>",
+        "zlib": "<text>"
+      }
+    },
+    {
+      "do": "HEAD app/buildInfo",
+      "status": 200,
+      "headers": {
+        "content-length": "<digits>",
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/processInfo",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "launch_time": "<time>"
+      }
+    },
+    {
+      "do": "GET app/defaultSavePath",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "{profile}/{application}/downloads"
+    },
+    {
+      "do": "GET app/nothing",
+      "note": "unknown action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Endpoint does not exist"
+    },
+    {
+      "do": "POST app/nothing",
+      "note": "unknown action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Endpoint does not exist"
+    },
+    {
+      "do": "GET nothing/version",
+      "note": "unknown controller",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET app",
+      "note": "no action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET app/version/",
+      "note": "slash at the end",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET app/ver-sion",
+      "note": "character that no action has",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /api/v2/",
+      "note": "no controller",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /api/v2",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /api/v1/app/version",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "about": "A limit of 0 allows any number of failures.",
+  "login": false,
+  "settings": {
+    "WebUI/MaxAuthenticationFailCount": "0"
+  },
+  "steps": [
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "0"}},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "1"}},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "2"}},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "3"}},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "4"}},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "5"}},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}}
+  ]
+}

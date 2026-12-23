@@ -1,0 +1,21 @@
+{
+  "about": "The content of directories.",
+  "steps": [
+    {"do": "GET app/getDirectoryContent", "query": {"dirPath": "{profile}/content"}},
+    {"do": "GET app/getDirectoryContent", "query": {"dirPath": "{profile}/content", "mode": "dirs"}},
+    {"do": "GET app/getDirectoryContent", "query": {"dirPath": "{profile}/content/multi/", "mode": "files"}},
+    {"do": "GET app/getDirectoryContent", "query": {"dirPath": "{profile}/content/multi", "mode": "all"}},
+    {"do": "GET app/getDirectoryContent", "note": "with metadata", "query": {"dirPath": "{profile}/content", "withMetadata": "true"}},
+    {"do": "GET app/getDirectoryContent", "query": {"dirPath": "{profile}/content", "withMetadata": "nonsense"}},
+    {"do": "GET app/getDirectoryContent", "note": "unknown mode", "query": {"dirPath": "{profile}/content", "mode": "Files"}},
+    {"do": "GET app/getDirectoryContent", "note": "a mode without a value", "query": {"dirPath": "{profile}/content", "mode": ""}},
+    {"do": "GET app/getDirectoryContent", "note": "no parameter"},
+    {"do": "GET app/getDirectoryContent", "note": "empty", "query": {"dirPath": ""}},
+    {"do": "GET app/getDirectoryContent", "note": "relative", "query": {"dirPath": "content"}},
+    {"do": "GET app/getDirectoryContent", "note": "a path of Qt", "query": {"dirPath": ":/www"}},
+    {"do": "GET app/getDirectoryContent", "note": "does not exist", "query": {"dirPath": "{profile}/nothing"}},
+    {"do": "GET app/getDirectoryContent", "note": "a file", "query": {"dirPath": "{profile}/content/single.bin"}},
+    {"do": "GET app/getDirectoryContent", "note": "dots in the path", "query": {"dirPath": "{profile}/content/multi/../multi/sub"}},
+    {"do": "POST app/getDirectoryContent", "note": "POST", "form": {"dirPath": "{profile}/content/multi/sub"}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "about": "Without the check any host is allowed.",
+  "settings": {
+    "WebUI/HostHeaderValidation": "false",
+    "WebUI/ServerDomains": "example.org"
+  },
+  "steps": [
+    {"do": "GET app/version", "note": "another port", "headers": {"Host": "example.com:1"}},
+    {"do": "GET app/version", "note": "no header", "headers": {"Host": null}}
+  ]
+}

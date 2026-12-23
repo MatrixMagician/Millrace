@@ -1,0 +1,356 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 0,
+          "auto_tmm": false,
+          "availability": -1,
+          "category": "",
+          "comment": "v1",
+          "completed": 1500000,
+          "completion_on": "<time>",
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/content/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "files": [
+            {
+              "availability": -1,
+              "index": 0,
+              "name": "single.bin",
+              "piece_range": [
+                0,
+                22
+              ],
+              "priority": 1,
+              "progress": 1,
+              "size": 1500000
+            }
+          ],
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 23,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 0,
+          "private": false,
+          "progress": 1,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/content",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedUP",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers": [
+            {
+              "endpoints": [],
+              "min_announce": 0,
+              "msg": "",
+              "next_announce": 0,
+              "num_downloaded": -1,
+              "num_leeches": -1,
+              "num_peers": -1,
+              "num_seeds": -1,
+              "status": 1,
+              "tier": 0,
+              "updating": false,
+              "url": "http://127.0.0.1:9/announce"
+            }
+          ],
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/properties",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "addition_date": "<time>",
+        "availability": -1,
+        "comment": "v1",
+        "completion_date": "<time>",
+        "created_by": "mr-swarm",
+        "creation_date": 1798039873,
+        "dl_limit": -1,
+        "dl_speed": "<integer>",
+        "dl_speed_avg": "<integer>",
+        "download_path": "",
+        "eta": 8640000,
+        "has_metadata": true,
+        "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+        "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+        "infohash_v2": "",
+        "is_private": false,
+        "last_seen": -1,
+        "name": "single.bin",
+        "nb_connections": 0,
+        "nb_connections_limit": 100,
+        "peers": 0,
+        "peers_total": 0,
+        "piece_size": 65536,
+        "pieces_have": 23,
+        "pieces_num": 23,
+        "popularity": "<number>",
+        "private": false,
+        "progress": 1,
+        "reannounce": "<integer>",
+        "save_path": "{profile}/content",
+        "seeding_time": "<integer>",
+        "seeds": 0,
+        "seeds_total": 0,
+        "share_ratio": 0,
+        "time_elapsed": "<integer>",
+        "total_downloaded": 0,
+        "total_downloaded_session": 0,
+        "total_size": 1500000,
+        "total_uploaded": 0,
+        "total_uploaded_session": 0,
+        "total_wasted": 0,
+        "up_limit": -1,
+        "up_speed": "<integer>",
+        "up_speed_avg": "<integer>"
+      }
+    },
+    {
+      "do": "GET torrents/files",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "availability": -1,
+          "index": 0,
+          "is_seed": true,
+          "name": "single.bin",
+          "piece_range": [
+            0,
+            22
+          ],
+          "priority": 1,
+          "progress": 1,
+          "size": 1500000
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/pieceHashes",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "c4caa57213f6a74a6f9d9458eb89ebfc3a0d3760",
+        "30c22bdf5e0532b2ce8f6033b24b2d1ca7f53a41",
+        "d1e5cc1e330de2aca7b01f7af7864964cfc8f799",
+        "824b937939f8fa5490e87a89d345f2202c6c4f2c",
+        "abc43e3427fee2cf4bcf64b83f058998fd9c821c",
+        "3f2ec99cf0addc15e7fbc2b52ead9742b95983e5",
+        "cd1544c3472c02117e17fbd6e6417867d6bf9451",
+        "e28acca7ff88f8b9d9b9e090e8e9ad11d683a323",
+        "b71fe2aca3c563e4b4d525cb2cda8a9bf871763a",
+        "5df831a32289d4cf2d6c0adff041dc9337dda8fc",
+        "0eaa2c235fa3ba471e8de2f03d811551eedcaab2",
+        "17c630c8e8c115aea472878f5687e3d9a5e996a5",
+        "42e33d6f8217ac0eb52a29b6531d3054d3eb9bab",
+        "6d0d6e6315be0d8f96c4299d7c5c583e3684c391",
+        "ef042f49e921cf81b07b2da24b8996c2970d89b6",
+        "355e30f040d565df3116742f219c7be19ddb7327",
+        "6bd8100234587a8703fc269eb4e7312e47b4118c",
+        "6633cb4e8591837cd5301a3974910ed395f19646",
+        "fe9cb9532c16a632ad2cfd863e9b751b1900fb26",
+        "30daf0882bd7869e500b1c9c1c2281ff0264d387",
+        "edfac472f5af3bba397cb8eb994c46bb59992868",
+        "0db0e874037d35eea9d703d2b70b448dc8af0a55",
+        "4e3cdf9236d6d939719540da2287567f11ccfdfc"
+      ]
+    },
+    {
+      "do": "GET torrents/pieceStates",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "do": "GET torrents/pieceAvailability",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/webseeds",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET torrents/export",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"single.bin.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDg6YW5ub3VuY2UyNzpodHRwOi8vMTI3LjAuMC4xOjkvYW5ub3VuY2U3OmNvbW1lbnQyOnYxMTA6Y3JlYXRlZCBieTg6bXItc3dhcm0xMzpjcmVhdGlvbiBkYXRlaTE3OTgwMzk4NzNlNDppbmZvZDY6bGVuZ3RoaTE1MDAwMDBlNDpuYW1lMTA6c2luZ2xlLmJpbjEyOnBpZWNlIGxlbmd0aGk2NTUzNmU2OnBpZWNlczQ2MDrEyqVyE/anSm+dlFjriev8Og03YDDCK99eBTKyzo9gM7JLLRyn9TpB0eXMHjMN4qynsB9694ZJZM/I95mCS5N5Ofj6VJDoeonTRfIgLGxPLKvEPjQn/uLPS89kuD8FiZj9nIIcPy7JnPCt3BXn+8K1Lq2XQrlZg+XNFUTDRywCEX4X+9bmQXhn1r+UUeKKzKf/iPi52bngkOjprRHWg6Mjtx/irKPFY+S01SXLLNqKm/hxdjpd+DGjIonUzy1sCt/wQdyTN92o/A6qLCNfo7pHHo3i8D2BFVHu3KqyF8YwyOjBFa6kcoePVofj2aXplqVC4z1vghesDrUqKbZTHTBU0+ubq20NbmMVvg2PlsQpnXxcWD42hMOR7wQvSekhz4Gwey2iS4mWwpcNibY1XjDwQNVl3zEWdC8hnHvhndtzJ2vYEAI0WHqHA/wmnrTnMS5HtBGMZjPLToWRg3zVMBo5dJEO05Xxlkb+nLlTLBamMq0s/YY+m3UbGQD7JjDa8Igr14aeUAscnBwigf8CZNOH7frEcvWvO7o5fLjrmUxGu1mZKGgNsOh0A3017qnXA9K3C0SNyK8KVU4835I21tk5cZVA2iKHVn8RzP38Njpzb3VyY2UyOnYxZWU="
+      }
+    }
+  ]
+}

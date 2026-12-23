@@ -1,0 +1,19 @@
+{
+  "about": "A download ends, and the other peer goes.",
+  "seeder": {"torrent": "v1"},
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stalledDL"}, "silent": true},
+    {"do": "POST torrents/addPeers", "form": {"hashes": "{id:v1}", "peers": "{seeder}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stalledUP", "/0/num_seeds": 0}},
+    {"do": "GET sync/torrentPeers", "note": "the peer is gone", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "GET torrents/files", "query": {"hash": "{id:v1}"}},
+    {"do": "GET torrents/pieceStates", "query": {"hash": "{id:v1}"}},
+    {"do": "GET torrents/properties", "query": {"hash": "{id:v1}"}},
+    {"do": "GET transfer/info"},
+    {"do": "GET sync/maindata"},
+    {"do": "GET app/getDirectoryContent", "query": {"dirPath": "{profile}/{application}/downloads"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

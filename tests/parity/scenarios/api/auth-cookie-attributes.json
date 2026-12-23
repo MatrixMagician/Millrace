@@ -1,0 +1,12 @@
+{
+  "about": "The attributes of the cookie without protection against other sites.",
+  "login": false,
+  "settings": {
+    "WebUI/CSRFProtection": "false"
+  },
+  "steps": [
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "POST app/setPreferences", "form": {"json": {"web_ui_secure_cookie_enabled": false}}},
+    {"do": "GET app/version"}
+  ]
+}

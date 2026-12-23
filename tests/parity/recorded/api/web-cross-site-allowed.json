@@ -1,0 +1,34 @@
+{
+  "steps": [
+    {
+      "do": "GET app/version",
+      "note": "another host",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another site",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another referer",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    }
+  ]
+}

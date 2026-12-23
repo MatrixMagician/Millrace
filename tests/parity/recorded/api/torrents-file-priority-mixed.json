@@ -1,0 +1,173 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "b46b171d871db536974e0890275a40f8ca9498a1"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/filePrio",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/files",
+      "note": "at once",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "availability": 0,
+          "index": 0,
+          "is_seed": false,
+          "name": "multi/a.bin",
+          "piece_range": [
+            0,
+            10
+          ],
+          "priority": -1,
+          "progress": 0,
+          "size": 700001
+        },
+        {
+          "availability": 1,
+          "index": 1,
+          "name": "multi/empty",
+          "piece_range": [
+            10,
+            9
+          ],
+          "priority": 1,
+          "progress": 1,
+          "size": 0
+        },
+        {
+          "availability": 0,
+          "index": 2,
+          "name": "multi/one",
+          "piece_range": [
+            10,
+            10
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 1
+        },
+        {
+          "availability": 0,
+          "index": 3,
+          "name": "multi/sub/é中.bin",
+          "piece_range": [
+            10,
+            15
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 300000
+        },
+        {
+          "availability": 0,
+          "index": 4,
+          "name": "multi/z.bin",
+          "piece_range": [
+            15,
+            15
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 40000
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/files",
+      "note": "later",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "availability": 0,
+          "index": 0,
+          "is_seed": false,
+          "name": "multi/a.bin",
+          "piece_range": [
+            0,
+            10
+          ],
+          "priority": -1,
+          "progress": 0,
+          "size": 700001
+        },
+        {
+          "availability": 1,
+          "index": 1,
+          "name": "multi/empty",
+          "piece_range": [
+            10,
+            9
+          ],
+          "priority": 1,
+          "progress": 1,
+          "size": 0
+        },
+        {
+          "availability": 0,
+          "index": 2,
+          "name": "multi/one",
+          "piece_range": [
+            10,
+            10
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 1
+        },
+        {
+          "availability": 0,
+          "index": 3,
+          "name": "multi/sub/é中.bin",
+          "piece_range": [
+            10,
+            15
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 300000
+        },
+        {
+          "availability": 0,
+          "index": 4,
+          "name": "multi/z.bin",
+          "piece_range": [
+            15,
+            15
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 40000
+        }
+      ]
+    }
+  ]
+}

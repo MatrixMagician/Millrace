@@ -1,0 +1,285 @@
+{
+  "steps": [
+    {
+      "do": "GET app/version",
+      "note": "no key exists",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET app/rotateAPIKey",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET app/deleteAPIKey",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "POST app/rotateAPIKey",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "apiKey": "<API key>"
+      }
+    },
+    {
+      "do": "GET app/version",
+      "note": "no cookie comes back",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "scheme in another case",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "wrong key",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET app/version",
+      "note": "empty key",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "refused",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "POST auth/logout",
+      "note": "refused",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "POST auth/nothing",
+      "note": "refused",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET /",
+      "note": "no pages",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /css/login.css",
+      "note": "no files",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET app/version",
+      "note": "from another site, which the key allows",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "wrong key and a valid cookie",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "the key has a session of its own",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "rid": 1,
+        "server_state": {
+          "alltime_dl": 0,
+          "alltime_ul": 0,
+          "average_time_queue": "<integer>",
+          "connection_status": "firewalled",
+          "dht_nodes": 0,
+          "dl_info_data": 0,
+          "dl_info_speed": "<integer>",
+          "dl_rate_limit": 0,
+          "free_space_on_disk": "<integer>",
+          "global_ratio": "-",
+          "last_external_address_v4": "",
+          "last_external_address_v6": "",
+          "queued_io_jobs": "<integer>",
+          "queued_tracker_announces": 0,
+          "queueing": true,
+          "read_cache_hits": "0",
+          "read_cache_overload": "0",
+          "refresh_interval": 250,
+          "request_latency": 0,
+          "session_state": false,
+          "total_buffers_size": "<integer>",
+          "total_peer_connections": 0,
+          "total_queued_size": 0,
+          "total_wasted_session": 0,
+          "up_info_data": 0,
+          "up_info_speed": "<integer>",
+          "up_rate_limit": 0,
+          "use_alt_speed_limits": false,
+          "write_cache_overload": "0"
+        }
+      }
+    },
+    {
+      "do": "GET sync/maindata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "rid": 2
+      }
+    },
+    {
+      "do": "POST app/rotateAPIKey",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "apiKey": "<API key>"
+      }
+    },
+    {
+      "do": "GET app/version",
+      "note": "the old key",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET app/version",
+      "note": "the new key",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "POST app/deleteAPIKey",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/version",
+      "note": "deleted",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET app/preferences",
+      "note": "the key is gone",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    }
+  ]
+}

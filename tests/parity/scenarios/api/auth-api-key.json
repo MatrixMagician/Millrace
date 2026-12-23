@@ -1,0 +1,28 @@
+{
+  "about": "An API key is as good as a session, but not for logins and pages.",
+  "steps": [
+    {"do": "GET app/version", "note": "no key exists", "client": "k", "headers": {"Authorization": "Bearer qbt_0000000000000000000000000000"}},
+    {"do": "GET app/rotateAPIKey", "note": "wrong method"},
+    {"do": "GET app/deleteAPIKey", "note": "wrong method"},
+    {"do": "POST app/rotateAPIKey", "capture": {"key": "/apiKey"}},
+    {"do": "GET app/version", "note": "no cookie comes back", "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "GET app/version", "note": "scheme in another case", "client": "k", "headers": {"Authorization": "bearer {key}"}},
+    {"do": "GET app/version", "note": "wrong key", "client": "k", "headers": {"Authorization": "Bearer qbt_0000000000000000000000000000"}},
+    {"do": "GET app/version", "note": "empty key", "client": "k", "headers": {"Authorization": "Bearer"}},
+    {"do": "POST auth/login", "note": "refused", "form": {"username": "{user}", "password": "{password}"}, "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "POST auth/logout", "note": "refused", "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "POST auth/nothing", "note": "refused", "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "GET /", "note": "no pages", "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "GET /css/login.css", "note": "no files", "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "GET app/version", "note": "from another site, which the key allows", "client": "k", "headers": {"Authorization": "Bearer {key}", "Origin": "http://example.org"}},
+    {"do": "GET app/version", "note": "wrong key and a valid cookie", "headers": {"Authorization": "Bearer qbt_0000000000000000000000000000"}},
+    {"do": "GET sync/maindata", "note": "the key has a session of its own", "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "GET sync/maindata", "query": {"rid": "1"}, "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "POST app/rotateAPIKey", "capture": {"new": "/apiKey"}},
+    {"do": "GET app/version", "note": "the old key", "client": "k", "headers": {"Authorization": "Bearer {key}"}},
+    {"do": "GET app/version", "note": "the new key", "client": "k", "headers": {"Authorization": "Bearer {new}"}},
+    {"do": "POST app/deleteAPIKey"},
+    {"do": "GET app/version", "note": "deleted", "client": "k", "headers": {"Authorization": "Bearer {new}"}},
+    {"do": "GET app/preferences", "note": "the key is gone", "client": "k"}
+  ]
+}

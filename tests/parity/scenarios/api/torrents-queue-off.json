@@ -1,0 +1,18 @@
+{
+  "about": "Without a queue there is no order.",
+  "settings": {
+    "BitTorrent/Session/QueueingSystemEnabled": "false"
+  },
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "POST torrents/increasePrio", "form": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/decreasePrio", "form": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/topPrio", "form": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/bottomPrio", "form": {"hashes": "{id:v1}"}},
+    {"do": "POST app/setPreferences", "note": "on", "form": {"json": {"queueing_enabled": true}}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/topPrio", "form": {"hashes": "{id:v1}"}}
+  ]
+}

@@ -1,0 +1,753 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "nobody yet",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "peers": {},
+        "rid": 1,
+        "show_flags": false
+      }
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "82fedc2d5cde21e83894b38534a26d02d00dc323": {
+          "added": 1,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": "<integer>",
+          "auto_tmm": false,
+          "availability": "<number>",
+          "category": "",
+          "comment": "v1",
+          "completed": "<integer>",
+          "completion_on": -1,
+          "connections_count": 1,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": "<integer>",
+          "downloaded_session": "<integer>",
+          "eta": "<integer>",
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 1,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 1,
+          "piece_size": 65536,
+          "pieces_have": "<integer>",
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": "<number>",
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": "<time>",
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "downloading",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": "<integer>",
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "a full update",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "peers": {
+          "127.0.0.1:{seeder_port}": {
+            "client": "mr-swarm",
+            "connection": "μTP",
+            "contribution": "<number>",
+            "country": null,
+            "country_code": null,
+            "dl_speed": "<integer>",
+            "downloaded": "<integer>",
+            "files": "<text>",
+            "flags": "D E P",
+            "flags_desc": "D = Interested (local) and unchoked (peer)\nE = Encrypted traffic\nP = μTP",
+            "host_name": "",
+            "ip": "127.0.0.1",
+            "peer_id_client": "<text>",
+            "port": "<integer {seeder_port}>",
+            "progress": "<number>",
+            "relevance": "<number>",
+            "up_speed": "<integer>",
+            "uploaded": 0
+          }
+        },
+        "rid": 1,
+        "show_flags": false
+      }
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "nothing but volatile fields",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "rid": 2
+      }
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "unknown number",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "peers": {
+          "127.0.0.1:{seeder_port}": {
+            "client": "mr-swarm",
+            "connection": "μTP",
+            "contribution": "<number>",
+            "country": null,
+            "country_code": null,
+            "dl_speed": "<integer>",
+            "downloaded": "<integer>",
+            "files": "<text>",
+            "flags": "D E P",
+            "flags_desc": "D = Interested (local) and unchoked (peer)\nE = Encrypted traffic\nP = μTP",
+            "host_name": "",
+            "ip": "127.0.0.1",
+            "peer_id_client": "<text>",
+            "port": "<integer {seeder_port}>",
+            "progress": "<number>",
+            "relevance": "<number>",
+            "up_speed": "<integer>",
+            "uploaded": 0
+          }
+        },
+        "rid": 3,
+        "show_flags": false
+      }
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "an old number",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "peers": {
+          "127.0.0.1:{seeder_port}": {
+            "client": "mr-swarm",
+            "connection": "μTP",
+            "contribution": "<number>",
+            "country": null,
+            "country_code": null,
+            "dl_speed": "<integer>",
+            "downloaded": "<integer>",
+            "files": "<text>",
+            "flags": "D E P",
+            "flags_desc": "D = Interested (local) and unchoked (peer)\nE = Encrypted traffic\nP = μTP",
+            "host_name": "",
+            "ip": "127.0.0.1",
+            "peer_id_client": "<text>",
+            "port": "<integer {seeder_port}>",
+            "progress": "<number>",
+            "relevance": "<number>",
+            "up_speed": "<integer>",
+            "uploaded": 0
+          }
+        },
+        "rid": 4,
+        "show_flags": false
+      }
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "the number of the last answer",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "rid": 5
+      }
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "no number",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "peers": {
+          "127.0.0.1:{seeder_port}": {
+            "client": "mr-swarm",
+            "connection": "μTP",
+            "contribution": "<number>",
+            "country": null,
+            "country_code": null,
+            "dl_speed": "<integer>",
+            "downloaded": "<integer>",
+            "files": "<text>",
+            "flags": "D E P",
+            "flags_desc": "D = Interested (local) and unchoked (peer)\nE = Encrypted traffic\nP = μTP",
+            "host_name": "",
+            "ip": "127.0.0.1",
+            "peer_id_client": "<text>",
+            "port": "<integer {seeder_port}>",
+            "progress": "<number>",
+            "relevance": "<number>",
+            "up_speed": "<integer>",
+            "uploaded": 0
+          }
+        },
+        "rid": 1,
+        "show_flags": false
+      }
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "note": "no number again",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "peers": {
+          "127.0.0.1:{seeder_port}": {
+            "client": "mr-swarm",
+            "connection": "μTP",
+            "contribution": "<number>",
+            "country": null,
+            "country_code": null,
+            "dl_speed": "<integer>",
+            "downloaded": "<integer>",
+            "files": "<text>",
+            "flags": "D E P",
+            "flags_desc": "D = Interested (local) and unchoked (peer)\nE = Encrypted traffic\nP = μTP",
+            "host_name": "",
+            "ip": "127.0.0.1",
+            "peer_id_client": "<text>",
+            "port": "<integer {seeder_port}>",
+            "progress": "<number>",
+            "relevance": "<number>",
+            "up_speed": "<integer>",
+            "uploaded": 0
+          }
+        },
+        "rid": 1,
+        "show_flags": false
+      }
+    },
+    {
+      "do": "GET torrents/properties",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "addition_date": "<time>",
+        "availability": "<number>",
+        "comment": "v1",
+        "completion_date": -1,
+        "created_by": "mr-swarm",
+        "creation_date": 1798039873,
+        "dl_limit": -1,
+        "dl_speed": "<integer>",
+        "dl_speed_avg": "<integer>",
+        "download_path": "",
+        "eta": "<integer>",
+        "has_metadata": true,
+        "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+        "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+        "infohash_v2": "",
+        "is_private": false,
+        "last_seen": "<time>",
+        "name": "single.bin",
+        "nb_connections": 1,
+        "nb_connections_limit": 100,
+        "peers": 0,
+        "peers_total": 0,
+        "piece_size": 65536,
+        "pieces_have": "<integer>",
+        "pieces_num": 23,
+        "popularity": "<number>",
+        "private": false,
+        "progress": "<number>",
+        "reannounce": "<integer>",
+        "save_path": "{profile}/{application}/downloads",
+        "seeding_time": "<integer>",
+        "seeds": 1,
+        "seeds_total": 1,
+        "share_ratio": 0,
+        "time_elapsed": "<integer>",
+        "total_downloaded": "<integer>",
+        "total_downloaded_session": "<integer>",
+        "total_size": 1500000,
+        "total_uploaded": 0,
+        "total_uploaded_session": 0,
+        "total_wasted": "<integer>",
+        "up_limit": -1,
+        "up_speed": "<integer>",
+        "up_speed_avg": "<integer>"
+      }
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [
+            {
+              "bt_version": 1,
+              "min_announce": "<time>",
+              "msg": "Connection refused",
+              "name": "127.0.0.1:{bt_port}",
+              "next_announce": "<time>",
+              "num_downloaded": -1,
+              "num_leeches": -1,
+              "num_peers": -1,
+              "num_seeds": -1,
+              "status": 4,
+              "updating": false
+            }
+          ],
+          "min_announce": "<time>",
+          "msg": "Connection refused",
+          "next_announce": "<time>",
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 4,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/pieceAvailability",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "do": "GET torrents/files",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "availability": "<number>",
+          "index": 0,
+          "is_seed": false,
+          "name": "single.bin",
+          "piece_range": [
+            0,
+            22
+          ],
+          "priority": 1,
+          "progress": "<number>",
+          "size": 1500000
+        }
+      ]
+    },
+    {
+      "do": "GET sync/maindata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "rid": 1,
+        "server_state": {
+          "alltime_dl": "<integer>",
+          "alltime_ul": "<integer>",
+          "average_time_queue": "<integer>",
+          "connection_status": "firewalled",
+          "dht_nodes": 0,
+          "dl_info_data": "<integer>",
+          "dl_info_speed": "<integer>",
+          "dl_rate_limit": 0,
+          "free_space_on_disk": "<integer>",
+          "global_ratio": "<ratio>",
+          "last_external_address_v4": "",
+          "last_external_address_v6": "",
+          "queued_io_jobs": "<integer>",
+          "queued_tracker_announces": 0,
+          "queueing": true,
+          "read_cache_hits": "0",
+          "read_cache_overload": "0",
+          "refresh_interval": 250,
+          "request_latency": 0,
+          "session_state": false,
+          "total_buffers_size": "<integer>",
+          "total_peer_connections": 1,
+          "total_queued_size": 0,
+          "total_wasted_session": "<integer>",
+          "up_info_data": 0,
+          "up_info_speed": "<integer>",
+          "up_rate_limit": 0,
+          "use_alt_speed_limits": false,
+          "write_cache_overload": "0"
+        },
+        "torrents": {
+          "82fedc2d5cde21e83894b38534a26d02d00dc323": {
+            "added_on": "<time>",
+            "amount_left": "<integer>",
+            "auto_tmm": false,
+            "availability": "<number>",
+            "category": "",
+            "comment": "v1",
+            "completed": "<integer>",
+            "completion_on": -1,
+            "connections_count": 1,
+            "connections_limit": 100,
+            "content_path": "{profile}/{application}/downloads/single.bin",
+            "created_by": "mr-swarm",
+            "creation_date": 1798039873,
+            "dl_limit": 0,
+            "dlspeed": "<integer>",
+            "download_path": "",
+            "downloaded": "<integer>",
+            "downloaded_session": "<integer>",
+            "eta": "<integer>",
+            "f_l_piece_prio": false,
+            "force_start": false,
+            "has_metadata": true,
+            "has_other_announce_error": true,
+            "has_tracker_error": false,
+            "has_tracker_warning": false,
+            "inactive_seeding_time_limit": -2,
+            "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+            "infohash_v2": "",
+            "last_activity": "<time>",
+            "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+            "max_inactive_seeding_time": -1,
+            "max_ratio": -1,
+            "max_seeding_time": -1,
+            "name": "single.bin",
+            "num_complete": 1,
+            "num_incomplete": 0,
+            "num_leechs": 0,
+            "num_seeds": 1,
+            "piece_size": 65536,
+            "pieces_have": "<integer>",
+            "pieces_num": 23,
+            "popularity": "<number>",
+            "priority": 1,
+            "private": false,
+            "progress": "<number>",
+            "ratio": 0,
+            "ratio_limit": -2,
+            "reannounce": "<integer>",
+            "root_path": "",
+            "save_path": "{profile}/{application}/downloads",
+            "seeding_time": "<integer>",
+            "seeding_time_limit": -2,
+            "seen_complete": "<time>",
+            "seq_dl": false,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "size": 1500000,
+            "state": "downloading",
+            "super_seeding": false,
+            "tags": "",
+            "time_active": "<integer>",
+            "total_size": 1500000,
+            "total_wasted": "<integer>",
+            "tracker": "http://127.0.0.1:9/announce",
+            "trackers_count": 1,
+            "up_limit": 0,
+            "uploaded": 0,
+            "uploaded_session": 0,
+            "upspeed": "<integer>"
+          }
+        },
+        "trackers": {
+          "http://127.0.0.1:9/announce": [
+            "82fedc2d5cde21e83894b38534a26d02d00dc323"
+          ]
+        }
+      }
+    },
+    {
+      "do": "GET transfer/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "connection_status": "firewalled",
+        "dht_nodes": 0,
+        "dl_info_data": "<integer>",
+        "dl_info_speed": "<integer>",
+        "dl_rate_limit": 0,
+        "last_external_address_v4": "",
+        "last_external_address_v6": "",
+        "up_info_data": 0,
+        "up_info_speed": "<integer>",
+        "up_rate_limit": 0
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Peer \"127.0.0.1:{seeder_port}\" is added to torrent \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "countries",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET sync/torrentPeers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "peers": {
+          "127.0.0.1:{seeder_port}": {
+            "client": "mr-swarm",
+            "connection": "μTP",
+            "contribution": "<number>",
+            "country": "N/A",
+            "country_code": "",
+            "dl_speed": "<integer>",
+            "downloaded": "<integer>",
+            "files": "<text>",
+            "flags": "D E P",
+            "flags_desc": "D = Interested (local) and unchoked (peer)\nE = Encrypted traffic\nP = μTP",
+            "host_name": "",
+            "ip": "127.0.0.1",
+            "peer_id_client": "<text>",
+            "port": "<integer {seeder_port}>",
+            "progress": "<number>",
+            "relevance": "<number>",
+            "up_speed": "<integer>",
+            "uploaded": 0
+          }
+        },
+        "rid": 1,
+        "show_flags": true
+      }
+    }
+  ]
+}

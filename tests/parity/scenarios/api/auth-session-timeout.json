@@ -1,0 +1,18 @@
+{
+  "about": "A session ends when it is not used for some time.",
+  "login": false,
+  "settings": {
+    "WebUI/SessionTimeout": "2"
+  },
+  "steps": [
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "GET app/version"},
+    {"do": "sleep 1200"},
+    {"do": "GET app/version", "note": "renews the session"},
+    {"do": "sleep 1200"},
+    {"do": "GET app/version", "note": "still valid, because it was used"},
+    {"do": "sleep 3500"},
+    {"do": "GET app/version", "note": "too late"},
+    {"do": "GET /", "note": "the login page"}
+  ]
+}

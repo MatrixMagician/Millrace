@@ -1,0 +1,21 @@
+{
+  "about": "A torrent that is added again brings its trackers.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "note": "a link first", "form": {"urls": "magnet:?xt=urn:btih:{id:v1}&tr=http://127.0.0.1:9/other&ws=http://127.0.0.1:9/seed", "stopped": "true"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "POST torrents/add", "note": "the file brings the metadata", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/trackers", "query": {"hash": "{id:v1}"}},
+    {"do": "POST app/setPreferences", "form": {"json": {"merge_trackers": true}}},
+    {"do": "POST torrents/add", "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/trackers", "query": {"hash": "{id:v1}"}},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:v1}"}},
+    {"do": "POST torrents/add", "files": {"private.torrent": "{torrent:private}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:private}"}, "until": {"/0/state": "stalledDL"}, "silent": true},
+    {"do": "POST torrents/add", "note": "private torrents never merge", "files": {"private.torrent": "{torrent:private}"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

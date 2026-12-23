@@ -1,0 +1,173 @@
+{
+  "steps": [
+    {
+      "do": "GET app/version",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "cross-origin-opener-policy": "same-origin",
+        "referrer-policy": [
+          "no-referrer",
+          "same-origin"
+        ],
+        "x-content-type-options": "nosniff",
+        "x-empty": "",
+        "x-frame-options": "SAMEORIGIN",
+        "x-own": [
+          "a: b",
+          "later"
+        ],
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET /robots.txt",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self';",
+        "content-type": "text/plain",
+        "cross-origin-opener-policy": "same-origin",
+        "referrer-policy": [
+          "no-referrer",
+          "same-origin"
+        ],
+        "x-content-type-options": "nosniff",
+        "x-empty": "",
+        "x-frame-options": "SAMEORIGIN",
+        "x-own": [
+          "a: b",
+          "later"
+        ],
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "User-agent: *\nDisallow: /\n"
+    },
+    {
+      "do": "GET nothing/at-all",
+      "note": "an error too",
+      "status": 404,
+      "headers": {
+        "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "cross-origin-opener-policy": "same-origin",
+        "referrer-policy": [
+          "no-referrer",
+          "same-origin"
+        ],
+        "x-content-type-options": "nosniff",
+        "x-empty": "",
+        "x-frame-options": "SAMEORIGIN",
+        "x-own": [
+          "a: b",
+          "later"
+        ],
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "a change of the settings reads them again",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "cross-origin-opener-policy": "same-origin",
+        "referrer-policy": [
+          "no-referrer",
+          "same-origin"
+        ],
+        "x-content-type-options": "nosniff",
+        "x-empty": "",
+        "x-frame-options": "SAMEORIGIN",
+        "x-own": [
+          "a: b",
+          "later"
+        ],
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self';",
+        "content-type": "application/json",
+        "cross-origin-opener-policy": "same-origin",
+        "referrer-policy": [
+          "no-referrer",
+          "same-origin"
+        ],
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "x-content-type-options": "nosniff",
+        "x-empty": "",
+        "x-frame-options": "SAMEORIGIN",
+        "x-own": [
+          "a: b",
+          "later"
+        ],
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Missing ':' separator in WebUI custom HTTP header: \"no separator\"",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "off",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'self'; frame-src 'self' blob:; frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "cross-origin-opener-policy": "same-origin",
+        "referrer-policy": [
+          "no-referrer",
+          "same-origin"
+        ],
+        "x-content-type-options": "nosniff",
+        "x-empty": "",
+        "x-frame-options": "SAMEORIGIN",
+        "x-own": [
+          "a: b",
+          "later"
+        ],
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/version",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    }
+  ]
+}

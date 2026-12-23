@@ -1,0 +1,12 @@
+{
+  "about": "Without protection against other sites, a secure cookie says SameSite=None.",
+  "login": false,
+  "settings": {
+    "WebUI/ReverseProxySupportEnabled": "true",
+    "WebUI/TrustedReverseProxiesList": "127.0.0.1",
+    "WebUI/CSRFProtection": "false"
+  },
+  "steps": [
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "headers": {"X-Forwarded-Proto": "https"}}
+  ]
+}

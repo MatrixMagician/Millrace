@@ -1,0 +1,17 @@
+{
+  "about": "Everything about a torrent without metadata.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "stopped": "true"}},
+    {"do": "GET torrents/info", "query": {"hashes": "0123456789abcdef0123456789abcdef01234567"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "GET torrents/info", "query": {"includeFiles": "true", "includeTrackers": "true", "hashes": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/properties", "query": {"hash": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/files", "query": {"hash": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/pieceHashes", "query": {"hash": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/pieceStates", "query": {"hash": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/pieceAvailability", "query": {"hash": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/trackers", "query": {"hash": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/webseeds", "query": {"hash": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/export", "query": {"hash": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/files", "note": "the number is not checked", "query": {"hash": "0123456789abcdef0123456789abcdef01234567", "indexes": "x"}}
+  ]
+}

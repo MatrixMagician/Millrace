@@ -1,0 +1,23 @@
+{
+  "about": "Behind a trusted proxy, the client is the one that the proxy names.",
+  "settings": {
+    "WebUI/ReverseProxySupportEnabled": "true",
+    "WebUI/TrustedReverseProxiesList": "127.0.0.1;192.168.1.0/24",
+    "WebUI/MaxAuthenticationFailCount": "1"
+  },
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST auth/login", "note": "failure of one client", "form": {"username": "{user}", "password": "1"}, "client": "a", "headers": {"X-Forwarded-For": "10.0.0.1"}},
+    {"do": "POST auth/login", "note": "the same client is banned", "form": {"username": "{user}", "password": "{password}"}, "client": "a", "headers": {"X-Forwarded-For": "10.0.0.1"}},
+    {"do": "POST auth/login", "note": "another client is not", "form": {"username": "{user}", "password": "{password}"}, "client": "b", "headers": {"X-Forwarded-For": "10.0.0.2"}},
+    {"do": "POST auth/login", "note": "failure through a trusted proxy in between", "form": {"username": "{user}", "password": "1"}, "client": "c", "headers": {"X-Forwarded-For": "10.0.0.3, 192.168.1.1"}},
+    {"do": "POST auth/login", "note": "the client itself", "form": {"username": "{user}", "password": "{password}"}, "client": "c", "headers": {"X-Forwarded-For": "10.0.0.3"}},
+    {"do": "POST auth/login", "note": "an unknown proxy counts as the client", "form": {"username": "{user}", "password": "1"}, "client": "f", "headers": {"X-Forwarded-For": "10.0.0.4, 10.0.0.5"}},
+    {"do": "POST auth/login", "note": "the client behind it", "form": {"username": "{user}", "password": "{password}"}, "client": "f", "headers": {"X-Forwarded-For": "10.0.0.4"}},
+    {"do": "POST auth/login", "note": "the unknown proxy", "form": {"username": "{user}", "password": "{password}"}, "client": "d", "headers": {"X-Forwarded-For": "10.0.0.5"}},
+    {"do": "POST auth/login", "note": "no address", "form": {"username": "{user}", "password": "1"}, "client": "g", "headers": {"X-Forwarded-For": "nonsense"}},
+    {"do": "POST auth/login", "note": "the proxy itself", "form": {"username": "{user}", "password": "{password}"}, "client": "g"},
+    {"do": "POST auth/login", "note": "an IPv6 client", "form": {"username": "{user}", "password": "{password}"}, "client": "e", "headers": {"X-Forwarded-For": "2001:db8::1"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

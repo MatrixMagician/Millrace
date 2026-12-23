@@ -1,0 +1,18 @@
+{
+  "about": "Which addresses count as peers.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "POST torrents/add", "files": {"v2.torrent": "{torrent:v2}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v2}"}, "until": {"/0/state": "stalledDL"}, "silent": true},
+    {"do": "POST torrents/addPeers", "note": "a stopped torrent", "form": {"hashes": "{id:v1}", "peers": "127.0.0.1:9"}},
+    {"do": "POST torrents/addPeers", "note": "a running one", "form": {"hashes": "{id:v2}", "peers": "127.0.0.1:9|[::1]:9"}},
+    {"do": "POST torrents/addPeers", "note": "some are wrong", "form": {"hashes": "{id:v2}", "peers": "127.0.0.1:9|nonsense|1.2.3.4"}},
+    {"do": "POST torrents/addPeers", "note": "all are wrong", "form": {"hashes": "{id:v1}", "peers": "nonsense|:5"}},
+    {"do": "POST torrents/addPeers", "note": "empty", "form": {"hashes": "{id:v1}", "peers": ""}},
+    {"do": "POST torrents/addPeers", "note": "every torrent", "form": {"hashes": "all", "peers": "127.0.0.1:9"}},
+    {"do": "POST torrents/addPeers", "note": "unknown torrent", "form": {"hashes": "0123456789abcdef0123456789abcdef01234567", "peers": "127.0.0.1:9"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

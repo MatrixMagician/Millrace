@@ -1,0 +1,19 @@
+{
+  "about": "Basic credentials start a session.",
+  "login": false,
+  "steps": [
+    {"do": "GET app/version", "note": "answers with a cookie", "headers": {"Authorization": "Basic YWRtaW46cGFyaXR5LWhhcm5lc3M="}},
+    {"do": "GET app/version", "note": "the cookie is enough"},
+    {"do": "GET app/version", "note": "wrong credentials do not matter in a session", "headers": {"Authorization": "Basic YWRtaW46bm9wZQ=="}},
+    {"do": "GET app/version", "note": "no session", "client": "b", "headers": {"Authorization": "Basic YWRtaW46bm9wZQ=="}},
+    {"do": "GET app/version", "note": "scheme in another case", "client": "c", "headers": {"Authorization": "bASIC   YWRtaW46cGFyaXR5LWhhcm5lc3M="}},
+    {"do": "GET app/version", "note": "no user name", "client": "d", "headers": {"Authorization": "Basic OnBhcml0eS1oYXJuZXNz"}},
+    {"do": "GET app/version", "note": "no colon", "client": "d", "headers": {"Authorization": "Basic YWRtaW4="}},
+    {"do": "GET app/version", "note": "not Base64", "client": "d", "headers": {"Authorization": "Basic !!!"}},
+    {"do": "GET app/version", "note": "nothing behind the scheme", "client": "d", "headers": {"Authorization": "Basic"}},
+    {"do": "GET app/version", "note": "another scheme", "client": "d", "headers": {"Authorization": "Digest YWRtaW46cGFyaXR5LWhhcm5lc3M="}},
+    {"do": "GET /", "note": "a page", "client": "e", "headers": {"Authorization": "Basic YWRtaW46cGFyaXR5LWhhcm5lc3M="}},
+    {"do": "GET /", "note": "a page with wrong credentials", "client": "f", "headers": {"Authorization": "Basic YWRtaW46bm9wZQ=="}},
+    {"do": "POST auth/login", "note": "the header wins over the form", "form": {"username": "x", "password": "x"}, "client": "g", "headers": {"Authorization": "Basic YWRtaW46cGFyaXR5LWhhcm5lc3M="}}
+  ]
+}

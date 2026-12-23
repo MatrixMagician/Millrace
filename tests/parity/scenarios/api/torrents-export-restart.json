@@ -1,0 +1,23 @@
+{
+  "about": "Torrent files of complete torrents, before and after a restart.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"savepath": "{profile}/content"}, "files": {"v1-multi.torrent": "{torrent:v1-multi}"}},
+    {"do": "POST torrents/add", "form": {"savepath": "{profile}/content"}, "files": {"v2-multi.torrent": "{torrent:v2-multi}"}},
+    {"do": "POST torrents/add", "form": {"savepath": "{profile}/content"}, "files": {"hybrid-multi-padded.torrent": "{torrent:hybrid-multi-padded}"}},
+    {"do": "GET torrents/info", "silent": true, "query": {"hashes": "{id:v1-multi}"}, "until": {"/0/state": "stalledUP"}},
+    {"do": "GET torrents/info", "silent": true, "query": {"hashes": "{id:v2-multi}"}, "until": {"/0/state": "stalledUP"}},
+    {"do": "GET torrents/info", "silent": true, "query": {"hashes": "{id:hybrid-multi-padded}"}, "until": {"/0/state": "stalledUP"}},
+    {"do": "GET torrents/export", "note": "v1-multi at once", "query": {"hash": "{id:v1-multi}"}},
+    {"do": "GET torrents/export", "note": "v2-multi at once", "query": {"hash": "{id:v2-multi}"}},
+    {"do": "GET torrents/export", "note": "hybrid-multi-padded at once", "query": {"hash": "{id:hybrid-multi-padded}"}},
+    {"do": "POST app/shutdown"},
+    {"do": "restart"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "GET torrents/info", "silent": true, "query": {"hashes": "{id:v1-multi}"}, "until": {"/0/state": "stalledUP"}},
+    {"do": "GET torrents/info", "silent": true, "query": {"hashes": "{id:v2-multi}"}, "until": {"/0/state": "stalledUP"}},
+    {"do": "GET torrents/info", "silent": true, "query": {"hashes": "{id:hybrid-multi-padded}"}, "until": {"/0/state": "stalledUP"}},
+    {"do": "GET torrents/export", "note": "v1-multi after a restart", "query": {"hash": "{id:v1-multi}"}},
+    {"do": "GET torrents/export", "note": "v2-multi after a restart", "query": {"hash": "{id:v2-multi}"}},
+    {"do": "GET torrents/export", "note": "hybrid-multi-padded after a restart", "query": {"hash": "{id:hybrid-multi-padded}"}}
+  ]
+}

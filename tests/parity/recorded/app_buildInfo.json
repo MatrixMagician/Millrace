@@ -1,0 +1,9 @@
+{
+  "bitness": 64,
+  "boost": "<volatile>",
+  "libtorrent": "<volatile>",
+  "openssl": "<volatile>",
+  "platform": "linux",
+  "qt": "<volatile>",
+  "zlib": "<volatile>"
+}

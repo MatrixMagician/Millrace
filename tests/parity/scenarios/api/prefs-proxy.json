@@ -1,0 +1,16 @@
+{
+  "about": "The preferences of the group \"proxy\" with other values, and with wrong ones that are corrected.",
+  "steps": [
+    {"do": "GET app/preferences", "note": "the values at the start"},
+    {"do": "POST app/setPreferences", "note": "other values", "form": {"json": {"proxy_type": "SOCKS5", "proxy_ip": "127.0.0.3", "proxy_port": 9, "proxy_auth_enabled": true, "proxy_username": "me", "proxy_password": "secret", "proxy_hostname_lookup": false, "proxy_bittorrent": true, "proxy_peer_connections": true, "proxy_rss": true, "proxy_misc": true}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "numbers that are too small", "form": {"json": {"proxy_port": -7}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "numbers that are too large", "form": {"json": {"proxy_port": 100000}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "wrong types", "form": {"json": {"proxy_port": "nonsense", "proxy_auth_enabled": "nonsense", "proxy_hostname_lookup": "nonsense", "proxy_bittorrent": "nonsense", "proxy_peer_connections": "nonsense", "proxy_rss": "nonsense", "proxy_misc": "nonsense", "proxy_type": 5, "proxy_ip": 5, "proxy_username": 5, "proxy_password": 5}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "null", "form": {"json": {"proxy_type": null, "proxy_ip": null, "proxy_port": null, "proxy_auth_enabled": null, "proxy_username": null, "proxy_password": null, "proxy_hostname_lookup": null, "proxy_bittorrent": null, "proxy_peer_connections": null, "proxy_rss": null, "proxy_misc": null}}},
+    {"do": "GET app/preferences"}
+  ]
+}

@@ -1,0 +1,714 @@
+{
+  "steps": [
+    {
+      "do": "GET torrents/categories",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/categories",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "films": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "films",
+          "ratio_limit": -2,
+          "savePath": "{profile}/films",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "limits": {
+          "download_path": null,
+          "inactive_seeding_time_limit": 30,
+          "name": "limits",
+          "ratio_limit": 1.5,
+          "savePath": "",
+          "seeding_time_limit": 60,
+          "share_limit_action": "Remove",
+          "share_limits_mode": "MatchAll"
+        },
+        "plain": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "plain",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "relative": {
+          "download_path": "part",
+          "inactive_seeding_time_limit": -2,
+          "name": "relative",
+          "ratio_limit": -2,
+          "savePath": "sub/dir",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "temp": {
+          "download_path": "{profile}/part",
+          "inactive_seeding_time_limit": -2,
+          "name": "temp",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "temp2": {
+          "download_path": false,
+          "inactive_seeding_time_limit": -2,
+          "name": "temp2",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        }
+      }
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "exists already",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unable to create category"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "empty",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Category cannot be empty"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "a slash at the start",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Incorrect category name"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "at the end",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Incorrect category name"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "two",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Incorrect category name"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "a backslash",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Incorrect category name"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "several levels at once",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "no truth value",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'downloadPathEnabled' parameter has invalid value"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "an empty value",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "wrong ratio",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'ratioLimit' parameter has invalid value"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "negative ratio",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'ratioLimit' parameter has invalid value"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "infinite",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'ratioLimit' parameter has invalid value"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "wrong time",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'seedingTimeLimit' parameter has invalid value"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "wrong time",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'inactiveSeedingTimeLimit' parameter has invalid value"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "wrong mode",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'shareLimitsMode' parameter has invalid value"
+    },
+    {
+      "do": "POST torrents/createCategory",
+      "note": "wrong action",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'shareLimitAction' parameter has invalid value"
+    },
+    {
+      "do": "GET torrents/categories",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "e2": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "e2",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "films": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "films",
+          "ratio_limit": -2,
+          "savePath": "{profile}/films",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "limits": {
+          "download_path": null,
+          "inactive_seeding_time_limit": 30,
+          "name": "limits",
+          "ratio_limit": 1.5,
+          "savePath": "",
+          "seeding_time_limit": 60,
+          "share_limit_action": "Remove",
+          "share_limits_mode": "MatchAll"
+        },
+        "plain": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "plain",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "relative": {
+          "download_path": "part",
+          "inactive_seeding_time_limit": -2,
+          "name": "relative",
+          "ratio_limit": -2,
+          "savePath": "sub/dir",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "temp": {
+          "download_path": "{profile}/part",
+          "inactive_seeding_time_limit": -2,
+          "name": "temp",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "temp2": {
+          "download_path": false,
+          "inactive_seeding_time_limit": -2,
+          "name": "temp2",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "x": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "x",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "x/y": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "x/y",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "x/y/z": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "x/y/z",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        }
+      }
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "note": "one field only",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "note": "nothing to change",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "note": "the same again",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "note": "unknown",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Category does not exist"
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "note": "empty",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Category cannot be empty"
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "note": "wrong value",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'ratioLimit' parameter has invalid value"
+    },
+    {
+      "do": "POST torrents/editCategory",
+      "note": "no truth value",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'downloadPathEnabled' parameter has invalid value"
+    },
+    {
+      "do": "GET torrents/categories",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "e2": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "e2",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "films": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "films",
+          "ratio_limit": 2,
+          "savePath": "{profile}/movies",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Stop",
+          "share_limits_mode": "Default"
+        },
+        "limits": {
+          "download_path": null,
+          "inactive_seeding_time_limit": 30,
+          "name": "limits",
+          "ratio_limit": 1.5,
+          "savePath": "",
+          "seeding_time_limit": 61,
+          "share_limit_action": "Remove",
+          "share_limits_mode": "MatchAll"
+        },
+        "plain": {
+          "download_path": false,
+          "inactive_seeding_time_limit": 5,
+          "name": "plain",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "MatchAny"
+        },
+        "relative": {
+          "download_path": "part",
+          "inactive_seeding_time_limit": -2,
+          "name": "relative",
+          "ratio_limit": -2,
+          "savePath": "sub/dir",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "temp": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "temp",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "temp2": {
+          "download_path": "",
+          "inactive_seeding_time_limit": -2,
+          "name": "temp2",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "x": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "x",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "x/y": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "x/y",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "x/y/z": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "x/y/z",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        }
+      }
+    },
+    {
+      "do": "POST torrents/removeCategories",
+      "note": "two, and one that does not exist",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/categories",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "e2": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "e2",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "limits": {
+          "download_path": null,
+          "inactive_seeding_time_limit": 30,
+          "name": "limits",
+          "ratio_limit": 1.5,
+          "savePath": "",
+          "seeding_time_limit": 61,
+          "share_limit_action": "Remove",
+          "share_limits_mode": "MatchAll"
+        },
+        "plain": {
+          "download_path": false,
+          "inactive_seeding_time_limit": 5,
+          "name": "plain",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "MatchAny"
+        },
+        "relative": {
+          "download_path": "part",
+          "inactive_seeding_time_limit": -2,
+          "name": "relative",
+          "ratio_limit": -2,
+          "savePath": "sub/dir",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "temp": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "temp",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "temp2": {
+          "download_path": "",
+          "inactive_seeding_time_limit": -2,
+          "name": "temp2",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        }
+      }
+    },
+    {
+      "do": "POST torrents/removeCategories",
+      "note": "empty",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    }
+  ]
+}

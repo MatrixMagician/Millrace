@@ -1,0 +1,184 @@
+{
+  "steps": [
+    {
+      "do": "GET app/version",
+      "note": "no session",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET app/nothing",
+      "note": "unknown action without a session",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET nothing/nothing",
+      "note": "unknown controller without a session",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET auth/login",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "HEAD auth/login",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-length": "<digits>",
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "note": "no parameters",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "no password",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "wrong password",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "POST auth/logout",
+      "note": "no session",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/version",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a session exists, so nothing is checked",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/nothing",
+      "note": "unknown action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Endpoint does not exist"
+    },
+    {
+      "do": "GET auth/logout",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another client has no session",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "POST auth/logout",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": -86400,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "value": ""
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/version",
+      "note": "after the logout",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    }
+  ]
+}

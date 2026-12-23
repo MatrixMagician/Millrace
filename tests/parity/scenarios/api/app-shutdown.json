@@ -1,0 +1,11 @@
+{
+  "about": "The program ends after its answer, and the session ends with it.",
+  "steps": [
+    {"do": "GET app/shutdown", "note": "wrong method"},
+    {"do": "POST app/shutdown"},
+    {"do": "restart"},
+    {"do": "GET app/version", "note": "the old session"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "GET app/version"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "about": "Without a trusted proxy the same headers mean nothing.",
+  "login": false,
+  "settings": {
+    "WebUI/ReverseProxySupportEnabled": "true"
+  },
+  "steps": [
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "headers": {"X-Forwarded-Proto": "https"}},
+    {"do": "GET app/version", "headers": {"X-Forwarded-Host": "example.org", "Origin": "https://example.org"}}
+  ]
+}

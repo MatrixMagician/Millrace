@@ -1,0 +1,189 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "note": "a stopped torrent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "82fedc2d5cde21e83894b38534a26d02d00dc323": {
+          "added": 1,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "note": "a running one",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0": {
+          "added": 2,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "note": "some are wrong",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0": {
+          "added": 1,
+          "failed": 2
+        }
+      }
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "note": "all are wrong",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "No valid peers were specified"
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "note": "empty",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "No valid peers were specified"
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "note": "every torrent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "82fedc2d5cde21e83894b38534a26d02d00dc323": {
+          "added": 1,
+          "failed": 0
+        },
+        "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0": {
+          "added": 1,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "note": "unknown torrent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Peer \"127.0.0.1:9\" is added to torrent \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Peer \"127.0.0.1:9\" is added to torrent \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Peer \"[::1]:9\" is added to torrent \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Peer \"127.0.0.1:9\" is added to torrent \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Peer \"127.0.0.1:9\" is added to torrent \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Peer \"127.0.0.1:9\" is added to torrent \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        }
+      ]
+    }
+  ]
+}

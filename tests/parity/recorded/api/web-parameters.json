@@ -1,0 +1,87 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/createTags",
+      "note": "from the query of a POST, which does not count",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: tags"
+    },
+    {
+      "do": "POST torrents/createTags",
+      "note": "plus and percent signs",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createTags",
+      "note": "the last one of two",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/createTags",
+      "note": "not only ASCII",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/tags",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "a b",
+        "c&d+e",
+        "last",
+        "é中😀"
+      ]
+    },
+    {
+      "do": "GET app/getDirectoryContent?dirPath=%2Fnothing&dirPath=",
+      "note": "the last one of two",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid directory path"
+    },
+    {
+      "do": "GET app/getDirectoryContent?dirPath",
+      "note": "a name without a value",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: dirPath"
+    },
+    {
+      "do": "GET app/getDirectoryContent?=x&&dirPath=/nothing+here",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Directory does not exist"
+    }
+  ]
+}

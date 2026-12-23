@@ -1,0 +1,123 @@
+{
+  "steps": [
+    {
+      "do": "POST auth/login",
+      "note": "first failure",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "Basic credentials count too",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "banned, although the password is right",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Your IP address has been banned after too many failed authentication attempts."
+    },
+    {
+      "do": "GET app/version",
+      "note": "banned, although the credentials are right",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Your IP address has been banned after too many failed authentication attempts."
+    },
+    {
+      "do": "GET app/version",
+      "note": "no credentials",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "GET /",
+      "note": "the login page is still there",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "the ban is over",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: invalid credentials, attempt count: 1, IP: ::ffff:127.0.0.1, username: admin",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: invalid credentials, attempt count: 2, IP: ::ffff:127.0.0.1, username: admin",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: IP has been banned, IP: ::ffff:127.0.0.1, username: admin",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebAPI login failure. Reason: IP has been banned, IP: ::ffff:127.0.0.1, username: admin",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebAPI login success. IP: ::ffff:127.0.0.1",
+          "timestamp": "<time>",
+          "type": 1
+        }
+      ]
+    }
+  ]
+}

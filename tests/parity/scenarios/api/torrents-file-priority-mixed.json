@@ -1,0 +1,11 @@
+{
+  "about": "The priority -1, which stands for a folder with different priorities.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"v1-multi.torrent": "{torrent:v1-multi}"}},
+    {"do": "GET torrents/info", "silent": true, "until": {"/0/state": "stoppedDL"}},
+    {"do": "POST torrents/filePrio", "form": {"hash": "{id:v1-multi}", "id": "0", "priority": "-1"}},
+    {"do": "GET torrents/files", "note": "at once", "query": {"hash": "{id:v1-multi}"}},
+    {"do": "sleep 2000"},
+    {"do": "GET torrents/files", "note": "later", "query": {"hash": "{id:v1-multi}"}}
+  ]
+}

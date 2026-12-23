@@ -1,0 +1,21 @@
+{
+  "about": "The content of a torrent at an address.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/fetchMetadata", "note": "the download starts", "form": {"source": "{world}/v1.torrent"}},
+    {"do": "POST torrents/fetchMetadata", "note": "it has ended", "form": {"source": "{world}/v1.torrent"}, "until": {"/hash": "{id:v1}"}},
+    {"do": "GET torrents/saveMetadata", "query": {"source": "{world}/v1.torrent"}},
+    {"do": "POST torrents/add", "note": "the cache is used", "form": {"urls": "{world}/v1.torrent", "stopped": "true"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "POST torrents/fetchMetadata", "note": "not a torrent", "form": {"source": "{world}/broken.torrent"}},
+    {"do": "sleep 700"},
+    {"do": "POST torrents/fetchMetadata", "note": "the second time", "form": {"source": "{world}/broken.torrent"}},
+    {"do": "POST torrents/fetchMetadata", "note": "leads to a link", "form": {"source": "{world}/magnet"}},
+    {"do": "sleep 700"},
+    {"do": "POST torrents/fetchMetadata", "form": {"source": "{world}/magnet"}},
+    {"do": "POST torrents/fetchMetadata", "note": "does not exist", "form": {"source": "{world}/nothing.torrent"}},
+    {"do": "sleep 700"},
+    {"do": "POST torrents/fetchMetadata", "form": {"source": "{world}/nothing.torrent"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

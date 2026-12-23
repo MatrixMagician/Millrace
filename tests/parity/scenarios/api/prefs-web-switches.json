@@ -1,0 +1,17 @@
+{
+  "about": "Switches of the WebUI that work at once.",
+  "steps": [
+    {"do": "POST app/setPreferences", "note": "no login for this machine", "form": {"json": {"bypass_local_auth": true}}},
+    {"do": "GET app/version", "client": "b"},
+    {"do": "POST app/setPreferences", "form": {"json": {"bypass_local_auth": false}}},
+    {"do": "GET app/version", "client": "c"},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "pages from a directory", "form": {"json": {"alternative_webui_enabled": true, "alternative_webui_path": "{fixtures}/webui"}}},
+    {"do": "GET /robots.txt", "client": "c"},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "a directory that does not exist", "form": {"json": {"alternative_webui_path": "{profile}/nothing"}}},
+    {"do": "GET /", "client": "c"},
+    {"do": "GET /", "note": "the built-in pages are back", "client": "c"},
+    {"do": "GET app/preferences"}
+  ]
+}

@@ -1,0 +1,20 @@
+[package]
+name = "mr-lt-sys"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+links = "torrent-rasterbar"
+
+# The only library crate that may contain `unsafe`. See D12 in docs/spec.md.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(lt_2_1)"] }
+
+[dependencies]
+cxx = "1.0.206"
+
+[build-dependencies]
+cxx-build = "1.0.206"
+pkg-config = "0.3"

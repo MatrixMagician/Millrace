@@ -1,0 +1,25 @@
+{
+  "about": "Requests that are not quite right.",
+  "login": false,
+  "steps": [
+    {"do": "raw 2", "note": "two requests on one connection", "body": "GET /robots.txt HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\n\r\nGET /api/v2/app/version HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "raw", "note": "an unknown method", "body": "PUT /api/v2/app/version HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "raw", "note": "OPTIONS", "body": "OPTIONS / HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "raw", "note": "DELETE", "body": "DELETE / HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "raw", "note": "a method in lower case", "body": "get / HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "raw", "note": "no version", "body": "GET /robots.txt\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "raw", "note": "HTTP/1.0", "body": "GET /robots.txt HTTP/1.0\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "raw", "note": "a header without a colon", "body": "GET /robots.txt HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\nnonsense\r\n\r\n"},
+    {"do": "raw", "note": "a space in the path", "body": "GET /robots .txt HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "raw", "note": "a length that is not a number", "body": "POST /api/v2/auth/login HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: x\r\n\r\n"},
+    {"do": "raw", "note": "a negative length", "body": "POST /api/v2/auth/login HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: -1\r\n\r\n"},
+    {"do": "raw", "note": "a length above 64 MiB", "body": "POST /api/v2/auth/login HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 67108865\r\n\r\n"},
+    {"do": "raw", "note": "no length", "body": "POST /api/v2/auth/login HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\n\r\n"},
+    {"do": "POST auth/login", "note": "a body of an unknown type", "client": "b", "body": "{\"username\":\"admin\"}", "headers": {"Content-Type": "application/json"}},
+    {"do": "POST auth/login", "note": "a body without a type", "client": "b", "body": "username={user}&password={password}"},
+    {"do": "POST auth/login", "note": "a form with a character set", "client": "b", "body": "username={user}&password={password}", "headers": {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"}},
+    {"do": "POST auth/login", "note": "a multipart form", "client": "c", "body": "--x\r\nContent-Disposition: form-data; name=\"username\"\r\n\r\n{user}\r\n--x\r\nContent-Disposition: form-data; name=password\r\n\r\n{password}\r\n--x--\r\n", "headers": {"Content-Type": "multipart/form-data; boundary=\"x\""}},
+    {"do": "POST auth/login", "note": "a multipart form without a boundary", "client": "d", "body": "--x--\r\n", "headers": {"Content-Type": "multipart/form-data"}},
+    {"do": "POST auth/login", "note": "a part without a name", "client": "d", "body": "--x\r\nContent-Disposition: form-data\r\n\r\na\r\n--x--\r\n", "headers": {"Content-Type": "multipart/form-data; boundary=x"}}
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "steps": [
+    {
+      "do": "GET /",
+      "note": "the login page",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"de\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent Webinterface</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=de&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript erforderlich! Für das Webinterface muss JavaScript erlaubt werden, um zu funktionieren.</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent Webinterface</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Benutzername</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Passwort</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Anmelden\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "GET /views/preferences.html",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "fee6294bfac0fd1cfc2a5513cb9167c248a83940c36632c994b146b6ada22e74",
+        "size": 215195
+      }
+    },
+    {
+      "do": "GET /scripts/login.js",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=43200",
+        "content-type": "text/javascript",
+        "standard headers": true
+      },
+      "body": "/*\n * Bittorrent Client using Qt and libtorrent.\n * Copyright (C) 2019-2024  Mike Tzou (Chocobo1)\n *\n * This program is free software; you can redistribute it and/or\n * modify it under the terms of the GNU General Public License\n * as published by the Free Software Foundation; either version 2\n * of the License, or (at your option) any later version.\n *\n * This program is distributed in the hope that it will be useful,\n * but WITHOUT ANY WARRANTY; without even the implied warranty of\n * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n * GNU General Public License for more details.\n *\n * You should have received a copy of the GNU General Public License\n * along with this program; if not, write to the Free Software\n * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.\n *\n * In addition, as a special exception, the copyright holders give permission to\n * link this program with the OpenSSL project's \"OpenSSL\" library (or with\n * modified versions of it that use the same license as the \"OpenSSL\" library),\n * and distribute the linked executables. You must obey the GNU General Public\n * License in all respects for all of the code used other than \"OpenSSL\".  If you\n * modify file(s), you may extend this exception to your version of the file(s),\n * but you are not obligated to do so. If you do not wish to do so, delete this\n * exception statement from your version.\n */\n\n\"use strict\";\n\nconst submitLoginForm = () => {\n    const errorMsgElement = document.getElementById(\"error_msg\");\n    errorMsgElement.textContent = \"\"; // clear previous error\n\n    const usernameElement = document.getElementById(\"username\");\n    const passwordElement = document.getElementById(\"password\");\n\n    fetch(\"api/v2/auth/login\", {\n            method: \"POST\",\n            body: new URLSearchParams({\n                username: usernameElement.value,\n                password: passwordElement.value\n            })\n        })\n        .then(async (response) => {\n                if (response.ok) {\n                    location.replace(location); // redirect\n                    location.reload(true);\n                }\n                else {\n                    const responseText = await response.text();\n                    errorMsgElement.textContent = `Ungültiger Benutzername oder Passwort.\\nServerantwort: ${responseText}`;\n                }\n            },\n            (error) => {\n                errorMsgElement.textContent = `Fehler beim Einloggen – vermutlich ist der Server nicht erreichbar.\\n${error}`;\n            });\n\n    passwordElement.value = \"\"; // clear previous value\n};\n\ndocument.addEventListener(\"DOMContentLoaded\", (_event) => {\n    const loginForm = document.getElementById(\"loginform\");\n    loginForm.method = \"POST\";\n    loginForm.addEventListener(\"submit\", (event) => {\n        event.preventDefault();\n        submitLoginForm();\n    });\n});\n"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "a message",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Ungültiger Verzeichnispfad"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "a message",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Erforderliche Parameter fehlen: dirPath"
+    },
+    {
+      "do": "GET nothing/at-all",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "another language",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET /",
+      "note": "the login page",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"fr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>IU Web de qBittorrent</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=fr&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript est requis ! Vous devez activer JavaScript pour que l'IU Web fonctionne correctement</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>IU Web de qBittorrent</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Nom d'utilisateur</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Mot de passe</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Se connecter\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "a message",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": "Chemin de répertoire invalide"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "about": "Certificates of a torrent.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "GET torrents/SSLParameters", "query": {"hash": "{id:v1}"}},
+    {"do": "POST torrents/setSSLParameters", "form": {"hash": "{id:v1}", "ssl_certificate": "{file:ssl/certificate.pem}", "ssl_private_key": "{file:ssl/key.pem}", "ssl_dh_params": "{file:ssl/dh.pem}"}},
+    {"do": "GET torrents/SSLParameters", "query": {"hash": "{id:v1}"}},
+    {"do": "POST torrents/setSSLParameters", "note": "a wrong certificate", "form": {"hash": "{id:v1}", "ssl_certificate": "x", "ssl_private_key": "{file:ssl/key.pem}", "ssl_dh_params": "{file:ssl/dh.pem}"}},
+    {"do": "POST torrents/setSSLParameters", "note": "a wrong key", "form": {"hash": "{id:v1}", "ssl_certificate": "{file:ssl/certificate.pem}", "ssl_private_key": "x", "ssl_dh_params": "{file:ssl/dh.pem}"}},
+    {"do": "POST torrents/setSSLParameters", "note": "empty parameters", "form": {"hash": "{id:v1}", "ssl_certificate": "{file:ssl/certificate.pem}", "ssl_private_key": "{file:ssl/key.pem}", "ssl_dh_params": ""}},
+    {"do": "GET torrents/SSLParameters", "note": "unchanged", "query": {"hash": "{id:v1}"}},
+    {"do": "POST torrents/add", "note": "set at once", "form": {"stopped": "true", "ssl_certificate": "{file:ssl/certificate.pem}", "ssl_private_key": "{file:ssl/key.pem}", "ssl_dh_params": "{file:ssl/dh.pem}"}, "files": {"v2.torrent": "{torrent:v2}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v2}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "GET torrents/SSLParameters", "query": {"hash": "{id:v2}"}}
+  ]
+}

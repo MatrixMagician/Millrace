@@ -1,0 +1,31 @@
+{
+  "about": "The content of torrents that are not added.",
+  "steps": [
+    {"do": "POST torrents/parseMetadata", "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "POST torrents/parseMetadata", "files": {"v2-multi.torrent": "{torrent:v2-multi}"}},
+    {"do": "POST torrents/parseMetadata", "files": {"hybrid-multi-padded.torrent": "{torrent:hybrid-multi-padded}"}},
+    {"do": "POST torrents/parseMetadata", "files": {"private.torrent": "{torrent:private}"}},
+    {"do": "POST torrents/parseMetadata", "files": {"web-seed.torrent": "{torrent:web-seed}"}},
+    {"do": "POST torrents/parseMetadata", "note": "two files", "files": {"a.torrent": "{torrent:v1}", "b.torrent": "{torrent:v2}"}},
+    {"do": "POST torrents/parseMetadata", "note": "not a torrent", "files": {"a.torrent": "nonsense"}},
+    {"do": "POST torrents/parseMetadata", "note": "no files", "form": {"x": "y"}},
+    {"do": "POST torrents/fetchMetadata", "note": "known from a file", "form": {"source": "{id:v1}"}},
+    {"do": "GET torrents/saveMetadata", "query": {"source": "{id:v1}"}},
+    {"do": "POST torrents/saveMetadata", "note": "POST", "form": {"source": "magnet:?xt=urn:btih:{id:v1}"}},
+    {"do": "GET torrents/saveMetadata", "note": "unknown", "query": {"source": "0123456789abcdef0123456789abcdef01234567"}},
+    {"do": "GET torrents/saveMetadata", "note": "not a hash", "query": {"source": "nonsense"}},
+    {"do": "GET torrents/saveMetadata", "note": "empty", "query": {"source": " "}},
+    {"do": "POST torrents/fetchMetadata", "note": "empty", "form": {"source": ""}},
+    {"do": "POST torrents/fetchMetadata", "note": "no link", "form": {"source": "nonsense"}},
+    {"do": "POST torrents/fetchMetadata", "note": "without peers", "form": {"source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce"}},
+    {"do": "POST torrents/fetchMetadata", "note": "still without", "form": {"source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce"}},
+    {"do": "GET torrents/saveMetadata", "note": "not there yet", "query": {"source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce"}},
+    {"do": "POST torrents/fetchMetadata", "note": "unknown plugin", "form": {"source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "downloader": "nothing"}},
+    {"do": "POST app/setPreferences", "note": "unwanted names", "form": {"json": {"excluded_file_names_enabled": true, "excluded_file_names": "z.*\nsub"}}},
+    {"do": "POST torrents/parseMetadata", "files": {"v1-multi.torrent": "{torrent:v1-multi}"}},
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"hybrid.torrent": "{torrent:hybrid}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:hybrid}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "POST torrents/fetchMetadata", "note": "a torrent of the session, by its other hash", "form": {"source": "3e57c27cf67ab4a40168d7783cfe13be113c4b6d"}},
+    {"do": "GET torrents/info", "note": "nothing was added", "query": {"sort": "hash"}}
+  ]
+}

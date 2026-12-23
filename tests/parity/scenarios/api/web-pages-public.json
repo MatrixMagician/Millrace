@@ -1,0 +1,26 @@
+{
+  "about": "What a client without a session gets.",
+  "login": false,
+  "steps": [
+    {"do": "GET /"},
+    {"do": "GET /index.html"},
+    {"do": "HEAD /"},
+    {"do": "POST /"},
+    {"do": "GET /css/login.css"},
+    {"do": "GET /scripts/login.js"},
+    {"do": "GET /images/qbittorrent32.png"},
+    {"do": "GET /images/qbittorrent-tray.svg"},
+    {"do": "GET /robots.txt"},
+    {"do": "GET /css/style.css", "note": "private"},
+    {"do": "GET /views/preferences.html", "note": "private"},
+    {"do": "GET /nothing.html"},
+    {"do": "GET /css", "note": "a directory"},
+    {"do": "GET /css/"},
+    {"do": "GET /public/index.html", "note": "the inner path"},
+    {"do": "GET /index.html/"},
+    {"do": "GET //index.html", "note": "two slashes"},
+    {"do": "GET /index.html?v=1", "note": "with a query"},
+    {"do": "GET /%69ndex.html", "note": "encoded"},
+    {"do": "GET /index.html%00"}
+  ]
+}

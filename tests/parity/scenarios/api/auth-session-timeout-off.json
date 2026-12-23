@@ -1,0 +1,12 @@
+{
+  "about": "A timeout of 0 means that sessions do not end.",
+  "login": false,
+  "settings": {
+    "WebUI/SessionTimeout": "0"
+  },
+  "steps": [
+    {"do": "POST auth/login", "note": "the cookie lasts a year", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "sleep 1200"},
+    {"do": "GET app/version"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "about": "The preferences of the group \"behaviour\" with other values, and with wrong ones that are corrected.",
+  "steps": [
+    {"do": "GET app/preferences", "note": "the values at the start"},
+    {"do": "POST app/setPreferences", "note": "other values", "form": {"json": {"performance_warning": true, "status_bar_external_ip": true, "confirm_torrent_deletion": false, "store_search_jobs": true, "store_search_job_results": true, "file_log_enabled": false, "file_log_path": "{profile}/other logs", "file_log_backup_enabled": false, "file_log_max_size": 100, "file_log_delete_old": false, "file_log_age": 3, "file_log_age_type": 2, "delete_torrent_content_files": true, "confirm_torrent_recheck": false, "confirm_remove_all_tags": false, "confirm_remove_tracker_from_all_torrents": false, "app_instance_name": "Mine", "refresh_interval": 300, "resolve_peer_host_names": true, "resolve_peer_countries": true}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "numbers that are too small", "form": {"json": {"file_log_max_size": -7, "file_log_age": -7, "file_log_age_type": -7, "refresh_interval": -7}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "numbers that are too large", "form": {"json": {"file_log_max_size": 100000, "file_log_age": 100000, "file_log_age_type": 100000, "refresh_interval": 100000}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "wrong types", "form": {"json": {"file_log_max_size": "nonsense", "file_log_age": "nonsense", "file_log_age_type": "nonsense", "refresh_interval": "nonsense", "performance_warning": "nonsense", "status_bar_external_ip": "nonsense", "confirm_torrent_deletion": "nonsense", "store_search_jobs": "nonsense", "store_search_job_results": "nonsense", "file_log_enabled": "nonsense", "file_log_backup_enabled": "nonsense", "file_log_delete_old": "nonsense", "delete_torrent_content_files": "nonsense", "confirm_torrent_recheck": "nonsense", "confirm_remove_all_tags": "nonsense", "confirm_remove_tracker_from_all_torrents": "nonsense", "resolve_peer_host_names": "nonsense", "resolve_peer_countries": "nonsense", "file_log_path": 5, "app_instance_name": 5}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "null", "form": {"json": {"performance_warning": null, "status_bar_external_ip": null, "confirm_torrent_deletion": null, "store_search_jobs": null, "store_search_job_results": null, "file_log_enabled": null, "file_log_path": null, "file_log_backup_enabled": null, "file_log_max_size": null, "file_log_delete_old": null, "file_log_age": null, "file_log_age_type": null, "delete_torrent_content_files": null, "confirm_torrent_recheck": null, "confirm_remove_all_tags": null, "confirm_remove_tracker_from_all_torrents": null, "app_instance_name": null, "refresh_interval": null, "resolve_peer_host_names": null, "resolve_peer_countries": null}}},
+    {"do": "GET app/preferences"}
+  ]
+}

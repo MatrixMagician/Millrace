@@ -1,0 +1,271 @@
+{
+  "": {
+    "a download": [
+      {
+        "do": "add magnet",
+        "stop_condition": "MetadataReceived",
+        "state": "stoppedDL"
+      },
+      {
+        "do": "start",
+        "state": "downloading"
+      },
+      {
+        "do": "stop",
+        "state": "stoppedDL"
+      },
+      {
+        "do": "force",
+        "state": "forcedDL"
+      },
+      {
+        "do": "wait",
+        "state": "forcedUP"
+      },
+      {
+        "do": "start",
+        "state": "stalledUP"
+      },
+      {
+        "do": "stop",
+        "state": "stoppedUP"
+      },
+      {
+        "do": "recheck",
+        "state": "stoppedUP"
+      },
+      {
+        "do": "restart",
+        "state": "stoppedUP"
+      },
+      {
+        "do": "force",
+        "state": "forcedUP"
+      },
+      {
+        "do": "restart",
+        "state": "forcedUP"
+      }
+    ],
+    "no peers": [
+      {
+        "do": "add torrent",
+        "stopped": true,
+        "state": "stoppedDL"
+      },
+      {
+        "do": "start",
+        "state": "stalledDL"
+      },
+      {
+        "do": "force",
+        "state": "forcedDL"
+      },
+      {
+        "do": "recheck",
+        "state": "forcedDL"
+      },
+      {
+        "do": "start",
+        "state": "stalledDL"
+      },
+      {
+        "do": "stop",
+        "state": "stoppedDL"
+      },
+      {
+        "do": "recheck",
+        "state": "stoppedDL"
+      },
+      {
+        "do": "restart",
+        "state": "stoppedDL"
+      },
+      {
+        "do": "start",
+        "state": "stalledDL"
+      },
+      {
+        "do": "restart",
+        "state": "stalledDL"
+      }
+    ],
+    "no metadata": [
+      {
+        "do": "add unknown magnet",
+        "state": "metaDL"
+      },
+      {
+        "do": "force",
+        "state": "forcedMetaDL"
+      },
+      {
+        "do": "stop",
+        "state": "stoppedDL"
+      },
+      {
+        "do": "restart",
+        "state": "stoppedDL"
+      },
+      {
+        "do": "start",
+        "state": "metaDL"
+      },
+      {
+        "do": "restart",
+        "state": "metaDL"
+      }
+    ],
+    "files go missing": [
+      {
+        "do": "add complete torrent",
+        "state": "stalledUP"
+      },
+      {
+        "do": "stop",
+        "state": "stoppedUP"
+      },
+      {
+        "do": "start",
+        "state": "stalledUP"
+      },
+      {
+        "do": "remove files and restart",
+        "state": "missingFiles"
+      },
+      {
+        "do": "stop",
+        "state": "missingFiles"
+      },
+      {
+        "do": "restart",
+        "state": "missingFiles"
+      },
+      {
+        "do": "start",
+        "state": "missingFiles"
+      },
+      {
+        "do": "restore files",
+        "state": "missingFiles"
+      },
+      {
+        "do": "recheck",
+        "state": "stalledUP"
+      },
+      {
+        "do": "remove files",
+        "state": "stalledUP"
+      },
+      {
+        "do": "recheck",
+        "state": "stalledDL"
+      }
+    ],
+    "no place to save": [
+      {
+        "do": "add torrent",
+        "save_path": "/dev/null/x",
+        "state": "error"
+      },
+      {
+        "do": "stop",
+        "state": "error"
+      },
+      {
+        "do": "start",
+        "state": "error"
+      },
+      {
+        "do": "restart",
+        "state": "error"
+      },
+      {
+        "do": "recheck",
+        "state": "checkingResumeData"
+      }
+    ],
+    "stop after the check": [
+      {
+        "do": "add complete torrent",
+        "stop_condition": "FilesChecked",
+        "state": "stoppedUP"
+      },
+      {
+        "do": "start",
+        "state": "stalledUP"
+      }
+    ],
+    "seed mode": [
+      {
+        "do": "add complete torrent",
+        "seed_mode": true,
+        "state": "stalledUP"
+      },
+      {
+        "do": "restart",
+        "state": "stalledUP"
+      }
+    ]
+  },
+  "Session\\QueueingSystemEnabled=true\nSession\\MaxActiveDownloads=0\nSession\\MaxActiveUploads=0\nSession\\MaxActiveTorrents=0\n": {
+    "a queued download": [
+      {
+        "do": "add torrent",
+        "state": "queuedDL"
+      },
+      {
+        "do": "force",
+        "state": "forcedDL"
+      },
+      {
+        "do": "start",
+        "state": "queuedDL"
+      },
+      {
+        "do": "stop",
+        "state": "stoppedDL"
+      },
+      {
+        "do": "start",
+        "state": "queuedDL"
+      },
+      {
+        "do": "restart",
+        "state": "queuedDL"
+      }
+    ],
+    "a queued upload": [
+      {
+        "do": "add complete torrent",
+        "state": "queuedUP"
+      },
+      {
+        "do": "force",
+        "state": "forcedUP"
+      },
+      {
+        "do": "start",
+        "state": "queuedUP"
+      },
+      {
+        "do": "stop",
+        "state": "stoppedUP"
+      }
+    ],
+    "a queued magnet link": [
+      {
+        "do": "add unknown magnet",
+        "state": "queuedDL"
+      },
+      {
+        "do": "force",
+        "state": "forcedMetaDL"
+      },
+      {
+        "do": "start",
+        "state": "queuedDL"
+      }
+    ]
+  }
+}

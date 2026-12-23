@@ -1,0 +1,29 @@
+[package]
+name = "mr-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+arc-swap = "1.9"
+mr-config = { path = "../mr-config" }
+mr-engine = { path = "../mr-engine" }
+mr-net = { path = "../mr-net" }
+nix = { version = "0.31", features = ["fs", "net"] }
+rand = "0.9"
+regex = "1"
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+tokio = { version = "1.55", features = ["macros", "rt", "sync", "time"] }
+
+[dev-dependencies]
+anyhow = "1"
+mr-swarm = { path = "../mr-swarm" }
+tempfile = "3"
+tokio = { version = "1.55", features = ["rt-multi-thread"] }

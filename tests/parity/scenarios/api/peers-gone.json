@@ -1,0 +1,20 @@
+{
+  "about": "sync/torrentPeers while a peer comes and goes.",
+  "seeder": {"torrent": "v1", "rate": 16000},
+  "steps": [
+    {"do": "POST torrents/add", "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stalledDL"}, "silent": true},
+    {"do": "GET sync/torrentPeers", "query": {"hash": "{id:v1}"}, "in_transit": true},
+    {"do": "POST torrents/addPeers", "form": {"hashes": "{id:v1}", "peers": "{seeder}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "downloading", "/0/num_seeds": 1}, "in_transit": true, "silent": true},
+    {"do": "GET sync/torrentPeers", "note": "the peer is new", "query": {"hash": "{id:v1}", "rid": "1"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "accepted", "query": {"hash": "{id:v1}", "rid": "2"}, "in_transit": true},
+    {"do": "POST torrents/stop", "form": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL", "/0/connections_count": 0}, "in_transit": true, "silent": true},
+    {"do": "GET sync/torrentPeers", "note": "the peer is gone", "query": {"hash": "{id:v1}", "rid": "3"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "the same number again", "query": {"hash": "{id:v1}", "rid": "3"}, "in_transit": true},
+    {"do": "GET sync/torrentPeers", "note": "accepted", "query": {"hash": "{id:v1}", "rid": "5"}, "in_transit": true},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "client": "b"},
+    {"do": "GET sync/torrentPeers", "note": "another client starts from the beginning", "query": {"hash": "{id:v1}", "rid": "6"}, "client": "b", "in_transit": true}
+  ]
+}

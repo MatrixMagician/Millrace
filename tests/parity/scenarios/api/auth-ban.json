@@ -1,0 +1,19 @@
+{
+  "about": "An address is banned after too many failures, for a while.",
+  "settings": {
+    "WebUI/MaxAuthenticationFailCount": "2",
+    "WebUI/BanDuration": "2"
+  },
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST auth/login", "note": "first failure", "form": {"username": "{user}", "password": "1"}, "client": "x"},
+    {"do": "GET app/version", "note": "Basic credentials count too", "client": "x", "headers": {"Authorization": "Basic YWRtaW46bm9wZQ=="}},
+    {"do": "POST auth/login", "note": "banned, although the password is right", "form": {"username": "{user}", "password": "{password}"}, "client": "x"},
+    {"do": "GET app/version", "note": "banned, although the credentials are right", "client": "x", "headers": {"Authorization": "Basic YWRtaW46cGFyaXR5LWhhcm5lc3M="}},
+    {"do": "GET app/version", "note": "no credentials", "client": "x"},
+    {"do": "GET /", "note": "the login page is still there", "client": "x"},
+    {"do": "sleep 2600"},
+    {"do": "POST auth/login", "note": "the ban is over", "form": {"username": "{user}", "password": "{password}"}, "client": "second"},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

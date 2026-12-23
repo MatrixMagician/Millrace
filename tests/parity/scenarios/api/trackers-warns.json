@@ -1,0 +1,14 @@
+{
+  "about": "A tracker that sends a warning.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST app/setPreferences", "form": {"json": {"announce_to_all_tiers": true}}},
+    {"do": "POST torrents/add", "form": {"urls": "magnet:?xt=urn:btih:{id:v1}&tr={world}/announce-with-warning"}},
+    {"do": "GET torrents/trackers", "query": {"hash": "{id:v1}"}, "until": {"/3/status": 2, "/3/updating": false}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"includeTrackers": "true", "hashes": "{id:v1}"}},
+    {"do": "GET torrents/properties", "query": {"hash": "{id:v1}"}},
+    {"do": "GET sync/maindata"},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

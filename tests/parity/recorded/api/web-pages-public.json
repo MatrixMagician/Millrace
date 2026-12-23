@@ -1,0 +1,209 @@
+{
+  "steps": [
+    {
+      "do": "GET /",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "GET /index.html",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "HEAD /",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-length": "<digits>",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST /",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "GET /css/login.css",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=43200",
+        "content-type": "text/css",
+        "standard headers": true
+      },
+      "body": "body {\n    font-family: Arial, Helvetica, sans-serif;\n    font-size: 12px;\n    line-height: 18px;\n    margin: 0;\n    text-align: left;\n}\n\n.col {\n    display: inline-block;\n    vertical-align: middle;\n}\n\n.row {\n    margin-bottom: 5px;\n}\n\n#main {\n    align-items: center;\n    display: flex;\n    flex-direction: column;\n    margin-left: auto;\n    margin-right: auto;\n    padding-top: 5em;\n    text-align: center;\n}\n\n.login-input {\n    box-sizing: border-box;\n    font-size: 1rem;\n    margin: 0.5rem 0;\n    padding: 0.5rem;\n    width: 100%;\n}\n\n#formplace {\n    padding: 10px;\n    text-align: left;\n}\n\n#error_msg {\n    color: #ff0000;\n    white-space: pre;\n}\n\n#loginButton {\n    font-size: 1rem;\n    padding: 0.5rem;\n    width: 100%;\n}\n\n#logo img {\n    height: 11em;\n}\n"
+    },
+    {
+      "do": "GET /scripts/login.js",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=43200",
+        "content-type": "text/javascript",
+        "standard headers": true
+      },
+      "body": "/*\n * Bittorrent Client using Qt and libtorrent.\n * Copyright (C) 2019-2024  Mike Tzou (Chocobo1)\n *\n * This program is free software; you can redistribute it and/or\n * modify it under the terms of the GNU General Public License\n * as published by the Free Software Foundation; either version 2\n * of the License, or (at your option) any later version.\n *\n * This program is distributed in the hope that it will be useful,\n * but WITHOUT ANY WARRANTY; without even the implied warranty of\n * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n * GNU General Public License for more details.\n *\n * You should have received a copy of the GNU General Public License\n * along with this program; if not, write to the Free Software\n * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.\n *\n * In addition, as a special exception, the copyright holders give permission to\n * link this program with the OpenSSL project's \"OpenSSL\" library (or with\n * modified versions of it that use the same license as the \"OpenSSL\" library),\n * and distribute the linked executables. You must obey the GNU General Public\n * License in all respects for all of the code used other than \"OpenSSL\".  If you\n * modify file(s), you may extend this exception to your version of the file(s),\n * but you are not obligated to do so. If you do not wish to do so, delete this\n * exception statement from your version.\n */\n\n\"use strict\";\n\nconst submitLoginForm = () => {\n    const errorMsgElement = document.getElementById(\"error_msg\");\n    errorMsgElement.textContent = \"\"; // clear previous error\n\n    const usernameElement = document.getElementById(\"username\");\n    const passwordElement = document.getElementById(\"password\");\n\n    fetch(\"api/v2/auth/login\", {\n            method: \"POST\",\n            body: new URLSearchParams({\n                username: usernameElement.value,\n                password: passwordElement.value\n            })\n        })\n        .then(async (response) => {\n                if (response.ok) {\n                    location.replace(location); // redirect\n                    location.reload(true);\n                }\n                else {\n                    const responseText = await response.text();\n                    errorMsgElement.textContent = `Invalid Username or Password.\\nServer response: ${responseText}`;\n                }\n            },\n            (error) => {\n                errorMsgElement.textContent = `Unable to log in, server is probably unreachable.\\n${error}`;\n            });\n\n    passwordElement.value = \"\"; // clear previous value\n};\n\ndocument.addEventListener(\"DOMContentLoaded\", (_event) => {\n    const loginForm = document.getElementById(\"loginform\");\n    loginForm.method = \"POST\";\n    loginForm.addEventListener(\"submit\", (event) => {\n        event.preventDefault();\n        submitLoginForm();\n    });\n});\n"
+    },
+    {
+      "do": "GET /images/qbittorrent32.png",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=604800",
+        "content-type": "image/png",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAGUUlEQVR42q1WA5DsShQ9wUyGa37btm3btm0LpW8Vv20Lz7a90tiOun+6Xmqz2ezm81SdmnQH93Tf03cuj3+ANTl61LKU/sriBF24PEkjq7K0xsiuFyfIwkUJ/dXVOXok/gE444P4G3hFFPhrkwVSXhlT6rMVwhVrOko1AkopAhKHkJdDo5+nO27oy7fVC0GN0DcA3PqXApYnXQXc4RH556b3KPKyQVlSdQoWkBD2O4KjxiIH7L5ZUD58h5BXlsntAF4aV8CiBME4mLB8SN1zTp9cNzoYsY0xrhgYPHi7cGG3zYNzARw1poClqTEF9E9cXetYl1A96z8Gx8eJNbaTOMc7bhxQj9+9aQDAlk4BSeII/tOK2sYDadX1w840uI+36PTj7P3aegFsjhGwnQKdYsKE1dWO/pQCQohFnbiOz9srjKdPazXHFERnAu1cM1DGd7MTG+o6+Q0WmF84mLh96YC855qY4vl7K8NwGkISj+aQCELc07Kwp+Bprvfsc+B2jbcAeBkAeK8ImHx+ZnelzrlSatFamW0n2McZxtgpx9xv8xN1Pol/wSAYeZkCBl+evKYqU2cw1zRQ8xoUjO5pY7ugU2gGf5gTUyuq9oJB8ADg4XDd4r6qNPpltjPbbODDAduGsd82YbQ3eMDmN2mRsJFBQqwd0EzhW7VJOGnXBlxyUAsO274OQS/PFmMTNHVpWvLxwvUAIEo8jopmtbKi6Q0jz3lLWMSxuzfC7xWQKirgwWHnzYKYvSqPzQ1HZ4oqeqJlM78AE3D2Po04Y69GDGUVsLkTjffP378Zz349gNWRyrAnqjWKoXSltmlb8DC+ppBTlw1W6+05JThilwYIPIfPpsXx6ZQ4PpocxQcTothh0xA6GiVQWKsCKOr9Ag7YKoQb3+rGLW8zduHmN9eBUOD2EzcEB7tvZq5I15VkchpPwB2UKmrcSINt2iKhIShi3toCEjl5+MV0QcbMlRmAgcCWAoYPpycRzVrP9yWr+Hh6HBs2Sdhny7DNxNF0zYipH8yLQHuhotkM0xTygKErWnYYqj9WAQOFZVCYApb0lx2nZUF3EQybtfoswQazBRmCyHfwosg1FSqqzb3hAA+GEpvX7U4uGmIpwFZtBrNqQq6sONyfzitgaKv32GJkDAFegW9mkRxHR9MozGXa6oCVc7CglmdAwXMcOEodR1EUAIaaorOxrbYw8EawTEDibduWK6lgCPp4h7iQMceZCiwPAAxNQcFRxFrrPADAvGErYg0BEYpG0rxGaTzs5W3K++MVMGy/acjhga03Dpk74PTAIds3OIrYUbs2gWH+upwtRn3IA10nMbacac1hkY5UHklV0B0pY59tm7DXNg1gOxHyCdh1qwbst0MLNJZ3wOYBWSU498B2nLRnM1gNaQqJOGv/dpy5fwemr8xiZX/RVp47mn2Up5gq+r3817tvHr5o5qpsw8g/mm+mD+HE/Tpx5J7tjGAoVTV8/GsvLjh2M/Yc+9BwcZm5OodvZifw6Hlb4daTNgVMTFySxrOfrTXdb33/4F3bC6Gg5ytRJ/SPjmZvUAQgE2pVqyrFZxP6EfQLaG3wQVF1DMbL0HQCr4cf9gB79vWf+sCMy07TGc/Ox8YtPjSHPFgXKSNdVBz/qj6vgI3bQqzFm8wtimkA8PKkpelrJi5OS3+n+Xjsqt2xeF0Gn//ezXT8o2aF4dSDN1GOP3Dj1wDcwWM9bjlhrzYvdW0+rHMPWx1wa1acf9mCwOGcI7cQWPD1DYl5rqtVcvvRu7c+8dPcOGtC3XpAWx1gY7fnR+O0QzcrFGX1QXDOluyl/bZvnLvbFmH1r9owVsUqFde2bczgB+zSph6xZ+dMAK/CBLcwqmEUut78uWeLlb15l1bccvNYnhkLu23djOtO324dgK3tTakTW15x3Oa9e2zdYO6EaSrXtsyW5zFXbg/uLoBh87MO22TyyfttWATo3zSYE8xwZx+xeeHCY7eaYAW3g1scUeCCW3x+zwufT+xT/5gbkaqyBjIiDePBL4k4Zt9O5ZwjthQqVfU2K+f/EvMj6gsrUnrtl+WF3P3vryaXvbiInvrEbHrwXVMoI7tmcw98sIb8sqKQW5Ei1QVR9Tn831ibpYctjKgvzhtU5hsFbIiJYmTXbG5hRHnReOZQ/AP8CYenXr1yIYlFAAAAAElFTkSuQmCC"
+      }
+    },
+    {
+      "do": "GET /images/qbittorrent-tray.svg",
+      "status": 200,
+      "headers": {
+        "cache-control": "private, max-age=604800",
+        "content-type": "image/svg+xml",
+        "standard headers": true
+      },
+      "body": "<svg height=\"1024\" viewBox=\"0 0 1024 1024\" width=\"1024\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><linearGradient id=\"a\" gradientUnits=\"userSpaceOnUse\" x1=\"348.2829\" x2=\"782.05951\" y1=\"0\" y2=\"786.48322\"><stop offset=\"0\" stop-color=\"#72b4f5\"/><stop offset=\"1\" stop-color=\"#356ebf\"/></linearGradient><g fill=\"none\" fill-rule=\"evenodd\" transform=\"matrix(.97656268 0 0 .9765624 11.999908 12.000051)\"><circle cx=\"512\" cy=\"512\" fill=\"url(#a)\" r=\"496\" stroke=\"#daefff\" stroke-width=\"32\"/><path d=\"m712.898 332.399q66.657 0 103.38 45.671 37.03 45.364 37.03 128.684 0 83.32-37.34 129.61-37.03 45.98-103.07 45.98-33.02 0-60.484-12.035-27.156-12.344-45.672-37.649h-3.703l-10.8 43.512h-36.724v-480.172h51.227v116.65q0 39.191-2.469 70.359h2.47q35.796-50.61 106.155-50.61zm-7.406 42.894q-52.46 0-75.605 30.242-23.145 29.934-23.145 101.219 0 71.285 23.762 102.145 23.761 30.55 76.222 30.55 47.215 0 70.36-34.254 23.144-34.562 23.144-99.058 0-66.04-23.144-98.442-23.145-32.402-71.594-32.402z\" fill=\"#fff\"/><path d=\"m317.273 639.45q51.227 0 74.68-27.466 23.453-27.464 24.996-92.578v-11.418q0-70.976-24.07-102.144-24.07-31.168-76.223-31.168-45.055 0-69.125 35.18-23.762 34.87-23.762 98.75 0 63.879 23.454 97.515 23.761 33.328 70.05 33.328zm-7.715 42.894q-65.421 0-102.144-45.98-36.723-45.981-36.723-128.376 0-83.011 37.032-129.609 37.03-46.598 103.07-46.598 69.433 0 106.773 52.461h2.778l7.406-46.289h40.426v490.047h-51.227v-144.73q0-30.86 3.395-52.461h-4.012q-35.488 51.535-106.774 51.535z\" fill=\"#c8e8ff\"/></g></svg>"
+    },
+    {
+      "do": "GET /robots.txt",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/plain",
+        "standard headers": true
+      },
+      "body": "User-agent: *\nDisallow: /\n"
+    },
+    {
+      "do": "GET /css/style.css",
+      "note": "private",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /views/preferences.html",
+      "note": "private",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /nothing.html",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /css",
+      "note": "a directory",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/x-zerosize",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET /css/",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/x-zerosize",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET /public/index.html",
+      "note": "the inner path",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET /index.html/",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "GET //index.html",
+      "note": "two slashes",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "GET /index.html?v=1",
+      "note": "with a query",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "GET /%69ndex.html",
+      "note": "encoded",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    },
+    {
+      "do": "GET /index.html%00",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    }
+  ]
+}

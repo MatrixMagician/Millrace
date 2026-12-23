@@ -1,0 +1,409 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "note": "an answer before the download",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [],
+        "failure_count": 0,
+        "pending_count": 1,
+        "success_count": 0
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "leads to a magnet link",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [],
+        "failure_count": 0,
+        "pending_count": 1,
+        "success_count": 0
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 0,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "",
+          "created_by": "",
+          "creation_date": -1,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": false,
+          "hash": "1111111111111111111111111111111111111111",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "1111111111111111111111111111111111111111",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:1111111111111111111111111111111111111111&dn=redirected",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "redirected",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": -1,
+          "pieces_have": 0,
+          "pieces_num": -1,
+          "popularity": "<number>",
+          "priority": 2,
+          "private": null,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 0,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": -1,
+          "total_wasted": 0,
+          "tracker": "",
+          "trackers_count": 0,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "does not exist",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [],
+        "failure_count": 0,
+        "pending_count": 1,
+        "success_count": 0
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "not a torrent",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [],
+        "failure_count": 0,
+        "pending_count": 1,
+        "success_count": 0
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "one of each kind",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "0123456789abcdef0123456789abcdef01234567"
+        ],
+        "failure_count": 0,
+        "pending_count": 1,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "hash": "0123456789abcdef0123456789abcdef01234567",
+          "name": "only a link"
+        },
+        {
+          "hash": "1111111111111111111111111111111111111111",
+          "name": "redirected"
+        },
+        {
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "name": "single.bin"
+        },
+        {
+          "hash": "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0",
+          "name": "single.bin"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "a path on the server",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [],
+        "failure_count": 0,
+        "pending_count": 1,
+        "success_count": 0
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "another scheme",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Conflict"
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "hash": "0123456789abcdef0123456789abcdef01234567",
+          "name": "only a link"
+        },
+        {
+          "hash": "1111111111111111111111111111111111111111",
+          "name": "redirected"
+        },
+        {
+          "hash": "651cdc181aea54a17a9647615711404cc1f7ad82",
+          "name": "single.bin"
+        },
+        {
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "name": "single.bin"
+        },
+        {
+          "hash": "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0",
+          "name": "single.bin"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Downloading torrent... Source: \"http://127.0.0.1:{world_port}/v1.torrent\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Downloading torrent... Source: \"http://127.0.0.1:{world_port}/magnet\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"redirected\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Downloading torrent... Source: \"http://127.0.0.1:{world_port}/nothing.torrent\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Failed to add torrent. Source: \"http://127.0.0.1:{world_port}/nothing.torrent\". Reason: \"The remote content was not found at the server (404)\"",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "Downloading torrent... Source: \"http://127.0.0.1:{world_port}/broken.torrent\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Failed to add torrent. Source: \"http://127.0.0.1:{world_port}/broken.torrent\". Reason: \"expected value (list, dict, int or string) in bencoded string [bdecode:4]\"",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "Downloading torrent... Source: \"http://127.0.0.1:{world_port}/v2.torrent\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"only a link\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Failed to add torrent. Source: \"ftp://127.0.0.1/a.torrent\". Reason: \"No such file or directory [generic:2]\"",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    }
+  ]
+}

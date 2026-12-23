@@ -1,0 +1,33 @@
+{
+  "about": "The order and the range of torrents/info.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true", "rename": "bbb"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "POST torrents/add", "form": {"stopped": "true", "rename": "aaa", "dlLimit": "3072"}, "files": {"v1-multi.torrent": "{torrent:v1-multi}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1-multi}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "POST torrents/add", "form": {"stopped": "true", "rename": "CCC", "dlLimit": "1024"}, "files": {"v2.torrent": "{torrent:v2}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v2}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "POST torrents/add", "form": {"stopped": "true", "rename": "ä", "dlLimit": "2048"}, "files": {"hybrid.torrent": "{torrent:hybrid}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:hybrid}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "GET torrents/info", "query": {"sort": "name"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "name", "reverse": "true"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "name", "reverse": "nonsense"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "priority"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "dl_limit"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "dl_limit", "reverse": "1"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "hash"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "hash", "offset": "1"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "name", "limit": "2"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "name", "limit": "2", "offset": "1"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "note": "from the end", "query": {"sort": "name", "offset": "-1"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "name", "offset": "-3", "limit": "2"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "note": "before the first", "query": {"sort": "name", "offset": "-9"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "note": "behind the last", "query": {"sort": "name", "offset": "9"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "note": "0 means no limit", "query": {"sort": "name", "limit": "0"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "query": {"sort": "name", "limit": "-1"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "note": "not numbers", "query": {"sort": "name", "limit": "x", "offset": "x"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "note": "unknown field", "query": {"sort": "nonsense"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "note": "a field of the files", "query": {"sort": "files"}, "pick": ["name"]},
+    {"do": "GET torrents/info", "note": "no torrent, so nothing is checked", "query": {"sort": "nonsense", "category": "nothing"}, "pick": ["name"]}
+  ]
+}

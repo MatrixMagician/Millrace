@@ -1,0 +1,131 @@
+{
+  "steps": [
+    {
+      "do": "GET /",
+      "note": "public",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/html",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "<html lang=\"C\">Login public</html>\n"
+    },
+    {
+      "do": "GET /",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/html",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "<html>private</html>\n"
+    },
+    {
+      "do": "GET /robots.txt",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/plain",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "only public\n"
+    },
+    {
+      "do": "GET /views/preferences.html",
+      "note": "the list of languages",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/html",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "<select><option value=\"ar\">عربي</option>\n<option value=\"az@latin\">Azərbaycan dili</option>\n<option value=\"be\">Беларуская</option>\n<option value=\"bg\">Български</option>\n<option value=\"bs\">Bosanski</option>\n<option value=\"ca\">Català</option>\n<option value=\"cs\">Čeština</option>\n<option value=\"da\">Dansk</option>\n<option value=\"de\">Deutsch</option>\n<option value=\"el\">Ελληνικά</option>\n<option value=\"en\">English</option>\n<option value=\"en_AU\">English (Australia)</option>\n<option value=\"en_GB\">English (United Kingdom)</option>\n<option value=\"eo\">Esperanto</option>\n<option value=\"es\">Español</option>\n<option value=\"et\">Eesti, eesti keel</option>\n<option value=\"eu\">Euskara</option>\n<option value=\"fa\">فارسی</option>\n<option value=\"fi\">Suomi</option>\n<option value=\"fr\">Français</option>\n<option value=\"gl\">Galego</option>\n<option value=\"he\">עברית</option>\n<option value=\"hi_IN\">हिन्दी, हिंदी</option>\n<option value=\"hr\">Hrvatski</option>\n<option value=\"hu\">Magyar</option>\n<option value=\"hy\">Հայերեն</option>\n<option value=\"id\">Bahasa Indonesia</option>\n<option value=\"is\">Íslenska</option>\n<option value=\"it\">Italiano</option>\n<option value=\"ja\">日本語</option>\n<option value=\"ka\">ქართული</option>\n<option value=\"kk\">Қазақша</option>\n<option value=\"ko\">한국어</option>\n<option value=\"lt\">Lietuvių</option>\n<option value=\"ltg\">Latgalīšu volūda</option>\n<option value=\"lv_LV\">Latviešu valoda</option>\n<option value=\"mn_MN\">Монгол хэл</option>\n<option value=\"ms_MY\">بهاس ملايو</option>\n<option value=\"nb\">Norsk</option>\n<option value=\"ne_NP\">नेपाली भाषा</option>\n<option value=\"nl\">Nederlands</option>\n<option value=\"oc\">lenga d'òc</option>\n<option value=\"pl\">Polski</option>\n<option value=\"pt_BR\">Português brasileiro</option>\n<option value=\"pt_PT\">Português</option>\n<option value=\"ro\">Română</option>\n<option value=\"ru\">Русский</option>\n<option value=\"sk\">Slovenčina</option>\n<option value=\"sl\">Slovenščina</option>\n<option value=\"sq\">Shqip</option>\n<option value=\"sr\">Српски</option>\n<option value=\"sr@latin\">Српски (Latin)</option>\n<option value=\"sv\">Svenska</option>\n<option value=\"th\">ไทย</option>\n<option value=\"tr\">Türkçe</option>\n<option value=\"uk\">Українська</option>\n<option value=\"uz@Latn\">أۇزبېك</option>\n<option value=\"vi\">Tiếng Việt</option>\n<option value=\"zh_CN\">简体中文</option>\n<option value=\"zh_HK\">香港正體字</option>\n<option value=\"zh_TW\">正體中文</option></select>\n"
+    },
+    {
+      "do": "GET /nothing.html",
+      "status": 500,
+      "headers": {
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "Unacceptable file type, only regular file is allowed."
+    },
+    {
+      "do": "GET /views",
+      "note": "a directory",
+      "status": 500,
+      "headers": {
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "Unacceptable file type, only regular file is allowed."
+    },
+    {
+      "do": "GET /linked/robots.txt",
+      "note": "through a link",
+      "status": 500,
+      "headers": {
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "Symlinks inside alternative UI folder are forbidden."
+    },
+    {
+      "do": "GET app/version",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "the built-in pages again",
+      "status": 200,
+      "headers": {
+        "content-security-policy": "frame-ancestors 'self';",
+        "content-type": "text/plain; charset=UTF-8",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "x-xss-protection": "1; mode=block"
+      },
+      "body": null
+    },
+    {
+      "do": "GET /",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": "<!DOCTYPE html>\n<html lang=\"C\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"color-scheme\" content=\"light dark\">\n    <meta name=\"description\" content=\"qBittorrent WebUI\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\n    <title>qBittorrent WebUI</title>\n\n    <link rel=\"icon\" type=\"image/png\" href=\"images/qbittorrent32.png\">\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"images/qbittorrent-tray.svg\">\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"css/login.css?v=<text>\">\n    <noscript>\n        <link rel=\"stylesheet\" type=\"text/css\" href=\"css/noscript.css?v=<text>\">\n    </noscript>\n\n    <script defer src=\"scripts/login.js?locale=C&v=<text>\"></script>\n</head>\n\n<body>\n    <noscript id=\"noscript\">\n        <h1>JavaScript Required! You must enable JavaScript for the WebUI to work properly</h1>\n    </noscript>\n    <div id=\"main\">\n        <h1>qBittorrent WebUI</h1>\n        <div id=\"logo\" class=\"col\">\n            <img src=\"images/qbittorrent-tray.svg\" alt=\"qBittorrent logo\">\n        </div>\n        <div id=\"formplace\" class=\"col\">\n            <form id=\"loginform\">\n                <div class=\"row\">\n                    <label for=\"username\">Username</label><br>\n                    <input type=\"text\" class=\"login-input\" id=\"username\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" autofocus required>\n                </div>\n                <div class=\"row\">\n                    <label for=\"password\">Password</label><br>\n                    <input type=\"password\" class=\"login-input\" id=\"password\" name=\"password\" autocomplete=\"current-password\" required>\n                </div>\n                <div class=\"row\">\n                    <input type=\"submit\" id=\"loginButton\" value=\"Login\">\n                </div>\n            </form>\n        </div>\n        <div id=\"error_msg\"></div>\n    </div>\n</body>\n\n</html>\n"
+    }
+  ]
+}

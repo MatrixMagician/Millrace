@@ -1,0 +1,23 @@
+{
+  "about": "Torrents that are downloaded from an address.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "note": "an answer before the download", "form": {"urls": "{world}/v1.torrent", "stopped": "true"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "POST torrents/add", "note": "leads to a magnet link", "form": {"urls": "{world}/magnet", "stopped": "true"}},
+    {"do": "GET torrents/info", "query": {"hashes": "1111111111111111111111111111111111111111"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "POST torrents/add", "note": "does not exist", "form": {"urls": "{world}/nothing.torrent"}},
+    {"do": "sleep 700"},
+    {"do": "POST torrents/add", "note": "not a torrent", "form": {"urls": "{world}/broken.torrent"}},
+    {"do": "sleep 700"},
+    {"do": "POST torrents/add", "note": "one of each kind", "form": {"urls": "{world}/v2.torrent\nmagnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "stopped": "true"}},
+    {"do": "GET torrents/count", "until": {"": 4}, "silent": true},
+    {"do": "GET torrents/info", "query": {"sort": "hash"}, "pick": ["hash", "name"]},
+    {"do": "POST torrents/add", "note": "a path on the server", "form": {"urls": "{fixtures}/torrents/hybrid.torrent", "stopped": "true"}},
+    {"do": "sleep 700"},
+    {"do": "POST torrents/add", "note": "another scheme", "form": {"urls": "ftp://127.0.0.1/a.torrent"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"sort": "hash"}, "pick": ["hash", "name"]},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

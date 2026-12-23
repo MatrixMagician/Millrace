@@ -1,0 +1,7 @@
+{
+  "name": "millrace-client-tests",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

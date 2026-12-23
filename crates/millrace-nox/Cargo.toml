@@ -1,0 +1,24 @@
+[package]
+name = "millrace-nox"
+description = "A BitTorrent client without a graphical interface"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+mr-app = { path = "../mr-app" }
+
+[dev-dependencies]
+anyhow = "1"
+mr-config = { path = "../mr-config" }
+mr-engine = { path = "../mr-engine" }
+mr-parity = { path = "../mr-parity" }
+mr-swarm = { path = "../mr-swarm" }
+nix = { version = "0.31", features = ["signal"] }
+serde_json = "1"
+tempfile = "3"

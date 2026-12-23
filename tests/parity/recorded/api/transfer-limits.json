@@ -1,0 +1,505 @@
+{
+  "steps": [
+    {
+      "do": "GET transfer/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "connection_status": "firewalled",
+        "dht_nodes": 0,
+        "dl_info_data": 0,
+        "dl_info_speed": "<integer>",
+        "dl_rate_limit": 0,
+        "last_external_address_v4": "",
+        "last_external_address_v6": "",
+        "up_info_data": 0,
+        "up_info_speed": "<integer>",
+        "up_rate_limit": 0
+      }
+    },
+    {
+      "do": "GET transfer/speedLimitsMode",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "GET transfer/getSpeedLimits",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "alt_dl_limit": 10240,
+        "alt_up_limit": 10240,
+        "dl_limit": 0,
+        "up_limit": 0
+      }
+    },
+    {
+      "do": "GET transfer/uploadLimit",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "GET transfer/downloadLimit",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "POST transfer/setUploadLimit",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST transfer/setDownloadLimit",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/uploadLimit",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "20480"
+    },
+    {
+      "do": "GET transfer/downloadLimit",
+      "note": "not a multiple of 1024",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "1024"
+    },
+    {
+      "do": "GET transfer/getSpeedLimits",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "alt_dl_limit": 10240,
+        "alt_up_limit": 10240,
+        "dl_limit": 1024,
+        "up_limit": 20480
+      }
+    },
+    {
+      "do": "GET transfer/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "connection_status": "firewalled",
+        "dht_nodes": 0,
+        "dl_info_data": 0,
+        "dl_info_speed": "<integer>",
+        "dl_rate_limit": 1024,
+        "last_external_address_v4": "",
+        "last_external_address_v6": "",
+        "up_info_data": 0,
+        "up_info_speed": "<integer>",
+        "up_rate_limit": 20480
+      }
+    },
+    {
+      "do": "POST transfer/toggleSpeedLimitsMode",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/speedLimitsMode",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "1"
+    },
+    {
+      "do": "GET transfer/uploadLimit",
+      "note": "the alternative one",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "10240"
+    },
+    {
+      "do": "POST transfer/setUploadLimit",
+      "note": "changes the alternative one",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST transfer/setDownloadLimit",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/getSpeedLimits",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "alt_dl_limit": 0,
+        "alt_up_limit": 3072,
+        "dl_limit": 1024,
+        "up_limit": 20480
+      }
+    },
+    {
+      "do": "GET transfer/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "connection_status": "firewalled",
+        "dht_nodes": 0,
+        "dl_info_data": 0,
+        "dl_info_speed": "<integer>",
+        "dl_rate_limit": 0,
+        "last_external_address_v4": "",
+        "last_external_address_v6": "",
+        "up_info_data": 0,
+        "up_info_speed": "<integer>",
+        "up_rate_limit": 3072
+      }
+    },
+    {
+      "do": "POST transfer/setSpeedLimitsMode",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/speedLimitsMode",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "POST transfer/setSpeedLimitsMode",
+      "note": "any other number",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/speedLimitsMode",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "1"
+    },
+    {
+      "do": "POST transfer/setSpeedLimitsMode",
+      "note": "not a number",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'mode': invalid argument"
+    },
+    {
+      "do": "POST transfer/setSpeedLimitsMode",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: mode"
+    },
+    {
+      "do": "POST transfer/toggleSpeedLimitsMode",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/speedLimitsMode",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "POST transfer/setSpeedLimits",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/getSpeedLimits",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "alt_dl_limit": 8192,
+        "alt_up_limit": 4096,
+        "dl_limit": 2048,
+        "up_limit": 1024
+      }
+    },
+    {
+      "do": "POST transfer/setSpeedLimits",
+      "note": "odd values",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/getSpeedLimits",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "alt_dl_limit": 0,
+        "alt_up_limit": 0,
+        "dl_limit": 1024,
+        "up_limit": 0
+      }
+    },
+    {
+      "do": "POST transfer/setSpeedLimits",
+      "note": "one is missing",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: alt_dl_limit"
+    },
+    {
+      "do": "POST transfer/setSpeedLimits",
+      "note": "no parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: up_limit, dl_limit, alt_up_limit, alt_dl_limit"
+    },
+    {
+      "do": "POST transfer/setUploadLimit",
+      "note": "negative",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST transfer/setDownloadLimit",
+      "note": "not a number",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET transfer/uploadLimit",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "GET transfer/downloadLimit",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "POST transfer/setUploadLimit",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: limit"
+    },
+    {
+      "do": "POST transfer/setDownloadLimit",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: limit"
+    },
+    {
+      "do": "GET transfer/setUploadLimit",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET transfer/setDownloadLimit",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET transfer/setSpeedLimits",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET transfer/setSpeedLimitsMode",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET transfer/toggleSpeedLimitsMode",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET transfer/banPeers",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET transfer/pauseSession",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET transfer/resumeSession",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET transfer/nothing",
+      "note": "unknown action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Endpoint does not exist"
+    }
+  ]
+}

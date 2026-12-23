@@ -1,0 +1,434 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "b46b171d871db536974e0890275a40f8ca9498a1"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "651cdc181aea54a17a9647615711404cc1f7ad82"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "ä"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "ä"
+        },
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "CCC"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "ä"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "ä"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "ä"
+        },
+        {
+          "name": "aaa"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "ä"
+        },
+        {
+          "name": "aaa"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "ä"
+        },
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "bbb"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "from the end",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "ä"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "bbb"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "before the first",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "ä"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "behind the last",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "0 means no limit",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "ä"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "ä"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "not numbers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "CCC"
+        },
+        {
+          "name": "aaa"
+        },
+        {
+          "name": "bbb"
+        },
+        {
+          "name": "ä"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "unknown field",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'sort' parameter is invalid"
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "a field of the files",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'sort' parameter is invalid"
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "no torrent, so nothing is checked",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    }
+  ]
+}
