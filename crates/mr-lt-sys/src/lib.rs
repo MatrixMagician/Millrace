@@ -337,7 +337,8 @@ pub mod ffi {
     #[derive(Clone, Debug)]
     struct ListenEvent {
         local: Endpoint,
-        socket_type: i32,
+        /// Such as `TCP` or `UTP_SSL`.
+        protocol: String,
         interface: String,
     }
 

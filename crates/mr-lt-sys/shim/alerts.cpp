@@ -251,13 +251,44 @@ namespace mr
         return result;
     }
 
+    // The numbers differ between libtorrent versions, so the name crosses the bridge.
+    static rust::String protocol(const lt::socket_type_t type)
+    {
+        switch (type)
+        {
+        case lt::socket_type_t::tcp:
+            return "TCP";
+        case lt::socket_type_t::tcp_ssl:
+            return "TCP_SSL";
+        case lt::socket_type_t::utp:
+            return "UTP";
+        case lt::socket_type_t::utp_ssl:
+            return "UTP_SSL";
+        case lt::socket_type_t::socks5:
+            return "SOCKS5";
+        case lt::socket_type_t::socks5_ssl:
+            return "SOCKS5_SSL";
+        case lt::socket_type_t::http:
+            return "HTTP";
+        case lt::socket_type_t::http_ssl:
+            return "HTTP_SSL";
+        case lt::socket_type_t::i2p:
+            return "I2P";
+#if LIBTORRENT_VERSION_NUM >= 20100
+        case lt::socket_type_t::rtc:
+            return "WebRTC";
+#endif
+        }
+        return "INVALID";
+    }
+
     ListenEvent AlertBatch::listen(const std::size_t index) const
     {
         const lt::alert *alert = m_alerts.at(index);
         const auto read = [](const auto &event)
         {
             return ListenEvent {{text(event.address.to_string()), static_cast<std::uint16_t>(event.port)}
-                , static_cast<std::int32_t>(event.socket_type), {}};
+                , protocol(event.socket_type), {}};
         };
         ListenEvent result = read_as<lt::listen_failed_alert, lt::listen_succeeded_alert>(alert, read);
         if (const auto *failed = lt::alert_cast<lt::listen_failed_alert>(alert))

@@ -405,11 +405,26 @@ namespace mr
             torrent.add_tracker(native(tracker.url), tracker.tier);
 
         const int total = torrent.num_pieces();
-        lt::set_piece_hashes(torrent, native(request.parent_path), [&](const lt::piece_index_t piece)
+        // An exception from the callback destroys the file list before the disk threads stop, while
+        // they may still hash. So they are stopped here first.
+        lt::disk_interface *disk = nullptr;
+        const auto make_disk = [&disk](lt::io_context &context, const lt::settings_interface &settings, lt::counters &counters)
         {
-            if (!progress.on_piece(static_cast<int>(piece), total))
-                throw std::runtime_error {"cancelled"};
-        });
+            auto made = lt::default_disk_io_constructor(context, settings, counters);
+            disk = made.get();
+            return made;
+        };
+        const auto on_piece = [&](const lt::piece_index_t piece)
+        {
+            if (progress.on_piece(static_cast<int>(piece), total))
+                return;
+            disk->abort(true);
+            throw std::runtime_error {"cancelled"};
+        };
+        lt::error_code error;
+        lt::set_piece_hashes(torrent, native(request.parent_path), lt::settings_pack {}, make_disk, on_piece, error);
+        if (error)
+            throw lt::system_error {error};
 
         torrent.set_creator(native(request.creator).c_str());
         torrent.set_comment(native(request.comment).c_str());

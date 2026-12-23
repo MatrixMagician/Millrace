@@ -389,3 +389,26 @@ fn torrent_creation_can_be_cancelled_and_reports_missing_files() -> Result<()> {
     assert_eq!(create_torrent(&request, |_, _| true).unwrap_err().to_string(), "no files");
     Ok(())
 }
+
+/// Pieces are still being hashed when the caller cancels. They must not outlive the torrent.
+#[test]
+fn cancelling_a_creation_waits_for_the_running_hashes() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    fs::write(root.path().join("data"), vec![1; 32 << 20])?;
+    let request = CreateRequest {
+        parent_path: root.path().to_str().expect("a UTF-8 path").to_owned(),
+        files: vec![NewFile { path: "data".to_owned(), size: 32 << 20 }],
+        piece_size: 1 << 20,
+        format: TorrentFormat::V1,
+        trackers: vec![],
+        url_seeds: vec![],
+        creator: String::new(),
+        comment: String::new(),
+        source: String::new(),
+        is_private: false,
+    };
+    for _ in 0..500 {
+        assert_eq!(create_torrent(&request, |_, _| false).unwrap_err().to_string(), "cancelled");
+    }
+    Ok(())
+}
