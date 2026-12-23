@@ -1,0 +1,2 @@
+# Links checklist items to the test that covers them, or to the deviation that excludes them.
+# `items` is `<checklist>/<item id>` with an optional trailing `*`. A pattern that matches nothing is an error.
