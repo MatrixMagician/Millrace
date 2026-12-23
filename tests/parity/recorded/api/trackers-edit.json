@@ -1,0 +1,1353 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/addTrackers",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 1,
+          "updating": false,
+          "url": "http://127.0.0.1:9/a"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 2,
+          "updating": false,
+          "url": "udp://127.0.0.1:9/b"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/addTrackers",
+      "note": "nothing",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/addTrackers",
+      "note": "not an address",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/addTrackers",
+      "note": "in capitals",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 1,
+          "updating": false,
+          "url": "http://127.0.0.1:9/a"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 2,
+          "updating": false,
+          "url": "udp://127.0.0.1:9/b"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 3,
+          "updating": false,
+          "url": "nonsense"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 4,
+          "updating": false,
+          "url": "HTTP://127.0.0.1:9/A"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 1,
+          "updating": false,
+          "url": "http://127.0.0.1:9/c"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 2,
+          "updating": false,
+          "url": "udp://127.0.0.1:9/b"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 3,
+          "updating": false,
+          "url": "nonsense"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 4,
+          "updating": false,
+          "url": "HTTP://127.0.0.1:9/A"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "another tier",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 2,
+          "updating": false,
+          "url": "udp://127.0.0.1:9/b"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 3,
+          "updating": false,
+          "url": "nonsense"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 4,
+          "updating": false,
+          "url": "HTTP://127.0.0.1:9/A"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 7,
+          "updating": false,
+          "url": "http://127.0.0.1:9/c"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "both",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 2,
+          "updating": false,
+          "url": "udp://127.0.0.1:9/b"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 3,
+          "updating": false,
+          "url": "nonsense"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 4,
+          "updating": false,
+          "url": "HTTP://127.0.0.1:9/A"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 9,
+          "updating": false,
+          "url": "http://127.0.0.1:9/d"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "nothing new",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "the same tier",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "unknown",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Tracker not found"
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "exists already",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "New tracker URL already exists"
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "not a number",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "tier must be an integer"
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "too large",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "tier must be between 0 and 255"
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "negative",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "tier must be between 0 and 255"
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "no change is named",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Must specify at least one of [newUrl, tier]"
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "not an address",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "New tracker URL is invalid"
+    },
+    {
+      "do": "POST torrents/editTracker",
+      "note": "empty",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "New tracker URL is invalid"
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 2,
+          "updating": false,
+          "url": "udp://127.0.0.1:9/b"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 3,
+          "updating": false,
+          "url": "nonsense"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 4,
+          "updating": false,
+          "url": "HTTP://127.0.0.1:9/A"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 9,
+          "updating": false,
+          "url": "http://127.0.0.1:9/d"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/removeTrackers",
+      "note": "one is unknown",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/announce"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 2,
+          "updating": false,
+          "url": "udp://127.0.0.1:9/b"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 3,
+          "updating": false,
+          "url": "nonsense"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 4,
+          "updating": false,
+          "url": "HTTP://127.0.0.1:9/A"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/addTrackers",
+      "note": "two torrents",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/removeTrackers",
+      "note": "from every torrent",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/both"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 2,
+          "updating": false,
+          "url": "udp://127.0.0.1:9/b"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 3,
+          "updating": false,
+          "url": "nonsense"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 4,
+          "updating": false,
+          "url": "HTTP://127.0.0.1:9/A"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        },
+        {
+          "endpoints": [],
+          "min_announce": 0,
+          "msg": "",
+          "next_announce": 0,
+          "num_downloaded": -1,
+          "num_leeches": -1,
+          "num_peers": -1,
+          "num_seeds": -1,
+          "status": 1,
+          "tier": 0,
+          "updating": false,
+          "url": "http://127.0.0.1:9/both"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/removeTrackers",
+      "note": "another word for it",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/trackers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [DHT] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [PeX] **"
+        },
+        {
+          "msg": "",
+          "num_downloaded": 0,
+          "num_leeches": 0,
+          "num_peers": 0,
+          "num_seeds": 0,
+          "status": 0,
+          "tier": -1,
+          "url": "** [LSD] **"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v2",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "",
+          "infohash_v2": "9e10cb9aa6293f55a3cffd1934dc64a9b37904c08a7cf624a21f46f03b92c94f",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btmh:12209e10cb9aa6293f55a3cffd1934dc64a9b37904c08a7cf624a21f46f03b92c94f&dn=single.bin&xl=1507328",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 2,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1507328,
+          "total_wasted": 0,
+          "tracker": "",
+          "trackers_count": 0,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Added tracker to torrent. Torrent: \"single.bin\". Tracker: \"nonsense\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added tracker to torrent. Torrent: \"single.bin\". Tracker: \"HTTP://127.0.0.1:9/A\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Removed tracker from torrent. Torrent: \"single.bin\". Tracker: \"http://127.0.0.1:9/d\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"single.bin\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added tracker to torrent. Torrent: \"single.bin\". Tracker: \"http://127.0.0.1:9/both\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Added tracker to torrent. Torrent: \"single.bin\". Tracker: \"http://127.0.0.1:9/both\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Removed tracker from torrent. Torrent: \"single.bin\". Tracker: \"http://127.0.0.1:9/announce\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Removed tracker from torrent. Torrent: \"single.bin\". Tracker: \"http://127.0.0.1:9/announce\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Removed tracker from torrent. Torrent: \"single.bin\". Tracker: \"http://127.0.0.1:9/both\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Removed tracker from torrent. Torrent: \"single.bin\". Tracker: \"http://127.0.0.1:9/both\"",
+          "timestamp": "<time>",
+          "type": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "about": "Own headers are added and replace those of the program.",
+  "settings": {
+    "WebUI/CustomHTTPHeadersEnabled": "true",
+    "WebUI/CustomHTTPHeaders": "\"X-Own: a: b\\nReferrer-Policy: no-referrer\\nno separator\\n  X-Empty:  \\nx-own: later\""
+  },
+  "steps": [
+    {"do": "GET app/version"},
+    {"do": "GET /robots.txt"},
+    {"do": "GET nothing/at-all", "note": "an error too"},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST app/setPreferences", "note": "a change of the settings reads them again", "form": {"json": {"web_ui_ban_duration": 1}}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}},
+    {"do": "POST app/setPreferences", "note": "off", "form": {"json": {"web_ui_use_custom_http_headers_enabled": false}}},
+    {"do": "GET app/version"}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "about": "A link becomes a torrent when a peer sends the metadata, and gets another ID if it is a hybrid.",
+  "seeder": {"torrent": "magnet-hybrid"},
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "form": {"urls": "magnet:?xt=urn:btih:6453b2bef1561ef13e9001a1dedbe280d519d156&dn=link", "stopCondition": "MetadataReceived"}},
+    {"do": "GET torrents/info", "query": {"hashes": "6453b2bef1561ef13e9001a1dedbe280d519d156"}, "until": {"/0/state": "metaDL"}},
+    {"do": "GET sync/maindata"},
+    {"do": "POST torrents/addPeers", "form": {"hashes": "6453b2bef1561ef13e9001a1dedbe280d519d156", "peers": "{seeder}"}},
+    {"do": "GET torrents/info", "note": "the new ID", "query": {"hashes": "{id:magnet-hybrid}"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "note": "the old one", "query": {"hashes": "6453b2bef1561ef13e9001a1dedbe280d519d156"}, "pick": ["hash"]},
+    {"do": "GET sync/maindata", "note": "the old ID goes, the new one comes", "query": {"rid": "1"}},
+    {"do": "GET torrents/files", "query": {"hash": "{id:magnet-hybrid}"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "about": "Requests to app/setPreferences that change nothing.",
+  "steps": [
+    {"do": "POST app/setPreferences", "note": "no parameter"},
+    {"do": "GET app/setPreferences", "note": "wrong method"},
+    {"do": "POST app/setPreferences", "note": "not JSON", "form": {"json": "nonsense"}},
+    {"do": "POST app/setPreferences", "note": "a list", "form": {"json": [1]}},
+    {"do": "POST app/setPreferences", "note": "nothing", "form": {"json": {}}},
+    {"do": "POST app/setPreferences", "note": "unknown and read-only keys", "form": {"json": {"nothing": 1, "web_ui_api_key": "qbt_0000000000000000000000000000", "current_interface_name": "x", "add_trackers_url_list": "x"}}},
+    {"do": "POST app/setPreferences", "note": "one half of a time", "form": {"json": {"schedule_from_hour": 5}}},
+    {"do": "POST app/setPreferences", "note": "the other half", "form": {"json": {"schedule_from_min": 5}}},
+    {"do": "POST app/setPreferences", "note": "a time that does not exist", "form": {"json": {"schedule_from_hour": 25, "schedule_from_min": 0, "schedule_to_hour": 5, "schedule_to_min": 60}}},
+    {"do": "GET app/preferences"}
+  ]
+}

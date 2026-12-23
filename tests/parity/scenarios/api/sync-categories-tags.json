@@ -1,0 +1,27 @@
+{
+  "about": "What sync/maindata says while categories and tags come, change and go.",
+  "steps": [
+    {"do": "GET sync/maindata", "note": "the first answer is a full update"},
+    {"do": "GET sync/maindata", "note": "nothing has changed", "query": {"rid": "1"}},
+    {"do": "POST torrents/createCategory", "form": {"category": "films", "savePath": "{profile}/films"}},
+    {"do": "POST torrents/createTags", "form": {"tags": "one,two"}},
+    {"do": "GET sync/maindata", "query": {"rid": "2"}},
+    {"do": "GET sync/maindata", "note": "the same number again, so the changes come again", "query": {"rid": "2"}},
+    {"do": "POST torrents/editCategory", "form": {"category": "films", "savePath": "{profile}/movies"}},
+    {"do": "POST torrents/createCategory", "form": {"category": "books"}},
+    {"do": "POST torrents/deleteTags", "form": {"tags": "one"}},
+    {"do": "GET sync/maindata", "note": "changes add up until they are accepted", "query": {"rid": "2"}},
+    {"do": "GET sync/maindata", "query": {"rid": "5"}},
+    {"do": "POST torrents/removeCategories", "form": {"categories": "films"}},
+    {"do": "POST torrents/deleteTags", "form": {"tags": "two"}},
+    {"do": "GET sync/maindata", "query": {"rid": "6"}},
+    {"do": "POST torrents/createCategory", "note": "back again before the removal was accepted", "form": {"category": "films"}},
+    {"do": "POST torrents/createTags", "form": {"tags": "two"}},
+    {"do": "GET sync/maindata", "query": {"rid": "6"}},
+    {"do": "GET sync/maindata", "note": "a number that was never sent", "query": {"rid": "99"}},
+    {"do": "GET sync/maindata", "note": "an old number", "query": {"rid": "2"}},
+    {"do": "GET sync/maindata", "note": "not a number", "query": {"rid": "x"}},
+    {"do": "GET sync/maindata", "note": "no number"},
+    {"do": "POST sync/maindata", "form": {"rid": "12"}}
+  ]
+}

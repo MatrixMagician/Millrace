@@ -1,0 +1,12 @@
+{
+  "about": "The preferences of the group \"mail and programs\" with other values, and with wrong ones that are corrected.",
+  "steps": [
+    {"do": "GET app/preferences", "note": "the values at the start"},
+    {"do": "POST app/setPreferences", "note": "other values", "form": {"json": {"mail_notification_enabled": true, "mail_notification_sender": "a@example.org", "mail_notification_email": "b@example.org", "mail_notification_smtp": "127.0.0.1:9", "mail_notification_encryption_type": "STARTTLS", "mail_notification_auth_enabled": true, "mail_notification_username": "me", "mail_notification_password": "secret", "autorun_on_torrent_added_enabled": true, "autorun_on_torrent_added_program": "  true \"%N\"  ", "autorun_enabled": true, "autorun_program": " true ", "python_executable_path": "{profile}/python", "mark_of_the_web": false, "ignore_ssl_errors": true}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "wrong types", "form": {"json": {"mail_notification_enabled": "nonsense", "mail_notification_auth_enabled": "nonsense", "autorun_on_torrent_added_enabled": "nonsense", "autorun_enabled": "nonsense", "mark_of_the_web": "nonsense", "ignore_ssl_errors": "nonsense", "mail_notification_sender": 5, "mail_notification_email": 5, "mail_notification_smtp": 5, "mail_notification_encryption_type": 5, "mail_notification_username": 5, "mail_notification_password": 5, "autorun_on_torrent_added_program": 5, "autorun_program": 5, "python_executable_path": 5}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "null", "form": {"json": {"mail_notification_enabled": null, "mail_notification_sender": null, "mail_notification_email": null, "mail_notification_smtp": null, "mail_notification_encryption_type": null, "mail_notification_auth_enabled": null, "mail_notification_username": null, "mail_notification_password": null, "autorun_on_torrent_added_enabled": null, "autorun_on_torrent_added_program": null, "autorun_enabled": null, "autorun_program": null, "python_executable_path": null, "mark_of_the_web": null, "ignore_ssl_errors": null}}},
+    {"do": "GET app/preferences"}
+  ]
+}

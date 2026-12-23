@@ -1,0 +1,10 @@
+{
+  "about": "A key from the settings file must have the right form.",
+  "login": false,
+  "settings": {
+    "WebUI/APIKey": "short"
+  },
+  "steps": [
+    {"do": "GET app/version", "headers": {"Authorization": "Bearer short"}}
+  ]
+}

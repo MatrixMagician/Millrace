@@ -1,0 +1,27 @@
+{
+  "about": "What sync/maindata says while torrents and trackers come, change and go.",
+  "steps": [
+    {"do": "GET sync/maindata"},
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "note": "added in the background", "until": {"/0/state": "stoppedDL"}},
+    {"do": "GET sync/maindata", "query": {"rid": "1"}},
+    {"do": "sleep 700"},
+    {"do": "GET sync/maindata", "note": "accepted", "query": {"rid": "2"}},
+    {"do": "POST torrents/setCategory", "note": "unknown category", "form": {"hashes": "{id:v1}", "category": "films"}},
+    {"do": "POST torrents/createCategory", "form": {"category": "films"}},
+    {"do": "POST torrents/setCategory", "form": {"hashes": "{id:v1}", "category": "films"}},
+    {"do": "POST torrents/addTags", "form": {"hashes": "{id:v1}", "tags": "one"}},
+    {"do": "POST torrents/rename", "form": {"hash": "{id:v1}", "name": "Renamed"}},
+    {"do": "sleep 700"},
+    {"do": "GET sync/maindata", "note": "category, tag and name", "query": {"rid": "3"}},
+    {"do": "POST torrents/addTrackers", "form": {"hash": "{id:v1}", "urls": "http://127.0.0.1:9/announce-2"}},
+    {"do": "sleep 700"},
+    {"do": "GET sync/maindata", "query": {"rid": "4"}},
+    {"do": "POST torrents/removeTrackers", "form": {"hash": "{id:v1}", "urls": "http://127.0.0.1:9/announce"}},
+    {"do": "sleep 700"},
+    {"do": "GET sync/maindata", "note": "a tracker is gone", "query": {"rid": "5"}},
+    {"do": "POST torrents/delete", "form": {"hashes": "{id:v1}", "deleteFiles": "false"}},
+    {"do": "GET sync/maindata", "note": "the torrent and its trackers are gone", "query": {"rid": "6"}},
+    {"do": "GET sync/maindata", "query": {"rid": "7"}}
+  ]
+}

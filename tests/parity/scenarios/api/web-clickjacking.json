@@ -1,0 +1,10 @@
+{
+  "about": "The page may be shown in frames of other sites.",
+  "settings": {
+    "WebUI/ClickjackingProtection": "false"
+  },
+  "steps": [
+    {"do": "GET app/version"},
+    {"do": "GET /robots.txt"}
+  ]
+}

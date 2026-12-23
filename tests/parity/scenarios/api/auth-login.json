@@ -1,0 +1,23 @@
+{
+  "about": "A session starts with a login, ends with a logout and is needed for everything but the login.",
+  "login": false,
+  "steps": [
+    {"do": "GET app/version", "note": "no session"},
+    {"do": "GET app/nothing", "note": "unknown action without a session"},
+    {"do": "GET nothing/nothing", "note": "unknown controller without a session"},
+    {"do": "GET auth/login", "note": "wrong method"},
+    {"do": "HEAD auth/login", "note": "wrong method"},
+    {"do": "POST auth/login", "note": "no parameters"},
+    {"do": "POST auth/login", "note": "no password", "form": {"username": "{user}"}},
+    {"do": "POST auth/login", "note": "wrong password", "form": {"username": "{user}", "password": "nope"}},
+    {"do": "POST auth/logout", "note": "no session"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "GET app/version"},
+    {"do": "POST auth/login", "note": "a session exists, so nothing is checked", "form": {"username": "nobody", "password": "nope"}},
+    {"do": "POST auth/nothing", "note": "unknown action"},
+    {"do": "GET auth/logout", "note": "wrong method"},
+    {"do": "GET app/version", "note": "another client has no session", "client": "other"},
+    {"do": "POST auth/logout"},
+    {"do": "GET app/version", "note": "after the logout"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "about": "Peers that are blocked.",
+  "seeder": {"torrent": "v1"},
+  "steps": [
+    {"do": "POST torrents/add", "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stalledDL"}, "silent": true},
+    {"do": "POST transfer/banPeers", "form": {"peers": "{seeder}"}},
+    {"do": "sleep 700"},
+    {"do": "POST torrents/addPeers", "form": {"hashes": "{id:v1}", "peers": "{seeder}"}},
+    {"do": "GET log/peers", "until": {"/0/blocked": true}, "capture": {"first": "/0/id"}},
+    {"do": "GET log/peers", "note": "newer ones", "query": {"last_known_id": "{first}"}},
+    {"do": "GET sync/torrentPeers", "note": "nobody", "query": {"hash": "{id:v1}"}, "in_transit": true}
+  ]
+}

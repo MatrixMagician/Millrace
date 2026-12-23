@@ -1,0 +1,15 @@
+{
+  "about": "Programs on this machine need no login.",
+  "login": false,
+  "settings": {
+    "WebUI/LocalHostAuth": "false"
+  },
+  "steps": [
+    {"do": "GET app/version", "note": "starts a session"},
+    {"do": "GET app/version", "note": "in the session"},
+    {"do": "POST auth/logout"},
+    {"do": "GET app/version", "note": "a new session"},
+    {"do": "GET /", "note": "the main page at once", "client": "b"},
+    {"do": "POST auth/login", "note": "always right", "form": {"username": "x", "password": "x"}, "client": "c"}
+  ]
+}

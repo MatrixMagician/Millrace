@@ -1,0 +1,149 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "b46b171d871db536974e0890275a40f8ca9498a1"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "1cb5a9fd895326f9c94da80ec3433840c01ff520"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "333ce06f2de6fc0afdb31c8b6544b1b7beda45a6"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/export",
+      "note": "v1-multi at once",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"multi.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDg6YW5ub3VuY2UyNzpodHRwOi8vMTI3LjAuMC4xOjkvYW5ub3VuY2U3OmNvbW1lbnQ4OnYxLW11bHRpMTA6Y3JlYXRlZCBieTg6bXItc3dhcm0xMzpjcmVhdGlvbiBkYXRlaTE3OTgwMzk4NzNlNDppbmZvZDU6ZmlsZXNsZDY6bGVuZ3RoaTcwMDAwMWU0OnBhdGhsNTphLmJpbmVlZDY6bGVuZ3RoaTBlNDpwYXRobDU6ZW1wdHllZWQ2Omxlbmd0aGkxZTQ6cGF0aGwzOm9uZWVlZDY6bGVuZ3RoaTMwMDAwMGU0OnBhdGhsMzpzdWI5OsOp5LitLmJpbmVlZDY6bGVuZ3RoaTQwMDAwZTQ6cGF0aGw1OnouYmluZWVlNDpuYW1lNTptdWx0aTEyOnBpZWNlIGxlbmd0aGk2NTUzNmU2OnBpZWNlczMyMDqwE1tMEvEv9uy6bGXt/fuigow6TEKNa4LBIVg3b48+DbqdWzaGbWvxgC22gAS0TMMFB1uvqJpYQxfGUOjdKDcjyZu0g8T2c+f+pQq77dkxdZ65FveSockoRnEL6Q1O77Ox4O5r+EnofYRDuI81S13pLyrE2ljEN205UpakkPX9Y3GSTlu1I1AaTbxGIXXJDIwdO7WCabvHzHAz2J6/WgagYxRVWRKvTFlHReOZ52y1kARd6S9MsI5uT0F7Yv8n8/IC7CJ13I4x88cSuCmut0J38rK3ykMeHafR7VIeVJHJYSbQG7lsaqIsjcrXrGc8OiUrZdjuIV41F+O7v2zfY7ydFYyx9jxjBVRmcQP7JqJpSGLoYlLrG0FmY2LqYomEOKcT6KlHB94afNMN7IAQ6APfan5IMVMBtosVsYRJUx5o9jY6c291cmNlODp2MS1tdWx0aWVl"
+      }
+    },
+    {
+      "do": "GET torrents/export",
+      "note": "v2-multi at once",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"multi.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDg6YW5ub3VuY2UyNzpodHRwOi8vMTI3LjAuMC4xOjkvYW5ub3VuY2U3OmNvbW1lbnQ4OnYyLW11bHRpMTA6Y3JlYXRlZCBieTg6bXItc3dhcm0xMzpjcmVhdGlvbiBkYXRlaTE3OTgwMzk4NzNlNDppbmZvZDk6ZmlsZSB0cmVlZDU6YS5iaW5kMDpkNjpsZW5ndGhpNzAwMDAxZTExOnBpZWNlcyByb290MzI6nVP7yv3i2KhuvcSohZPl3iQ9pVZIU+FmNYs5x510XfBlZTU6ZW1wdHlkMDpkNjpsZW5ndGhpMGVlZTM6b25lZDA6ZDY6bGVuZ3RoaTFlMTE6cGllY2VzIHJvb3QzMjr0+XyIxAnc83ibW1GNo/fSZsSIBm6XpgbjihUHeYgHNWVlMzpzdWJkOTrDqeS4rS5iaW5kMDpkNjpsZW5ndGhpMzAwMDAwZTExOnBpZWNlcyByb290MzI6Q4sPc+zPiIh7xMGwZVCKOyB4Ip/S6onJUn6aOv42mHRlZWU1OnouYmluZDA6ZDY6bGVuZ3RoaTQwMDAwZTExOnBpZWNlcyByb290MzI6ZvaZiY+tQYjJs20h/ZAKV9KmVCnXdJRq18yZX/u87wxlZWUxMjptZXRhIHZlcnNpb25pMmU0Om5hbWU1Om11bHRpMTI6cGllY2UgbGVuZ3RoaTY1NTM2ZTY6c291cmNlODp2Mi1tdWx0aWUxMjpwaWVjZSBsYXllcnNkMzI6Q4sPc+zPiIh7xMGwZVCKOyB4Ip/S6onJUn6aOv42mHQxNjA6bzQUmjfHLyLhKo+mbsLyDW2C20I8uYcg0zfCKELl+sZfJ0WIAx1WdbcX+ftc37UoPC6Kkgym1riImTvn75+QLr/50gc5I1Q8q4l/YoArTHb6aHMgGgfFrxKgFYs8wu0lmypPQOJYeGCYXe9qS0e4Mz9Ewf8wSAKz5zesPqFFEr0u1OZaYUiFYUMFJTs104Z8Edm44ZU4GNhQ6htNkYeFEjMyOp1T+8r94tiobr3EqIWT5d4kPaVWSFPhZjWLOceddF3wMzUyOpkUQPhBHy4x/xGJWZKruVIr+pRIdcGCOr2YPCw1DgjwYwjmca55oeDsjsQgtUpkNtesB4swSDFHe4IJQ/N2AgBVPx434PGqLcBlsJKddWJEAURKboJNnFUkv5jNImUknc4PN28ef3m0EZY6UdIJ0afE4W6KBmf471u8KIbSjq6GoWTAjMFMz+wBp7rETZ8GGq1v4sjdPlthEeG79JPiVXOlVNKtcieUFzGOR+RoP2P/joHzUKVLqj1j29Ql1Y5lmPcLQ/ikRTB3PrWB+cujeMUsN4Xl/48iLHq9G0fkziXyGQ/IBEqEpZjkVvyZIkcXRIw/dZkln3DexnVK0Aer9Jl8+VCwNlapW8/Fq97oNijeg585Wiw8ki/kC6RMkEIvcQePTDbBRL3kr462ojawVHunvL0Z+jtGWbFsBOoxNA7ycuzdIW/18o1NYIz7PgAXHBtp58T3xwxO3ul/vaWCAnxlZQ=="
+      }
+    },
+    {
+      "do": "GET torrents/export",
+      "note": "hybrid-multi-padded at once",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"multi.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDg6YW5ub3VuY2UyNzpodHRwOi8vMTI3LjAuMC4xOjkvYW5ub3VuY2U3OmNvbW1lbnQxOTpoeWJyaWQtbXVsdGktcGFkZGVkMTA6Y3JlYXRlZCBieTg6bXItc3dhcm0xMzpjcmVhdGlvbiBkYXRlaTE3OTgwMzk4NzNlNDppbmZvZDk6ZmlsZSB0cmVlZDU6YS5iaW5kMDpkNjpsZW5ndGhpNzAwMDAxZTExOnBpZWNlcyByb290MzI6nVP7yv3i2KhuvcSohZPl3iQ9pVZIU+FmNYs5x510XfBlZTU6ZW1wdHlkMDpkNjpsZW5ndGhpMGVlZTM6b25lZDA6ZDY6bGVuZ3RoaTFlMTE6cGllY2VzIHJvb3QzMjr0+XyIxAnc83ibW1GNo/fSZsSIBm6XpgbjihUHeYgHNWVlMzpzdWJkOTrDqeS4rS5iaW5kMDpkNjpsZW5ndGhpMzAwMDAwZTExOnBpZWNlcyByb290MzI6Q4sPc+zPiIh7xMGwZVCKOyB4Ip/S6onJUn6aOv42mHRlZWU1OnouYmluZDA6ZDY6bGVuZ3RoaTQwMDAwZTExOnBpZWNlcyByb290MzI6ZvaZiY+tQYjJs20h/ZAKV9KmVCnXdJRq18yZX/u87wxlZWU1OmZpbGVzbGQ2Omxlbmd0aGk3MDAwMDFlNDpwYXRobDU6YS5iaW5lZWQ0OmF0dHIxOnA2Omxlbmd0aGkyMDg5NWU0OnBhdGhsNDoucGFkNToyMDg5NWVlZDY6bGVuZ3RoaTBlNDpwYXRobDU6ZW1wdHllZWQ2Omxlbmd0aGkxZTQ6cGF0aGwzOm9uZWVlZDQ6YXR0cjE6cDY6bGVuZ3RoaTY1NTM1ZTQ6cGF0aGw0Oi5wYWQ1OjY1NTM1ZWVkNjpsZW5ndGhpMzAwMDAwZTQ6cGF0aGwzOnN1Yjk6w6nkuK0uYmluZWVkNDphdHRyMTpwNjpsZW5ndGhpMjc2ODBlNDpwYXRobDQ6LnBhZDU6Mjc2ODBlZWQ2Omxlbmd0aGk0MDAwMGU0OnBhdGhsNTp6LmJpbmVlZDQ6YXR0cjE6cDY6bGVuZ3RoaTI1NTM2ZTQ6cGF0aGw0Oi5wYWQ1OjI1NTM2ZWVlMTI6bWV0YSB2ZXJzaW9uaTJlNDpuYW1lNTptdWx0aTEyOnBpZWNlIGxlbmd0aGk2NTUzNmU2OnBpZWNlczM2MDqwE1tMEvEv9uy6bGXt/fuigow6TEKNa4LBIVg3b48+DbqdWzaGbWvxgC22gAS0TMMFB1uvqJpYQxfGUOjdKDcjyZu0g8T2c+f+pQq77dkxdZ65FveSockoRnEL6Q1O77Ox4O5r+EnofYRDuI81S13pLyrE2ljEN205UpakkPX9Y3GSTlu1I1AaTbxGIXXJDIwdO7WCabvHzHAz2J6/WgagYxRVWRKvTFlHReOZ52y1kARd6S9MsI5uT0F7Yv8n8/IC7CJ13I4x8yGiKzjYXCZWv4Wy48kd2UNSVtCntLYwt9qAzRJbKGO5wncfPwEQkvDrdka4D45/Uqu/EcI5qlZy9D2VFi7/a9Gi7U3C5Uhv4WpyLpGM2k/cLkEUmiZr6cUoIS4yXRrzYAKlB5rZMPalaDgZITzMLCS+aOQmVKaS8vUvs8BwEUaLWpqi/7wear4gFePLW5Mn7ORTULJSAly1Nhmo1pefHrU2OnNvdXJjZTE5Omh5YnJpZC1tdWx0aS1wYWRkZWRlMTI6cGllY2UgbGF5ZXJzZDMyOkOLD3Psz4iIe8TBsGVQijsgeCKf0uqJyVJ+mjr+Nph0MTYwOm80FJo3xy8i4SqPpm7C8g1tgttCPLmHINM3wihC5frGXydFiAMdVnW3F/n7XN+1KDwuipIMpta4iJk75++fkC6/+dIHOSNUPKuJf2KAK0x2+mhzIBoHxa8SoBWLPMLtJZsqT0DiWHhgmF3vaktHuDM/RMH/MEgCs+c3rD6hRRK9LtTmWmFIhWFDBSU7NdOGfBHZuOGVOBjYUOobTZGHhRIzMjqdU/vK/eLYqG69xKiFk+XeJD2lVkhT4WY1iznHnXRd8DM1MjqZFED4QR8uMf8RiVmSq7lSK/qUSHXBgjq9mDwsNQ4I8GMI5nGueaHg7I7EILVKZDbXrAeLMEgxR3uCCUPzdgIAVT8eN+Dxqi3AZbCSnXViRAFESm6CTZxVJL+YzSJlJJ3ODzdvHn95tBGWOlHSCdGnxOFuigZn+O9bvCiG0o6uhqFkwIzBTM/sAae6xE2fBhqtb+LI3T5bYRHhu/ST4lVzpVTSrXInlBcxjkfkaD9j/46B81ClS6o9Y9vUJdWOZZj3C0P4pEUwdz61gfnLo3jFLDeF5f+PIix6vRtH5M4l8hkPyARKhKWY5Fb8mSJHF0SMP3WZJZ9w3sZ1StAHq/SZfPlQsDZWqVvPxave6DYo3oOfOVosPJIv5AukTJBCL3EHj0w2wUS95K+OtqI2sFR7p7y9Gfo7RlmxbATqMTQO8nLs3SFv9fKNTWCM+z4AFxwbaefE98cMTt7pf72lggJ8ZWU="
+      }
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/export",
+      "note": "v1-multi after a restart",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"multi.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDg6YW5ub3VuY2UyNzpodHRwOi8vMTI3LjAuMC4xOjkvYW5ub3VuY2U3OmNvbW1lbnQ4OnYxLW11bHRpMTA6Y3JlYXRlZCBieTg6bXItc3dhcm0xMzpjcmVhdGlvbiBkYXRlaTE3OTgwMzk4NzNlNDppbmZvZDU6ZmlsZXNsZDY6bGVuZ3RoaTcwMDAwMWU0OnBhdGhsNTphLmJpbmVlZDY6bGVuZ3RoaTBlNDpwYXRobDU6ZW1wdHllZWQ2Omxlbmd0aGkxZTQ6cGF0aGwzOm9uZWVlZDY6bGVuZ3RoaTMwMDAwMGU0OnBhdGhsMzpzdWI5OsOp5LitLmJpbmVlZDY6bGVuZ3RoaTQwMDAwZTQ6cGF0aGw1OnouYmluZWVlNDpuYW1lNTptdWx0aTEyOnBpZWNlIGxlbmd0aGk2NTUzNmU2OnBpZWNlczMyMDqwE1tMEvEv9uy6bGXt/fuigow6TEKNa4LBIVg3b48+DbqdWzaGbWvxgC22gAS0TMMFB1uvqJpYQxfGUOjdKDcjyZu0g8T2c+f+pQq77dkxdZ65FveSockoRnEL6Q1O77Ox4O5r+EnofYRDuI81S13pLyrE2ljEN205UpakkPX9Y3GSTlu1I1AaTbxGIXXJDIwdO7WCabvHzHAz2J6/WgagYxRVWRKvTFlHReOZ52y1kARd6S9MsI5uT0F7Yv8n8/IC7CJ13I4x88cSuCmut0J38rK3ykMeHafR7VIeVJHJYSbQG7lsaqIsjcrXrGc8OiUrZdjuIV41F+O7v2zfY7ydFYyx9jxjBVRmcQP7JqJpSGLoYlLrG0FmY2LqYomEOKcT6KlHB94afNMN7IAQ6APfan5IMVMBtosVsYRJUx5o9jY6c291cmNlODp2MS1tdWx0aWVl"
+      }
+    },
+    {
+      "do": "GET torrents/export",
+      "note": "v2-multi after a restart",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unable to export torrent file. Error: a piece layer is invalid [libtorrent:215]"
+    },
+    {
+      "do": "GET torrents/export",
+      "note": "hybrid-multi-padded after a restart",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unable to export torrent file. Error: a piece layer is invalid [libtorrent:215]"
+    }
+  ]
+}

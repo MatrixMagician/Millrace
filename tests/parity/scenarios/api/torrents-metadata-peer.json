@@ -1,0 +1,10 @@
+{
+  "about": "The content of a torrent from another peer.",
+  "seeder": {"torrent": "v1-multi"},
+  "steps": [
+    {"do": "POST torrents/fetchMetadata", "note": "asks the peer", "form": {"source": "magnet:?xt=urn:btih:{id:v1-multi}&x.pe={seeder}"}},
+    {"do": "POST torrents/fetchMetadata", "note": "the answer", "form": {"source": "{id:v1-multi}"}, "until": {"/hash": "{id:v1-multi}", "/info/pieces_num": 16}},
+    {"do": "GET torrents/saveMetadata", "query": {"source": "{id:v1-multi}"}},
+    {"do": "GET torrents/count", "note": "nothing was added"}
+  ]
+}

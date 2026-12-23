@@ -1,0 +1,16 @@
+{
+  "about": "Every host name is allowed by default, but the port must be right.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "GET app/version", "note": "a name", "headers": {"Host": "example.org:{web_port}"}},
+    {"do": "GET app/version", "note": "no port", "headers": {"Host": "example.org"}},
+    {"do": "GET app/version", "note": "another port", "headers": {"Host": "127.0.0.1:1"}},
+    {"do": "GET app/version", "note": "IPv6", "headers": {"Host": "[::1]:{web_port}"}},
+    {"do": "GET app/version", "note": "no header", "headers": {"Host": null}},
+    {"do": "GET app/version", "note": "empty", "headers": {"Host": ""}},
+    {"do": "GET app/version", "note": "nonsense", "headers": {"Host": "a b"}},
+    {"do": "GET app/version", "note": "with a scheme", "headers": {"Host": "http://example.org:{web_port}"}},
+    {"do": "GET /", "note": "a page", "headers": {"Host": "example.org:1"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

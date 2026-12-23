@@ -1,0 +1,1306 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "note": "all of the switches",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": true,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": true,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "limits",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 1500,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": 20,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": 20,
+          "max_ratio": 1.25,
+          "max_seeding_time": 10,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": 1.25,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": 10,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "EnableSuperSeeding",
+          "share_limits_mode": "MatchAll",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 10240,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "a category that does not exist yet, tags and a name",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "new/one",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=A%20name&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "A name",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "t1, t2",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "paths",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/d/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "{profile}/d",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/s",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "a download path alone",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/d/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "{profile}/d",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "a relative path",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/rel/ative/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads/rel/ative",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "managed with a path",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": true,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "not managed",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "forced",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": true,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "forcedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "no values that make sense",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stalledDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "truth values",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": true,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "ratio out of range",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1500000,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "v1",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/single.bin",
+          "created_by": "mr-swarm",
+          "creation_date": 1798039873,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&dn=single.bin&xl=1500000&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -7,
+          "max_seeding_time": -7,
+          "name": "single.bin",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 23,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -7,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -7,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1500000,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1500000,
+          "total_wasted": 0,
+          "tracker": "http://127.0.0.1:9/announce",
+          "trackers_count": 1,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/categories",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "new": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "new",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        },
+        "new/one": {
+          "download_path": null,
+          "inactive_seeding_time_limit": -2,
+          "name": "new/one",
+          "ratio_limit": -2,
+          "savePath": "",
+          "seeding_time_limit": -2,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default"
+        }
+      }
+    },
+    {
+      "do": "GET torrents/tags",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "t1",
+        "t2"
+      ]
+    }
+  ]
+}

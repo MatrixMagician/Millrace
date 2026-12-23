@@ -1,0 +1,11 @@
+{
+  "about": "The protection against other sites is off.",
+  "settings": {
+    "WebUI/CSRFProtection": "false"
+  },
+  "steps": [
+    {"do": "GET app/version", "note": "another host", "headers": {"Origin": "http://example.org"}},
+    {"do": "GET app/version", "note": "another site", "headers": {"Sec-Fetch-Site": "cross-site"}},
+    {"do": "GET app/version", "note": "another referer", "headers": {"Referer": "http://example.org/"}}
+  ]
+}

@@ -1,7 +1,9 @@
 //! Project automation: upstream sources, vendored assets, parity checklists and the parity harness.
 
+mod api;
 mod inventory;
 mod parity;
+mod preferences;
 mod preprocess;
 mod states;
 mod upstream;
@@ -54,6 +56,24 @@ enum Command {
         #[arg(long, default_value_t = 18100)]
         port: u16,
     },
+    /// Record what upstream answers to the scenarios in tests/parity/scenarios/api.
+    RecordApi {
+        /// Fail if the recorded answers differ instead of writing them.
+        #[arg(long)]
+        check: bool,
+        /// How many scenarios run at the same time.
+        #[arg(long, default_value_t = 8)]
+        jobs: usize,
+        /// The scenarios. All of them if none is named.
+        names: Vec<String>,
+    },
+    /// List the actions and parameters of the Web API that no scenario sends.
+    CoverageApi,
+    /// Record what upstream makes of requests to app/setPreferences, for the tests of mr-webapi.
+    RecordPreferences {
+        #[arg(long, default_value_t = 18086)]
+        port: u16,
+    },
     /// Record a profile that upstream wrote, for the tests of mr-core.
     RecordProfile {
         #[arg(long, default_value_t = 18084)]
@@ -73,6 +93,9 @@ fn main() -> Result<()> {
         Command::CrossProfile { port } => parity::cross_profile(port),
         Command::RecordUpgrades => parity::record_upgrades(),
         Command::RecordStates { port } => states::record(port),
+        Command::RecordApi { check, jobs, names } => api::record(&names, jobs, check),
+        Command::CoverageApi => api::coverage(),
+        Command::RecordPreferences { port } => preferences::record(port),
         Command::RecordProfile { port } => parity::record_profile(port),
     }
 }

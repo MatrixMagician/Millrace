@@ -1,0 +1,23 @@
+{
+  "about": "What a client with a session gets.",
+  "steps": [
+    {"do": "GET /"},
+    {"do": "HEAD /"},
+    {"do": "GET /index.html"},
+    {"do": "GET /views/preferences.html", "note": "has the list of languages"},
+    {"do": "GET /views/about.html"},
+    {"do": "GET /views/log.html"},
+    {"do": "GET /css/style.css"},
+    {"do": "GET /scripts/client.js"},
+    {"do": "GET /images/application-exit.svg"},
+    {"do": "GET /images/flags/de.svg"},
+    {"do": "GET /upload.html"},
+    {"do": "GET /download.html"},
+    {"do": "GET /addtorrent.html"},
+    {"do": "GET /scripts/lib/MooTools-Core-1.6.0-compat-compressed.js"},
+    {"do": "GET /css/login.css", "note": "only in the public tree"},
+    {"do": "GET /robots.txt", "note": "only in the public tree"},
+    {"do": "GET /nothing.html"},
+    {"do": "GET /views", "note": "a directory"}
+  ]
+}

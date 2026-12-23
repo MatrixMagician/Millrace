@@ -1,0 +1,10 @@
+{
+  "about": "The free space at a path.",
+  "steps": [
+    {"do": "GET app/getFreeSpaceAtPath", "query": {"path": "{profile}"}},
+    {"do": "GET app/getFreeSpaceAtPath", "note": "does not exist yet", "query": {"path": "{profile}/nothing/at/all"}},
+    {"do": "GET app/getFreeSpaceAtPath", "note": "empty", "query": {"path": ""}},
+    {"do": "GET app/getFreeSpaceAtPath", "note": "no parameter"},
+    {"do": "GET app/getFreeSpaceAtPath", "note": "relative", "query": {"path": "nothing"}}
+  ]
+}

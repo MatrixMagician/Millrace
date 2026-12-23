@@ -1,0 +1,16 @@
+{
+  "about": "The preferences of the group \"rss\" with other values, and with wrong ones that are corrected.",
+  "steps": [
+    {"do": "GET app/preferences", "note": "the values at the start"},
+    {"do": "POST app/setPreferences", "note": "other values", "form": {"json": {"rss_refresh_interval": 31, "rss_fetch_delay": 3, "rss_max_articles_per_feed": 51, "rss_processing_enabled": true, "rss_auto_downloading_enabled": true, "rss_download_repack_proper_episodes": false, "rss_smart_episode_filters": "a\nb"}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "numbers that are too small", "form": {"json": {"rss_refresh_interval": -7, "rss_fetch_delay": -7, "rss_max_articles_per_feed": -7}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "numbers that are too large", "form": {"json": {"rss_refresh_interval": 100000, "rss_fetch_delay": 100000, "rss_max_articles_per_feed": 100000}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "wrong types", "form": {"json": {"rss_refresh_interval": "nonsense", "rss_fetch_delay": "nonsense", "rss_max_articles_per_feed": "nonsense", "rss_processing_enabled": "nonsense", "rss_auto_downloading_enabled": "nonsense", "rss_download_repack_proper_episodes": "nonsense", "rss_smart_episode_filters": 5}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "null", "form": {"json": {"rss_refresh_interval": null, "rss_fetch_delay": null, "rss_max_articles_per_feed": null, "rss_processing_enabled": null, "rss_auto_downloading_enabled": null, "rss_download_repack_proper_episodes": null, "rss_smart_episode_filters": null}}},
+    {"do": "GET app/preferences"}
+  ]
+}

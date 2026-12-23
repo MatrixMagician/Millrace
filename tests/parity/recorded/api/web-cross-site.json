@@ -1,0 +1,267 @@
+{
+  "steps": [
+    {
+      "do": "GET app/version",
+      "note": "same origin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "the scheme does not matter",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another host",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another port",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "no port",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "an origin that is not a URL",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "an empty origin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "same site",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another site",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "the origin counts more",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "from the page itself",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "from the address bar",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another page of the site",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "another site",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET app/version",
+      "note": "the browser knows better than the origin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "v5.3.1"
+    },
+    {
+      "do": "GET /",
+      "note": "the main page is open to links",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "dc38c29337e6496bea8ac0ead317b52e1d43a174124940ac398f80161d955c04",
+        "size": 27713
+      }
+    },
+    {
+      "do": "GET /index.html",
+      "note": "the same page",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/html",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "dc38c29337e6496bea8ac0ead317b52e1d43a174124940ac398f80161d955c04",
+        "size": 27713
+      }
+    },
+    {
+      "do": "GET /css/style.css",
+      "note": "a file is not",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a login is not",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "WebUI: Origin header & Target origin mismatch! Source IP: '::ffff:127.0.0.1'. Origin header: 'http://example.org'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Origin header & Target origin mismatch! Source IP: '::ffff:127.0.0.1'. Origin header: 'http://127.0.0.1:1'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Origin header & Target origin mismatch! Source IP: '::ffff:127.0.0.1'. Origin header: 'http://127.0.0.1'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Origin header & Target origin mismatch! Source IP: '::ffff:127.0.0.1'. Origin header: 'null'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Referer header & Target origin mismatch! Source IP: '::ffff:127.0.0.1'. Referer header: 'http://example.org/'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Cross-site request blocked. Source IP: '::ffff:127.0.0.1'. Sec-Fetch-Site header: 'same-site'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Cross-site request blocked. Source IP: '::ffff:127.0.0.1'. Sec-Fetch-Site header: 'cross-site'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Origin header & Target origin mismatch! Source IP: '::ffff:127.0.0.1'. Origin header: 'http://example.org'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "WebUI: Origin header & Target origin mismatch! Source IP: '::ffff:127.0.0.1'. Origin header: 'http://example.org'. Target origin: '127.0.0.1:{web_port}'",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    }
+  ]
+}

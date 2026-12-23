@@ -1,0 +1,496 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "6453b2bef1561ef13e9001a1dedbe280d519d156"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 0,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "",
+          "created_by": "",
+          "creation_date": -1,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": false,
+          "hash": "6453b2bef1561ef13e9001a1dedbe280d519d156",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "6453b2bef1561ef13e9001a1dedbe280d519d156",
+          "infohash_v2": "",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:6453b2bef1561ef13e9001a1dedbe280d519d156&dn=link",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "link",
+          "num_complete": 0,
+          "num_incomplete": 0,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": -1,
+          "pieces_have": 0,
+          "pieces_num": -1,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": null,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 0,
+          "state": "metaDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": -1,
+          "total_wasted": 0,
+          "tracker": "",
+          "trackers_count": 0,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "GET sync/maindata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "full_update": true,
+        "rid": 1,
+        "server_state": {
+          "alltime_dl": 0,
+          "alltime_ul": 0,
+          "average_time_queue": "<integer>",
+          "connection_status": "firewalled",
+          "dht_nodes": 0,
+          "dl_info_data": 0,
+          "dl_info_speed": "<integer>",
+          "dl_rate_limit": 0,
+          "free_space_on_disk": "<integer>",
+          "global_ratio": "-",
+          "last_external_address_v4": "",
+          "last_external_address_v6": "",
+          "queued_io_jobs": "<integer>",
+          "queued_tracker_announces": 0,
+          "queueing": true,
+          "read_cache_hits": "0",
+          "read_cache_overload": "0",
+          "refresh_interval": 250,
+          "request_latency": 0,
+          "session_state": false,
+          "total_buffers_size": "<integer>",
+          "total_peer_connections": 0,
+          "total_queued_size": 0,
+          "total_wasted_session": 0,
+          "up_info_data": 0,
+          "up_info_speed": "<integer>",
+          "up_rate_limit": 0,
+          "use_alt_speed_limits": false,
+          "write_cache_overload": "0"
+        },
+        "torrents": {
+          "6453b2bef1561ef13e9001a1dedbe280d519d156": {
+            "added_on": "<time>",
+            "amount_left": 0,
+            "auto_tmm": false,
+            "availability": 0,
+            "category": "",
+            "comment": "",
+            "completed": 0,
+            "completion_on": -1,
+            "connections_count": 0,
+            "connections_limit": 100,
+            "content_path": "",
+            "created_by": "",
+            "creation_date": -1,
+            "dl_limit": 0,
+            "dlspeed": "<integer>",
+            "download_path": "",
+            "downloaded": 0,
+            "downloaded_session": 0,
+            "eta": 8640000,
+            "f_l_piece_prio": false,
+            "force_start": false,
+            "has_metadata": false,
+            "has_other_announce_error": false,
+            "has_tracker_error": false,
+            "has_tracker_warning": false,
+            "inactive_seeding_time_limit": -2,
+            "infohash_v1": "6453b2bef1561ef13e9001a1dedbe280d519d156",
+            "infohash_v2": "",
+            "last_activity": "<time>",
+            "magnet_uri": "magnet:?xt=urn:btih:6453b2bef1561ef13e9001a1dedbe280d519d156&dn=link",
+            "max_inactive_seeding_time": -1,
+            "max_ratio": -1,
+            "max_seeding_time": -1,
+            "name": "link",
+            "num_complete": 0,
+            "num_incomplete": 0,
+            "num_leechs": 0,
+            "num_seeds": 0,
+            "piece_size": -1,
+            "pieces_have": 0,
+            "pieces_num": -1,
+            "popularity": "<number>",
+            "priority": 1,
+            "private": null,
+            "progress": 0,
+            "ratio": 0,
+            "ratio_limit": -2,
+            "reannounce": "<integer>",
+            "root_path": "",
+            "save_path": "{profile}/{application}/downloads",
+            "seeding_time": "<integer>",
+            "seeding_time_limit": -2,
+            "seen_complete": -1,
+            "seq_dl": false,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "size": 0,
+            "state": "metaDL",
+            "super_seeding": false,
+            "tags": "",
+            "time_active": "<integer>",
+            "total_size": -1,
+            "total_wasted": 0,
+            "tracker": "",
+            "trackers_count": 0,
+            "up_limit": 0,
+            "uploaded": 0,
+            "uploaded_session": 0,
+            "upspeed": "<integer>"
+          }
+        }
+      }
+    },
+    {
+      "do": "POST torrents/addPeers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "6453b2bef1561ef13e9001a1dedbe280d519d156": {
+          "added": 1,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "the new ID",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "added_on": "<time>",
+          "amount_left": 1040002,
+          "auto_tmm": false,
+          "availability": 0,
+          "category": "",
+          "comment": "",
+          "completed": 0,
+          "completion_on": -1,
+          "connections_count": 0,
+          "connections_limit": 100,
+          "content_path": "{profile}/{application}/downloads/multi",
+          "created_by": "",
+          "creation_date": -1,
+          "dl_limit": 0,
+          "dlspeed": "<integer>",
+          "download_path": "",
+          "downloaded": 0,
+          "downloaded_session": 0,
+          "eta": 8640000,
+          "f_l_piece_prio": false,
+          "force_start": false,
+          "has_metadata": true,
+          "hash": "dae6c4d4079905203c1fa3f3193060db5ed41211",
+          "inactive_seeding_time_limit": -2,
+          "infohash_v1": "6453b2bef1561ef13e9001a1dedbe280d519d156",
+          "infohash_v2": "dae6c4d4079905203c1fa3f3193060db5ed41211f2ee1f5a382b716466b365eb",
+          "last_activity": "<time>",
+          "magnet_uri": "magnet:?xt=urn:btih:6453b2bef1561ef13e9001a1dedbe280d519d156&xt=urn:btmh:1220dae6c4d4079905203c1fa3f3193060db5ed41211f2ee1f5a382b716466b365eb&dn=link&xl=1179648",
+          "max_inactive_seeding_time": -1,
+          "max_ratio": -1,
+          "max_seeding_time": -1,
+          "name": "link",
+          "num_complete": 0,
+          "num_incomplete": 1,
+          "num_leechs": 0,
+          "num_seeds": 0,
+          "piece_size": 65536,
+          "pieces_have": 0,
+          "pieces_num": 18,
+          "popularity": "<number>",
+          "priority": 1,
+          "private": false,
+          "progress": 0,
+          "ratio": 0,
+          "ratio_limit": -2,
+          "reannounce": "<integer>",
+          "root_path": "{profile}/{application}/downloads/multi",
+          "save_path": "{profile}/{application}/downloads",
+          "seeding_time": "<integer>",
+          "seeding_time_limit": -2,
+          "seen_complete": -1,
+          "seq_dl": false,
+          "share_limit_action": "Default",
+          "share_limits_mode": "Default",
+          "size": 1040002,
+          "state": "stoppedDL",
+          "super_seeding": false,
+          "tags": "",
+          "time_active": "<integer>",
+          "total_size": 1179648,
+          "total_wasted": 0,
+          "tracker": "",
+          "trackers_count": 0,
+          "up_limit": 0,
+          "uploaded": 0,
+          "uploaded_session": 0,
+          "upspeed": "<integer>"
+        }
+      ]
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "the old one",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET sync/maindata",
+      "note": "the old ID goes, the new one comes",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "rid": 2,
+        "torrents": {
+          "dae6c4d4079905203c1fa3f3193060db5ed41211": {
+            "amount_left": 1040002,
+            "auto_tmm": false,
+            "availability": 0,
+            "category": "",
+            "comment": "",
+            "completed": 0,
+            "connections_count": 0,
+            "connections_limit": 100,
+            "content_path": "{profile}/{application}/downloads/multi",
+            "created_by": "",
+            "creation_date": -1,
+            "dl_limit": 0,
+            "download_path": "",
+            "downloaded": 0,
+            "downloaded_session": 0,
+            "f_l_piece_prio": false,
+            "force_start": false,
+            "has_metadata": true,
+            "has_other_announce_error": false,
+            "has_tracker_error": false,
+            "has_tracker_warning": false,
+            "inactive_seeding_time_limit": -2,
+            "infohash_v1": "6453b2bef1561ef13e9001a1dedbe280d519d156",
+            "infohash_v2": "dae6c4d4079905203c1fa3f3193060db5ed41211f2ee1f5a382b716466b365eb",
+            "magnet_uri": "magnet:?xt=urn:btih:6453b2bef1561ef13e9001a1dedbe280d519d156&xt=urn:btmh:1220dae6c4d4079905203c1fa3f3193060db5ed41211f2ee1f5a382b716466b365eb&dn=link&xl=1179648",
+            "max_inactive_seeding_time": -1,
+            "max_ratio": -1,
+            "max_seeding_time": -1,
+            "name": "link",
+            "num_complete": 0,
+            "num_incomplete": 1,
+            "num_leechs": 0,
+            "num_seeds": 0,
+            "piece_size": 65536,
+            "pieces_have": 0,
+            "pieces_num": 18,
+            "priority": 1,
+            "private": false,
+            "progress": 0,
+            "ratio": 0,
+            "ratio_limit": -2,
+            "root_path": "{profile}/{application}/downloads/multi",
+            "save_path": "{profile}/{application}/downloads",
+            "seeding_time_limit": -2,
+            "seq_dl": false,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "size": 1040002,
+            "state": "stoppedDL",
+            "super_seeding": false,
+            "tags": "",
+            "total_size": 1179648,
+            "total_wasted": 0,
+            "tracker": "",
+            "trackers_count": 0,
+            "up_limit": 0,
+            "uploaded": 0,
+            "uploaded_session": 0
+          }
+        },
+        "torrents_removed": [
+          "6453b2bef1561ef13e9001a1dedbe280d519d156"
+        ]
+      }
+    },
+    {
+      "do": "GET torrents/files",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "availability": 0,
+          "index": 0,
+          "is_seed": false,
+          "name": "multi/a.bin",
+          "piece_range": [
+            0,
+            10
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 700001
+        },
+        {
+          "availability": 1,
+          "index": 1,
+          "name": "multi/empty",
+          "piece_range": [
+            11,
+            10
+          ],
+          "priority": 1,
+          "progress": 1,
+          "size": 0
+        },
+        {
+          "availability": 0,
+          "index": 2,
+          "name": "multi/one",
+          "piece_range": [
+            11,
+            11
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 1
+        },
+        {
+          "availability": 0,
+          "index": 3,
+          "name": "multi/sub/é中.bin",
+          "piece_range": [
+            12,
+            16
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 300000
+        },
+        {
+          "availability": 0,
+          "index": 4,
+          "name": "multi/z.bin",
+          "piece_range": [
+            17,
+            17
+          ],
+          "priority": 1,
+          "progress": 0,
+          "size": 40000
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Added new torrent. Torrent: \"link\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Peer \"127.0.0.1:{seeder_port}\" is added to torrent \"link\"",
+          "timestamp": "<time>",
+          "type": 1
+        },
+        {
+          "id": "<integer>",
+          "message": "Torrent stopped. Torrent: \"link\"",
+          "timestamp": "<time>",
+          "type": 1
+        }
+      ]
+    }
+  ]
+}

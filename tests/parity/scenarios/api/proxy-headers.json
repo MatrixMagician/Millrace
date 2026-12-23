@@ -1,0 +1,15 @@
+{
+  "about": "Which headers of a proxy change the checks and the cookie.",
+  "login": false,
+  "settings": {
+    "WebUI/ReverseProxySupportEnabled": "true",
+    "WebUI/TrustedReverseProxiesList": "127.0.0.1"
+  },
+  "steps": [
+    {"do": "POST auth/login", "note": "HTTPS on the outside", "form": {"username": "{user}", "password": "{password}"}, "headers": {"X-Forwarded-Proto": "HTTPS"}},
+    {"do": "POST auth/login", "note": "HTTP on the outside", "form": {"username": "{user}", "password": "{password}"}, "client": "b", "headers": {"X-Forwarded-Proto": "http"}},
+    {"do": "GET app/version", "note": "the outer host is the target", "headers": {"X-Forwarded-Host": "example.org", "Origin": "https://example.org"}},
+    {"do": "GET app/version", "note": "the inner host is not", "headers": {"X-Forwarded-Host": "example.org", "Origin": "http://127.0.0.1:{web_port}"}},
+    {"do": "GET app/version", "note": "without an outer host", "headers": {"Origin": "http://127.0.0.1:{web_port}"}}
+  ]
+}

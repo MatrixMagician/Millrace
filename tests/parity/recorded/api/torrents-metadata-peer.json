@@ -1,0 +1,88 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "asks the peer",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "hash": "b46b171d871db536974e0890275a40f8ca9498a1",
+        "infohash_v1": "b46b171d871db536974e0890275a40f8ca9498a1",
+        "infohash_v2": ""
+      }
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "the answer",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "comment": "",
+        "created_by": "",
+        "creation_date": -1,
+        "hash": "b46b171d871db536974e0890275a40f8ca9498a1",
+        "info": {
+          "files": [
+            {
+              "length": 700001,
+              "path": "multi/a.bin"
+            },
+            {
+              "length": 0,
+              "path": "multi/empty"
+            },
+            {
+              "length": 1,
+              "path": "multi/one"
+            },
+            {
+              "length": 300000,
+              "path": "multi/sub/é中.bin"
+            },
+            {
+              "length": 40000,
+              "path": "multi/z.bin"
+            }
+          ],
+          "length": 1040002,
+          "name": "multi",
+          "piece_length": 65536,
+          "pieces_num": 16,
+          "private": false
+        },
+        "infohash_v1": "b46b171d871db536974e0890275a40f8ca9498a1",
+        "infohash_v2": "",
+        "trackers": [],
+        "webseeds": []
+      }
+    },
+    {
+      "do": "GET torrents/saveMetadata",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"b46b171d871db536974e0890275a40f8ca9498a1.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDQ6aW5mb2Q1OmZpbGVzbGQ2Omxlbmd0aGk3MDAwMDFlNDpwYXRobDU6YS5iaW5lZWQ2Omxlbmd0aGkwZTQ6cGF0aGw1OmVtcHR5ZWVkNjpsZW5ndGhpMWU0OnBhdGhsMzpvbmVlZWQ2Omxlbmd0aGkzMDAwMDBlNDpwYXRobDM6c3ViOTrDqeS4rS5iaW5lZWQ2Omxlbmd0aGk0MDAwMGU0OnBhdGhsNTp6LmJpbmVlZTQ6bmFtZTU6bXVsdGkxMjpwaWVjZSBsZW5ndGhpNjU1MzZlNjpwaWVjZXMzMjA6sBNbTBLxL/bsumxl7f37ooKMOkxCjWuCwSFYN2+PPg26nVs2hm1r8YAttoAEtEzDBQdbr6iaWEMXxlDo3Sg3I8mbtIPE9nPn/qUKu+3ZMXWeuRb3kqHJKEZxC+kNTu+zseDua/hJ6H2EQ7iPNUtd6S8qxNpYxDdtOVKWpJD1/WNxkk5btSNQGk28RiF1yQyMHTu1gmm7x8xwM9iev1oGoGMUVVkSr0xZR0XjmedstZAEXekvTLCObk9Be2L/J/PyAuwiddyOMfPHErgprrdCd/Kyt8pDHh2n0e1SHlSRyWEm0Bu5bGqiLI3K16xnPDolK2XY7iFeNRfju79s32O8nRWMsfY8YwVUZnED+yaiaUhi6GJS6xtBZmNi6mKJhDinE+ipRwfeGnzTDeyAEOgD32p+SDFTAbaLFbGESVMeaPY2OnNvdXJjZTg6djEtbXVsdGllZQ=="
+      }
+    },
+    {
+      "do": "GET torrents/count",
+      "note": "nothing was added",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    }
+  ]
+}

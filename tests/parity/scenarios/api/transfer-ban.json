@@ -1,0 +1,12 @@
+{
+  "about": "Banned addresses.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST transfer/banPeers", "form": {"peers": "1.2.3.4:5|[2001:db8::1]:6|1.2.3.4:7"}},
+    {"do": "POST transfer/banPeers", "note": "with spaces and errors", "form": {"peers": " 5.6.7.8:1 |nonsense|9.9.9.9|:5|"}},
+    {"do": "POST transfer/banPeers", "note": "empty", "form": {"peers": ""}},
+    {"do": "POST transfer/banPeers", "note": "no parameter"},
+    {"do": "GET app/preferences", "note": "the list of banned addresses"},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

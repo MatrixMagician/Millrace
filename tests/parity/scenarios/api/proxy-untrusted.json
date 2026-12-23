@@ -1,0 +1,13 @@
+{
+  "about": "A proxy that is not trusted cannot name a client.",
+  "login": false,
+  "settings": {
+    "WebUI/ReverseProxySupportEnabled": "true",
+    "WebUI/TrustedReverseProxiesList": "10.0.0.1",
+    "WebUI/MaxAuthenticationFailCount": "1"
+  },
+  "steps": [
+    {"do": "POST auth/login", "note": "failure", "form": {"username": "{user}", "password": "1"}, "headers": {"X-Forwarded-For": "10.0.0.1"}},
+    {"do": "POST auth/login", "note": "banned as well", "form": {"username": "{user}", "password": "{password}"}, "headers": {"X-Forwarded-For": "10.0.0.2"}}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "about": "The cookies for downloads.",
+  "steps": [
+    {"do": "GET app/cookies", "note": "none"},
+    {"do": "POST app/setCookies", "note": "two", "form": {"cookies": [{"name": "a", "value": "1", "domain": "example.org", "path": "/", "expirationDate": 4102444800}, {"name": "b", "value": "é \"x\"", "domain": ".example.com", "path": "/sub", "expirationDate": 4102444800}]}},
+    {"do": "GET app/cookies"},
+    {"do": "POST app/setCookies", "note": "fields left out", "form": {"cookies": [{"name": "only"}, {}, {"domain": "example.net", "expirationDate": "text"}, {"name": 5}]}},
+    {"do": "GET app/cookies"},
+    {"do": "POST app/setCookies", "note": "in the past", "form": {"cookies": [{"name": "old", "value": "1", "domain": "example.org", "expirationDate": 1}]}},
+    {"do": "GET app/cookies"},
+    {"do": "POST app/setCookies", "note": "none", "form": {"cookies": []}},
+    {"do": "GET app/cookies"},
+    {"do": "POST app/setCookies", "note": "not a list", "form": {"cookies": {"name": "a"}}},
+    {"do": "POST app/setCookies", "note": "not an object", "form": {"cookies": [1]}},
+    {"do": "POST app/setCookies", "note": "not JSON", "form": {"cookies": "nonsense"}},
+    {"do": "POST app/setCookies", "note": "empty", "form": {"cookies": ""}},
+    {"do": "POST app/setCookies", "note": "cut off", "form": {"cookies": "[{\"name\":"}},
+    {"do": "POST app/setCookies", "note": "no parameter"},
+    {"do": "GET app/setCookies", "note": "wrong method"},
+    {"do": "POST app/setCookies", "note": "saved", "form": {"cookies": [{"name": "a", "value": "1", "domain": "example.org", "path": "/", "expirationDate": 4102444800}]}},
+    {"do": "POST app/shutdown"},
+    {"do": "restart"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "GET app/cookies", "note": "after a restart"}
+  ]
+}

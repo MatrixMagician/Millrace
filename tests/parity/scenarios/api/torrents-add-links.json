@@ -1,0 +1,22 @@
+{
+  "about": "Torrents from links.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "stopped": "true"}},
+    {"do": "GET torrents/info", "query": {"hashes": "0123456789abcdef0123456789abcdef01234567"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "POST torrents/add", "note": "again", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce"}},
+    {"do": "POST torrents/add", "note": "only a hash", "form": {"urls": "a123456789abcdefa123456789abcdefa1234567", "stopped": "true"}},
+    {"do": "POST torrents/add", "note": "a hash in Base32", "form": {"urls": "AAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQT", "stopped": "true"}},
+    {"do": "POST torrents/add", "note": "two lines", "form": {"urls": "  \nmagnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two \n\nmagnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three", "stopped": "true"}},
+    {"do": "POST torrents/add", "note": "a v2 hash", "form": {"urls": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "stopped": "true"}},
+    {"do": "POST torrents/add", "note": "a hybrid link", "form": {"urls": "magnet:?xt=urn:btih:4444444444444444444444444444444444444444&xt=urn:btmh:12205555555555555555555555555555555555555555555555555555555555555555&dn=both", "stopped": "true"}},
+    {"do": "POST torrents/add", "note": "no hash", "form": {"urls": "magnet:?dn=nothing"}},
+    {"do": "POST torrents/add", "note": "no link", "form": {"urls": "nonsense"}},
+    {"do": "POST torrents/add", "note": "empty", "form": {"urls": ""}},
+    {"do": "POST torrents/add", "note": "one works", "form": {"urls": "nonsense\nmagnet:?xt=urn:btih:6666666666666666666666666666666666666666&dn=six", "stopped": "true"}},
+    {"do": "POST torrents/add", "note": "a known link with another tracker", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce&tr=http://127.0.0.1:9/announce-2"}},
+    {"do": "sleep 700"},
+    {"do": "GET torrents/info", "query": {"sort": "hash"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

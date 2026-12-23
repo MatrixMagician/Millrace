@@ -1,0 +1,19 @@
+{
+  "about": "Uploaded torrents of every format.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:v2}"}},
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:hybrid}"}},
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:private}"}},
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:hybrid-multi-padded}"}},
+    {"do": "GET torrents/info", "note": "added in the background", "query": {"sort": "hash"}, "until": {"/4/state": "stoppedDL"}},
+    {"do": "POST torrents/add", "note": "a torrent that is already there", "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "POST torrents/add", "note": "one new and one old torrent", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}", "b.torrent": "{torrent:v2-multi}"}},
+    {"do": "POST torrents/add", "note": "two new torrents", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:web-seed}", "b.torrent": "{torrent:magnet}"}},
+    {"do": "POST torrents/add", "note": "not a torrent", "files": {"bad.torrent": "This is not a torrent"}},
+    {"do": "POST torrents/add", "note": "an empty file", "files": {"empty.torrent": ""}},
+    {"do": "POST torrents/add", "note": "nothing to add"},
+    {"do": "GET torrents/add", "note": "wrong method"},
+    {"do": "GET torrents/count", "until": {"": 8}}
+  ]
+}

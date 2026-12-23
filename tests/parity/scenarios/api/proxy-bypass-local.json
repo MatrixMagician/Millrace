@@ -1,0 +1,13 @@
+{
+  "about": "A client behind a proxy on this machine is not local.",
+  "login": false,
+  "settings": {
+    "WebUI/ReverseProxySupportEnabled": "true",
+    "WebUI/TrustedReverseProxiesList": "127.0.0.1",
+    "WebUI/LocalHostAuth": "false"
+  },
+  "steps": [
+    {"do": "GET app/version", "note": "not local", "headers": {"X-Forwarded-For": "10.0.0.1"}},
+    {"do": "GET app/version", "note": "local", "client": "b"}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "about": "Every session has its own state.",
+  "steps": [
+    {"do": "GET sync/maindata"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "client": "b"},
+    {"do": "POST torrents/createTags", "form": {"tags": "t"}},
+    {"do": "GET sync/maindata", "note": "the first answer of the second session", "client": "b"},
+    {"do": "GET sync/maindata", "query": {"rid": "1"}},
+    {"do": "GET sync/maindata", "note": "accepted by one session only", "query": {"rid": "2"}},
+    {"do": "GET sync/maindata", "query": {"rid": "1"}, "client": "b"},
+    {"do": "POST torrents/deleteTags", "form": {"tags": "t"}},
+    {"do": "GET sync/maindata", "query": {"rid": "2"}, "client": "b"},
+    {"do": "GET sync/maindata", "query": {"rid": "3"}},
+    {"do": "GET sync/nothing", "note": "unknown action"},
+    {"do": "GET sync/torrentPeers", "note": "a wrong hash", "query": {"hash": "x"}}
+  ]
+}

@@ -1,0 +1,381 @@
+{
+  "steps": [
+    {
+      "do": "GET clientdata/load",
+      "note": "nothing yet",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "several types",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET clientdata/load",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "a": 1,
+        "b": 1.5,
+        "c": "text é",
+        "d": [
+          1,
+          null,
+          {
+            "x": true
+          }
+        ],
+        "e": {
+          "k": null
+        },
+        "f": false
+      }
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "some keys",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "a": 1,
+        "c": "text é"
+      }
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "no keys",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "empty",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "a": 1,
+        "b": 1.5,
+        "c": "text é",
+        "d": [
+          1,
+          null,
+          {
+            "x": true
+          }
+        ],
+        "e": {
+          "k": null
+        },
+        "f": false
+      }
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "not a list",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "`keys` must be an array"
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "not texts",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Items of `keys` must be strings"
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "not JSON",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "illegal value"
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "cut off",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "unterminated string"
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "null removes, others stay",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET clientdata/load",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "b": 2,
+        "c": "text é",
+        "d": [
+          1,
+          null,
+          {
+            "x": true
+          }
+        ],
+        "e": {
+          "k": null
+        },
+        "f": false
+      }
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "nothing",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "not an object",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "`data` must be an object"
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "a number",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "illegal value"
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "not JSON",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "unterminated object"
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "cut off",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "unterminated object"
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "something behind it",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "garbage at the end of the document"
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "empty",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "illegal value"
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: data"
+    },
+    {
+      "do": "GET clientdata/store",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET clientdata/nothing",
+      "note": "unknown action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Endpoint does not exist"
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "another client sees the same",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "b": 2,
+        "c": "text é",
+        "d": [
+          1,
+          null,
+          {
+            "x": true
+          }
+        ],
+        "e": {
+          "k": null
+        },
+        "f": false
+      }
+    },
+    {
+      "do": "POST clientdata/store",
+      "note": "too much",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Total web client data must not be larger than 1048576 bytes"
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "unchanged",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "b": 2,
+        "c": "text é",
+        "d": [
+          1,
+          null,
+          {
+            "x": true
+          }
+        ],
+        "e": {
+          "k": null
+        },
+        "f": false
+      }
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET clientdata/load",
+      "note": "after a restart",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "b": 2,
+        "c": "text é",
+        "d": [
+          1,
+          null,
+          {
+            "x": true
+          }
+        ],
+        "e": {
+          "k": null
+        },
+        "f": false
+      }
+    }
+  ]
+}

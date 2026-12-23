@@ -1,0 +1,20 @@
+{
+  "about": "Torrents are removed with and without their content.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "form": {"savepath": "{profile}/content"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stalledUP"}, "silent": true},
+    {"do": "POST torrents/add", "form": {"savepath": "{profile}/content"}, "files": {"v1-multi.torrent": "{torrent:v1-multi}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1-multi}"}, "until": {"/0/state": "stalledUP"}, "silent": true},
+    {"do": "POST torrents/delete", "form": {"hashes": "{id:v1}", "deleteFiles": "false"}},
+    {"do": "sleep 700"},
+    {"do": "GET app/getDirectoryContent", "query": {"dirPath": "{profile}/content"}},
+    {"do": "POST torrents/delete", "form": {"hashes": "all", "deleteFiles": "true"}},
+    {"do": "sleep 700"},
+    {"do": "GET app/getDirectoryContent", "query": {"dirPath": "{profile}/content"}},
+    {"do": "GET torrents/info", "note": "none"},
+    {"do": "GET torrents/count"},
+    {"do": "POST torrents/delete", "note": "no truth value", "form": {"hashes": "x", "deleteFiles": "x"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "about": "HTTPS without a certificate falls back to HTTP, but the headers and the cookie are those of HTTPS.",
+  "login": false,
+  "settings": {
+    "WebUI/HTTPS/Enabled": "true"
+  },
+  "steps": [
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "GET app/version"},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST app/setPreferences", "note": "tries again", "form": {"json": {"web_ui_ban_duration": 1}}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "about": "Pages from a directory instead of the built-in ones.",
+  "settings": {
+    "WebUI/AlternativeUIEnabled": "true",
+    "WebUI/RootFolder": "{fixtures}/webui"
+  },
+  "steps": [
+    {"do": "GET /", "note": "public", "client": "b"},
+    {"do": "GET /"},
+    {"do": "GET /robots.txt"},
+    {"do": "GET /views/preferences.html", "note": "the list of languages"},
+    {"do": "GET /nothing.html"},
+    {"do": "GET /views", "note": "a directory"},
+    {"do": "GET /linked/robots.txt", "note": "through a link"},
+    {"do": "GET app/version"},
+    {"do": "POST app/setPreferences", "note": "the built-in pages again", "form": {"json": {"alternative_webui_enabled": false}}},
+    {"do": "GET /", "client": "b"}
+  ]
+}

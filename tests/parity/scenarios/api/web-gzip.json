@@ -1,0 +1,19 @@
+{
+  "about": "When answers are compressed.",
+  "steps": [
+    {"do": "GET app/preferences", "headers": {"Accept-Encoding": "gzip"}},
+    {"do": "GET app/preferences", "note": "no wish"},
+    {"do": "GET app/preferences", "headers": {"Accept-Encoding": "deflate, gzip;q=0.5"}},
+    {"do": "GET app/preferences", "note": "not wanted", "headers": {"Accept-Encoding": "gzip;q=0"}},
+    {"do": "GET app/preferences", "note": "anything", "headers": {"Accept-Encoding": "*"}},
+    {"do": "GET app/preferences", "note": "another one", "headers": {"Accept-Encoding": "br, deflate"}},
+    {"do": "GET app/preferences", "note": "in capitals", "headers": {"Accept-Encoding": "GZIP"}},
+    {"do": "GET app/preferences", "note": "another name", "headers": {"Accept-Encoding": "x-gzip"}},
+    {"do": "GET app/version", "note": "too short", "headers": {"Accept-Encoding": "gzip"}},
+    {"do": "GET /css/style.css", "headers": {"Accept-Encoding": "gzip"}},
+    {"do": "GET /scripts/client.js", "headers": {"Accept-Encoding": "gzip"}},
+    {"do": "GET /images/qbittorrent-tray.svg", "headers": {"Accept-Encoding": "gzip"}},
+    {"do": "GET /images/qbittorrent32.png", "note": "an image is compressed already", "headers": {"Accept-Encoding": "gzip"}},
+    {"do": "HEAD app/preferences", "headers": {"Accept-Encoding": "gzip"}}
+  ]
+}

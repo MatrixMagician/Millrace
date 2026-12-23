@@ -1,0 +1,11 @@
+{
+  "about": "Addresses outside of the whitelist need a login.",
+  "login": false,
+  "settings": {
+    "WebUI/AuthSubnetWhitelistEnabled": "true",
+    "WebUI/AuthSubnetWhitelist": "192.168.0.0/16"
+  },
+  "steps": [
+    {"do": "GET app/version"}
+  ]
+}

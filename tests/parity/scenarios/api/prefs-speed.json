@@ -1,0 +1,16 @@
+{
+  "about": "The preferences of the group \"speed\" with other values, and with wrong ones that are corrected.",
+  "steps": [
+    {"do": "GET app/preferences", "note": "the values at the start"},
+    {"do": "POST app/setPreferences", "note": "other values", "form": {"json": {"dl_limit": 10240, "up_limit": 20480, "alt_dl_limit": 30720, "alt_up_limit": 40960, "bittorrent_protocol": 1, "limit_utp_rate": false, "limit_tcp_overhead": true, "limit_lan_peers": false, "scheduler_enabled": true, "schedule_from_hour": 1, "schedule_from_min": 2, "schedule_to_hour": 3, "schedule_to_min": 4, "scheduler_days": 2}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "numbers that are too small", "form": {"json": {"dl_limit": -7, "up_limit": -7, "alt_dl_limit": -7, "alt_up_limit": -7, "bittorrent_protocol": -7, "schedule_from_hour": -7, "schedule_from_min": -7, "schedule_to_hour": -7, "schedule_to_min": -7, "scheduler_days": -7}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "numbers that are too large", "form": {"json": {"dl_limit": 100000, "up_limit": 100000, "alt_dl_limit": 100000, "alt_up_limit": 100000, "bittorrent_protocol": 100000, "schedule_from_hour": 100000, "schedule_from_min": 100000, "schedule_to_hour": 100000, "schedule_to_min": 100000, "scheduler_days": 100000}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "wrong types", "form": {"json": {"dl_limit": "nonsense", "up_limit": "nonsense", "alt_dl_limit": "nonsense", "alt_up_limit": "nonsense", "bittorrent_protocol": "nonsense", "schedule_from_hour": "nonsense", "schedule_from_min": "nonsense", "schedule_to_hour": "nonsense", "schedule_to_min": "nonsense", "scheduler_days": "nonsense", "limit_utp_rate": "nonsense", "limit_tcp_overhead": "nonsense", "limit_lan_peers": "nonsense", "scheduler_enabled": "nonsense"}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "null", "form": {"json": {"dl_limit": null, "up_limit": null, "alt_dl_limit": null, "alt_up_limit": null, "bittorrent_protocol": null, "limit_utp_rate": null, "limit_tcp_overhead": null, "limit_lan_peers": null, "scheduler_enabled": null, "schedule_from_hour": null, "schedule_from_min": null, "schedule_to_hour": null, "schedule_to_min": null, "scheduler_days": null}}},
+    {"do": "GET app/preferences"}
+  ]
+}

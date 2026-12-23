@@ -1,0 +1,18 @@
+{
+  "about": "The whole session pauses and goes on.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/add", "files": {"a.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "until": {"/0/state": "stalledDL"}},
+    {"do": "POST transfer/pauseSession"},
+    {"do": "sleep 700"},
+    {"do": "GET sync/maindata"},
+    {"do": "POST transfer/pauseSession", "note": "again"},
+    {"do": "GET torrents/info", "note": "the torrent does not say so"},
+    {"do": "POST transfer/resumeSession"},
+    {"do": "sleep 700"},
+    {"do": "GET sync/maindata", "query": {"rid": "1"}},
+    {"do": "POST transfer/resumeSession", "note": "again"},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

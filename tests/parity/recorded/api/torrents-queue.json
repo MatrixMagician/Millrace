@@ -1,0 +1,497 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "b46b171d871db536974e0890275a40f8ca9498a1"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "POST torrents/add",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "651cdc181aea54a17a9647615711404cc1f7ad82"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "a",
+          "priority": 1
+        },
+        {
+          "name": "b",
+          "priority": 2
+        },
+        {
+          "name": "c",
+          "priority": 3
+        },
+        {
+          "name": "d",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/topPrio",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "d",
+          "priority": 1
+        },
+        {
+          "name": "a",
+          "priority": 2
+        },
+        {
+          "name": "b",
+          "priority": 3
+        },
+        {
+          "name": "c",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/bottomPrio",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "d",
+          "priority": 1
+        },
+        {
+          "name": "b",
+          "priority": 2
+        },
+        {
+          "name": "c",
+          "priority": 3
+        },
+        {
+          "name": "a",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/increasePrio",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "d",
+          "priority": 1
+        },
+        {
+          "name": "c",
+          "priority": 2
+        },
+        {
+          "name": "b",
+          "priority": 3
+        },
+        {
+          "name": "a",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/decreasePrio",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "c",
+          "priority": 1
+        },
+        {
+          "name": "d",
+          "priority": 2
+        },
+        {
+          "name": "b",
+          "priority": 3
+        },
+        {
+          "name": "a",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/increasePrio",
+      "note": "the first one stays",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "c",
+          "priority": 1
+        },
+        {
+          "name": "d",
+          "priority": 2
+        },
+        {
+          "name": "b",
+          "priority": 3
+        },
+        {
+          "name": "a",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/topPrio",
+      "note": "two keep their order",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "b",
+          "priority": 1
+        },
+        {
+          "name": "a",
+          "priority": 2
+        },
+        {
+          "name": "c",
+          "priority": 3
+        },
+        {
+          "name": "d",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/decreasePrio",
+      "note": "two",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "c",
+          "priority": 1
+        },
+        {
+          "name": "b",
+          "priority": 2
+        },
+        {
+          "name": "a",
+          "priority": 3
+        },
+        {
+          "name": "d",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/bottomPrio",
+      "note": "all is not a hash here",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "c",
+          "priority": 1
+        },
+        {
+          "name": "b",
+          "priority": 2
+        },
+        {
+          "name": "a",
+          "priority": 3
+        },
+        {
+          "name": "d",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/increasePrio",
+      "note": "unknown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "c",
+          "priority": 1
+        },
+        {
+          "name": "b",
+          "priority": 2
+        },
+        {
+          "name": "a",
+          "priority": 3
+        },
+        {
+          "name": "d",
+          "priority": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "to the top",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "1cb5a9fd895326f9c94da80ec3433840c01ff520"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "e",
+          "priority": 1
+        },
+        {
+          "name": "c",
+          "priority": 2
+        },
+        {
+          "name": "b",
+          "priority": 3
+        },
+        {
+          "name": "a",
+          "priority": 4
+        },
+        {
+          "name": "d",
+          "priority": 5
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/delete",
+      "note": "one goes",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "e",
+          "priority": 1
+        },
+        {
+          "name": "c",
+          "priority": 2
+        },
+        {
+          "name": "b",
+          "priority": 3
+        },
+        {
+          "name": "d",
+          "priority": 4
+        }
+      ]
+    }
+  ]
+}

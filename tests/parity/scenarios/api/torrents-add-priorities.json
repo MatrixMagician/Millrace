@@ -1,0 +1,17 @@
+{
+  "about": "File priorities when a torrent is added.",
+  "steps": [
+    {"do": "POST torrents/add", "note": "with an upload", "form": {"filePriorities": "1"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "POST torrents/add", "note": "two links", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce\nmagnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "filePriorities": "1"}},
+    {"do": "POST torrents/add", "note": "no metadata yet", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "filePriorities": "1"}},
+    {"do": "POST torrents/add", "note": "not a number", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "filePriorities": "x"}},
+    {"do": "POST torrents/add", "note": "unknown priority", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "filePriorities": "3"}},
+    {"do": "POST torrents/add", "note": "unknown plugin", "form": {"urls": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce", "downloader": "nothing"}},
+    {"do": "POST torrents/parseMetadata", "files": {"a.torrent": "{torrent:v1-multi}"}},
+    {"do": "POST torrents/add", "note": "too few", "form": {"urls": "{id:v1-multi}", "filePriorities": "0,1", "stopped": "true"}},
+    {"do": "POST torrents/add", "note": "the metadata is known", "form": {"urls": "{id:v1-multi}", "filePriorities": "0,1,6,7,0", "stopped": "true"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1-multi}"}, "until": {"/0/state": "stoppedDL"}},
+    {"do": "GET torrents/files", "query": {"hash": "{id:v1-multi}"}},
+    {"do": "GET torrents/count"}
+  ]
+}

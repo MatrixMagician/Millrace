@@ -1,0 +1,17 @@
+{
+  "about": "Pages and messages in another language.",
+  "settings": {
+    "Preferences/General/Locale": "de"
+  },
+  "steps": [
+    {"do": "GET /", "note": "the login page", "client": "b"},
+    {"do": "GET /views/preferences.html"},
+    {"do": "GET /scripts/login.js"},
+    {"do": "GET app/getDirectoryContent", "note": "a message", "query": {"dirPath": "x"}},
+    {"do": "GET app/getDirectoryContent", "note": "a message"},
+    {"do": "GET nothing/at-all"},
+    {"do": "POST app/setPreferences", "note": "another language", "form": {"json": {"locale": "fr"}}},
+    {"do": "GET /", "note": "the login page", "client": "b"},
+    {"do": "GET app/getDirectoryContent", "note": "a message", "query": {"dirPath": "x"}}
+  ]
+}

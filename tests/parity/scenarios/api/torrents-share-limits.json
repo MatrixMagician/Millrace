@@ -1,0 +1,30 @@
+{
+  "about": "Share limits of a torrent, and those that it gets from its category and the session.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "POST torrents/setShareLimits", "form": {"hashes": "{id:v1}", "ratioLimit": "1.5", "seedingTimeLimit": "60", "inactiveSeedingTimeLimit": "30", "shareLimitAction": "Stop", "shareLimitsMode": "MatchAll"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setShareLimits", "form": {"hashes": "{id:v1}", "ratioLimit": "1.5", "seedingTimeLimit": "60", "inactiveSeedingTimeLimit": "30", "shareLimitAction": "Remove", "shareLimitsMode": "MatchAny"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setShareLimits", "form": {"hashes": "{id:v1}", "ratioLimit": "1.5", "seedingTimeLimit": "60", "inactiveSeedingTimeLimit": "30", "shareLimitAction": "RemoveWithContent", "shareLimitsMode": "MatchAll"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setShareLimits", "form": {"hashes": "{id:v1}", "ratioLimit": "1.5", "seedingTimeLimit": "60", "inactiveSeedingTimeLimit": "30", "shareLimitAction": "EnableSuperSeeding", "shareLimitsMode": "MatchAll"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setShareLimits", "note": "no limits", "form": {"hashes": "{id:v1}", "ratioLimit": "-1", "seedingTimeLimit": "-1", "inactiveSeedingTimeLimit": "-1", "shareLimitAction": "Default", "shareLimitsMode": "Default"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setShareLimits", "note": "as the category", "form": {"hashes": "{id:v1}", "ratioLimit": "-2", "seedingTimeLimit": "-2", "inactiveSeedingTimeLimit": "-2", "shareLimitAction": "Default", "shareLimitsMode": "Default"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST app/setPreferences", "note": "limits of the session", "form": {"json": {"max_ratio": 3.5, "max_seeding_time": 100}}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/createCategory", "form": {"category": "c", "ratioLimit": "2.25", "shareLimitAction": "Remove"}},
+    {"do": "POST torrents/setCategory", "form": {"hashes": "{id:v1}", "category": "c"}},
+    {"do": "GET torrents/info", "note": "the limits of the category", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setShareLimits", "note": "nonsense", "form": {"hashes": "{id:v1}", "ratioLimit": "x", "seedingTimeLimit": "x", "inactiveSeedingTimeLimit": "", "shareLimitAction": "x", "shareLimitsMode": "x"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setShareLimits", "note": "below the smallest values", "form": {"hashes": "{id:v1}", "ratioLimit": "-5", "seedingTimeLimit": "-5", "inactiveSeedingTimeLimit": "-5", "shareLimitAction": "Stop", "shareLimitsMode": "MatchAll"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setShareLimits", "note": "above the largest value", "form": {"hashes": "{id:v1}", "ratioLimit": "99999", "seedingTimeLimit": "60", "inactiveSeedingTimeLimit": "30", "shareLimitAction": "Stop", "shareLimitsMode": "MatchAll"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}}
+  ]
+}

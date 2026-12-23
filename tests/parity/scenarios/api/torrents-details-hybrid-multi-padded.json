@@ -1,0 +1,16 @@
+{
+  "about": "Everything about the torrent hybrid-multi-padded, which is complete.",
+  "steps": [
+    {"do": "POST torrents/add", "form": {"stopCondition": "FilesChecked", "savepath": "{profile}/content"}, "files": {"hybrid-multi-padded.torrent": "{torrent:hybrid-multi-padded}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:hybrid-multi-padded}"}, "until": {"/0/state": "stoppedUP"}, "silent": true},
+    {"do": "GET torrents/info", "query": {"includeFiles": "true", "includeTrackers": "true", "hashes": "{id:hybrid-multi-padded}"}},
+    {"do": "GET torrents/properties", "query": {"hash": "{id:hybrid-multi-padded}"}},
+    {"do": "GET torrents/files", "query": {"hash": "{id:hybrid-multi-padded}"}},
+    {"do": "GET torrents/pieceHashes", "query": {"hash": "{id:hybrid-multi-padded}"}},
+    {"do": "GET torrents/pieceStates", "query": {"hash": "{id:hybrid-multi-padded}"}},
+    {"do": "GET torrents/pieceAvailability", "query": {"hash": "{id:hybrid-multi-padded}"}},
+    {"do": "GET torrents/trackers", "query": {"hash": "{id:hybrid-multi-padded}"}},
+    {"do": "GET torrents/webseeds", "query": {"hash": "{id:hybrid-multi-padded}"}},
+    {"do": "GET torrents/export", "query": {"hash": "{id:hybrid-multi-padded}"}}
+  ]
+}

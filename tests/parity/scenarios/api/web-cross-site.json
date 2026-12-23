@@ -1,0 +1,26 @@
+{
+  "about": "Requests that another site has started.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "GET app/version", "note": "same origin", "headers": {"Origin": "http://127.0.0.1:{web_port}"}},
+    {"do": "GET app/version", "note": "the scheme does not matter", "headers": {"Origin": "https://127.0.0.1:{web_port}"}},
+    {"do": "GET app/version", "note": "another host", "headers": {"Origin": "http://example.org"}},
+    {"do": "GET app/version", "note": "another port", "headers": {"Origin": "http://127.0.0.1:1"}},
+    {"do": "GET app/version", "note": "no port", "headers": {"Origin": "http://127.0.0.1"}},
+    {"do": "GET app/version", "note": "an origin that is not a URL", "headers": {"Origin": "null"}},
+    {"do": "GET app/version", "note": "an empty origin", "headers": {"Origin": ""}},
+    {"do": "GET app/version", "note": "same site", "headers": {"Referer": "http://127.0.0.1:{web_port}/page?x=1"}},
+    {"do": "GET app/version", "note": "another site", "headers": {"Referer": "http://example.org/"}},
+    {"do": "GET app/version", "note": "the origin counts more", "headers": {"Origin": "http://127.0.0.1:{web_port}", "Referer": "http://example.org/"}},
+    {"do": "GET app/version", "note": "from the page itself", "headers": {"Sec-Fetch-Site": "same-origin"}},
+    {"do": "GET app/version", "note": "from the address bar", "headers": {"Sec-Fetch-Site": "None"}},
+    {"do": "GET app/version", "note": "another page of the site", "headers": {"Sec-Fetch-Site": "same-site"}},
+    {"do": "GET app/version", "note": "another site", "headers": {"Sec-Fetch-Site": "cross-site"}},
+    {"do": "GET app/version", "note": "the browser knows better than the origin", "headers": {"Sec-Fetch-Site": "same-origin", "Origin": "http://example.org"}},
+    {"do": "GET /", "note": "the main page is open to links", "headers": {"Sec-Fetch-Site": "cross-site"}},
+    {"do": "GET /index.html", "note": "the same page", "headers": {"Origin": "http://example.org"}},
+    {"do": "GET /css/style.css", "note": "a file is not", "headers": {"Origin": "http://example.org"}},
+    {"do": "POST auth/login", "note": "a login is not", "form": {"username": "{user}", "password": "{password}"}, "client": "b", "headers": {"Origin": "http://example.org"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

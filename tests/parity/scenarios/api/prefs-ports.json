@@ -1,0 +1,19 @@
+{
+  "about": "Ports, and what a new port of the WebUI means for the session.",
+  "steps": [
+    {"do": "POST app/setPreferences", "note": "another port for torrents", "form": {"json": "{\"listen_port\": {seeder_port}, \"ssl_enabled\": true, \"ssl_listen_port\": {world_port}}"}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "a random port, which wins", "form": {"json": {"random_port": true, "listen_port": 5}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "off means nothing", "form": {"json": {"random_port": false}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "out of range", "form": {"json": {"listen_port": 70000, "ssl_listen_port": -1}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "form": {"json": {"listen_port": 0, "ssl_listen_port": 0}}},
+    {"do": "GET app/preferences"},
+    {"do": "POST app/setPreferences", "note": "another port for the WebUI", "form": {"json": "{\"web_ui_port\": {seeder_port}}"}},
+    {"do": "GET app/version", "note": "the cookie has another name now", "port": "{seeder_port}"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "port": "{seeder_port}"},
+    {"do": "GET app/preferences", "port": "{seeder_port}"}
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "steps": [
+    {
+      "do": "GET app/cookies",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "two",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/cookies",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "domain": "example.org",
+          "expirationDate": 4102444800,
+          "name": "a",
+          "path": "/",
+          "value": "1"
+        },
+        {
+          "domain": ".example.com",
+          "expirationDate": 4102444800,
+          "name": "b",
+          "path": "/sub",
+          "value": "Ã© \"x\""
+        }
+      ]
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "fields left out",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/cookies",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "domain": "",
+          "expirationDate": -1,
+          "name": "only",
+          "path": "",
+          "value": ""
+        },
+        {
+          "domain": "",
+          "expirationDate": -1,
+          "name": "",
+          "path": "",
+          "value": ""
+        },
+        {
+          "domain": "example.net",
+          "expirationDate": 0,
+          "name": "",
+          "path": "",
+          "value": ""
+        },
+        {
+          "domain": "",
+          "expirationDate": -1,
+          "name": "",
+          "path": "",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "in the past",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/cookies",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "domain": "example.org",
+          "expirationDate": 1,
+          "name": "old",
+          "path": "",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/cookies",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "not a list",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "cookies must be array"
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "not an object",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Bad Request"
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "not JSON",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "illegal value"
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "empty",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "illegal value"
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "cut off",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "unterminated object"
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: cookies"
+    },
+    {
+      "do": "GET app/setCookies",
+      "note": "wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "POST app/setCookies",
+      "note": "saved",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET app/cookies",
+      "note": "after a restart",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "domain": "example.org",
+          "expirationDate": 4102444800,
+          "name": "a",
+          "path": "/",
+          "value": "1"
+        }
+      ]
+    }
+  ]
+}

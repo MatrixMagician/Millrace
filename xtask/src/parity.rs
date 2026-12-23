@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::upstream::repo_root;
 
-const IMAGE: &str = "millrace-upstream-nox:5.3.1";
+pub const IMAGE: &str = "millrace-upstream-nox:5.3.1";
 const USER: &str = "admin";
 const PASSWORD: &str = "parity-harness";
 const BOOT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -190,7 +190,7 @@ fn normalise(value: &mut Value) {
 
 /// Runs upstream again whenever the marker of its end is removed. Starting a stopped container again
 /// can lose its published port.
-const RUN: &str = "while true; do \
+pub const RUN: &str = "while true; do \
     qbittorrent-nox --profile=/profile --confirm-legal-notice --webui-port=$0; \
     touch /profile/stopped; \
     while [ -e /profile/stopped ]; do sleep 0.1; done; \
@@ -364,12 +364,12 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
-fn text(output: &Output) -> String {
+pub fn text(output: &Output) -> String {
     [&output.stdout[..], &output.stderr[..]].map(String::from_utf8_lossy).concat()
 }
 
 /// `MR_CONTAINER` or the first of Apple's `container`, `docker` and `podman` that has the image.
-fn runtime() -> Result<String> {
+pub fn runtime() -> Result<String> {
     if let Ok(runtime) = std::env::var("MR_CONTAINER") {
         return Ok(runtime);
     }

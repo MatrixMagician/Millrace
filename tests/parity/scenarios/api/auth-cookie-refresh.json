@@ -1,0 +1,17 @@
+{
+  "about": "The cookie is sent again after half its life, and after every change of the settings.",
+  "login": false,
+  "settings": {
+    "WebUI/SessionTimeout": "20"
+  },
+  "steps": [
+    {"do": "POST auth/login", "note": "lasts 20 seconds", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "GET app/version", "note": "no new cookie"},
+    {"do": "sleep 10500"},
+    {"do": "GET app/version", "note": "a new cookie"},
+    {"do": "GET app/version", "note": "no new cookie"},
+    {"do": "POST app/setPreferences", "note": "a change of the settings", "form": {"json": {"web_ui_session_timeout": 40}}},
+    {"do": "GET app/version", "note": "a new cookie"},
+    {"do": "GET app/version", "note": "no new cookie"}
+  ]
+}

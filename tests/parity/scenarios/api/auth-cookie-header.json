@@ -1,0 +1,12 @@
+{
+  "about": "Which cookies count as a session.",
+  "login": false,
+  "steps": [
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "capture": {"cookie": "header:set-cookie"}},
+    {"do": "GET app/version", "note": "unknown session", "client": "b", "headers": {"Cookie": "QBT_SID_{web_port}=AAAA"}},
+    {"do": "GET app/version", "note": "empty session", "client": "b", "headers": {"Cookie": "QBT_SID_{web_port}="}},
+    {"do": "GET app/version", "note": "the old name of the cookie", "client": "b", "headers": {"Cookie": "SID=AAAA"}},
+    {"do": "GET app/version", "note": "attributes are cookies of their own", "client": "b", "headers": {"Cookie": "{cookie}"}},
+    {"do": "GET app/version", "note": "among other cookies", "client": "b", "headers": {"Cookie": "a=b; nothing;; c = d ;{cookie}"}}
+  ]
+}

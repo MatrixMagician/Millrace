@@ -1,0 +1,22 @@
+{
+  "about": "Versions and paths, with every method that an action without a method of its own accepts.",
+  "steps": [
+    {"do": "GET app/version"},
+    {"do": "POST app/version"},
+    {"do": "HEAD app/version"},
+    {"do": "GET app/webapiVersion"},
+    {"do": "GET app/buildInfo"},
+    {"do": "HEAD app/buildInfo"},
+    {"do": "GET app/processInfo"},
+    {"do": "GET app/defaultSavePath"},
+    {"do": "GET app/nothing", "note": "unknown action"},
+    {"do": "POST app/nothing", "note": "unknown action"},
+    {"do": "GET nothing/version", "note": "unknown controller"},
+    {"do": "GET app", "note": "no action"},
+    {"do": "GET app/version/", "note": "slash at the end"},
+    {"do": "GET app/ver-sion", "note": "character that no action has"},
+    {"do": "GET /api/v2/", "note": "no controller"},
+    {"do": "GET /api/v2"},
+    {"do": "GET /api/v1/app/version"}
+  ]
+}

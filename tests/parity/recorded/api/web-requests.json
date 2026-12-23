@@ -1,0 +1,206 @@
+{
+  "steps": [
+    {
+      "do": "raw",
+      "note": "two requests on one connection",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/plain",
+        "standard headers": true
+      },
+      "body": "User-agent: *\nDisallow: /\n"
+    },
+    {
+      "do": "raw",
+      "note": "two requests on one connection",
+      "status": 403,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Forbidden"
+    },
+    {
+      "do": "raw",
+      "note": "an unknown method",
+      "status": 501,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "OPTIONS",
+      "status": 501,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "DELETE",
+      "status": 501,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "a method in lower case",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "no version",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "HTTP/1.0",
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "text/plain",
+        "standard headers": true
+      },
+      "body": "User-agent: *\nDisallow: /\n"
+    },
+    {
+      "do": "raw",
+      "note": "a header without a colon",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "a space in the path",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "a length that is not a number",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "a negative length",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "a length above 64 MiB",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "raw",
+      "note": "no length",
+      "status": 401,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unauthorized"
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a body of an unknown type",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a body without a type",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a form with a character set",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a multipart form",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a multipart form without a boundary",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "note": "a part without a name",
+      "status": 400,
+      "headers": {
+        "connection": "close"
+      },
+      "body": null
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "about": "Messages by kind and number.",
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST auth/login", "note": "a warning", "form": {"username": "x", "password": "x"}, "client": "b"},
+    {"do": "POST auth/login", "note": "a normal message", "form": {"username": "{user}", "password": "{password}"}, "client": "c"},
+    {"do": "POST app/setPreferences", "note": "a critical message", "form": {"json": {"use_https": true}}},
+    {"do": "POST app/setPreferences", "form": {"json": {"use_https": false}}},
+    {"do": "POST app/setPreferences", "note": "information", "form": {"json": {"listen_port": "{seeder_port}"}}},
+    {"do": "sleep 700"},
+    {"do": "GET log/main", "note": "all of them", "query": {"last_known_id": "{last}"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}", "normal": "false"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}", "info": "false"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}", "warning": "false"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}", "critical": "false"}},
+    {"do": "GET log/main", "note": "none", "query": {"last_known_id": "{last}", "normal": "false", "info": "false", "warning": "false", "critical": "false"}},
+    {"do": "GET log/main", "note": "a value that is not a truth value", "query": {"last_known_id": "{last}", "normal": "nonsense"}},
+    {"do": "GET log/main", "note": "a number that does not exist yet", "query": {"last_known_id": "100000"}},
+    {"do": "GET log/nothing", "note": "unknown action"},
+    {"do": "GET log/peers", "note": "nobody was blocked"},
+    {"do": "GET log/peers", "query": {"last_known_id": "5"}}
+  ]
+}

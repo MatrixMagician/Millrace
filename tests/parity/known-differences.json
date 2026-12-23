@@ -1,0 +1,61 @@
+{
+  "prefs-advanced": {
+    "why": "Upstream keeps a number that stands for nothing until the restart and then uses the default. Millrace uses the default at once.",
+    "where": [
+      "step 4, GET app/preferences: /body/disk_io_read_mode",
+      "step 4, GET app/preferences: /body/disk_io_type",
+      "step 4, GET app/preferences: /body/disk_io_write_mode",
+      "step 6, GET app/preferences: /body/disk_io_read_mode",
+      "step 6, GET app/preferences: /body/disk_io_type",
+      "step 6, GET app/preferences: /body/disk_io_write_mode"
+    ]
+  },
+  "prefs-libtorrent": {
+    "why": "Upstream keeps a number that stands for nothing until the restart and then uses the default. Millrace uses the default at once.",
+    "where": [
+      "step 4, GET app/preferences: /body/upload_choking_algorithm",
+      "step 4, GET app/preferences: /body/upload_slots_behavior",
+      "step 4, GET app/preferences: /body/utp_tcp_mixed_mode",
+      "step 6, GET app/preferences: /body/upload_choking_algorithm",
+      "step 6, GET app/preferences: /body/upload_slots_behavior",
+      "step 6, GET app/preferences: /body/utp_tcp_mixed_mode"
+    ]
+  },
+  "torrents-ssl": {
+    "why": "Upstream writes the same key in the older RSA format. Millrace returns it as it was given.",
+    "where": [
+      "step 3, GET torrents/SSLParameters: /body/ssl_private_key",
+      "step 7, GET torrents/SSLParameters (unchanged): /body/ssl_private_key",
+      "step 9, GET torrents/SSLParameters: /body/ssl_private_key"
+    ]
+  },
+  "web-language": {
+    "why": "Messages of the Web API are English until the program's own translations come with M10. The pages are translated.",
+    "where": [
+      "step 3, GET app/getDirectoryContent (a message): /body",
+      "step 4, GET app/getDirectoryContent (a message): /body",
+      "step 8, GET app/getDirectoryContent (a message): /body"
+    ]
+  },
+  "torrents-file-priority-mixed": {
+    "why": "Upstream shows the number that it was given. Millrace takes it for 7, the highest priority.",
+    "where": [
+      "step 2, GET torrents/files (at once): /body/0/priority",
+      "step 3, GET torrents/files (later): /body/0/priority"
+    ]
+  },
+  "torrents-export-restart": {
+    "why": "libtorrent 2.0 damages the tree of a v2 torrent with several files when it saves it. The recording was made with 2.0, and 2.1 does it right.",
+    "libtorrent": "2.1",
+    "where": [
+      "step 9, GET torrents/export (v2-multi after a restart): /status",
+      "step 9, GET torrents/export (v2-multi after a restart): /headers/content-disposition",
+      "step 9, GET torrents/export (v2-multi after a restart): /headers/content-type",
+      "step 9, GET torrents/export (v2-multi after a restart): /body",
+      "step 10, GET torrents/export (hybrid-multi-padded after a restart): /status",
+      "step 10, GET torrents/export (hybrid-multi-padded after a restart): /headers/content-disposition",
+      "step 10, GET torrents/export (hybrid-multi-padded after a restart): /headers/content-type",
+      "step 10, GET torrents/export (hybrid-multi-padded after a restart): /body"
+    ]
+  }
+}

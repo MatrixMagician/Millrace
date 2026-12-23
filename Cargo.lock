@@ -1011,6 +1011,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mr-parity"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "mr-swarm"
 version = "0.1.0"
 dependencies = [
@@ -2137,6 +2149,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "clap",
+ "mr-parity",
  "pbkdf2",
  "quick-xml",
  "regex",

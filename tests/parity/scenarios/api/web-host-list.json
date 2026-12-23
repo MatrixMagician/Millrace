@@ -1,0 +1,20 @@
+{
+  "about": "Only the host names in the list are allowed.",
+  "settings": {
+    "WebUI/ServerDomains": "\"example.org; *.test;nas?\""
+  },
+  "steps": [
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "GET app/version", "note": "the address itself", "headers": {"Host": "127.0.0.1:{web_port}"}},
+    {"do": "GET app/version", "note": "in the list", "headers": {"Host": "example.org:{web_port}"}},
+    {"do": "GET app/version", "note": "in another case", "headers": {"Host": "EXAMPLE.org"}},
+    {"do": "GET app/version", "note": "a subdomain that no wildcard allows", "headers": {"Host": "a.example.org"}},
+    {"do": "GET app/version", "note": "a wildcard", "headers": {"Host": "a.b.test"}},
+    {"do": "GET app/version", "note": "a question mark", "headers": {"Host": "nas1"}},
+    {"do": "GET app/version", "note": "two characters for one question mark", "headers": {"Host": "nas12"}},
+    {"do": "GET app/version", "note": "not in the list", "headers": {"Host": "example.com"}},
+    {"do": "GET app/version", "note": "localhost", "headers": {"Host": "localhost:{web_port}"}},
+    {"do": "GET app/version", "note": "no header", "headers": {"Host": null}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

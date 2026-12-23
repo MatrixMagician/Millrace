@@ -1,0 +1,198 @@
+{
+  "steps": [
+    {
+      "do": "GET app/getDirectoryContent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/multi",
+        "{profile}/content/single.bin"
+      ]
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/multi"
+      ]
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/multi/a.bin",
+        "{profile}/content/multi/empty",
+        "{profile}/content/multi/one",
+        "{profile}/content/multi/z.bin"
+      ]
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/multi/a.bin",
+        "{profile}/content/multi/empty",
+        "{profile}/content/multi/one",
+        "{profile}/content/multi/sub",
+        "{profile}/content/multi/z.bin"
+      ]
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "with metadata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "creation_date": "<time>",
+          "last_access_date": "<time>",
+          "last_modification_date": "<time>",
+          "name": "multi",
+          "type": "dir"
+        },
+        {
+          "creation_date": "<time>",
+          "last_access_date": "<time>",
+          "last_modification_date": "<time>",
+          "name": "single.bin",
+          "size": 1500000,
+          "type": "file"
+        }
+      ]
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/multi",
+        "{profile}/content/single.bin"
+      ]
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "unknown mode",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid mode, allowed values: all, dirs, files"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "a mode without a value",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid mode, allowed values: all, dirs, files"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: dirPath"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "empty",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid directory path"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "relative",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid directory path"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "a path of Qt",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid directory path"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "does not exist",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Directory does not exist"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "a file",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Directory does not exist"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "dots in the path",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/multi/sub/é中.bin"
+      ]
+    },
+    {
+      "do": "POST app/getDirectoryContent",
+      "note": "POST",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/content/multi/sub/é中.bin"
+      ]
+    }
+  ]
+}

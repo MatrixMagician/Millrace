@@ -1,0 +1,29 @@
+{
+  "about": "Tags of torrents.",
+  "steps": [
+    {"do": "GET torrents/tags", "note": "none"},
+    {"do": "POST torrents/createTags", "form": {"tags": "b, a ,,A,é x"}},
+    {"do": "GET torrents/tags"},
+    {"do": "POST torrents/createTags", "note": "again", "form": {"tags": "a"}},
+    {"do": "POST torrents/createTags", "note": "empty", "form": {"tags": ""}},
+    {"do": "POST torrents/add", "form": {"stopped": "true", "tags": "one,two , a"}, "files": {"v1.torrent": "{torrent:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}, "until": {"/0/state": "stoppedDL"}, "silent": true},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/tags"},
+    {"do": "POST torrents/addTags", "form": {"hashes": "{id:v1}", "tags": "three,one"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/removeTags", "form": {"hashes": "{id:v1}", "tags": "one,nothing"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/setTags", "form": {"hashes": "{id:v1}", "tags": "x,a"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/deleteTags", "note": "from the torrent as well", "form": {"tags": "x,nothing"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/removeTags", "note": "all of them", "form": {"hashes": "{id:v1}"}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/addTags", "form": {"hashes": "all", "tags": "x"}},
+    {"do": "POST torrents/setTags", "note": "none", "form": {"hashes": "all", "tags": ""}},
+    {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
+    {"do": "POST torrents/removeTags", "note": "an empty list", "form": {"hashes": "all", "tags": ""}},
+    {"do": "GET torrents/tags"}
+  ]
+}
