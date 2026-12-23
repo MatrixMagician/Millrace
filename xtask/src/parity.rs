@@ -16,7 +16,7 @@ use crate::upstream::repo_root;
 const IMAGE: &str = "millrace-upstream-nox:5.3.1";
 const USER: &str = "admin";
 const PASSWORD: &str = "parity-harness";
-const BOOT_TIMEOUT: Duration = Duration::from_secs(60);
+const BOOT_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub fn run(port: u16, check: bool) -> Result<()> {
     let upstream = Instance::boot(port)?;
@@ -188,23 +188,37 @@ fn normalise(value: &mut Value) {
     }
 }
 
+/// Runs upstream again whenever the marker of its end is removed. Starting a stopped container again
+/// can lose its published port.
+const RUN: &str = "while true; do \
+    qbittorrent-nox --profile=/profile --confirm-legal-notice --webui-port=$0; \
+    touch /profile/stopped; \
+    while [ -e /profile/stopped ]; do sleep 0.1; done; \
+    done";
+
 /// A running container with a fresh profile. Dropping it removes the container and the profile.
-struct Instance {
+pub struct Instance {
     runtime: String,
     name: String,
-    profile: PathBuf,
+    pub profile: PathBuf,
     base: String,
     cookie: String,
 }
 
 impl Instance {
     fn boot(port: u16) -> Result<Self> {
+        Self::boot_with(port, "", &[])
+    }
+
+    /// `settings` go in front of the fixture's. `volumes` are pairs of a host directory and its
+    /// place in the container.
+    pub fn boot_with(port: u16, settings: &str, volumes: &[(&Path, &str)]) -> Result<Self> {
         let name = format!("millrace-parity-{port}");
         let profile = repo_root().join("target/parity").join(&name);
         if profile.exists() {
             fs::remove_dir_all(&profile)?;
         }
-        write_profile(&profile)?;
+        write_profile(&profile, settings)?;
         let mut instance = Self {
             runtime: runtime()?,
             name,
@@ -219,8 +233,12 @@ impl Instance {
             .arg(format!("127.0.0.1:{port}:{port}"))
             .arg("--volume")
             .arg(format!("{}:/profile", instance.profile.display()))
-            .args([IMAGE, "--profile=/profile", "--confirm-legal-notice"])
-            .arg(format!("--webui-port={port}"))
+            .args(
+                volumes
+                    .iter()
+                    .flat_map(|(host, inside)| ["--volume".to_owned(), format!("{}:{inside}", host.display())]),
+            )
+            .args(["--entrypoint", "sh", IMAGE, "-c", RUN, &port.to_string()])
             .output()?;
         ensure!(output.status.success(), "starting {IMAGE}: {}", text(&output));
         instance.wait_until_ready()?;
@@ -250,14 +268,14 @@ impl Instance {
         Ok(())
     }
 
-    fn get(&self, action: &str) -> Result<String> {
+    pub fn get(&self, action: &str) -> Result<String> {
         let mut response =
             agent().get(format!("{}/api/v2/{action}", self.base)).header("Cookie", &self.cookie).call()?;
         ensure!(response.status().is_success(), "{action} returned {}", response.status());
         Ok(response.body_mut().read_to_string()?)
     }
 
-    fn post(&self, action: &str, fields: &[(&str, &str)]) -> Result<()> {
+    pub fn post(&self, action: &str, fields: &[(&str, &str)]) -> Result<()> {
         let request = agent().post(format!("{}/api/v2/{action}", self.base)).header("Cookie", &self.cookie);
         let mut response = request.send_form(fields.iter().copied())?;
         let body = response.body_mut().read_to_string()?;
@@ -265,7 +283,7 @@ impl Instance {
         Ok(())
     }
 
-    fn add_torrent(&self, torrent: &[u8], options: &[(&str, &str)]) -> Result<()> {
+    pub fn add_torrent(&self, torrent: &[u8], options: &[(&str, &str)]) -> Result<()> {
         const BOUNDARY: &str = "millrace-parity";
         let mut body = Vec::new();
         for (name, value) in options {
@@ -286,16 +304,38 @@ impl Instance {
         Ok(())
     }
 
+    pub fn exec_command(&self, arguments: &[&str]) -> Command {
+        let mut command = Command::new(&self.runtime);
+        command.args(["exec", "--interactive", &self.name]).args(arguments);
+        command
+    }
+
+    pub fn exec(&self, arguments: &[&str]) -> Result<()> {
+        let output = self.exec_command(arguments).output()?;
+        ensure!(output.status.success(), "{arguments:?}: {}", text(&output));
+        Ok(())
+    }
+
+    /// Ends upstream in an orderly way and starts it again on the same profile.
+    pub fn restart(&mut self) -> Result<()> {
+        self.restart_with(|_| Ok(()))
+    }
+
+    /// `change` gets the profile while upstream does not run.
+    fn restart_with(&mut self, change: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
+        self.post("app/shutdown", &[])?;
+        self.wait_until_stopped()?;
+        change(&self.profile)?;
+        fs::remove_file(self.profile.join("stopped"))?;
+        self.wait_until_ready()?;
+        self.login()
+    }
+
     fn wait_until_stopped(&self) -> Result<()> {
         let deadline = Instant::now() + BOOT_TIMEOUT;
-        while agent().get(&self.base).call().is_ok() {
+        while !self.profile.join("stopped").exists() {
             ensure!(Instant::now() < deadline, "upstream did not stop");
-            sleep(Duration::from_millis(200));
-        }
-        // The WebUI closes before the last files are written. The container ends after them.
-        while Command::new(&self.runtime).args(["exec", &self.name, "true"]).output()?.status.success() {
-            ensure!(Instant::now() < deadline, "the container did not stop");
-            sleep(Duration::from_millis(200));
+            sleep(Duration::from_millis(100));
         }
         Ok(())
     }
@@ -303,7 +343,7 @@ impl Instance {
 
 impl Drop for Instance {
     fn drop(&mut self) {
-        for arguments in [&["stop", self.name.as_str()][..], &["rm", self.name.as_str()][..]] {
+        for arguments in [&["stop", "--time", "1", self.name.as_str()][..], &["rm", self.name.as_str()][..]] {
             match Command::new(&self.runtime).args(arguments).output() {
                 Ok(output) if output.status.success() => {}
                 Ok(output) => eprintln!("{} {arguments:?}: {}", self.runtime, text(&output)),
@@ -342,13 +382,137 @@ fn runtime() -> Result<String> {
     bail!("no container runtime has {IMAGE}. Build containers/upstream-nox.Containerfile first")
 }
 
-fn write_profile(profile: &Path) -> Result<()> {
+fn write_profile(profile: &Path, settings: &str) -> Result<()> {
     let salt = [7_u8; 16];
     let key = pbkdf2::pbkdf2_hmac_array::<sha2::Sha512, 64>(PASSWORD.as_bytes(), &salt, 100_000);
     let hash = format!("{}:{}", BASE64_STANDARD.encode(salt), BASE64_STANDARD.encode(key));
     let fixture = fs::read_to_string(repo_root().join("tests/parity/fixtures/qBittorrent.conf"))?;
     let directory = profile.join("qBittorrent/config");
     fs::create_dir_all(&directory)?;
-    fs::write(directory.join("qBittorrent.conf"), fixture.replace("{password_hash}", &hash))?;
+    fs::write(directory.join("qBittorrent.conf"), settings.to_owned() + &fixture.replace("{password_hash}", &hash))?;
+    Ok(())
+}
+
+/// Has upstream bring old settings files up to date, and keeps the results as the expectation for
+/// `mr-app`.
+pub fn record_upgrades() -> Result<()> {
+    const SCRIPT: &str = "cd /profile; for old in *.conf; do
+            name=${old%.conf}; mkdir -p $name/qBittorrent/config; cp $old $name/qBittorrent/config/qBittorrent.conf
+            qbittorrent-nox --profile=/profile/$name --confirm-legal-notice > $name/output 2>&1 &
+        done; sleep 8; kill $(pidof qbittorrent-nox); wait";
+    let directory = repo_root().join("target/parity/old-settings");
+    if directory.exists() {
+        fs::remove_dir_all(&directory)?;
+    }
+    let fixtures = repo_root().join("tests/parity/fixtures/old-settings");
+    let names: Vec<_> = fs::read_dir(&fixtures)?.map(|entry| Ok(entry?.file_name())).collect::<Result<_>>()?;
+    for name in &names {
+        copy_new(&fixtures.join(name), &directory.join(name))?;
+    }
+    let output = Command::new(runtime()?)
+        .args(["run", "--rm", "--volume", &format!("{}:/profile", directory.display())])
+        .args(["--entrypoint", "sh", IMAGE, "-c", SCRIPT])
+        .output()?;
+    ensure!(output.status.success(), "{}", text(&output));
+    for name in &names {
+        let base = directory.join(Path::new(name).with_extension("")).join("qBittorrent/config/qBittorrent.conf");
+        copy_new(&base, &repo_root().join("tests/parity/recorded/upgraded-settings").join(name))?;
+    }
+    println!("recorded {} settings files", names.len());
+    Ok(())
+}
+
+/// Takes a profile from upstream to Millrace and back, and compares what upstream says about it.
+/// Millrace adds torrents of its own on the way.
+pub fn cross_profile(port: u16) -> Result<()> {
+    const MILLRACE: &str = r#"set -e
+        nox="$0/millrace-nox --profile=/profile/new"; log=/profile/new/millrace/data/logs/millrace.log
+        run() { # <restored torrents to wait for> <arguments>...
+            restored=$1; shift; rm -f $log; $nox "$@" & pid=$!
+            for i in $(seq 200); do
+                if [ "$(grep -c "Restored torrent" $log)" = $restored ] && grep -q "Added new torrent" $log; then
+                    kill $pid; wait $pid; return
+                fi
+                sleep 0.1
+            done
+            cat $log; kill -9 $pid; exit 1
+        }
+        $nox --import-profile=/profile/old
+        run $1 --add-stopped=true --category=mine/new --save-path=/profile/mine --sequential --first-and-last \
+            /profile/torrents/v2-multi.torrent
+        run $(($1 + 1)) --add-stopped=true "magnet:?xt=urn:btih:00000000000000000000000000000000000000aa&dn=a+link""#;
+    let corpus = repo_root().join("crates/mr-core/tests/corpus/upstream-profile");
+    let mut recorded: Vec<Value> = serde_json::from_str(&fs::read_to_string(corpus.join("torrents.json"))?)?;
+    // Taken out of the profile, so that Millrace can add it.
+    const V2_MULTI: &str = "1cb5a9fd895326f9c94da80ec3433840c01ff520";
+    recorded.retain(|info| info["hash"] != V2_MULTI);
+
+    let programs = crate::states::programs("millrace-nox")?;
+    let mut upstream = Instance::boot_with(port, "", &[(&programs, crate::states::SWARM)])?;
+    copy_tree(&corpus, &upstream.profile.join("old/qBittorrent"))?;
+    for extension in ["fastresume", "torrent"] {
+        let backup = upstream.profile.join("old/qBittorrent/data/BT_backup");
+        fs::remove_file(backup.join(V2_MULTI).with_extension(extension))?;
+    }
+    upstream.exec(&[
+        &format!("{}/mr-fixtures", crate::states::SWARM),
+        "/profile/torrents",
+        "http://127.0.0.1:9/announce",
+        "/profile/content",
+    ])?;
+    upstream.exec(&["sh", "-c", MILLRACE, crate::states::SWARM, &recorded.len().to_string()])?;
+
+    upstream.restart_with(|profile| {
+        fs::remove_dir_all(profile.join("qBittorrent"))?;
+        fs::rename(profile.join("new/millrace"), profile.join("qBittorrent"))?;
+        let config = profile.join("qBittorrent/config");
+        Ok(fs::rename(config.join("millrace.conf"), config.join("qBittorrent.conf"))?)
+    })?;
+    let deadline = Instant::now() + BOOT_TIMEOUT;
+    let infos = loop {
+        let infos: Vec<Value> = serde_json::from_str(&upstream.get("torrents/info")?)?;
+        let is_busy = |info: &Value| info["state"].as_str().is_none_or(|state| state.starts_with("checking"));
+        if !infos.is_empty() && !infos.iter().any(is_busy) {
+            break infos;
+        }
+        ensure!(Instant::now() < deadline, "upstream does not settle: {infos:?}");
+        sleep(Duration::from_millis(200));
+    };
+    let position =
+        |name: &str| infos.iter().position(|info| info["name"] == name).with_context(|| format!("no {name}"));
+    let link = infos[position("a link")?].clone();
+    ensure!(link["state"] == "stoppedDL", "{link}");
+    let known: BTreeSet<_> = recorded.iter().map(|info| info["hash"].as_str()).collect();
+    let mine = infos.iter().find(|info| info["category"] == "mine/new").context("Millrace's torrent is missing")?;
+    let expected = serde_json::json!({
+        "name": "multi", "save_path": "/profile/mine", "seq_dl": true, "f_l_piece_prio": true, "state": "stoppedDL", "auto_tmm": false,
+    });
+    for (key, value) in expected.as_object().into_iter().flatten() {
+        ensure!(mine[key] == *value, "Millrace's torrent has {key} {}, not {value}", mine[key]);
+    }
+    let mut back: Vec<Value> = infos.iter().filter(|info| known.contains(&info["hash"].as_str())).cloned().collect();
+    back.sort_by_key(|info| info["hash"].as_str().unwrap_or_default().to_owned());
+    ensure!(back.len() == recorded.len() && infos.len() == back.len() + 2, "upstream has {} torrents", infos.len());
+    for (before, after) in recorded.iter().zip(&back) {
+        for (key, value) in before.as_object().into_iter().flatten() {
+            // The import turns the default of the old profile into a setting, which only torrents
+            // without a path of their own follow.
+            let moved = value.as_str().filter(|_| before["auto_tmm"] == true);
+            let moved = moved.map(|text| text.replace("/profile/qBittorrent/", "/profile/old/qBittorrent/"));
+            let value = moved.map_or_else(|| value.clone(), Value::from);
+            ensure!(after[key] == value, "{}: {key} was {value} and is {}", before["name"], after[key]);
+        }
+    }
+    println!("{} torrents came back from Millrace unchanged, and upstream loads 2 new ones", recorded.len());
+    Ok(())
+}
+
+fn copy_tree(from: &Path, to: &Path) -> Result<()> {
+    for entry in walkdir::WalkDir::new(from) {
+        let entry = entry?;
+        if entry.file_type().is_file() {
+            copy_new(entry.path(), &to.join(entry.path().strip_prefix(from)?))?;
+        }
+    }
     Ok(())
 }

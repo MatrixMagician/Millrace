@@ -66,6 +66,7 @@ pub enum AddError {
 pub(crate) enum Job {
     FindFiles { token: u64, search: FileSearch },
     DeleteContent { name: String, location: Utf8PathBuf, files: Vec<Utf8PathBuf> },
+    SetMetadata { handle: Arc<dyn TorrentHandle>, metadata: TorrentInfo },
 }
 
 /// A torrent's place in the session. It outlives the engine key, which changes when the torrent is
@@ -612,6 +613,11 @@ impl Session {
 
     fn merge_duplicate(&mut self, slot: Slot, source: &AddParams) -> AddError {
         let Some(torrent) = self.torrents.get(&slot) else { return AddError::NotRestored };
+        if torrent.metadata.is_none()
+            && let (Some(handle), Some(metadata)) = (&torrent.handle, source.metadata())
+        {
+            self.jobs.push(Job::SetMetadata { handle: Arc::clone(handle), metadata });
+        }
         let private = |params: &AddParams| {
             params.metadata().and_then(|metadata| metadata.describe().ok()).is_some_and(|metadata| metadata.is_private)
         };
@@ -838,15 +844,15 @@ impl Session {
         let (kind, text) = match event {
             SessionEvent::ListenSucceeded(event) => {
                 let text = format!(
-                    "Successfully listening on IP. IP: \"{}\". Port: \"{}\"",
-                    event.local.address, event.local.port
+                    "Successfully listening on IP. IP: \"{}\". Port: \"{}/{}\"",
+                    event.local.address, event.protocol, event.local.port
                 );
                 (LogKind::Info, text)
             }
             SessionEvent::ListenFailed(event, error) => {
                 let text = format!(
-                    "Failed to listen on IP. IP: \"{}\". Port: \"{}\". Reason: \"{}\"",
-                    event.local.address, event.local.port, error.message
+                    "Failed to listen on IP. IP: \"{}\". Port: \"{}/{}\". Reason: \"{}\"",
+                    event.local.address, event.protocol, event.local.port, error.message
                 );
                 (LogKind::Critical, text)
             }

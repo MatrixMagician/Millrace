@@ -1,0 +1,86 @@
+{
+  "": {
+    "a download": [
+      {"do": "add magnet", "stop_condition": "MetadataReceived"},
+      {"do": "start"},
+      {"do": "stop"},
+      {"do": "force"},
+      {"do": "wait"},
+      {"do": "start"},
+      {"do": "stop"},
+      {"do": "recheck"},
+      {"do": "restart"},
+      {"do": "force"},
+      {"do": "restart"}
+    ],
+    "no peers": [
+      {"do": "add torrent", "stopped": true},
+      {"do": "start"},
+      {"do": "force"},
+      {"do": "recheck"},
+      {"do": "start"},
+      {"do": "stop"},
+      {"do": "recheck"},
+      {"do": "restart"},
+      {"do": "start"},
+      {"do": "restart"}
+    ],
+    "no metadata": [
+      {"do": "add unknown magnet"},
+      {"do": "force"},
+      {"do": "stop"},
+      {"do": "restart"},
+      {"do": "start"},
+      {"do": "restart"}
+    ],
+    "files go missing": [
+      {"do": "add complete torrent"},
+      {"do": "stop"},
+      {"do": "start"},
+      {"do": "remove files and restart"},
+      {"do": "stop"},
+      {"do": "restart"},
+      {"do": "start"},
+      {"do": "restore files"},
+      {"do": "recheck"},
+      {"do": "remove files"},
+      {"do": "recheck"}
+    ],
+    "no place to save": [
+      {"do": "add torrent", "save_path": "/dev/null/x"},
+      {"do": "stop"},
+      {"do": "start"},
+      {"do": "restart"},
+      {"do": "recheck"}
+    ],
+    "stop after the check": [
+      {"do": "add complete torrent", "stop_condition": "FilesChecked"},
+      {"do": "start"}
+    ],
+    "seed mode": [
+      {"do": "add complete torrent", "seed_mode": true},
+      {"do": "restart"}
+    ]
+  },
+  "Session\\QueueingSystemEnabled=true\nSession\\MaxActiveDownloads=0\nSession\\MaxActiveUploads=0\nSession\\MaxActiveTorrents=0\n": {
+    "a queued download": [
+      {"do": "add torrent"},
+      {"do": "force"},
+      {"do": "start"},
+      {"do": "stop"},
+      {"do": "start"},
+      {"do": "restart"}
+    ],
+    "a queued upload": [
+      {"do": "add complete torrent"},
+      {"do": "force"},
+      {"do": "start"},
+      {"do": "stop"}
+    ],
+    "a queued magnet link": [
+      {"do": "add unknown magnet"},
+      {"do": "force"},
+      {"do": "start"}
+    ]
+  }
+}

@@ -1,18 +1,20 @@
 //! The session against real peers on the loopback interface.
 
+mod states;
+
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8Path, Utf8PathBuf};
+use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
     AddOptions, CategoryOptions, ContentLayout, Core, CoreConfig, CoreHandle, Event, Identity, Log, OperatingMode,
     StopCondition, Tag, TorrentId, TorrentState, TorrentView,
 };
-use mr_engine::{AddParams, DiskIo, TorrentEvent, TorrentKey};
-use mr_swarm::{Fixture, LIMITS, Peer, Tracker, fixtures};
+use mr_engine::AddParams;
+use mr_swarm::{Fixture, LIMITS, Seed, fixtures};
 use tempfile::TempDir;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::timeout;
@@ -136,55 +138,13 @@ fn fixture(name: &str) -> Fixture {
     fixtures().find(|fixture| fixture.name == name).expect("a known fixture")
 }
 
-/// Another peer that has the fixture's files, and the torrent to get them with.
-struct Source {
-    fixture: Fixture,
-    torrent: Vec<u8>,
-    tracker: String,
-    _peer: Peer,
-    _files: TempDir,
-}
-
-/// Blocking.
-fn source(name: &str) -> Result<Source> {
-    let fixture = fixture(name);
-    let files = tempfile::tempdir()?;
-    let tracker = Tracker::start()?.url;
-    let torrent = fixture.create(files.path(), &tracker, None)?;
-    let mut peer = Peer::start(DiskIo::Default)?;
-    let key = TorrentKey::new(1).context("keys start at 1")?;
-    peer.add(AddParams::from_torrent(&torrent, LIMITS)?, key, files.path())?
-        .map_err(|failure| anyhow!("{failure:?}"))?;
-    peer.wait_for_event("seeding", key, |event| matches!(event, TorrentEvent::Finished).then_some(()))?;
-    peer.wait_for_event("tracker reply", key, |event| matches!(event, TorrentEvent::TrackerReply(_)).then_some(()))?;
-    Ok(Source { fixture, torrent, tracker, _peer: peer, _files: files })
-}
-
-impl Source {
-    fn params(&self) -> Result<AddParams> {
-        self.fixture.params(&self.torrent, &self.tracker)
-    }
-
-    fn check_files(&self, root: &Utf8Path) -> Result<()> {
-        self.check_files_named(root, |path| path.to_owned())
-    }
-
-    fn check_files_named(&self, root: &Utf8Path, name: impl Fn(&str) -> String) -> Result<()> {
-        for (path, expected) in self.fixture.files() {
-            let path = root.join(name(path));
-            ensure!(fs::read(&path).with_context(|| path.to_string())? == expected, "{path} differs");
-        }
-        Ok(())
-    }
-}
-
 fn is_empty(path: &Path) -> bool {
     !path.exists() || fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_none())
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_download_survives_a_restart() -> Result<()> {
-    let source = source("v1-multi")?;
+    let source = Seed::start("v1-multi", 0)?;
     let rig = Rig::new("")?;
     let mut running = rig.start().await?;
     let options = AddOptions { tags: [Tag::new("x").context("tag")?].into(), ..AddOptions::default() };
@@ -192,7 +152,7 @@ async fn a_download_survives_a_restart() -> Result<()> {
     let finished = running.event("finished", |event| matches!(event, Event::TorrentFinished(_)).then_some(())).await;
     finished?;
     let before = running.state(added.id, TorrentState::StalledUploading).await?;
-    source.check_files(&rig.path("test/downloads"))?;
+    source.check_files(rig.path("test/downloads").as_std_path(), str::to_owned)?;
     running.core.shut_down().await;
 
     let running = rig.start().await?;
@@ -229,7 +189,7 @@ async fn a_change_is_visible_as_soon_as_it_is_confirmed() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_magnet_link_changes_its_id_and_lays_out_its_files() -> Result<()> {
-    let source = source("magnet-hybrid")?;
+    let source = Seed::start("magnet-hybrid", 0)?;
     let rig = Rig::new("Session\\AddExtensionToIncompleteFiles=true\nSession\\TempPathEnabled=true\n")?;
     let mut running = rig.start().await?;
     let options = AddOptions { content_layout: Some(ContentLayout::NoSubfolder), ..AddOptions::default() };
@@ -245,7 +205,8 @@ async fn a_magnet_link_changes_its_id_and_lays_out_its_files() -> Result<()> {
     running.event("finished", |event| matches!(event, Event::TorrentFinished(_)).then_some(())).await?;
     let torrent = running.state(id, TorrentState::StalledUploading).await?;
     assert_eq!(torrent.location, rig.path("test/downloads"));
-    source.check_files_named(&rig.path("test/downloads"), |path| path.trim_start_matches("multi/").to_owned())?;
+    source
+        .check_files(rig.path("test/downloads").as_std_path(), |path| path.trim_start_matches("multi/").to_owned())?;
     assert!(is_empty(rig.path("test/downloads/temp").as_std_path()));
     assert!(running.torrent(previous).is_err());
     running.core.shut_down().await;
@@ -260,28 +221,28 @@ async fn a_magnet_link_changes_its_id_and_lays_out_its_files() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_category_moves_its_torrents() -> Result<()> {
-    let source = source("v2-multi")?;
+    let source = Seed::start("v2-multi", 0)?;
     let rig = Rig::new("Session\\DisableAutoTMMByDefault=false\n")?;
     let mut running = rig.start().await?;
     let options = AddOptions { category: "films/old".to_owned(), ..AddOptions::default() };
     let id = running.add(source.params()?, options).await?.id;
     let torrent = running.state(id, TorrentState::StalledUploading).await?;
     assert!(torrent.is_auto_tmm);
-    source.check_files(&rig.path("test/downloads/films/old"))?;
+    source.check_files(rig.path("test/downloads/films/old").as_std_path(), str::to_owned)?;
 
     let target = rig.path("moved");
     let edited = CategoryOptions { save_path: target.clone(), ..CategoryOptions::default() };
     assert_eq!(running.handle().call(|session| session.edit_category("films", edited)).await, Some(true));
     assert_eq!(running.torrent(id)?.state, TorrentState::Moving);
     running.wait("move", |handle| (handle.view().torrents[&id].location == target.join("old")).then_some(())).await?;
-    source.check_files(&target.join("old"))?;
+    source.check_files(target.join("old").as_std_path(), str::to_owned)?;
     assert!(!rig.path("test/downloads/films/old/multi/a.bin").exists());
 
     assert_eq!(running.handle().call(|session| session.remove_category("films")).await, Some(true));
     running
         .wait("move back", |handle| (handle.view().torrents[&id].location == rig.path("test/downloads")).then_some(()))
         .await?;
-    source.check_files(&rig.path("test/downloads"))?;
+    source.check_files(rig.path("test/downloads").as_std_path(), str::to_owned)?;
     assert_eq!(running.torrent(id)?.category, "");
     running.core.shut_down().await;
     Ok(())
@@ -289,7 +250,7 @@ async fn a_category_moves_its_torrents() -> Result<()> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn stop_conditions_stop_the_torrent() -> Result<()> {
-    let magnet = source("magnet")?;
+    let magnet = Seed::start("magnet", 0)?;
     let rig = Rig::new("")?;
     let mut running = rig.start().await?;
     let options = AddOptions { stop_condition: Some(StopCondition::MetadataReceived), ..AddOptions::default() };
@@ -299,7 +260,7 @@ async fn stop_conditions_stop_the_torrent() -> Result<()> {
     assert_eq!((torrent.progress, torrent.files.len()), (0.0, 5));
     running.handle().call(move |session| session.start(id, OperatingMode::Forced)).await;
     running.state(id, TorrentState::ForcedUploading).await?;
-    magnet.check_files(&rig.path("test/downloads"))?;
+    magnet.check_files(rig.path("test/downloads").as_std_path(), str::to_owned)?;
 
     // The files are complete, so the check alone decides the state.
     let other = fixture("v1");
@@ -334,6 +295,15 @@ async fn missing_files_are_reported_and_found_again() -> Result<()> {
     running.core.shut_down().await;
 
     fs::rename(&files, rig.path("away"))?;
+    let running = rig.start().await?;
+    running.state(id, TorrentState::MissingFiles).await?;
+    // Any change saves the torrent. What it had must be saved with it, although the files are gone.
+    let tag = Tag::new("x").context("tag")?;
+    running.handle().call(move |session| session.add_tag(id, tag)).await;
+    running.core.shut_down().await;
+    let saved = AddParams::from_resume_data(&fs::read(rig.backup(id, "fastresume"))?, LIMITS)?;
+    ensure!(saved.has_pieces(), "the saved torrent lost its progress");
+
     let running = rig.start().await?;
     running.state(id, TorrentState::MissingFiles).await?;
     fs::rename(rig.path("away"), &files)?;

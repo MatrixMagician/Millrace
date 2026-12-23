@@ -14,6 +14,7 @@ mod params;
 mod resume;
 mod session;
 mod settings;
+mod source;
 mod tag;
 #[cfg(test)]
 mod testing;

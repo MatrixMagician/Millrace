@@ -48,6 +48,8 @@ pub struct CoreHandle {
     commands: mpsc::UnboundedSender<Command>,
     subscriptions: mpsc::UnboundedSender<mpsc::UnboundedSender<Event>>,
     view: Arc<ArcSwap<SessionView>>,
+    pub(crate) settings: SessionSettings,
+    pub(crate) log: Arc<Log>,
 }
 
 impl CoreHandle {
@@ -74,6 +76,24 @@ impl CoreHandle {
         // Without a session the receiver sees the end at once.
         let _ = self.subscriptions.send(sender);
         receiver
+    }
+
+    /// Returns once every saved torrent is back, or false if the session ended first.
+    pub async fn restored(&self) -> bool {
+        let mut events = self.subscribe();
+        // The answer shows that the subscription is in place, so the event cannot slip by.
+        self.call(|_| ()).await;
+        while !self.view().is_restored {
+            if events.recv().await.is_none() {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Returns once the session has ended.
+    pub async fn closed(&self) {
+        self.commands.closed().await;
     }
 }
 
@@ -115,6 +135,13 @@ impl Core {
         let view = Arc::new(ArcSwap::from_pointee(SessionView::default()));
         let (stop, stopped) = oneshot::channel();
         let (results, job_results) = mpsc::unbounded_channel();
+        let handle = CoreHandle {
+            commands,
+            subscriptions,
+            view: Arc::clone(&view),
+            settings: settings.clone(),
+            log: Arc::clone(&log),
+        };
         let actor = Actor {
             session,
             settings,
@@ -123,13 +150,13 @@ impl Core {
             commands: command_receiver,
             subscriptions: subscription_receiver,
             subscribers: Vec::new(),
-            view: Arc::clone(&view),
+            view,
             results,
             job_results,
             restoring: Some(load_saved(store)),
         };
         let task = tokio::spawn(actor.run(stopped));
-        Ok(Self { handle: CoreHandle { commands, subscriptions, view }, stop, task })
+        Ok(Self { handle, stop, task })
     }
 
     /// Saves every torrent, then ends the session. Returns once both are done.
@@ -231,6 +258,14 @@ impl Actor {
                 Job::DeleteContent { name, location, files } => {
                     let log = Arc::clone(&self.log);
                     spawn_blocking(move || delete_content(&name, &location, &files, &log));
+                }
+                Job::SetMetadata { handle, metadata } => {
+                    let log = Arc::clone(&self.log);
+                    spawn_blocking(move || {
+                        if let Err(error) = handle.set_metadata(&metadata) {
+                            log.add(LogKind::Warning, error.to_string());
+                        }
+                    });
                 }
             }
         }

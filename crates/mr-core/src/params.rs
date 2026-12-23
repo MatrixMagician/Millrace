@@ -48,6 +48,10 @@ macro_rules! named_enum {
 }
 
 named_enum! { ContentLayout, default Original: Original = 0, Subfolder = 1, NoSubfolder = 2 }
+named_enum! {
+    /// When to delete a torrent file that was added.
+    AutoDelete, default Never: Never = 0, IfAdded = 1, Always = 2
+}
 named_enum! { StopCondition, default None: None = 0, MetadataReceived = 1, FilesChecked = 2 }
 named_enum! { ShareLimitAction, default Default: Default = -1, Stop = 0, Remove = 1, EnableSuperSeeding = 2, RemoveWithContent = 3 }
 named_enum! { ShareLimitsMode, default Default: Default = -1, MatchAny = 0, MatchAll = 1 }

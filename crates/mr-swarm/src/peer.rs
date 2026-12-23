@@ -106,6 +106,18 @@ impl Peer {
         }
     }
 
+    /// Handles alerts for a while. The alert that a check ended may come after the one that the
+    /// torrent is complete, and until it is handled the torrent stays stopped.
+    pub fn run_for(&mut self, duration: Duration) -> Result<()> {
+        let end = Instant::now() + duration;
+        while self.wake.recv_timeout(end.saturating_duration_since(Instant::now())).is_ok() {
+            let mut alerts = Vec::new();
+            self.engine.drain_alerts(&mut alerts)?;
+            alerts.iter().try_for_each(|alert| self.start_if_stopped(alert))?;
+        }
+        Ok(())
+    }
+
     /// The bridge stops a torrent after a file check and after metadata arrives.
     fn start_if_stopped(&self, alert: &Alert) -> Result<()> {
         if self.resume_stopped
@@ -137,6 +149,8 @@ fn settings(port: u16) -> EngineSettings {
         ("allow_multiple_connections_per_ip", Bool(true)),
         // Stopping after metadata drops the only peer. The default makes it wait 60 seconds.
         ("min_reconnect_time", Int(1)),
+        // A downloader that is stopped refuses every attempt. Keep trying until it runs again.
+        ("max_failcount", Int(255)),
     ]
     .into_iter()
     .map(|(name, value)| (name.to_owned(), value))

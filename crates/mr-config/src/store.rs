@@ -56,6 +56,10 @@ impl SettingsStore {
         state.dirty |= state.values.remove(key).is_some();
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.state().values.is_empty()
+    }
+
     pub fn contains(&self, key: &str) -> bool {
         self.state().values.contains_key(key)
     }
@@ -96,6 +100,17 @@ fn text(value: &Value) -> Option<String> {
         Value::String(text) => Some(text.clone()),
         Value::Bytes(bytes) => Some(String::from_utf8_lossy(bytes).into_owned()),
         _ => None,
+    }
+}
+
+/// The value as stored, for moving it to another key.
+impl Setting for Value {
+    fn from_value(value: &Value) -> Option<Self> {
+        Some(value.clone())
+    }
+
+    fn to_value(&self) -> Value {
+        self.clone()
     }
 }
 

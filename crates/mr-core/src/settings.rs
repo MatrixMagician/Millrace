@@ -9,6 +9,7 @@ use mr_engine::{DiskIo, EngineSettings, LoadLimits, SessionOptions, SettingValue
 
 use crate::categories::DefaultPaths;
 use crate::content::ExcludedNames;
+use crate::params::AutoDelete;
 use crate::{ContentLayout, Log, LogKind, StopCondition};
 
 /// The key of a session setting.
@@ -153,6 +154,10 @@ impl SessionSettings {
 
     pub fn set_tags(&self, tags: &Vec<String>) {
         self.store.set(key!("Tags"), tags);
+    }
+
+    pub(crate) fn auto_delete(&self) -> AutoDelete {
+        self.store.get("Core/AutoDeleteAddedTorrentFile", AutoDelete::Never)
     }
 
     pub fn load_limits(&self) -> LoadLimits {

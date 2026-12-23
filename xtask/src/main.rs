@@ -3,6 +3,7 @@
 mod inventory;
 mod parity;
 mod preprocess;
+mod states;
 mod upstream;
 mod vendor;
 
@@ -40,6 +41,19 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// Take a profile from upstream to Millrace and back.
+    CrossProfile {
+        #[arg(long, default_value_t = 18085)]
+        port: u16,
+    },
+    /// Record what upstream makes of old settings files.
+    RecordUpgrades,
+    /// Record the states upstream reports for the scenarios in tests/parity/scenarios.
+    RecordStates {
+        /// The first of one port per scenario.
+        #[arg(long, default_value_t = 18100)]
+        port: u16,
+    },
     /// Record a profile that upstream wrote, for the tests of mr-core.
     RecordProfile {
         #[arg(long, default_value_t = 18084)]
@@ -56,6 +70,9 @@ fn main() -> Result<()> {
         Command::Vendor { check } => vendor::run(&upstream::tree()?, check),
         Command::Inventory { check } => inventory::run(&upstream::tree()?, check),
         Command::Parity { port, check } => parity::run(port, check),
+        Command::CrossProfile { port } => parity::cross_profile(port),
+        Command::RecordUpgrades => parity::record_upgrades(),
+        Command::RecordStates { port } => states::record(port),
         Command::RecordProfile { port } => parity::record_profile(port),
     }
 }
