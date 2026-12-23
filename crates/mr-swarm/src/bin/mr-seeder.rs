@@ -16,7 +16,7 @@ fn main() -> Result<()> {
     let port = arguments.next().map_or(Ok(0), |port| port.to_string_lossy().parse())?;
 
     let mut peer = Peer::start_on(DiskIo::Default, port)?;
-    let key = TorrentKey(1);
+    let key = TorrentKey::new(1).context("keys start at 1")?;
     peer.add(AddParams::from_torrent(&torrent, LIMITS)?, key, &save_path)?.map_err(|failure| anyhow!("{failure:?}"))?;
     peer.wait_for_event("complete content", key, |event| matches!(event, TorrentEvent::Finished).then_some(()))?;
     println!("seeding on port {}", peer.port);

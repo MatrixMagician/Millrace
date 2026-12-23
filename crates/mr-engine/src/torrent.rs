@@ -39,6 +39,11 @@ impl AddParams {
         self.0.pin_mut().set_metadata(&metadata.0);
     }
 
+    /// Copies the metadata, comment, creator and creation date.
+    pub fn copy_metadata(&mut self, from: &Self) {
+        self.0.pin_mut().copy_metadata(&from.0);
+    }
+
     /// Whether these parameters say which pieces are already complete.
     pub fn has_pieces(&self) -> bool {
         self.0.has_pieces()

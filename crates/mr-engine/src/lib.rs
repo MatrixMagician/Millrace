@@ -24,6 +24,12 @@ pub use torrent::{AddParams, TorrentInfo, TorrentState, create_torrent};
 #[error("{0}")]
 pub struct EngineError(String);
 
+impl EngineError {
+    pub(crate) fn new(text: &str) -> Self {
+        Self(text.to_owned())
+    }
+}
+
 impl From<cxx::Exception> for EngineError {
     fn from(error: cxx::Exception) -> Self {
         Self(error.what().to_owned())

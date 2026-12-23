@@ -40,7 +40,8 @@ fn main() -> Result<()> {
         accepted += 1;
         exercise(&params);
         if accepted % 8 == 0 {
-            added += u64::from(add_and_remove(&mut peer, params, TorrentKey(runs), &root)?);
+            added +=
+                u64::from(add_and_remove(&mut peer, params, TorrentKey::new(runs).context("runs start at 1")?, &root)?);
         }
     }
     println!("seed {seed}: {runs} inputs, {accepted} parsed, {added} added to a session");

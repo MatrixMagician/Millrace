@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::net::{Ipv4Addr, Ipv6Addr};
+use std::num::NonZeroU64;
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
@@ -15,7 +16,21 @@ use crate::{
 /// Names a torrent for the lifetime of a session. The caller chooses it and must not reuse it.
 /// An info-hash cannot do this job, because metadata can add a second hash to a hybrid torrent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct TorrentKey(pub u64);
+pub struct TorrentKey(NonZeroU64);
+
+impl TorrentKey {
+    /// `None` for 0, which stands for a torrent that no longer exists.
+    pub const fn new(key: u64) -> Option<Self> {
+        match NonZeroU64::new(key) {
+            Some(key) => Some(Self(key)),
+            None => None,
+        }
+    }
+
+    pub(crate) fn get(self) -> u64 {
+        self.0.get()
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SettingValue {
@@ -84,8 +99,9 @@ pub trait Engine: Send + Sync + 'static {
     fn apply_settings(&self, settings: &EngineSettings) -> Result<()>;
     /// The outcome arrives as `AlertBody::Added` with the same key.
     fn add_torrent(&self, params: &AddParams, key: TorrentKey) -> Result<()>;
-    /// Does nothing for an unknown key. The torrent is gone once `TorrentEvent::Removed` arrives.
-    fn remove_torrent(&self, key: TorrentKey, mode: RemoveMode) -> Result<()>;
+    /// Returns false for a key without a handle, so also while the torrent is still being added.
+    /// The torrent is gone once `TorrentEvent::Removed` arrives.
+    fn remove_torrent(&self, key: TorrentKey, mode: RemoveMode) -> Result<bool>;
     /// Available from the `Added` alert until `remove_torrent`.
     fn handle(&self, key: TorrentKey) -> Option<Arc<dyn TorrentHandle>>;
     fn post_torrent_updates(&self) -> Result<()>;
@@ -112,7 +128,8 @@ pub struct SessionProxy(
 
 /// Commands on one torrent. They do not wait for the engine.
 pub trait TorrentHandle: TorrentQueries {
-    fn key(&self) -> TorrentKey;
+    /// `None` once the torrent is gone.
+    fn key(&self) -> Option<TorrentKey>;
     fn pause(&self) -> Result<()>;
     fn resume(&self) -> Result<()>;
     /// Sets each flag in `mask` to its value in `flags`.

@@ -7,7 +7,10 @@ use anyhow::{Context, Result, anyhow, ensure};
 use mr_engine::{AddParams, DiskIo, TorrentEvent, TorrentFlags, TorrentKey};
 use mr_swarm::{FileServer, Fixture, LIMITS, Peer, Tracker, fixtures};
 
-const KEY: TorrentKey = TorrentKey(7);
+const KEY: TorrentKey = match TorrentKey::new(7) {
+    Some(key) => key,
+    None => panic!("keys start at 1"),
+};
 
 fn finished(event: &TorrentEvent) -> Option<()> {
     matches!(event, TorrentEvent::Finished).then_some(())
@@ -44,7 +47,7 @@ fn download(fixture: Fixture, disk_io: DiskIo) -> Result<()> {
     }
     let expected = AddParams::from_torrent(&torrent, LIMITS)?;
     let status = handle.status()?;
-    ensure!(status.key == KEY.0, "the key changed to {}", status.key);
+    ensure!(handle.key() == Some(KEY), "the key changed to {:?}", handle.key());
     ensure!(status.info_hashes == expected.info().info_hashes, "info-hashes differ");
     ensure!(!TorrentFlags::from_bits_retain(status.flags).contains(TorrentFlags::PAUSED), "the torrent is paused");
     let metadata = handle.metadata()?.context("no metadata after the download")?;

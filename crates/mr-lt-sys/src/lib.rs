@@ -424,6 +424,8 @@ pub mod ffi {
         /// Null when the torrent has no metadata yet.
         fn metadata(self: &AddParams) -> UniquePtr<TorrentInfo>;
         fn set_metadata(self: Pin<&mut AddParams>, metadata: &TorrentInfo);
+        /// Copies the metadata, comment, creator and creation date.
+        fn copy_metadata(self: Pin<&mut AddParams>, from: &AddParams);
         /// Whether these parameters say which pieces are already complete.
         fn has_pieces(self: &AddParams) -> bool;
         fn clear_pieces(self: Pin<&mut AddParams>);
@@ -472,9 +474,11 @@ pub mod ffi {
         /// Null when the torrent is gone.
         fn handle(self: &AlertBatch, index: usize) -> Result<UniquePtr<TorrentHandle>>;
         fn file_index(self: &AlertBatch, index: usize) -> Result<i32>;
-        /// The new file name, the new storage path or the path that failed.
+        /// The new file name, the new storage path, the path that failed or the URL of a web seed.
         fn path(self: &AlertBatch, index: usize) -> Result<String>;
         fn old_path(self: &AlertBatch, index: usize) -> Result<String>;
+        /// What a web seed answered. Empty when the request itself failed.
+        fn server_message(self: &AlertBatch, index: usize) -> Result<String>;
         /// Takes the parameters of `AddTorrent` and `SaveResumeData`.
         fn params(self: &AlertBatch, index: usize) -> Result<UniquePtr<AddParams>>;
         fn conflicting_metadata(self: &AlertBatch, index: usize) -> Result<UniquePtr<TorrentInfo>>;

@@ -80,7 +80,12 @@ pub enum TorrentEvent {
     TrackerReply(TrackerEvent),
     TrackerWarning(TrackerEvent),
     TrackerError(TrackerEvent, ErrorInfo),
-    UrlSeedError(ErrorInfo),
+    /// `message` is the answer of the server, or empty when the request itself failed.
+    UrlSeedError {
+        url: String,
+        message: String,
+        error: ErrorInfo,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -99,7 +104,10 @@ pub enum SessionEvent {
     IpBanned(String),
     Performance,
     Error(ErrorInfo),
-    Socks5Error(ErrorInfo),
+    Socks5Error {
+        proxy: Endpoint,
+        error: ErrorInfo,
+    },
     I2pError(ErrorInfo),
     /// libtorrent discarded alerts because its queue was full.
     AlertsDropped,
@@ -111,7 +119,11 @@ impl AlertBody {
         use TorrentEvent as T;
         let error = || batch.error(index);
         let event = match kind {
-            AlertKind::StateUpdate => return Ok(Some(Self::StatusUpdates(batch.statuses(index)?))),
+            AlertKind::StateUpdate => {
+                // The torrent behind a key of 0 is already gone.
+                let statuses = batch.statuses(index)?.into_iter().filter(|status| status.key != 0);
+                return Ok(Some(Self::StatusUpdates(statuses.collect())));
+            }
             AlertKind::SessionStats => return Ok(Some(Self::SessionStats(batch.counters(index)?))),
             AlertKind::TorrentDeleted => {
                 return Ok(Some(Self::FilesDeleted { hashes: batch.info_hashes(index)?, error: None }));
@@ -146,10 +158,12 @@ impl AlertBody {
             AlertKind::TrackerReply => T::TrackerReply(batch.tracker(index)?),
             AlertKind::TrackerWarning => T::TrackerWarning(batch.tracker(index)?),
             AlertKind::TrackerError => T::TrackerError(batch.tracker(index)?, error()?),
-            AlertKind::UrlSeed => T::UrlSeedError(error()?),
+            AlertKind::UrlSeed => {
+                T::UrlSeedError { url: batch.path(index)?, message: batch.server_message(index)?, error: error()? }
+            }
             _ => return Ok(SessionEvent::read(batch, index, kind)?.map(Self::Session)),
         };
-        Ok(Some(Self::Torrent { key: TorrentKey(batch.torrent_key(index)?), event }))
+        Ok(TorrentKey::new(batch.torrent_key(index)?).map(|key| Self::Torrent { key, event }))
     }
 }
 
@@ -169,7 +183,7 @@ impl SessionEvent {
             AlertKind::IpBan => Self::IpBanned(batch.peer(index)?.address),
             AlertKind::Performance => Self::Performance,
             AlertKind::SessionError => Self::Error(error()?),
-            AlertKind::Socks5 => Self::Socks5Error(error()?),
+            AlertKind::Socks5 => Self::Socks5Error { proxy: batch.peer(index)?, error: error()? },
             AlertKind::I2pError => Self::I2pError(error()?),
             AlertKind::AlertsDropped => Self::AlertsDropped,
             _ => return Ok(None),

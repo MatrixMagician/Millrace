@@ -20,6 +20,12 @@ namespace mr
 {
     namespace
     {
+        template <typename T>
+        bool operator==(const rust::Vec<T> &left, const rust::Vec<T> &right)
+        {
+            return std::equal(left.begin(), left.end(), right.begin(), right.end());
+        }
+
         lt::load_torrent_limits to_native(const LoadLimits &limits)
         {
             lt::load_torrent_limits result;
@@ -234,25 +240,39 @@ namespace mr
 
     void AddParams::set_fields(const ParamsFields &fields)
     {
-        native.name = mr::native(fields.name);
-        native.save_path = mr::native(fields.save_path);
+        // Text that is not valid UTF-8 reads back changed. Only what the caller edited is written, so
+        // the rest keeps its bytes.
+        const ParamsFields current = this->fields();
+        if (fields.name != current.name)
+            native.name = mr::native(fields.name);
+        if (fields.save_path != current.save_path)
+            native.save_path = mr::native(fields.save_path);
+        if (!(fields.trackers == current.trackers))
+        {
+            native.trackers.clear();
+            native.tracker_tiers.clear();
+            for (const TrackerSpec &tracker : fields.trackers)
+            {
+                native.trackers.push_back(mr::native(tracker.url));
+                native.tracker_tiers.push_back(tracker.tier);
+            }
+        }
+        if (!(fields.url_seeds == current.url_seeds))
+        {
+            native.url_seeds.clear();
+            for (const rust::String &url : fields.url_seeds)
+                native.url_seeds.push_back(mr::native(url));
+        }
+        if (!(fields.renamed_files == current.renamed_files))
+        {
+            native.renamed_files.clear();
+            for (const RenamedFile &file : fields.renamed_files)
+                native.renamed_files.insert_or_assign(lt::file_index_t {file.index}, mr::native(file.path));
+        }
         native.flags = static_cast<lt::torrent_flags_t>(fields.flags);
         native.storage_mode = fields.preallocate ? lt::storage_mode_allocate : lt::storage_mode_sparse;
-        native.trackers.clear();
-        native.tracker_tiers.clear();
-        for (const TrackerSpec &tracker : fields.trackers)
-        {
-            native.trackers.push_back(mr::native(tracker.url));
-            native.tracker_tiers.push_back(tracker.tier);
-        }
-        native.url_seeds.clear();
-        for (const rust::String &url : fields.url_seeds)
-            native.url_seeds.push_back(mr::native(url));
         native.file_priorities = to_priorities({fields.file_priorities.data(), fields.file_priorities.size()});
         native.piece_priorities = to_priorities({fields.piece_priorities.data(), fields.piece_priorities.size()});
-        native.renamed_files.clear();
-        for (const RenamedFile &file : fields.renamed_files)
-            native.renamed_files.insert_or_assign(lt::file_index_t {file.index}, mr::native(file.path));
         native.upload_limit = fields.upload_limit;
         native.download_limit = fields.download_limit;
         native.max_connections = fields.max_connections;
@@ -292,6 +312,16 @@ namespace mr
     {
         // A copy, because libtorrent may rename files in the one it is given.
         native.ti = std::make_shared<lt::torrent_info>(*metadata.native);
+    }
+
+    void AddParams::copy_metadata(const AddParams &from)
+    {
+        native.ti = from.native.ti;
+#if LIBTORRENT_VERSION_NUM >= 20100
+        native.comment = from.native.comment;
+        native.created_by = from.native.created_by;
+        native.creation_date = from.native.creation_date;
+#endif
     }
 
     bool AddParams::has_pieces() const
@@ -497,7 +527,12 @@ namespace mr
 
     std::unique_ptr<TorrentInfo> TorrentHandle::metadata() const
     {
+#if LIBTORRENT_VERSION_NUM >= 20100
         std::shared_ptr<const lt::torrent_info> info = native.torrent_file();
+#else
+        // libtorrent 2.0 renames files inside the object that `torrent_file` shares. This one is a copy.
+        std::shared_ptr<const lt::torrent_info> info = native.torrent_file_with_hashes();
+#endif
         return info ? std::make_unique<TorrentInfo>(std::move(info)) : nullptr;
     }
 

@@ -17,7 +17,14 @@ use mr_engine::{
 use mr_swarm::{LIMITS, Peer, Tracker, fixtures};
 use tempfile::TempDir;
 
-const KEY: TorrentKey = TorrentKey(41);
+const KEY: TorrentKey = key(41);
+
+const fn key(number: u64) -> TorrentKey {
+    match TorrentKey::new(number) {
+        Some(key) => key,
+        None => panic!("keys start at 1"),
+    }
+}
 
 fn finished(event: &TorrentEvent) -> Option<()> {
     matches!(event, TorrentEvent::Finished).then_some(())
@@ -70,9 +77,9 @@ fn unknown_or_mistyped_settings_are_refused() {
 fn a_duplicate_names_the_torrent_already_present() -> Result<()> {
     let mut seeding = seeding()?;
     let again = AddParams::from_torrent(&seeding.torrent, LIMITS)?;
-    let failure = seeding.peer.add(again, TorrentKey(42), seeding.root.path())?.err();
+    let failure = seeding.peer.add(again, key(42), seeding.root.path())?.err();
     assert_eq!(failure, Some(AddFailure::Duplicate(KEY)));
-    assert!(seeding.peer.engine.handle(TorrentKey(42)).is_none());
+    assert!(seeding.peer.engine.handle(key(42)).is_none());
     assert!(seeding.peer.engine.handle(KEY).is_some());
     Ok(())
 }
@@ -121,7 +128,7 @@ fn resume_data_restores_a_torrent_without_a_check() -> Result<()> {
     assert_eq!(cleared.to_resume_data()?, data);
 
     let mut peer = Peer::start(DiskIo::Default)?;
-    let handle = add(&mut peer, params, TorrentKey(5), seeding.root.path())?;
+    let handle = add(&mut peer, params, key(5), seeding.root.path())?;
     // A file check would pass through a state with less than full progress.
     let deadline = Instant::now() + Duration::from_secs(10);
     while TorrentState::from(&handle.status()?) == TorrentState::CheckingResumeData {
@@ -130,6 +137,61 @@ fn resume_data_restores_a_torrent_without_a_check() -> Result<()> {
     }
     let status = handle.status()?;
     assert_eq!((TorrentState::from(&status), status.progress), (TorrentState::Seeding, 1.0));
+    Ok(())
+}
+
+fn is_paused(handle: &Arc<dyn TorrentHandle>) -> Result<bool> {
+    Ok(TorrentFlags::from_bits_retain(handle.status()?.flags).contains(TorrentFlags::PAUSED))
+}
+
+/// The session above decides what follows a check, so the bridge must not let the torrent run on.
+#[test]
+fn a_torrent_stops_after_its_check() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let fixture = fixtures().find(|fixture| fixture.name == "v1").expect("a known fixture");
+    let torrent = fixture.create(root.path(), "http://127.0.0.1:1/announce", None)?;
+    let mut params = AddParams::from_torrent(&torrent, LIMITS)?;
+    let mut fields = params.fields();
+    fields.flags =
+        (TorrentFlags::from_bits_retain(fields.flags) - TorrentFlags::PAUSED - TorrentFlags::AUTO_MANAGED).bits();
+    params.set_fields(&fields);
+    let mut peer = Peer::start(DiskIo::Default)?;
+    peer.resume_stopped = false;
+    let handle = add(&mut peer, params, KEY, root.path())?;
+    peer.wait_for_event("check", KEY, |event| matches!(event, TorrentEvent::Checked).then_some(()))?;
+    assert!(is_paused(&handle)?);
+    Ok(())
+}
+
+#[test]
+fn a_torrent_with_missing_files_stops() -> Result<()> {
+    let mut seeding = seeding()?;
+    seeding.handle.save_resume_data(ResumeFlags::SAVE_INFO_DICT)?;
+    let params = seeding.peer.wait_for_event("resume data", KEY, |event| match event {
+        TorrentEvent::ResumeData(params) => Some(params.clone()),
+        _ => None,
+    })?;
+    let empty = tempfile::tempdir()?;
+    let mut peer = Peer::start(DiskIo::Default)?;
+    let handle = add(&mut peer, params, KEY, empty.path())?;
+    peer.wait_for_event("rejection", KEY, |event| {
+        matches!(event, TorrentEvent::ResumeDataRejected { .. }).then_some(())
+    })?;
+    assert!(is_paused(&handle)?);
+    Ok(())
+}
+
+#[test]
+fn editing_one_field_keeps_the_bytes_of_the_others() -> Result<()> {
+    let torrent = b"d8:announce10:http://\xff/a4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
+    let mut params = AddParams::from_torrent(torrent, LIMITS)?;
+    let before = params.to_resume_data()?;
+    for save_path in ["/somewhere", ""] {
+        let mut fields = params.fields();
+        fields.save_path = save_path.to_owned();
+        params.set_fields(&fields);
+    }
+    assert_eq!(params.to_resume_data()?, before);
     Ok(())
 }
 
@@ -146,7 +208,17 @@ fn a_complete_file_replaces_its_incomplete_copy() -> Result<()> {
         fields.renamed_files = vec![RenamedFile { index: 0, path: "single.bin.!qB".to_owned() }];
         params.set_fields(&fields);
 
+        // A file that is not wanted stays as it is.
+        fields.file_priorities = vec![0];
+        let mut unwanted = params.clone();
+        unwanted.set_fields(&fields);
         let mut peer = Peer::start(disk_io)?;
+        add(&mut peer, unwanted, key(9), root.path())?;
+        peer.wait_for_event("check", key(9), |event| matches!(event, TorrentEvent::Checked).then_some(()))?;
+        assert!(root.path().join("single.bin").exists());
+        peer.engine.remove_torrent(key(9), RemoveMode::KeepAll)?;
+        peer.wait_for_event("removal", key(9), |event| matches!(event, TorrentEvent::Removed(_)).then_some(()))?;
+
         add(&mut peer, params, KEY, root.path())?;
         peer.wait_for_event("completion", KEY, finished)?;
         assert!(!root.path().join("single.bin").exists());
@@ -191,9 +263,8 @@ fn a_removed_torrent_answers_with_errors() -> Result<()> {
     assert!(handle.trackers().is_err());
     assert!(handle.peers().is_err());
     assert!(handle.file_progress(false).is_err());
-    assert_eq!(handle.key(), TorrentKey(0));
-    // Removing it again is not an error.
-    seeding.peer.engine.remove_torrent(KEY, RemoveMode::KeepAll)?;
+    assert_eq!(handle.key(), None);
+    assert!(!seeding.peer.engine.remove_torrent(KEY, RemoveMode::KeepAll)?);
     Ok(())
 }
 

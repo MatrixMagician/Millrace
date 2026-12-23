@@ -6,7 +6,7 @@ use mr_lt_sys::AlertWaker;
 use mr_lt_sys::ffi::{self, AlertKind};
 
 use crate::{
-    AddFailure, AddParams, Alert, AlertBody, Endpoint, Engine, EngineSettings, IpFilter, Metric, MoveMode,
+    AddFailure, AddParams, Alert, AlertBody, Endpoint, Engine, EngineError, EngineSettings, IpFilter, Metric, MoveMode,
     PartialPiece, PeerInfo, PortProtocol, RemoveMode, Result, ResumeFlags, SessionOptions, SessionProxy, SettingValue,
     TorrentFlags, TorrentHandle, TorrentInfo, TorrentKey, TorrentQueries, TorrentStatus, TrackerEntry, TrackerSpec,
     Versions,
@@ -50,14 +50,15 @@ impl LibtorrentEngine {
     }
 
     fn read_added(&self, batch: &ffi::AlertBatch, index: usize) -> Result<AlertBody> {
-        let key = TorrentKey(batch.torrent_key(index)?);
+        let key =
+            TorrentKey::new(batch.torrent_key(index)?).ok_or_else(|| EngineError::new("a torrent without a key"))?;
         let error = batch.error(index)?;
         let handle = batch.handle(index)?;
         let result = if error.value != 0 || handle.is_null() {
             Err(AddFailure::Error(error))
-        } else if handle.key() != key.0 {
+        } else if let Some(existing) = TorrentKey::new(handle.key()).filter(|existing| *existing != key) {
             // libtorrent answers a duplicate with the torrent it already has.
-            Err(AddFailure::Duplicate(TorrentKey(handle.key())))
+            Err(AddFailure::Duplicate(existing))
         } else {
             let handle = Arc::new(Handle(handle));
             self.write_handles().insert(key, Arc::clone(&handle));
@@ -85,17 +86,17 @@ impl Engine for LibtorrentEngine {
     }
 
     fn add_torrent(&self, params: &AddParams, key: TorrentKey) -> Result<()> {
-        Ok(self.session.add_torrent(&params.0, key.0)?)
+        Ok(self.session.add_torrent(&params.0, key.get())?)
     }
 
-    fn remove_torrent(&self, key: TorrentKey, mode: RemoveMode) -> Result<()> {
+    fn remove_torrent(&self, key: TorrentKey, mode: RemoveMode) -> Result<bool> {
         // Later commands must not reach the torrent. If one resumes it now, libtorrent 2.1 keeps the
         // removed torrent alive until a tracker timer fires a minute later.
         let handle = self.write_handles().remove(&key);
-        match handle {
-            Some(handle) => Ok(self.session.remove_torrent(&handle.0, mode)?),
-            None => Ok(()),
+        if let Some(handle) = &handle {
+            self.session.remove_torrent(&handle.0, mode)?;
         }
+        Ok(handle.is_some())
     }
 
     fn handle(&self, key: TorrentKey) -> Option<Arc<dyn TorrentHandle>> {
@@ -183,8 +184,8 @@ macro_rules! forward {
 }
 
 impl TorrentHandle for Handle {
-    fn key(&self) -> TorrentKey {
-        TorrentKey(self.0.key())
+    fn key(&self) -> Option<TorrentKey> {
+        TorrentKey::new(self.0.key())
     }
 
     fn set_flags(&self, flags: TorrentFlags, mask: TorrentFlags) -> Result<()> {

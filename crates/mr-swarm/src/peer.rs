@@ -23,6 +23,8 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 pub struct Peer {
     pub engine: Box<dyn Engine>,
     pub port: u16,
+    /// Whether to resume a torrent that the bridge stopped.
+    pub resume_stopped: bool,
     wake: Receiver<()>,
     pending: std::collections::VecDeque<Alert>,
 }
@@ -41,7 +43,8 @@ impl Peer {
             let _ = sender.send(());
         }));
         engine.resume()?;
-        let mut peer = Self { engine: Box::new(engine), port: 0, wake, pending: Default::default() };
+        let mut peer =
+            Self { engine: Box::new(engine), port: 0, resume_stopped: true, wake, pending: Default::default() };
         peer.port = peer.wait_for("a listening socket", |alert| match &alert.body {
             AlertBody::Session(SessionEvent::ListenSucceeded(event)) => Some(event.local.port),
             _ => None,
@@ -105,7 +108,9 @@ impl Peer {
 
     /// The bridge stops a torrent after a file check and after metadata arrives.
     fn start_if_stopped(&self, alert: &Alert) -> Result<()> {
-        if let AlertBody::Torrent { key, event: TorrentEvent::Checked | TorrentEvent::MetadataReceived } = &alert.body
+        if self.resume_stopped
+            && let AlertBody::Torrent { key, event: TorrentEvent::Checked | TorrentEvent::MetadataReceived } =
+                &alert.body
             && let Some(handle) = self.engine.handle(*key)
         {
             handle.resume()?;

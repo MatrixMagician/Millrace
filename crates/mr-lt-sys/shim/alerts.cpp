@@ -177,6 +177,8 @@ namespace mr
             return text(moved->storage_path());
         if (const auto *failed = lt::alert_cast<lt::file_error_alert>(alert))
             return text(failed->filename());
+        if (const auto *seed = lt::alert_cast<lt::url_seed_alert>(alert))
+            return text(seed->server_url());
         return read_as<lt::fastresume_rejected_alert, lt::storage_moved_failed_alert>
             (alert, [](const auto &failed) { return text(failed.file_path()); });
     }
@@ -187,6 +189,11 @@ namespace mr
         if (const auto *renamed = lt::alert_cast<lt::file_renamed_alert>(alert))
             return text(renamed->old_name());
         return read_as<lt::storage_moved_alert>(alert, [](const auto &moved) { return text(moved.old_path()); });
+    }
+
+    rust::String AlertBatch::server_message(const std::size_t index) const
+    {
+        return read_as<lt::url_seed_alert>(m_alerts.at(index), [](const auto &alert) { return text(alert.error_message()); });
     }
 
     std::unique_ptr<AddParams> AlertBatch::params(const std::size_t index) const
@@ -273,6 +280,8 @@ namespace mr
         if (const auto *banned = lt::alert_cast<lt::ip_ban_alert>(alert))
             return {text(banned->banned_address.to_string()), 0};
 #endif
+        if (const auto *proxy = lt::alert_cast<lt::socks5_alert>(alert))
+            return to_endpoint(proxy->ip);
         return read_as<lt::peer_ban_alert, lt::peer_blocked_alert>(alert, [](const auto &event) { return peer_of(event); });
     }
 

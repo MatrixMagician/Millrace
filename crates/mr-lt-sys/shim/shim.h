@@ -81,6 +81,7 @@ namespace mr
         ParamsInfo info() const;
         std::unique_ptr<TorrentInfo> metadata() const;
         void set_metadata(const TorrentInfo &metadata);
+        void copy_metadata(const AddParams &from);
         bool has_pieces() const;
         void clear_pieces();
         void copy_pieces(const AddParams &from);
@@ -158,6 +159,7 @@ namespace mr
         std::int32_t file_index(std::size_t index) const;
         rust::String path(std::size_t index) const;
         rust::String old_path(std::size_t index) const;
+        rust::String server_message(std::size_t index) const;
         std::unique_ptr<AddParams> params(std::size_t index) const;
         std::unique_ptr<TorrentInfo> conflicting_metadata(std::size_t index) const;
         rust::Vec<TorrentStatus> statuses(std::size_t index) const;
