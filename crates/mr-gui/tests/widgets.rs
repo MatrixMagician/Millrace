@@ -14,7 +14,7 @@ use mr_core::{
     TorrentState, TorrentView,
 };
 use mr_engine::{InfoHashes, TorrentStatus};
-use mr_gui::{Command as Asked, MainWindow, Sidebar, TransferList, icons};
+use mr_gui::{Command as Asked, Contents, FileList, MainWindow, PatternFormat, Priority, Sidebar, TransferList, icons};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -58,12 +58,13 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 5] = [
+    let tests: [(&str, Test); 6] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("the_window_sends_commands", the_window_sends_commands),
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
+        ("files_can_be_chosen_and_renamed", files_can_be_chosen_and_renamed),
     ];
     for (name, test) in tests {
         test().map_err(|error| format!("{name}: {error}"))?;
@@ -328,6 +329,48 @@ fn dialogs_ask_before_they_act() -> Outcome {
     assert!(dialog(LINKS).is_none());
     assert_eq!(commands.take(), [Asked::Add(vec!["magnet:?a".to_owned(), "http://b/".to_owned()])]);
     main.window.destroy();
+    Ok(())
+}
+
+fn files_can_be_chosen_and_renamed() -> Outcome {
+    let changes = Rc::new(RefCell::new(0));
+    let counted = Rc::clone(&changes);
+    let list = FileList::new(move || *counted.borrow_mut() += 1);
+    let window = Window::builder().child(&list.widget).default_width(600).default_height(400).build();
+    window.present();
+    let files = [("t/b.txt", 1), ("t/sub/c.bin", 2), ("t/sub/d.txt", 4)];
+    list.set_contents(Contents::new(files.map(|(path, size)| (path.into(), size, Priority::Normal))));
+    // Only a folder that is alone opens by itself.
+    assert_eq!(list.shown(), ["t", "t/sub", "t/b.txt"]);
+
+    let model = list.table.model().ok_or("no model")?;
+    let run = |action: &str| list.table.activate_action(&format!("files.{action}"), None);
+    model.select_item(1, true);
+    run("toggle")?;
+    assert_eq!((list.contents().priorities(), *changes.borrow()), (vec![1, 0, 0], 1));
+    // Neither the open folders nor the selection change.
+    assert_eq!((list.shown().len(), model.is_selected(1)), (3, true));
+    run("toggle")?;
+    assert_eq!(list.contents().priorities(), [1, 1, 1]);
+
+    list.set_filter("C.B", PatternFormat::PlainText);
+    assert_eq!(list.shown(), ["t", "t/sub", "t/sub/c.bin"]);
+    list.set_filter("", PatternFormat::PlainText);
+    assert_eq!(list.shown(), ["t", "t/sub", "t/b.txt"]);
+
+    model.select_item(2, true);
+    run("rename")?;
+    let renaming = dialog("Renaming").ok_or("no dialog")?;
+    let entry = find::<Entry>(renaming.upcast_ref(), &|_| true).ok_or("no entry")?;
+    assert_eq!((entry.text().as_str(), entry.selection_bounds()), ("b.txt", Some((0, 1))));
+    entry.set_text("a.txt");
+    click(&renaming, "OK")?;
+    assert_eq!(list.contents().paths()[0], "t/a.txt");
+    assert_eq!(list.shown(), ["t", "t/sub", "t/a.txt"]);
+
+    list.set_all(Priority::Ignored);
+    assert_eq!(list.contents().priorities(), [0, 0, 0]);
+    window.destroy();
     Ok(())
 }
 

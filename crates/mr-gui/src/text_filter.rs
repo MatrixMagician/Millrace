@@ -9,6 +9,24 @@ use crate::Column;
 /// The columns a user can filter by.
 pub const FILTER_COLUMNS: [Column; 4] = [Column::Name, Column::SavePath, Column::InfoHashV1, Column::InfoHashV2];
 
+/// How to read what the user types. The names are those in the settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PatternFormat {
+    PlainText,
+    Wildcards,
+    Regex,
+}
+
+/// `None` for a pattern that is not valid, which matches nothing.
+pub fn compile(text: &str, format: PatternFormat) -> Option<Regex> {
+    let pattern = match format {
+        PatternFormat::PlainText => pcre2::escape(text),
+        PatternFormat::Wildcards => wildcard_to_regex(text),
+        PatternFormat::Regex => text.to_owned(),
+    };
+    RegexBuilder::new().caseless(true).utf(true).build(&pattern).ok()
+}
+
 pub struct TextFilter {
     column: Column,
     /// `None` for a pattern that is not valid, which matches nothing.
@@ -21,9 +39,8 @@ impl TextFilter {
         if text.is_empty() {
             return None;
         }
-        let pattern = if is_regex { text.to_owned() } else { wildcard_to_regex(text) };
-        let pattern = RegexBuilder::new().caseless(true).utf(true).build(&pattern).ok();
-        Some(Self { column, pattern })
+        let format = if is_regex { PatternFormat::Regex } else { PatternFormat::Wildcards };
+        Some(Self { column, pattern: compile(text, format) })
     }
 
     pub fn matches(&self, torrent: &TorrentView) -> bool {

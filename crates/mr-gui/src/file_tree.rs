@@ -3,6 +3,7 @@
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_core::{ContentLayout, apply_layout, is_valid_file_name, plan_file_rename, plan_folder_rename, root_folder};
@@ -64,49 +65,22 @@ pub struct Node {
     pub name: String,
     pub path: Utf8PathBuf,
     pub size: i64,
-    pub priority: Priority,
     /// `None` for a folder.
     pub file: Option<usize>,
-    pub children: Vec<Node>,
+    /// With those that the filter hides, because a change of a folder reaches them too.
+    pub children: Vec<Rc<Node>>,
+    pub is_shown: bool,
 }
 
 impl Node {
-    fn folder(path: Utf8PathBuf, name: &str, children: Vec<Self>) -> Self {
-        let first = children.first().map_or(Priority::Normal, |child| child.priority);
-        let is_same = children.iter().all(|child| child.priority == first);
-        Self {
-            name: name.to_owned(),
-            path,
-            size: children.iter().map(|child| child.size).sum(),
-            priority: if is_same { first } else { Priority::Mixed },
-            file: None,
-            children,
-        }
-    }
-
     pub fn is_folder(&self) -> bool {
         self.file.is_none()
     }
 
-    pub fn check(&self) -> Check {
-        let is_partial = |child: &Self| matches!(child.priority, Priority::Ignored | Priority::Mixed);
-        match self.priority {
-            Priority::Ignored => Check::Off,
-            Priority::Mixed if self.children.iter().any(is_partial) => Check::Partial,
-            _ => Check::On,
-        }
-    }
-
     /// Of the file, or of every file below the folder.
     pub fn files(&self) -> Vec<usize> {
-        let below = self.children.iter().flat_map(Self::files);
+        let below = self.children.iter().flat_map(|child| child.files());
         self.file.into_iter().chain(below).collect()
-    }
-
-    /// A folder stays if its own name matches, or that of anything below it.
-    fn retain(&mut self, is_match: &dyn Fn(&str) -> bool) -> bool {
-        self.children.retain_mut(|child| child.retain(is_match));
-        !self.children.is_empty() || is_match(&self.name)
     }
 
     /// Folders come first. Ported from `TorrentContentFilterModel::lessThan`.
@@ -165,6 +139,24 @@ impl Contents {
         }
     }
 
+    /// What a file or folder shows.
+    pub fn state(&self, node: &Node) -> (Priority, Check) {
+        if let Some(file) = node.file {
+            let priority = self.priorities[file];
+            return (priority, if priority == Priority::Ignored { Check::Off } else { Check::On });
+        }
+        let priorities: Vec<_> = node.children.iter().map(|child| self.state(child).0).collect();
+        let first = priorities.first().copied().unwrap_or(Priority::Normal);
+        let priority = if priorities.iter().all(|other| *other == first) { first } else { Priority::Mixed };
+        let is_partial = |child: &Priority| matches!(child, Priority::Ignored | Priority::Mixed);
+        let check = match priority {
+            Priority::Ignored => Check::Off,
+            Priority::Mixed if priorities.iter().any(is_partial) => Check::Partial,
+            _ => Check::On,
+        };
+        (priority, check)
+    }
+
     /// Keeps the new names of files and folders.
     pub fn apply_layout(&mut self, layout: ContentLayout) {
         let has_root = match layout {
@@ -209,35 +201,40 @@ impl Contents {
         Ok(())
     }
 
-    /// The top of the tree, sorted by name, with what matches.
-    pub fn tree(&self, is_match: &dyn Fn(&str) -> bool) -> Vec<Node> {
+    /// The top of the tree, sorted by name. A folder is shown if its name matches, or that of anything below it.
+    pub fn tree(&self, is_match: &dyn Fn(&str) -> bool) -> Vec<Rc<Node>> {
         let files = self.paths.iter().map(|path| path.as_str()).enumerate().collect();
-        let mut nodes = self.nodes(Utf8Path::new(""), files);
-        nodes.retain_mut(|node| node.retain(is_match));
-        nodes
+        self.nodes(Utf8Path::new(""), files, is_match)
     }
 
     /// `files` are paths relative to `folder`.
-    fn nodes(&self, folder: &Utf8Path, files: Vec<(usize, &str)>) -> Vec<Node> {
+    fn nodes(&self, folder: &Utf8Path, files: Vec<(usize, &str)>, is_match: &dyn Fn(&str) -> bool) -> Vec<Rc<Node>> {
         let mut nodes = Vec::new();
         let mut folders: HashMap<&str, Vec<(usize, &str)>> = HashMap::new();
         for (index, path) in files {
             match path.split_once('/') {
                 Some((name, rest)) => folders.entry(name).or_default().push((index, rest)),
-                None => nodes.push(Node {
+                None => nodes.push(Rc::new(Node {
                     name: path.to_owned(),
                     path: folder.join(path),
                     size: self.sizes[index],
-                    priority: self.priorities[index],
                     file: Some(index),
                     children: Vec::new(),
-                }),
+                    is_shown: is_match(path),
+                })),
             }
         }
         nodes.extend(folders.into_iter().map(|(name, files)| {
             let path = folder.join(name);
-            let children = self.nodes(&path, files);
-            Node::folder(path, name, children)
+            let children = self.nodes(&path, files, is_match);
+            Rc::new(Node {
+                name: name.to_owned(),
+                path,
+                size: children.iter().map(|child| child.size).sum(),
+                file: None,
+                is_shown: is_match(name) || children.iter().any(|child| child.is_shown),
+                children,
+            })
         }));
         // Names that differ only in case would change places otherwise.
         nodes.sort_by(|a, b| a.by_name(b).then_with(|| a.name.cmp(&b.name)));
@@ -247,6 +244,8 @@ impl Contents {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use mr_core::ContentLayout::{NoSubfolder, Original, Subfolder};
 
     use super::{Check, Contents, Node, Priority};
@@ -259,17 +258,17 @@ mod tests {
         contents(&[("t/b10.txt", 1), ("t/b9.txt", 2), ("t/sub/c.bin", 4), ("t/sub/d.txt", 8), ("t/A.txt", 16)])
     }
 
-    fn all(contents: &Contents) -> Vec<Node> {
+    fn all(contents: &Contents) -> Vec<Rc<Node>> {
         contents.tree(&|_| true)
     }
 
     /// One line for each node, with two spaces for each folder around it.
-    fn outline(nodes: &[Node], depth: usize) -> Vec<String> {
-        let lines = |node: &Node| {
+    fn outline(nodes: &[Rc<Node>], depth: usize) -> Vec<String> {
+        let lines = |node: &Rc<Node>| {
             let line = format!("{}{} {}", "  ".repeat(depth), node.name, node.size);
             [vec![line], outline(&node.children, depth + 1)].concat()
         };
-        nodes.iter().flat_map(lines).collect()
+        nodes.iter().filter(|node| node.is_shown).flat_map(lines).collect()
     }
 
     #[test]
@@ -281,7 +280,7 @@ mod tests {
     #[test]
     fn a_file_may_have_the_name_of_a_folder() {
         let nodes = all(&contents(&[("a", 1), ("a/b", 2)]));
-        assert_eq!(nodes.iter().map(Node::is_folder).collect::<Vec<_>>(), [true, false]);
+        assert_eq!(nodes.iter().map(|node| node.is_folder()).collect::<Vec<_>>(), [true, false]);
     }
 
     #[test]
@@ -291,6 +290,12 @@ mod tests {
         assert_eq!(shown("c.b"), ["t 31", "  sub 12", "    c.bin 4"]);
         assert_eq!(shown("sub"), ["t 31", "  sub 12"]);
         assert!(shown("nothing").is_empty());
+
+        // A change of a folder reaches the files that are hidden.
+        let mut contents = sample();
+        let folder = Rc::clone(&contents.tree(&|name| name.contains("c.b"))[0]);
+        contents.set_priority(&folder.files(), Priority::Ignored);
+        assert_eq!(contents.priorities(), [0; 5]);
     }
 
     #[test]
@@ -299,7 +304,7 @@ mod tests {
         let state = |contents: &Contents| {
             let nodes = all(contents);
             let (top, sub) = (&nodes[0], &nodes[0].children[0]);
-            [(top.priority, top.check()), (sub.priority, sub.check())]
+            [contents.state(top), contents.state(sub)]
         };
         assert_eq!(state(&contents), [(Priority::Normal, Check::On); 2]);
         contents.set_priority(&[2], Priority::High);

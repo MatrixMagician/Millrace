@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use gtk4::prelude::*;
 use gtk4::{
-    AlertDialog, Align, Button, CallbackAction, CheckButton, Image, Label, NamedAction, Orientation, ScrolledWindow,
-    Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, TextView, Window, glib,
+    AlertDialog, Align, Button, CallbackAction, CheckButton, Entry, Image, Label, NamedAction, Orientation,
+    ScrolledWindow, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, TextView, Window, glib,
 };
 use mr_config::SettingsStore;
 use mr_core::is_link;
@@ -105,6 +105,25 @@ pub fn confirm_removal(
     });
     gtk4::prelude::GtkWindowExt::set_focus(&window, Some(&cancel));
     window.present();
+}
+
+/// Asks for a new name. The part before the extension is selected if it `is_file`.
+pub fn ask_for_name(parent: &Window, name: &str, is_file: bool, on_accept: impl Fn(&str) + 'static) {
+    let (window, content) = new_dialog(parent, "Renaming");
+    content.append(&Label::builder().label("New name:").xalign(0.0).build());
+    let entry = Entry::builder().text(name).activates_default(true).width_chars(50).build();
+    content.append(&entry);
+    let (_, accept) = add_buttons(&window, &content, "OK");
+    window.set_default_widget(Some(&accept));
+    let (typed, closed) = (entry.clone(), window.downgrade());
+    accept.connect_clicked(move |_| {
+        on_accept(&typed.text());
+        closed.upgrade().inspect(Window::close);
+    });
+    window.present();
+    entry.grab_focus();
+    let stem = name.rfind('.').filter(|dot| is_file && *dot > 0).map_or(name, |dot| &name[..dot]);
+    entry.select_region(0, i32::try_from(stem.chars().count()).unwrap_or(-1));
 }
 
 /// Asks for links to add. Those in the clipboard are filled in.

@@ -1,0 +1,419 @@
+//! The tree of files in the add dialog. Ported from upstream's `torrentcontentwidget.cpp`.
+
+use std::cell::{Cell, Ref, RefCell};
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use gtk4::gio::{ListStore, Menu, SimpleAction, SimpleActionGroup};
+use gtk4::glib::{self, BoxedAnyObject, VariantTy};
+use gtk4::prelude::*;
+use gtk4::{
+    AlertDialog, CheckButton, ColumnView, ColumnViewColumn, CustomSorter, GestureClick, Label, ListItem,
+    MultiSelection, NamedAction, PopoverMenu, ScrolledWindow, Shortcut, ShortcutController, ShortcutTrigger,
+    SignalListItemFactory, SortListModel, TreeExpander, TreeListModel, TreeListRow, TreeListRowSorter, Window, gdk,
+    graphene, pango,
+};
+use mr_config::Utf8PathBuf;
+use mr_core::ContentLayout;
+use mr_net::friendly_unit;
+use pcre2::bytes::Regex;
+
+use crate::dialogs::ask_for_name;
+use crate::file_tree::{Check, Contents, Node, Priority};
+use crate::text_filter::{PatternFormat, compile};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Column {
+    Name,
+    Size,
+    Priority,
+}
+
+impl Column {
+    fn title(self) -> &'static str {
+        match self {
+            Self::Name => "Name",
+            Self::Size => "Total Size",
+            Self::Priority => "Download Priority",
+        }
+    }
+}
+
+struct Inner {
+    contents: RefCell<Contents>,
+    /// `Some(None)` is a pattern that is not valid.
+    filter: RefCell<Option<Option<Regex>>>,
+    top: ListStore,
+    tree: TreeListModel,
+    selection: MultiSelection,
+    /// The cells on the screen.
+    bound: RefCell<Vec<(Column, ListItem)>>,
+    /// Tells a change by the program from a click.
+    is_showing: Cell<bool>,
+    on_change: Box<dyn Fn()>,
+}
+
+pub struct FileList {
+    pub widget: ScrolledWindow,
+    pub table: ColumnView,
+    inner: Rc<Inner>,
+}
+
+fn node(object: &glib::Object) -> Rc<Node> {
+    let object = object.downcast_ref::<BoxedAnyObject>().expect("every row is a file or a folder");
+    Rc::clone(&object.borrow::<Rc<Node>>())
+}
+
+fn node_of_row(row: &TreeListRow) -> Option<Rc<Node>> {
+    row.item().as_ref().map(node)
+}
+
+fn store(nodes: &[Rc<Node>]) -> ListStore {
+    nodes.iter().filter(|node| node.is_shown).map(|node| BoxedAnyObject::new(Rc::clone(node))).collect()
+}
+
+fn as_item(item: &glib::Object) -> ListItem {
+    item.downcast_ref::<ListItem>().expect("a cell of a table").clone()
+}
+
+impl FileList {
+    /// `on_change` runs after a change of priorities by the user.
+    pub fn new(on_change: impl Fn() + 'static) -> Self {
+        let top = ListStore::new::<BoxedAnyObject>();
+        let tree = TreeListModel::new(top.clone(), false, false, |object| {
+            let node = node(object);
+            node.is_folder().then(|| store(&node.children).upcast())
+        });
+        let table = ColumnView::builder().show_column_separators(true).build();
+        let sorter = TreeListRowSorter::new(table.sorter());
+        let selection = MultiSelection::new(Some(SortListModel::new(Some(tree.clone()), Some(sorter))));
+        let inner = Rc::new(Inner {
+            contents: RefCell::default(),
+            filter: RefCell::default(),
+            top,
+            tree,
+            selection: selection.clone(),
+            bound: RefCell::default(),
+            is_showing: Cell::new(false),
+            on_change: Box::new(on_change),
+        });
+        for column in [Column::Name, Column::Size, Column::Priority] {
+            table.append_column(&new_column(column, &inner, &table));
+        }
+        table.set_model(Some(&selection));
+        add_actions(&table, &inner);
+        let weak = Rc::downgrade(&inner);
+        table.connect_activate(move |table, _| {
+            weak.upgrade().inspect(|inner| inner.rename_selected(table));
+        });
+        let widget = ScrolledWindow::builder().child(&table).hexpand(true).vexpand(true).build();
+        Self { widget, table, inner }
+    }
+
+    pub fn contents(&self) -> Ref<'_, Contents> {
+        self.inner.contents.borrow()
+    }
+
+    pub fn set_contents(&self, contents: Contents) {
+        *self.inner.contents.borrow_mut() = contents;
+        self.inner.rebuild();
+        self.inner.expand_only_children();
+    }
+
+    pub fn apply_layout(&self, layout: ContentLayout) {
+        self.inner.contents.borrow_mut().apply_layout(layout);
+        self.inner.rebuild();
+        self.inner.expand(|_| true);
+    }
+
+    pub fn set_filter(&self, text: &str, format: PatternFormat) {
+        *self.inner.filter.borrow_mut() = (!text.is_empty()).then(|| compile(text, format));
+        self.inner.rebuild();
+        if text.is_empty() {
+            self.inner.tree.row(0).inspect(|row| row.set_expanded(true));
+        } else {
+            self.inner.expand(|_| true);
+        }
+    }
+
+    /// Of everything that the filter shows.
+    pub fn set_all(&self, priority: Priority) {
+        let top = self.inner.top.iter::<glib::Object>().flatten();
+        let files: Vec<_> = top.flat_map(|object| node(&object).files()).collect();
+        self.inner.set_priority(&files, priority);
+    }
+
+    /// The paths of the rows, from top to bottom.
+    pub fn shown(&self) -> Vec<String> {
+        let rows = self.inner.selection.iter::<glib::Object>().flatten();
+        let rows = rows.filter_map(|row| node_of_row(row.downcast_ref()?));
+        rows.map(|node| node.path.to_string()).collect()
+    }
+}
+
+impl Inner {
+    fn rebuild(&self) {
+        let filter = self.filter.borrow();
+        let is_match = |name: &str| match &*filter {
+            None => true,
+            Some(pattern) => pattern.as_ref().is_some_and(|pattern| pattern.is_match(name.as_bytes()).unwrap_or(false)),
+        };
+        let nodes = store(&self.contents.borrow().tree(&is_match));
+        let rows: Vec<_> = nodes.iter::<BoxedAnyObject>().flatten().collect();
+        self.top.splice(0, self.top.n_items(), &rows);
+    }
+
+    fn rows(&self) -> impl Iterator<Item = TreeListRow> + '_ {
+        // The tree grows while its rows open.
+        (0..).map_while(|position| self.tree.row(position))
+    }
+
+    fn expand(&self, is_wanted: impl Fn(&Node) -> bool) {
+        for row in self.rows() {
+            if node_of_row(&row).is_some_and(|node| node.is_folder() && is_wanted(&node)) {
+                row.set_expanded(true);
+            }
+        }
+    }
+
+    /// Opens folders from the top, as long as there is nothing beside them.
+    fn expand_only_children(&self) {
+        let mut siblings = self.top.n_items();
+        let mut position = 0;
+        while siblings == 1 {
+            let Some(row) = self.tree.row(position) else { return };
+            row.set_expanded(true);
+            siblings = row.children().map_or(0, |children| children.n_items());
+            position += 1;
+        }
+    }
+
+    fn selected(&self) -> Vec<Rc<Node>> {
+        let selection = self.selection.selection();
+        let count = u32::try_from(selection.size()).unwrap_or(u32::MAX);
+        let rows = (0..count).filter_map(|index| self.selection.item(selection.nth(index)));
+        rows.filter_map(|row| node_of_row(row.downcast_ref()?)).collect()
+    }
+
+    fn set_priority(&self, files: &[usize], priority: Priority) {
+        self.contents.borrow_mut().set_priority(files, priority);
+        for (column, item) in &*self.bound.borrow() {
+            self.show(*column, item);
+        }
+        (self.on_change)();
+    }
+
+    /// Ported from `TorrentContentWidget::applyPrioritiesByOrder`.
+    fn set_priorities_by_order(&self) {
+        let nodes = self.selected();
+        let group = (nodes.len() / 3).max(1);
+        for (index, node) in nodes.iter().enumerate() {
+            let priority = match index / group {
+                0 => Priority::Maximum,
+                1 => Priority::High,
+                _ => Priority::Normal,
+            };
+            self.set_priority(&node.files(), priority);
+        }
+    }
+
+    /// Everything selected follows the first row.
+    fn toggle_selected(&self) {
+        let nodes = self.selected();
+        let Some(first) = nodes.first() else { return };
+        let priority = self.opposite(first);
+        let files: Vec<_> = nodes.iter().flat_map(|node| node.files()).collect();
+        self.set_priority(&files, priority);
+    }
+
+    /// What a click on the box of a row makes of it.
+    fn opposite(&self, node: &Node) -> Priority {
+        let (_, check) = self.contents.borrow().state(node);
+        if check == Check::On { Priority::Ignored } else { Priority::Normal }
+    }
+
+    fn rename_selected(self: &Rc<Self>, table: &ColumnView) {
+        let nodes = self.selected();
+        let ([node], Some(window)) = (&nodes[..], table.root().and_downcast::<Window>()) else { return };
+        let (inner, node, parent) = (Rc::downgrade(self), Rc::clone(node), window.downgrade());
+        ask_for_name(&window, &node.name.clone(), !node.is_folder(), move |name| {
+            let Some(inner) = inner.upgrade() else { return };
+            if let Err(message) = inner.rename(&node, name) {
+                let alert = AlertDialog::builder().message("Rename error").detail(message).modal(true).build();
+                alert.show(parent.upgrade().as_ref());
+            }
+        });
+    }
+
+    fn rename(&self, node: &Node, name: &str) -> Result<(), String> {
+        self.contents.borrow_mut().rename(node, name)?;
+        let open = self.rows().filter(TreeListRow::is_expanded).filter_map(|row| node_of_row(&row));
+        let open: HashSet<Utf8PathBuf> = open.map(|node| node.path.clone()).collect();
+        let renamed = node.path.with_file_name(name.trim());
+        self.rebuild();
+        // As in upstream, a folder opens when it gets a new name.
+        self.expand(|node| open.contains(&node.path) || node.path.starts_with(&renamed));
+        Ok(())
+    }
+
+    fn show(&self, column: Column, item: &ListItem) {
+        let Some(row) = item.item().and_downcast::<TreeListRow>() else { return };
+        let (Some(node), Some(cell)) = (node_of_row(&row), item.child()) else { return };
+        let (priority, check) = self.contents.borrow().state(&node);
+        if let Some(expander) = cell.downcast_ref::<TreeExpander>() {
+            expander.set_list_row(Some(&row));
+            let Some(content) = expander.child() else { return };
+            if let Some(button) = content.first_child().and_downcast::<CheckButton>() {
+                self.is_showing.set(true);
+                button.set_active(check == Check::On);
+                button.set_inconsistent(check == Check::Partial);
+                self.is_showing.set(false);
+            }
+            content.last_child().and_downcast::<Label>().inspect(|label| label.set_text(&node.name));
+        } else if let Some(label) = cell.downcast_ref::<Label>() {
+            let text = match column {
+                Column::Size => friendly_unit(u64::try_from(node.size).ok()),
+                _ => priority.text().to_owned(),
+            };
+            label.set_text(&text);
+        }
+    }
+}
+
+fn new_column(column: Column, inner: &Rc<Inner>, table: &ColumnView) -> ColumnViewColumn {
+    let factory = SignalListItemFactory::new();
+    let (weak, menu_table) = (Rc::downgrade(inner), table.downgrade());
+    factory.connect_setup(move |_, item| {
+        let item = as_item(item);
+        let label = Label::builder().xalign(0.0).ellipsize(pango::EllipsizeMode::End).single_line_mode(true).build();
+        if column == Column::Name {
+            let button = CheckButton::builder().focusable(false).build();
+            let (weak, clicked) = (weak.clone(), item.downgrade());
+            button.connect_toggled(move |_| {
+                let (Some(inner), Some(item)) = (weak.upgrade(), clicked.upgrade()) else { return };
+                let row = item.item().and_downcast::<TreeListRow>();
+                if let Some(node) = row.as_ref().and_then(node_of_row).filter(|_| !inner.is_showing.get()) {
+                    inner.set_priority(&node.files(), inner.opposite(&node));
+                }
+            });
+            label.set_hexpand(true);
+            let content = gtk4::Box::builder().spacing(4).build();
+            content.append(&button);
+            content.append(&label);
+            item.set_child(Some(&TreeExpander::builder().child(&content).build()));
+        } else {
+            label.set_xalign(if column == Column::Size { 1.0 } else { 0.0 });
+            item.set_child(Some(&label));
+        }
+        if let Some(cell) = item.child() {
+            add_menu(&cell, &item, &weak, &menu_table);
+        }
+    });
+    let cells = Rc::downgrade(inner);
+    factory.connect_bind(move |_, item| {
+        let (Some(inner), item) = (cells.upgrade(), as_item(item)) else { return };
+        inner.show(column, &item);
+        inner.bound.borrow_mut().push((column, item));
+    });
+    let cells = Rc::downgrade(inner);
+    factory.connect_unbind(move |_, item| {
+        let (Some(inner), item) = (cells.upgrade(), as_item(item)) else { return };
+        inner.bound.borrow_mut().retain(|(_, known)| *known != item);
+    });
+    let weak = Rc::downgrade(inner);
+    let sorter = CustomSorter::new(move |left, right| {
+        let (left, right) = (node(left), node(right));
+        let order = match column {
+            Column::Name => left.by_name(&right),
+            Column::Size => left.size.cmp(&right.size),
+            Column::Priority => weak.upgrade().map_or(std::cmp::Ordering::Equal, |inner| {
+                let contents = inner.contents.borrow();
+                contents.state(&left).0.cmp(&contents.state(&right).0)
+            }),
+        };
+        order.into()
+    });
+    let builder = ColumnViewColumn::builder().title(column.title()).factory(&factory).sorter(&sorter).resizable(true);
+    if column == Column::Name { builder.expand(true).build() } else { builder.fixed_width(130).build() }
+}
+
+/// Opens the menu on a right click, and selects the row first unless it is selected already.
+fn add_menu(cell: &gtk4::Widget, item: &ListItem, inner: &std::rc::Weak<Inner>, table: &glib::WeakRef<ColumnView>) {
+    let click = GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
+    let (item, inner, table, source) = (item.downgrade(), inner.clone(), table.clone(), cell.downgrade());
+    click.connect_pressed(move |_, _, x, y| {
+        let (Some(item), Some(inner), Some(table)) = (item.upgrade(), inner.upgrade(), table.upgrade()) else { return };
+        if !item.is_selected() {
+            inner.selection.select_item(item.position(), true);
+        }
+        let point = graphene::Point::new(x as f32, y as f32);
+        let point = source.upgrade().and_then(|cell| cell.compute_point(&table, &point)).unwrap_or(point);
+        let menu = PopoverMenu::from_model(Some(&menu(inner.selected().len() == 1)));
+        menu.set_parent(&table);
+        menu.set_has_arrow(false);
+        menu.set_pointing_to(Some(&gdk::Rectangle::new(point.x() as i32, point.y() as i32, 1, 1)));
+        menu.connect_closed(|menu| {
+            let menu = menu.clone();
+            // The chosen action still needs the menu's place in the window.
+            glib::idle_add_local_once(move || menu.unparent());
+        });
+        menu.popup();
+    });
+    cell.add_controller(click);
+}
+
+fn menu(is_single: bool) -> Menu {
+    let menu = Menu::new();
+    if is_single {
+        menu.append(Some("Rename..."), Some("files.rename"));
+    }
+    let (priorities, by_order) = (Menu::new(), Menu::new());
+    for priority in [Priority::Ignored, Priority::Normal, Priority::High, Priority::Maximum] {
+        let number = priority.number().unwrap_or_default();
+        priorities.append(Some(priority.text()), Some(&format!("files.priority(byte {number})")));
+    }
+    by_order.append(Some("By shown file order"), Some("files.priorities-by-order"));
+    priorities.append_section(None, &by_order);
+    menu.append_submenu(Some("Priority"), &priorities);
+    menu
+}
+
+type Run = Box<dyn Fn(&Rc<Inner>)>;
+
+fn add_actions(table: &ColumnView, inner: &Rc<Inner>) {
+    let actions = SimpleActionGroup::new();
+    let add = |name: &str, run: Run| {
+        let (action, weak) = (SimpleAction::new(name, None), Rc::downgrade(inner));
+        action.connect_activate(move |_, _| {
+            weak.upgrade().as_ref().inspect(|inner| run(inner));
+        });
+        actions.add_action(&action);
+    };
+    let window = table.downgrade();
+    add(
+        "rename",
+        Box::new(move |inner| {
+            window.upgrade().inspect(|table| inner.rename_selected(table));
+        }),
+    );
+    add("toggle", Box::new(|inner| inner.toggle_selected()));
+    add("priorities-by-order", Box::new(|inner| inner.set_priorities_by_order()));
+    let (action, weak) = (SimpleAction::new("priority", Some(VariantTy::BYTE)), Rc::downgrade(inner));
+    action.connect_activate(move |_, number| {
+        let number = number.and_then(glib::Variant::get::<u8>);
+        if let (Some(inner), Some(number)) = (weak.upgrade(), number) {
+            let files: Vec<_> = inner.selected().iter().flat_map(|node| node.files()).collect();
+            inner.set_priority(&files, Priority::from_number(number));
+        }
+    });
+    actions.add_action(&action);
+    table.insert_action_group("files", Some(&actions));
+
+    let keys = ShortcutController::new();
+    // Before the table, which would only change the selection on a space.
+    keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    for (key, action) in [("F2", "files.rename"), ("space", "files.toggle")] {
+        keys.add_shortcut(Shortcut::new(ShortcutTrigger::parse_string(key), Some(NamedAction::new(action))));
+    }
+    table.add_controller(keys);
+}
