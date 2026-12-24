@@ -4,7 +4,7 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use mr_config::{Setting, SettingsStore, Utf8PathBuf, Value, Variant, clean_path};
+use mr_config::{Setting, SettingsStore, Utf8Path, Utf8PathBuf, Value, Variant, clean_path};
 use mr_engine::{DiskIo, EngineSettings, LoadLimits, SessionOptions, SettingValue, TrackerSpec, has_setting, versions};
 
 use crate::categories::DefaultPaths;
@@ -316,6 +316,11 @@ impl SessionSettings {
     /// The file of addresses to refuse, or `None` if that is off.
     pub fn ip_filter_file(&self) -> Option<Utf8PathBuf> {
         self.flag(key!("IPFilteringEnabled"), false).then(|| self.text(key!("IPFilter")).into())
+    }
+
+    pub(crate) fn set_ip_filter_file(&self, file: &Utf8Path) {
+        self.store.set(key!("IPFilteringEnabled"), &true);
+        self.store.set(key!("IPFilter"), &file.to_owned());
     }
 
     pub fn has_schedule(&self) -> bool {

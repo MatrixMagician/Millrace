@@ -31,8 +31,16 @@ pub struct Parts {
     pub is_graphical: bool,
 }
 
-/// Waits for the saved torrents first. Returns `None` if the session ended before.
-pub async fn start(parts: Parts) -> Option<WebUi> {
+/// The WebUI before its start.
+pub struct Prepared {
+    pub web: WebUi,
+    core: CoreHandle,
+    user: String,
+    temporary_password: Option<String>,
+    is_graphical: bool,
+}
+
+pub fn prepare(parts: Parts) -> Prepared {
     let Parts {
         core,
         settings,
@@ -48,15 +56,12 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
         quit,
         is_graphical,
     } = parts;
-    if !core.restored().await {
-        return None;
-    }
     let has_password = !settings.get("WebUI/Password_PBKDF2", Vec::<u8>::new()).is_empty();
     let temporary_password = (!has_password && !is_graphical).then(|| generate_password(9));
     let user = settings.get("WebUI/Username", "admin".to_owned());
     let messages = Arc::clone(&log);
-    let web = WebUi::start(WebConfig {
-        core,
+    let web = WebUi::new(WebConfig {
+        core: core.clone(),
         settings,
         profile,
         log,
@@ -75,12 +80,20 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
             let _ = quit.send(());
         }),
         temporary_password: temporary_password.clone(),
-    })
-    .await;
+    });
+    Prepared { web, core, user, temporary_password, is_graphical }
+}
+
+/// Waits for the saved torrents first. Does nothing if the session ends before.
+pub async fn start(prepared: Prepared) {
+    let Prepared { web, core, user, temporary_password, is_graphical } = prepared;
+    if !core.restored().await {
+        return;
+    }
+    web.start().await;
     if !is_graphical {
         announce(&web.status(), &user, temporary_password.as_deref());
     }
-    Some(web)
 }
 
 fn announce(status: &WebUiStatus, user: &str, temporary_password: Option<&str>) {

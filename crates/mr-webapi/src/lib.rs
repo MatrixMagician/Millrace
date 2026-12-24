@@ -23,8 +23,10 @@ use mr_net::{Downloader, Services};
 use mr_rss::Rss;
 use mr_search::SearchJobs;
 
-pub use app::{WebUi, WebUiStatus};
-pub use password::{generate_password, hash_password};
+pub use api::ApiError;
+pub use app::{Preferences, WebUi, WebUiStatus};
+pub use languages::LANGUAGES;
+pub use password::{generate_password, hash_password, is_valid_api_key};
 
 /// What the Web API needs from the rest of the program.
 pub struct WebConfig {

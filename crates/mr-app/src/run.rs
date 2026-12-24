@@ -11,6 +11,7 @@ use mr_net::{Downloader, Services, Sites};
 use mr_plugins::Plugins;
 use mr_rss::Rss;
 use mr_search::{SearchJobs, SearchPlugins, TabStore};
+use mr_webapi::Preferences;
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -39,6 +40,7 @@ pub struct Running {
     pub search_tabs: Arc<TabStore>,
     pub log: Arc<Log>,
     pub rss: Rss,
+    pub preferences: Preferences,
     /// The cache folder of the profile.
     pub cache: Utf8PathBuf,
     /// Torrents from the command line and from other instances.
@@ -288,6 +290,23 @@ async fn serve(
     let search = SearchJobs::load(Arc::clone(&search_plugins), Arc::clone(&settings), Arc::clone(&log), data);
 
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
+    let parts = web::Parts {
+        core: core.handle.clone(),
+        settings: Arc::clone(&settings),
+        profile: Arc::clone(&profile),
+        log: Arc::clone(&log),
+        watched_folders,
+        downloader,
+        services: Arc::clone(&services),
+        rss: rss.clone(),
+        log_file,
+        search,
+        launch_time,
+        quit: quit.clone(),
+        is_graphical,
+    };
+    let prepared = web::prepare(parts);
+    let web = prepared.web.clone();
     if let Some(ready) = ready {
         let running = Running {
             core: core.handle.clone(),
@@ -297,32 +316,18 @@ async fn serve(
             search_tabs: Arc::new(TabStore::new(data, Arc::clone(&log))),
             log: Arc::clone(&log),
             rss: rss.clone(),
+            preferences: prepared.web.preferences(),
             cache: profile.directories.cache.clone(),
             additions,
             runtime: tokio::runtime::Handle::current(),
             // Upstream has it off by default.
             shows_splash: !options.no_splash && !settings.get("Preferences/General/NoSplashScreen", true),
-            quit: quit.clone(),
+            quit,
         };
         // The interface may be gone already.
         let _ = ready.send(running);
     }
-    let parts = web::Parts {
-        core: core.handle.clone(),
-        settings: Arc::clone(&settings),
-        profile,
-        log: Arc::clone(&log),
-        watched_folders,
-        downloader,
-        services: Arc::clone(&services),
-        rss: rss.clone(),
-        log_file,
-        search,
-        launch_time,
-        quit,
-        is_graphical,
-    };
-    let web = tokio::spawn(web::start(parts));
+    let web_start = tokio::spawn(web::start(prepared));
 
     let mut save_settings = tokio::time::interval(SAVE_SETTINGS_EVERY);
     let outcome = loop {
@@ -336,10 +341,10 @@ async fn serve(
     };
     log.add(LogKind::Normal, "Millrace termination initiated");
     // This has no effect once the WebUI has started.
-    web.abort();
-    if let Ok(Some(web)) = web.await {
-        web.stop().await;
-    }
+    web_start.abort();
+    // Only that it has ended matters.
+    let _ = web_start.await;
+    web.stop().await;
     rss.stop().await;
     search_plugins.stop().await;
     plugins.stop().await;

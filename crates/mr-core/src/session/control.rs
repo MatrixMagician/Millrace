@@ -275,6 +275,13 @@ impl Session {
         }
     }
 
+    /// Reads the file even if it is in use already. `Event::IpFilterParsed` tells when that is done.
+    pub fn reload_ip_filter(&mut self, file: &Utf8Path) {
+        self.settings.set_ip_filter_file(file);
+        self.applied.filter_file = None;
+        self.apply_settings();
+    }
+
     pub(super) fn read_filter_file(&mut self) {
         if let Some(path) = self.applied.filter_file.clone() {
             self.jobs.push(Job::ReadFilter(path));
@@ -291,6 +298,7 @@ impl Session {
         self.block_banned();
         let text = format!("Successfully parsed the IP filter file. Number of rules applied: {count}");
         self.log.add(LogKind::Normal, text);
+        self.events.push(Event::IpFilterParsed(count));
     }
 
     /// Changes the limits only when the schedule does, so that the user can switch in between.

@@ -270,6 +270,8 @@ pub enum Event {
     CategoryOptionsChanged(String),
     TagAdded(Tag),
     TagRemoved(Tag),
+    /// With the number of its rules.
+    IpFilterParsed(usize),
     AddTorrentFailed {
         hashes: InfoHashes,
         reason: String,

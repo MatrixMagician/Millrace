@@ -122,6 +122,17 @@ impl CoreHandle {
         true
     }
 
+    /// Turns the filter on and reads its file again. Returns the number of rules, or `None` without a session.
+    pub async fn reload_ip_filter(&self, file: Utf8PathBuf) -> Option<usize> {
+        let mut events = self.subscribe();
+        self.call(move |session| session.reload_ip_filter(&file)).await?;
+        loop {
+            if let Event::IpFilterParsed(rules) = events.recv().await? {
+                return Some(rules);
+            }
+        }
+    }
+
     /// Returns once the session has ended.
     pub async fn closed(&self) {
         self.commands.closed().await;

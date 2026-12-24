@@ -277,6 +277,7 @@ impl Engine {
             | Event::CategoryOptionsChanged(_)
             | Event::TagAdded(_)
             | Event::TagRemoved(_)
+            | Event::IpFilterParsed(_)
             | Event::TorrentChecked(_)
             | Event::TorrentIdChanged { .. }
             | Event::TrackersReset(_) => {}

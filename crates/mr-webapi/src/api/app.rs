@@ -34,7 +34,7 @@ pub async fn run(action: &str, context: &Context, request: &Request) -> Result {
         "buildInfo" => Ok(build_info().into()),
         "processInfo" => Ok(json!({"launch_time": config.launch_time}).into()),
         "shutdown" => Ok(shut_down(config)),
-        "preferences" => with_access(context, |access| preferences::read(access).into()).await,
+        "preferences" => read_preferences(context).await.map(Answer::from),
         "setPreferences" => set_preferences(context, request).await,
         "defaultSavePath" => with_access(context, |access| preferences::save_path(access).into_string().into()).await,
         "sendTestEmail" => Ok(send_test_email(config)),
@@ -87,6 +87,16 @@ async fn set_preferences(context: &Context, request: &Request) -> Result {
         Ok(Value::Object(changes)) => changes,
         _ => Map::new(),
     };
+    change_preferences(context, changes).await?;
+    Ok(String::new().into())
+}
+
+pub async fn read_preferences(context: &Context) -> Result<Value> {
+    with_access(context, preferences::read).await
+}
+
+/// Changes settings and makes the program follow them, also those that changed before the call.
+pub async fn change_preferences(context: &Context, changes: Map<String, Value>) -> Result<()> {
     // Upstream looks at the port of the tracker only then.
     let has_tracker = changes.contains_key("enable_embedded_tracker");
     let outcome = with_access(context, move |access| preferences::write(access, &changes)).await?;
@@ -102,8 +112,7 @@ async fn set_preferences(context: &Context, request: &Request) -> Result {
     (context.config.apply_log_settings)();
     context.config.search.configure().await;
     outcome?;
-    save(&context.config).await?;
-    Ok(String::new().into())
+    save(&context.config).await
 }
 
 /// The program saves again later if this fails, and logs why.
@@ -112,7 +121,7 @@ async fn save(config: &WebConfig) -> Result<()> {
     blocking(move || drop(settings.save())).await
 }
 
-async fn set_api_key(config: &WebConfig, key: String) -> Result<()> {
+pub async fn set_api_key(config: &WebConfig, key: String) -> Result<()> {
     if key != config.settings.get(API_KEY, String::new()) {
         config.settings.set(API_KEY, &key);
     }

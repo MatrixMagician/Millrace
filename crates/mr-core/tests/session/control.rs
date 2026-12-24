@@ -214,6 +214,22 @@ async fn duplicates_bring_their_trackers() -> Result<()> {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_filter_file_can_be_read_again() -> Result<()> {
+    let rig = Rig::new("")?;
+    let running = rig.start().await?;
+    let file = rig.path("filter.p2p");
+    for rules in [1, 2] {
+        fs::write(
+            &file,
+            "some:1.0.0.0-1.0.0.9\nmore:2.0.0.0-2.0.0.9\n".lines().take(rules).collect::<Vec<_>>().join("\n"),
+        )?;
+        assert_eq!(running.core.handle.reload_ip_filter(file.clone()).await, Some(rules));
+    }
+    assert!(running.settings.get(&format!("{KEY}IPFilteringEnabled"), false));
+    running.stop().await
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn tags_belong_to_the_session() -> Result<()> {
     let rig = Rig::new("")?;
     let mut running = rig.start().await?;
