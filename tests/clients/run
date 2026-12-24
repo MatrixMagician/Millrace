@@ -51,6 +51,9 @@ start_server() {
 	CONF
 	mkdir -p "$work/resources"
 	if [ -d "$work/qbittorrent-api" ]; then cp -R "$work/qbittorrent-api/tests/_resources/." "$work/resources"; fi
+	# The tests of the torrent creator write this file on their own machine, where the server cannot see it.
+	mkdir "$work/resources/test_torrent"
+	printf 'hello world' >"$work/resources/test_torrent/test-file"
 	# Not as root, because some tests need folders that the server cannot write to.
 	"$runtime" run --detach --name "$name" --publish "127.0.0.1:$port:$inner" --user "$(id -u):$(id -g)" --env HOME=/profile \
 		--volume "$work/profile:/profile" --volume "$work/resources:/tmp/_resources" \
@@ -90,7 +93,7 @@ qbittorrent-api)
 		--volume "$here:/clients" --env QBITTORRENTAPI_HOST=localhost:8080 --env QBITTORRENTAPI_USERNAME=admin \
 		--env QBITTORRENTAPI_PASSWORD=adminadmin --env QBT_VER=v5.3.1 --env IS_QBT_DEV=false \
 		--env SETUPTOOLS_SCM_PRETEND_VERSION=2026.12.0 "$python" \
-		sh -c 'cp -R /source /qbittorrent-api && cd /qbittorrent-api &&
+		sh -c 'cp -R /source /qbittorrent-api && cd /qbittorrent-api && chown 1000 tests/_resources &&
 			pip install --quiet --disable-pip-version-check --root-user-action=ignore . pytest==9.2.0 &&
 			{ python /clients/forward.py "$0" & } &&
 			exec setpriv --reuid=1000 --clear-groups python -m pytest -q -p no:cacheprovider "$@"' "$(server_address)" "$@"
