@@ -7,6 +7,7 @@ use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
+use mr_plugins::Plugins;
 use mr_rss::Rss;
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
@@ -19,7 +20,7 @@ use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
 use crate::upgrade::upgrade;
-use crate::{events, web};
+use crate::{events, programs, web};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The environment variable with a server that stands in for all that the network services ask.
@@ -196,6 +197,13 @@ async fn serve(
     ));
     let (torrents, own_settings) = (core.handle.clone(), Arc::clone(&settings));
     tokio::spawn(events::follow(torrents, own_settings, Arc::clone(&services), Arc::clone(&log)));
+    let plugin_services = mr_plugins::Services {
+        core: core.handle.clone(),
+        log: Arc::clone(&log),
+        mailer: services.mailer.clone(),
+        execute: programs::execute,
+    };
+    let plugins = Plugins::start(plugin_services, Arc::clone(&profile)).context("cannot start the plugins")?;
     let handle = core.handle.clone();
     tokio::spawn(async move {
         // Torrents that arrive earlier wait in the channel.
@@ -245,6 +253,7 @@ async fn serve(
         web.stop().await;
     }
     rss.stop().await;
+    plugins.stop().await;
     services.stop();
     core.shut_down().await;
     save(&settings, &log).await;

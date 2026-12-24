@@ -1,0 +1,25 @@
+[package]
+name = "mr-plugins"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+jiff = "1"
+mlua = { version = "0.12", features = ["lua55", "vendored"] }
+mr-config = { path = "../mr-config" }
+mr-core = { path = "../mr-core" }
+mr-engine = { path = "../mr-engine" }
+mr-net = { path = "../mr-net" }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1.55", features = ["macros", "rt-multi-thread", "sync"] }
+
+[dev-dependencies]
+anyhow = "1"
+mr-swarm = { path = "../mr-swarm" }
+tempfile = "3"
