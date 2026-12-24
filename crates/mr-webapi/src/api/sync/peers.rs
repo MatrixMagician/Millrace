@@ -2,9 +2,11 @@
 //! and from `peerinfo.cpp` and `peeraddress.cpp`.
 
 use std::collections::BTreeMap;
+use std::net::IpAddr;
 
 use mr_core::{TorrentId, TorrentView};
 use mr_engine::{Metadata, PeerInfo};
+use mr_net::country_name;
 use serde_json::Value;
 
 use super::{Object, lock, next_id, process_map};
@@ -16,10 +18,25 @@ pub async fn run(context: &Context, session: &SessionState, request: &Request, a
     let id: TorrentId = request.text("hash").parse().map_err(|_| not_found())?;
     let torrent = core.view().torrents.get(&id).cloned().ok_or_else(not_found)?;
     let peers = core.peers(id).await.ok_or_else(not_found)?;
-    let shows_countries = context.config.settings.get("Preferences/Connection/ResolvePeerCountries", false);
-    let data = Peers::new(&peers, &torrent, shows_countries);
+    let services = &context.config.services;
+    let is_on = |name: &str| context.config.settings.get(&format!("Preferences/Connection/{name}"), false);
+    let (country, host_name) =
+        (|address| services.countries.lookup(address), |address| services.host_names.resolve(address));
+    let lookups = Lookups {
+        country: is_on("ResolvePeerCountries").then_some(&country),
+        host_name: is_on("ResolvePeerHostNames").then_some(&host_name),
+    };
+    let data = Peers::new(&peers, &torrent, lookups);
     let answer = lock(&session.sync).peers.answer(data, accepted);
     Ok(Value::Object(answer).into())
+}
+
+/// What the settings let us find out about an address. Both give an empty text for the unknown.
+#[derive(Clone, Copy, Default)]
+struct Lookups<'a> {
+    /// The ISO 3166-1 code.
+    country: Option<&'a dyn Fn(IpAddr) -> String>,
+    host_name: Option<&'a dyn Fn(IpAddr) -> String>,
 }
 
 /// The last two answers, apart from those of `maindata`. Upstream keeps them across torrents.
@@ -65,8 +82,9 @@ impl PeerSync {
 }
 
 impl Peers {
-    fn new(peers: &[PeerInfo], torrent: &TorrentView, show_flags: bool) -> Self {
-        Self { show_flags, peers: peers.iter().filter_map(|info| peer(info, torrent, show_flags)).collect() }
+    fn new(peers: &[PeerInfo], torrent: &TorrentView, lookups: Lookups) -> Self {
+        let peers = peers.iter().filter_map(|info| peer(info, torrent, lookups)).collect();
+        Self { show_flags: lookups.country.is_some(), peers }
     }
 
     fn full(&self) -> Object {
@@ -123,7 +141,7 @@ mod bit {
 }
 
 /// The key of a peer and what is shown of it. `None` for a peer without an address.
-fn peer(info: &PeerInfo, torrent: &TorrentView, show_flags: bool) -> Option<(String, Object)> {
+fn peer(info: &PeerInfo, torrent: &TorrentView, lookups: Lookups) -> Option<(String, Object)> {
     let address = &info.endpoint.address;
     if address.is_empty() && !info.is_i2p {
         return None;
@@ -162,14 +180,16 @@ fn peer(info: &PeerInfo, torrent: &TorrentView, show_flags: bool) -> Option<(Str
         fields.push(("i2p_dest", destination.as_str().into()));
         destination
     } else {
-        // Host names and countries are resolved from M4 on. These are upstream's answers until then.
-        let country = show_flags.then_some(("", "N/A"));
+        // An address of the local network may name an interface at the end.
+        let ip: Option<IpAddr> = address.split('%').next().and_then(|ip| ip.parse().ok());
+        let ask = |lookup: Option<&dyn Fn(IpAddr) -> String>| lookup.map(|lookup| ip.map(lookup).unwrap_or_default());
+        let country = ask(lookups.country);
         fields.extend([
             ("ip", address.as_str().into()),
             ("port", info.endpoint.port.into()),
-            ("host_name", "".into()),
-            ("country_code", country.map(|(code, _)| code).into()),
-            ("country", country.map(|(_, name)| name).into()),
+            ("host_name", ask(lookups.host_name).unwrap_or_default().into()),
+            ("country_code", country.as_ref().map(|code| code.to_lowercase()).into()),
+            ("country", country.as_deref().map(country_name).into()),
         ]);
         let port = info.endpoint.port;
         if address.contains(':') { format!("[{address}]:{port}") } else { format!("{address}:{port}") }
@@ -286,10 +306,12 @@ fn i2p_address(hex: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::net::IpAddr;
+
     use mr_engine::{Endpoint, FileEntry, PeerInfo};
     use serde_json::{Value, json};
 
-    use super::{PeerSync, Peers, bit, files_of_piece, flags, i2p_address};
+    use super::{Lookups, PeerSync, Peers, bit, files_of_piece, flags, i2p_address};
     use crate::api::serialize::testing::{sent, torrent};
 
     /// An incoming uTP peer over an encrypted connection.
@@ -323,7 +345,10 @@ mod tests {
         let mut torrent = torrent();
         // We have pieces 0 to 7 of 23.
         torrent.status.pieces = vec![0xff, 0, 0];
-        Peers::new(infos, &torrent, show_flags)
+        let country = |address: IpAddr| if address.is_ipv4() { "DE".to_owned() } else { String::new() };
+        let host_name = |address: IpAddr| format!("host-{address}");
+        let lookups = Lookups { country: Some(&country), host_name: Some(&host_name) };
+        Peers::new(infos, &torrent, if show_flags { lookups } else { Lookups::default() })
     }
 
     #[test]
@@ -345,7 +370,19 @@ mod tests {
     }
 
     #[test]
-    fn countries_are_unknown_and_addresses_name_their_kind() {
+    fn addresses_have_a_country_and_a_host_name_if_asked_for() {
+        let mut local = info();
+        local.endpoint.address = "fe80::1%eth0".to_owned();
+        let answer = sent(PeerSync::default().answer(peers(&[info(), local], true), 0));
+        let (known, local) = (&answer["peers"]["10.0.0.2:6881"], &answer["peers"]["[fe80::1%eth0]:6881"]);
+        let fields = |peer: &Value| ["country_code", "country", "host_name"].map(|name| peer[name].clone());
+        assert_eq!(answer["show_flags"], true);
+        assert_eq!(fields(known), [json!("de"), json!("Germany"), json!("host-10.0.0.2")]);
+        assert_eq!(fields(local), [json!(""), json!("N/A"), json!("host-fe80::1")]);
+    }
+
+    #[test]
+    fn addresses_name_their_kind() {
         let mut v6 = info();
         v6.endpoint.address = "::1".to_owned();
         (v6.flags, v6.source, v6.is_web_seed, v6.peer_id) = (bit::OUTGOING, 0, true, [0; 20]);

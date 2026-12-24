@@ -401,6 +401,7 @@ impl Live {
             downloader.clone(),
             log.reporter(),
             Sites::at("http://127.0.0.1:1"),
+            profile.directories.data.clone(),
         ));
         let config = WebConfig {
             core: core.handle.clone(),
