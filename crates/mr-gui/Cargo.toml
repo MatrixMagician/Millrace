@@ -15,6 +15,7 @@ jiff = "1"
 mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }
 mr-net = { path = "../mr-net" }
+pcre2 = "0.2"
 
 [dev-dependencies]
 mr-engine = { path = "../mr-engine" }

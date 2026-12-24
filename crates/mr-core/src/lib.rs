@@ -32,6 +32,7 @@ mod torrent_creator;
 mod tracker;
 mod view;
 mod watcher;
+mod wildcard;
 
 pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity};
 pub use categories::{Categories, DefaultPaths};
@@ -55,3 +56,4 @@ pub use torrent_creator::{CreatedFile, CreatorParams, CreatorTask, TorrentCreato
 pub use tracker::{AnnounceStatus, TrackerEndpoint, TrackerState, TrackerStatus};
 pub use view::{Event, FileView, FolderRename, MAX_ETA, SessionView, TorrentView, TrackerAnswer};
 pub use watcher::{WatchedFolderOptions, WatchedFolders, pretty_json};
+pub use wildcard::wildcard_to_regex;

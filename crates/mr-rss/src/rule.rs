@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use mr_config::{DateTime, Setting, Value as Stored, clean_path};
-use mr_core::{AddOptions, ContentLayout};
+use mr_core::{AddOptions, ContentLayout, wildcard_to_regex};
 use pcre2::bytes::{Regex, RegexBuilder};
 use serde_json::{Map, Value, json};
 
@@ -81,37 +81,6 @@ fn find(pattern: &str, text: &str) -> Option<Vec<String>> {
     Some(
         (0..found.len()).map(|index| found.get(index).map_or(String::new(), |part| text_of(part.as_bytes()))).collect(),
     )
-}
-
-/// `QRegularExpression::wildcardToRegularExpression`, not anchored and not for paths.
-fn wildcard_to_regex(wildcard: &str) -> String {
-    let mut regex = String::new();
-    let mut letters = wildcard.chars().peekable();
-    while let Some(letter) = letters.next() {
-        match letter {
-            '*' => {
-                while letters.next_if_eq(&'*').is_some() {}
-                regex += r"[\d\D]*";
-            }
-            '?' => regex += r"[\d\D]",
-            '\\' | '$' | '(' | ')' | '+' | '.' | '^' | '{' | '|' | '}' => regex.extend(['\\', letter]),
-            '[' => {
-                regex.push('[');
-                if letters.next_if_eq(&'!').is_some() {
-                    regex.push('^');
-                }
-                regex.extend(letters.next_if_eq(&']'));
-                while let Some(letter) = letters.next_if(|letter| *letter != ']') {
-                    if letter == '\\' {
-                        regex.push('\\');
-                    }
-                    regex.push(letter);
-                }
-            }
-            other => regex.push(other),
-        }
-    }
-    regex
 }
 
 /// Qt reads a number as an int only if it has no fraction and fits.

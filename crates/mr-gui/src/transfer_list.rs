@@ -15,6 +15,7 @@ use gtk4::{
 use mr_core::{SessionView, TorrentFilter, TorrentId, TorrentView};
 
 use crate::columns::Column;
+use crate::text_filter::TextFilter;
 
 /// A bar is at least 150 pixels wide by default, so a narrow column would cut it off and show too much progress.
 const STYLE: &str = "columnview progressbar > trough, columnview progressbar > trough > progress { min-width: 0; }";
@@ -29,6 +30,7 @@ pub struct TransferList {
     rows: RefCell<HashMap<TorrentId, BoxedAnyObject>>,
     bound: Bound,
     filter: Rc<RefCell<TorrentFilter>>,
+    text_filter: Rc<RefCell<Option<TextFilter>>>,
     row_filter: CustomFilter,
 }
 
@@ -103,17 +105,27 @@ impl TransferList {
             table.append_column(&new_column(column, &bound));
         }
         let filter: Rc<RefCell<TorrentFilter>> = Rc::default();
-        let shown = Rc::clone(&filter);
-        let row_filter = CustomFilter::new(move |row| shown.borrow().matches(&torrent(row)));
+        let text_filter: Rc<RefCell<Option<TextFilter>>> = Rc::default();
+        let (shown, text) = (Rc::clone(&filter), Rc::clone(&text_filter));
+        let row_filter = CustomFilter::new(move |row| {
+            let torrent = torrent(row);
+            shown.borrow().matches(&torrent) && text.borrow().as_ref().is_none_or(|text| text.matches(&torrent))
+        });
         let filtered = FilterListModel::new(Some(store.clone()), Some(row_filter.clone()));
         let sorted = SortListModel::new(Some(filtered), table.sorter());
         table.set_model(Some(&MultiSelection::new(Some(sorted))));
         let widget = ScrolledWindow::builder().child(&table).hexpand(true).vexpand(true).build();
-        Self { widget, table, store, rows: RefCell::default(), bound, filter, row_filter }
+        Self { widget, table, store, rows: RefCell::default(), bound, filter, text_filter, row_filter }
     }
 
     pub fn set_filter(&self, filter: TorrentFilter) {
         *self.filter.borrow_mut() = filter;
+        self.row_filter.changed(FilterChange::Different);
+    }
+
+    /// Shows only torrents that also match `filter`.
+    pub fn set_text_filter(&self, filter: Option<TextFilter>) {
+        *self.text_filter.borrow_mut() = filter;
         self.row_filter.changed(FilterChange::Different);
     }
 
@@ -146,7 +158,7 @@ impl TransferList {
             self.store.extend_from_slice(&new);
         }
         if has_changed {
-            if *self.filter.borrow() != TorrentFilter::default() {
+            if *self.filter.borrow() != TorrentFilter::default() || self.text_filter.borrow().is_some() {
                 self.row_filter.changed(FilterChange::Different);
             }
             if let Some(sorter) = self.table.sorter() {

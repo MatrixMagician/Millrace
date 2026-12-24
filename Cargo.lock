@@ -1501,6 +1501,7 @@ dependencies = [
  "mr-core",
  "mr-engine",
  "mr-net",
+ "pcre2",
  "tempfile",
 ]
 
