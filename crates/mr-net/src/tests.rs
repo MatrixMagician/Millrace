@@ -17,19 +17,19 @@ use tokio_rustls::TlsAcceptor;
 use crate::{Cookie, Downloaded, Downloader};
 
 /// What a server does with a request.
-enum Answer {
+pub(crate) enum Answer {
     Send(Vec<u8>),
     /// Says nothing and keeps the connection open.
     Stall,
 }
 
-struct Server {
-    port: u16,
+pub(crate) struct Server {
+    pub(crate) port: u16,
     seen: Arc<Mutex<Vec<String>>>,
 }
 
 impl Server {
-    async fn start(answer: impl Fn(&str) -> Answer + Send + Sync + 'static) -> Self {
+    pub(crate) async fn start(answer: impl Fn(&str) -> Answer + Send + Sync + 'static) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let seen = Arc::new(Mutex::new(Vec::new()));
@@ -54,11 +54,11 @@ impl Server {
         Self { port, seen }
     }
 
-    fn url(&self, path: &str) -> String {
+    pub(crate) fn url(&self, path: &str) -> String {
         format!("http://127.0.0.1:{}{path}", self.port)
     }
 
-    fn requests(&self) -> Vec<String> {
+    pub(crate) fn requests(&self) -> Vec<String> {
         self.seen.lock().unwrap().clone()
     }
 }
@@ -73,16 +73,16 @@ async fn read_head(stream: &mut (impl AsyncReadExt + Unpin)) -> Option<String> {
     Some(String::from_utf8_lossy(&data).into_owned())
 }
 
-fn path(head: &str) -> &str {
+pub(crate) fn path(head: &str) -> &str {
     head.split(' ').nth(1).unwrap_or_default()
 }
 
-fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
+pub(crate) fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
     let lines = head.lines().filter_map(|line| line.split_once(": "));
     lines.filter(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value).next()
 }
 
-fn reply(status: &str, headers: &[&str], body: &[u8]) -> Answer {
+pub(crate) fn reply(status: &str, headers: &[&str], body: &[u8]) -> Answer {
     let mut out = format!("HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\n", body.len());
     for header in headers {
         out += &format!("{header}\r\n");
@@ -91,7 +91,7 @@ fn reply(status: &str, headers: &[&str], body: &[u8]) -> Answer {
     Answer::Send([out.as_bytes(), body].concat())
 }
 
-fn ok(body: &[u8]) -> Answer {
+pub(crate) fn ok(body: &[u8]) -> Answer {
     reply("200 OK", &[], body)
 }
 
@@ -121,11 +121,11 @@ impl Profile {
         self.settings.set(key, &value.to_owned());
     }
 
-    fn downloader(&self) -> Downloader {
+    pub(crate) fn downloader(&self) -> Downloader {
         Downloader::new(Arc::clone(&self.settings))
     }
 
-    fn file(&self) -> String {
+    pub(crate) fn file(&self) -> String {
         self.settings.save().unwrap();
         std::fs::read_to_string(self.directory.path().join("millrace.conf")).unwrap()
     }

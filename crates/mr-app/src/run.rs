@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind};
-use mr_net::{Downloader, Services};
+use mr_net::{Downloader, Services, Sites};
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -21,6 +21,8 @@ use crate::upgrade::upgrade;
 use crate::{mail, web};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The environment variable with a server that stands in for all that the network services ask.
+const TEST_SITE: &str = "MILLRACE_TEST_SITE";
 const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
 
 /// Runs the program without a graphical interface.
@@ -203,7 +205,8 @@ async fn serve(
             log.add(LogKind::Warning, text);
         }
     }
-    let services = Arc::new(Services::new(Arc::clone(&settings), log.reporter()));
+    let sites = std::env::var(TEST_SITE).map_or_else(|_| Sites::default(), |server| Sites::at(&server));
+    let services = Arc::new(Services::new(Arc::clone(&settings), downloader.clone(), log.reporter(), sites));
     tokio::spawn(mail::report_finished(core.handle.clone(), Arc::clone(&services), Arc::clone(&log)));
     let handle = core.handle.clone();
     tokio::spawn(async move {
@@ -222,7 +225,7 @@ async fn serve(
         profile,
         log: Arc::clone(&log),
         downloader,
-        services,
+        services: Arc::clone(&services),
         launch_time,
         quit,
     };
@@ -244,6 +247,7 @@ async fn serve(
     if let Ok(Some(web)) = web.await {
         web.stop().await;
     }
+    services.stop();
     core.shut_down().await;
     save(&settings, &log).await;
     log.add(LogKind::Normal, "Millrace is now ready to exit");

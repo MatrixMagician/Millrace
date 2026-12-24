@@ -18,6 +18,7 @@ md-5 = "0.10"
 mr-config = { path = "../mr-config" }
 nix = { version = "0.31", features = ["hostname"] }
 thiserror = "2"
+percent-encoding = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "socks"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-platform-verifier = "0.7"

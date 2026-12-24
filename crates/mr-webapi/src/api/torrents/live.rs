@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{Core, CoreConfig, Identity, Log, LogKind};
 use mr_engine::AddParams;
-use mr_net::{Downloader, Services};
+use mr_net::{Downloader, Services, Sites};
 use mr_swarm::{FileServer, Seed};
 use serde_json::{Value, json as object};
 use tempfile::TempDir;
@@ -59,7 +59,12 @@ impl Rig {
         });
         let core = core.await.unwrap();
         assert!(core.handle.restored().await);
-        let services = Arc::new(Services::new(Arc::clone(&settings), log.reporter()));
+        let services = Arc::new(Services::new(
+            Arc::clone(&settings),
+            downloader.clone(),
+            log.reporter(),
+            Sites::at("http://127.0.0.1:1"),
+        ));
         let config = WebConfig {
             core: core.handle.clone(),
             settings,

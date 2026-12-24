@@ -151,6 +151,7 @@ impl App {
         };
         // Without a session the program is ending.
         let _ = self.context.config.core.call(move |session| session.forward_port("webui", forwarded)).await;
+        self.context.config.services.configure(matches!(plan, Plan::Serve { .. })).await;
         let status = match plan {
             Plan::Disabled => {
                 self.end(&mut slot);

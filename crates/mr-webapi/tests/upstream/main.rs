@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, ensure};
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_core::{Core, CoreConfig, Identity, Log, LogKind};
-use mr_net::{Downloader, Services};
+use mr_net::{Downloader, Services, Sites};
 use mr_webapi::{WebConfig, WebUi, WebUiStatus};
 use regex::Regex;
 use serde::Deserialize;
@@ -98,7 +98,12 @@ impl Instance {
             torrenting_port: None,
         })
         .await?;
-        let services = Arc::new(Services::new(Arc::clone(&settings), log.reporter()));
+        let services = Arc::new(Services::new(
+            Arc::clone(&settings),
+            downloader.clone(),
+            log.reporter(),
+            Sites::at("http://127.0.0.1:1"),
+        ));
         let web = WebUi::start(WebConfig {
             launch_time: 0,
             core: core.handle.clone(),

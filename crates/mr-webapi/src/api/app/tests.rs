@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{Core, CoreConfig, Identity, Log, SessionSettings};
-use mr_net::{Downloader, Services};
+use mr_net::{Downloader, Services, Sites};
 use serde_json::{Map, Value, json};
 
 use super::preferences::{self, Access, PREFERENCES};
@@ -396,7 +396,12 @@ impl Live {
         .unwrap();
         let stopped = Arc::new(AtomicBool::new(false));
         let stop = Arc::clone(&stopped);
-        let services = Arc::new(Services::new(Arc::clone(&settings), log.reporter()));
+        let services = Arc::new(Services::new(
+            Arc::clone(&settings),
+            downloader.clone(),
+            log.reporter(),
+            Sites::at("http://127.0.0.1:1"),
+        ));
         let config = WebConfig {
             core: core.handle.clone(),
             settings,

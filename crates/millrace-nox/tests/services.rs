@@ -21,6 +21,8 @@ struct Rig {
     root: TempDir,
     web_port: u16,
     program: Option<Child>,
+    /// Stands in for the servers on the internet.
+    site: Site,
 }
 
 impl Drop for Rig {
@@ -34,7 +36,7 @@ impl Drop for Rig {
 
 impl Rig {
     fn new() -> Result<Self> {
-        let rig = Self { root: tempfile::tempdir()?, web_port: free_port()?, program: None };
+        let rig = Self { root: tempfile::tempdir()?, web_port: free_port()?, program: None, site: Site::start()? };
         fs::create_dir_all(rig.path("millrace/config"))?;
         Ok(rig)
     }
@@ -54,6 +56,7 @@ impl Rig {
         let program = Command::new(env!("CARGO_BIN_EXE_millrace-nox"))
             .arg(format!("--profile={}", self.root.path().display()))
             .arg(format!("--webui-port={}", self.web_port))
+            .env("MILLRACE_TEST_SITE", format!("http://127.0.0.1:{}", self.site.port))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .spawn()?;
@@ -99,6 +102,46 @@ impl Rig {
     }
 }
 
+/// Tells the requests that it gets.
+struct Site {
+    port: u16,
+    requests: Receiver<String>,
+}
+
+impl Site {
+    fn start() -> Result<Self> {
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        let port = listener.local_addr()?.port();
+        let (sender, requests) = channel();
+        let serve = |stream: TcpStream| -> Result<String> {
+            let mut lines = BufReader::new(&stream).lines();
+            let line = lines.next().context("a request has a line")??;
+            while !lines.next().context("a request has an end")??.is_empty() {}
+            let target = line.split(' ').nth(1).context("a request has a target")?.to_owned();
+            let body: &[u8] = match target.split('/').nth(1) {
+                Some("address_check") => b"<body>Current IP Address: 203.0.113.7</body>",
+                Some("dyndns") => b"good 203.0.113.7",
+                _ => b"",
+            };
+            write!(&stream, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", body.len())?;
+            (&stream).write_all(body)?;
+            Ok(target)
+        };
+        spawn(move || {
+            for stream in listener.incoming().flatten() {
+                if let Ok(target) = serve(stream) {
+                    let _ = sender.send(target);
+                }
+            }
+        });
+        Ok(Self { port, requests })
+    }
+
+    fn next(&self) -> Result<String> {
+        self.requests.recv_timeout(PATIENCE).context("no request")
+    }
+}
+
 /// Takes every mail and gives its commands back, with the message as one of them.
 fn mail_server() -> Result<(u16, Receiver<Vec<String>>)> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
@@ -127,8 +170,8 @@ fn mail_server() -> Result<(u16, Receiver<Vec<String>>)> {
     };
     spawn(move || {
         for stream in listener.incoming().flatten() {
-            if serve(stream).is_ok_and(|commands| sender.send(commands).is_ok()) {
-                continue;
+            if let Ok(commands) = serve(stream) {
+                let _ = sender.send(commands);
             }
         }
     });
@@ -181,5 +224,23 @@ fn a_mail_tells_that_a_torrent_has_finished() -> Result<()> {
     rig.wait_for_log("Torrent: multi, sending mail notification")?;
     assert!(mails.try_recv().is_err());
     assert!(!rig.log().contains("Email Notification Error"), "{}", rig.log());
+    Ok(())
+}
+
+#[test]
+fn dynamic_dns_follows_the_settings_and_remembers_the_address() -> Result<()> {
+    let mut rig = Rig::new()?;
+    rig.start("[Network]\nPortForwardingEnabled=false\n")?;
+    rig.set(&json!({"dyndns_service": 0, "dyndns_username": "user", "dyndns_password": "password"}))?;
+    rig.set(&json!({"dyndns_domain": "my.example.org", "dyndns_enabled": true}))?;
+    assert_eq!(rig.site.next()?, "/address_check");
+    assert_eq!(rig.site.next()?, "/dyndns/nic/update?hostname=my.example.org&myip=203.0.113.7");
+    rig.wait_for_log("Your dynamic DNS was successfully updated.")?;
+    rig.post("app/shutdown", "")?;
+    let program = rig.program.as_mut().context("runs")?;
+    ensure!(program.wait()?.success(), "it ends with an error");
+    let settings = fs::read_to_string(rig.path("millrace/config/millrace.conf"))?;
+    assert!(settings.contains("[DNSUpdater]\nlastIP=203.0.113.7\nlastUpdateTime="), "{settings}");
+    assert!(rig.site.requests.try_recv().is_err());
     Ok(())
 }
