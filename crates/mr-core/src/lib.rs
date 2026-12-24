@@ -35,7 +35,7 @@ mod watcher;
 pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity};
 pub use categories::{Categories, DefaultPaths};
 pub use category::{CategoryOptions, DownloadPathOption};
-pub use content::FoundFiles;
+pub use content::{ExcludedNames, FoundFiles};
 pub use id::TorrentId;
 pub use log::{Log, LogKind, LogMessage, LoggedPeer};
 pub use params::{

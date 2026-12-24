@@ -1121,6 +1121,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "mr-search"
+version = "0.1.0"
+dependencies = [
+ "mr-config",
+ "mr-core",
+ "mr-engine",
+ "mr-net",
+ "nix",
+ "percent-encoding",
+ "quick-xml",
+ "rand",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "mr-swarm"
 version = "0.1.0"
 dependencies = [

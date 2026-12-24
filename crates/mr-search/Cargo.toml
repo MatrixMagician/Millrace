@@ -1,0 +1,28 @@
+[package]
+name = "mr-search"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+mr-config = { path = "../mr-config" }
+mr-core = { path = "../mr-core" }
+mr-engine = { path = "../mr-engine" }
+mr-net = { path = "../mr-net" }
+nix = { version = "0.31", features = ["signal"] }
+percent-encoding = "2"
+quick-xml = "0.43"
+rand = "0.9"
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"
+tokio = { version = "1.55", features = ["io-util", "macros", "process", "rt", "sync", "time"] }
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1.55", features = ["test-util"] }
