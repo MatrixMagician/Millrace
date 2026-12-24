@@ -115,7 +115,13 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 enum Plan {
     Disabled,
     Failed(&'static str),
-    Serve { configuration: Box<Configuration>, tls: Option<TlsAcceptor>, address: String, port: u16 },
+    Serve {
+        configuration: Box<Configuration>,
+        tls: Option<TlsAcceptor>,
+        address: String,
+        port: u16,
+        forwards_port: bool,
+    },
 }
 
 impl App {
@@ -138,6 +144,12 @@ impl App {
             // What was in force stays in force.
             Err(error) => return log_panic(self.log(), &error),
         };
+        let forwarded = match &plan {
+            Plan::Serve { port, forwards_port: true, .. } => Some(*port),
+            _ => None,
+        };
+        // Without a session the program is ending.
+        let _ = self.context.config.core.call(move |session| session.forward_web_port(forwarded)).await;
         let status = match plan {
             Plan::Disabled => {
                 self.end(&mut slot);
@@ -147,7 +159,7 @@ impl App {
                 self.end(&mut slot);
                 WebUiStatus::Failed(text.to_owned())
             }
-            Plan::Serve { configuration, tls, address, port } => {
+            Plan::Serve { configuration, tls, address, port, .. } => {
                 self.configuration.store(Some(Arc::from(configuration)));
                 self.state().sessions.renew_all_cookies();
                 let is_https = tls.is_some();
@@ -217,6 +229,7 @@ impl App {
             configuration: Box::new(configuration),
             address: settings.text("Address", "*").trim().to_owned(),
             port: settings.port(),
+            forwards_port: settings.flag("UseUPnP", false),
         }
     }
 

@@ -9,9 +9,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use mr_config::{Profile, Utf8Path, Utf8PathBuf, write_atomic};
 use mr_engine::{
-    AddFailure, AddParams, Added, Alert, AlertBody, BlockReason, Endpoint, Engine, InfoHashes, MoveMode, RemoveMode,
-    RenamedFile, ResumeFlags, SessionEvent, TorrentEvent, TorrentFlags, TorrentHandle, TorrentInfo, TorrentKey,
-    TrackerEntry, TrackerSpec, versions,
+    AddFailure, AddParams, Added, Alert, AlertBody, BlockReason, Endpoint, Engine, InfoHashes, MoveMode, PortmapEvent,
+    RemoveMode, RenamedFile, ResumeFlags, SessionEvent, TorrentEvent, TorrentFlags, TorrentHandle, TorrentInfo,
+    TorrentKey, TrackerEntry, TrackerSpec, versions,
 };
 use tokio::sync::oneshot;
 
@@ -202,6 +202,9 @@ pub struct Session {
     tracker_updates: HashMap<Slot, TrackerUpdate>,
     /// Trackers from the downloaded list.
     listed_trackers: Vec<TrackerSpec>,
+    /// The port of the WebUI, if it is to be forwarded.
+    web_port: Option<u16>,
+    web_mappings: Vec<i32>,
     /// One runs at a time, the first.
     moves: VecDeque<MoveJob>,
     removing: HashMap<TorrentId, Removing>,
@@ -256,6 +259,8 @@ impl Session {
             successors: Vec::new(),
             tracker_updates: HashMap::new(),
             listed_trackers: Vec::new(),
+            web_port: None,
+            web_mappings: Vec::new(),
             moves: VecDeque::new(),
             removing: HashMap::new(),
             saves_outstanding: 0,
@@ -277,6 +282,9 @@ impl Session {
         session.show_settings();
         session.block_banned();
         session.load_categories();
+        if session.applied.forwards_ports {
+            session.log_port_forwarding();
+        }
         session.start_tracker_list();
         session.tags = Arc::new(session.settings.tags().iter().filter_map(|tag| Tag::new(tag)).collect());
         if session.settings.is_ip_filter_enabled() {
@@ -1085,6 +1093,20 @@ impl Session {
             SessionEvent::ExternalIp(address) => {
                 self.log.add(LogKind::Info, format!("Detected external IP. IP: \"{address}\""));
                 return self.external_address(address);
+            }
+            SessionEvent::PortMapped(event) => {
+                let (protocol, address, port) = (mapper(&event), event.local_address, event.external_port);
+                let text = format!(
+                    "Port forwarding succeeded. Protocol: {protocol}. Local address: \"{address}\". External port: {port}. Message: \"{message}\""
+                );
+                (LogKind::Info, text)
+            }
+            SessionEvent::PortMapFailed(event, _) => {
+                let (protocol, address) = (mapper(&event), event.local_address);
+                let text = format!(
+                    "Port forwarding failed. Protocol: {protocol}. Local address: \"{address}\". Message: \"{message}\""
+                );
+                (LogKind::Warning, text)
             }
             SessionEvent::PeerBlocked { peer, reason } => {
                 return self.log.add_peer(&peer.address, true, &describe_block(reason, &peer));
@@ -2051,6 +2073,11 @@ fn describe_hashes(hashes: &InfoHashes) -> String {
     let hex = |hash: &[u8]| hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
     let parts = [hashes.has_v1.then(|| hex(&hashes.v1)), hashes.has_v2.then(|| hex(&hashes.v2))];
     parts.into_iter().flatten().collect::<Vec<_>>().join(", ")
+}
+
+/// How the router was asked.
+fn mapper(event: &PortmapEvent) -> &'static str {
+    if event.is_upnp { "UPnP" } else { "NAT-PMP/PCP" }
 }
 
 /// Ported from `SessionImpl::handlePeerBlockedAlert`.

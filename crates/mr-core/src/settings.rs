@@ -305,6 +305,10 @@ impl SessionSettings {
         self.flag(key!("uTPRateLimited"), true)
     }
 
+    pub(crate) fn forwards_ports(&self) -> bool {
+        self.flag("Network/PortForwardingEnabled", true)
+    }
+
     pub fn session_options(&self) -> SessionOptions {
         let disk_io = match self.text(key!("DiskIOType")).as_str() {
             "MMap" | "SimplePreadPwrite" => DiskIo::Mmap,
@@ -329,8 +333,7 @@ impl SessionSettings {
         pack.flag("use_dht_as_fallback", false);
         pack.int("auto_scrape_interval", 1200);
         pack.int("auto_scrape_min_interval", 900);
-        pack.flag("enable_upnp", false);
-        pack.flag("enable_natpmp", false);
+        pack.0.extend(port_forwarding(self.forwards_ports()));
         pack.flag("enable_set_file_valid_data", true);
         if self.text(key!("DiskIOType")) == "SimplePreadPwrite" {
             pack.int("mmap_file_size_cutoff", i32::MAX);
@@ -596,6 +599,14 @@ pub(crate) fn parse_trackers(text: &str) -> Vec<TrackerSpec> {
     trackers
 }
 
+/// Ported from `SessionImpl::enablePortMapping` and `disablePortMapping`.
+pub(crate) fn port_forwarding(enabled: bool) -> EngineSettings {
+    let mut pack = Pack::default();
+    pack.flag("enable_upnp", enabled);
+    pack.flag("enable_natpmp", enabled);
+    pack.0
+}
+
 /// `lt::settings_pack::mmap_write_mode_t::always_pwrite`.
 const ALWAYS_PWRITE: i32 = 0;
 const DHT_BOOTSTRAP_NODES: &str = "dht.libtorrent.org:25401, dht.transmissionbt.com:6881, router.bt.ouinet.work:6881";
@@ -731,7 +742,9 @@ mod tests {
         assert!(missing.is_empty(), "{missing:?}");
         // libtorrent accepts every name and type.
         LibtorrentEngine::new(
-            &settings("Session\\Interface=lo\n").1.startup_settings("-MR0100-", "Millrace", &log),
+            &settings("Session\\Interface=lo\n\n[Network]\nPortForwardingEnabled=false\n")
+                .1
+                .startup_settings("-MR0100-", "Millrace", &log),
             settings("").1.session_options(),
         )
         .unwrap();

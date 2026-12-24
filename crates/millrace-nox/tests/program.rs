@@ -20,7 +20,10 @@ use tempfile::TempDir;
 const PATIENCE: Duration = Duration::from_secs(30);
 
 /// A profile that only talks to this machine.
-const SETTINGS: &str = "[BitTorrent]
+const SETTINGS: &str = "[Network]
+PortForwardingEnabled=false
+
+[BitTorrent]
 Session\\InterfaceAddress=127.0.0.1
 Session\\Port=0
 Session\\DHTEnabled=false
@@ -411,6 +414,7 @@ fn an_import_refuses_what_it_cannot_do() -> Result<()> {
     fs::write(&lock, "1\nqbittorrent\nanother-computer\n")?;
     refusal("may be running")?;
     fs::remove_file(lock)?;
+    rig.write_settings("")?;
     let program = rig.start(&[])?;
     wait("lock", || rig.path("millrace/config/ipc-socket").exists())?;
     refusal("while millrace-nox runs")?;

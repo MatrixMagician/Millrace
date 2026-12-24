@@ -379,7 +379,7 @@ impl Live {
         let root = Utf8PathBuf::from_path_buf(directory.path().to_owned()).unwrap();
         let options = ProfileOptions { root: Some(root), ..ProfileOptions::default() };
         let profile = Arc::new(Profile::open("test", &options).unwrap());
-        let text = "[BitTorrent]\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\nSession\\Port=0\nSession\\SSL\\Port=0\n";
+        let text = "[Network]\nPortForwardingEnabled=false\n[BitTorrent]\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\nSession\\Port=0\nSession\\SSL\\Port=0\n";
         fs::write(profile.settings_path(), text).unwrap();
         let settings = Arc::new(SettingsStore::open(profile.settings_path()).unwrap());
         let log = Arc::new(Log::default());
