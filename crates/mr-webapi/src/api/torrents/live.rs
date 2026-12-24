@@ -5,9 +5,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-use mr_core::{Core, CoreConfig, Identity, Log, LogKind};
+use mr_core::{Core, CoreConfig, Identity, Log, LogKind, WatchedFolders};
 use mr_engine::AddParams;
-use mr_net::Downloader;
+use mr_net::{Downloader, Services};
 use mr_swarm::{FileServer, Seed};
 use serde_json::{Value, json as object};
 use tempfile::TempDir;
@@ -59,6 +59,7 @@ impl Rig {
         });
         let core = core.await.unwrap();
         assert!(core.handle.restored().await);
+        let services = Arc::new(Services::new(Arc::clone(&settings), log.reporter()));
         let config = WebConfig {
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
@@ -66,6 +67,7 @@ impl Rig {
             profile,
             log,
             downloader,
+            services,
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
             launch_time: 0,

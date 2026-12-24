@@ -6,7 +6,7 @@ use std::fs;
 use std::sync::LazyLock;
 
 use mr_config::{Profile, Setting, SettingsStore, Utf8PathBuf, Value as Stored, Variant, clean_path};
-use mr_core::{Log, WatchedFolders};
+use mr_core::WatchedFolders;
 use serde_json::{Map, Value};
 
 use super::address::{HostAddress, normal_subnet};
@@ -23,7 +23,6 @@ type Request = Map<String, Value>;
 pub struct Access<'a> {
     pub store: &'a SettingsStore,
     pub profile: &'a Profile,
-    pub log: &'a Log,
     pub watched_folders: &'a WatchedFolders,
     /// The path for unfinished torrents that the session uses now.
     pub download_path: Utf8PathBuf,

@@ -15,6 +15,7 @@ use tokio::time::{Instant, sleep_until};
 use super::notify::{Change, Notifier, is_network_file_system};
 use super::options::from_latin1;
 use super::{Folders, WatchedFolderOptions};
+use crate::backup::Original;
 use crate::source::{parse_magnet, read_torrent};
 use crate::{AddOptions, CoreHandle, Log, LogKind};
 
@@ -249,7 +250,7 @@ impl Worker {
     async fn add_torrent(&self, file: &Found, options: &WatchedFolderOptions) -> Result<bool, Ended> {
         let (path, limits) = (file.path.clone(), self.core.load_limits());
         let Some(Ok(params)) = blocking(move || read_torrent(&path, limits)).await else { return Ok(false) };
-        self.add(params, &self.options_for(file, options)).await?;
+        self.add(params, &self.options_for(file, options), Original::File(file.path.clone())).await?;
         remove(&file.path).await;
         Ok(true)
     }
@@ -271,7 +272,7 @@ impl Worker {
         let options = self.options_for(file, options);
         for line in lines {
             match parse_magnet(&line) {
-                Ok(params) => self.add(params, &options).await?,
+                Ok(params) => self.add(params, &options, Original::from_link(&line)).await?,
                 Err(reason) => {
                     let text = format!("Invalid Magnet URI. URI: {line}. Reason: {reason}");
                     self.log.add(LogKind::Warning, text);
@@ -283,9 +284,9 @@ impl Worker {
     }
 
     /// The session logs what goes wrong.
-    async fn add(&self, params: AddParams, options: &AddOptions) -> Result<(), Ended> {
+    async fn add(&self, params: AddParams, options: &AddOptions, original: Original) -> Result<(), Ended> {
         let options = options.clone();
-        let answer = self.core.call(move |session| session.add_torrent(params, &options)).await;
+        let answer = self.core.call(move |session| session.add_torrent_from(params, &options, None, original)).await;
         answer.map(drop).ok_or(Ended)
     }
 

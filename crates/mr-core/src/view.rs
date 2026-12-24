@@ -7,7 +7,7 @@ use mr_config::Utf8PathBuf;
 use mr_engine::{InfoHashes, Metadata, TorrentStatus};
 
 use crate::content::root_folder;
-use crate::torrent::{Torrent, seconds_since_activity};
+use crate::torrent::{Torrent, ratio, seconds_since_activity};
 use crate::{Categories, SessionStatus, ShareLimits, StopCondition, Tag, TorrentId, TorrentState, TrackerStatus};
 
 /// The whole session at one moment. Torrents that did not change are shared with the last view.
@@ -150,15 +150,7 @@ impl TorrentView {
 
     /// Uploaded over downloaded. Infinite if nothing was downloaded.
     pub fn ratio(&self) -> f64 {
-        let TorrentStatus { all_time_upload, all_time_download, total_done, .. } = self.status;
-        // A seeder that lost its statistics counts what it has as downloaded.
-        let is_lost = (all_time_download as f64) < total_done as f64 * 0.01;
-        let downloaded = if is_lost { total_done } else { all_time_download };
-        match (all_time_upload, downloaded) {
-            (0, 0) => 0.0,
-            (_, 0) => f64::INFINITY,
-            _ => all_time_upload as f64 / downloaded as f64,
-        }
+        ratio(&self.status)
     }
 
     /// The ratio per month of activity.

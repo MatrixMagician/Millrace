@@ -1,19 +1,16 @@
-//! The Web API and the WebUI. Ported from upstream's `src/webui` and `src/base/http`.
+//! The Web API and the WebUI. Ported from upstream's `src/webui`.
 //!
-//! `server` speaks HTTP, `app` decides who may do what, and `api` holds one module per controller.
+//! `mr-http` speaks HTTP, `app` decides who may do what, and `api` holds one module per controller.
 //! Controllers read the latest `SessionView` and send commands to the session. They never see HTTP.
 
 mod api;
 mod app;
 mod configuration;
 mod files;
-mod http;
 mod json;
 mod languages;
-mod mime;
 mod net;
 mod password;
-mod server;
 mod sessions;
 mod tls;
 mod translation;
@@ -22,7 +19,7 @@ use std::sync::Arc;
 
 use mr_config::{Profile, SettingsStore};
 use mr_core::{CoreHandle, Log, WatchedFolders};
-use mr_net::Downloader;
+use mr_net::{Downloader, Services};
 
 pub use app::{WebUi, WebUiStatus};
 pub use password::{generate_password, hash_password};
@@ -35,6 +32,7 @@ pub struct WebConfig {
     pub log: Arc<Log>,
     pub watched_folders: WatchedFolders,
     pub downloader: Downloader,
+    pub services: Arc<Services>,
     /// `app/version` and `app/webapiVersion`, such as `5.3.1` and `2.16.2`.
     pub upstream_version: &'static str,
     pub upstream_api_version: &'static str,

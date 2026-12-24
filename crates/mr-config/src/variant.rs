@@ -4,6 +4,7 @@ const INT: u32 = 2;
 const UINT: u32 = 3;
 const LONG_LONG: u32 = 4;
 const ULONG_LONG: u32 = 5;
+const VARIANT_MAP: u32 = 8;
 const STRING: u32 = 10;
 const TIME: u32 = 15;
 const VARIANT_HASH: u32 = 28;
@@ -14,8 +15,10 @@ const USHORT: u32 = 133;
 pub enum Variant {
     /// `Stats/AllStats` holds the all-time transfer totals this way.
     IntegerHash(BTreeMap<String, i64>),
-    /// `Preferences/Downloads/ScanDirsV2` held the watched folders this way.
+    /// `Preferences/Downloads/ScanDirsV2`, the watched folders before qBittorrent 4.4.
     MixedHash(BTreeMap<String, HashItem>),
+    /// Categories and their save paths, before qBittorrent 4.4. `None` is Qt's null string.
+    TextMap(BTreeMap<String, Option<String>>),
     /// `Network/Proxy/Port`.
     UShort(u16),
     /// Milliseconds since midnight, or -1 for a time that does not exist. The scheduler has two.
@@ -44,6 +47,7 @@ impl Variant {
                     }
                 }
             }
+            VARIANT_MAP => Self::TextMap(input.text_map()?),
             USHORT => Self::UShort(u16::from_be_bytes(input.take(2)?.try_into().ok()?)),
             TIME => Self::Time(i32::from_be_bytes(input.take(4)?.try_into().ok()?)),
             _ => return None,
@@ -64,6 +68,7 @@ impl Variant {
                 };
                 tagged(VARIANT_HASH, &encode_hash(hash, encode))
             }
+            Self::TextMap(map) => tagged(VARIANT_MAP, &encode_map(map)),
             Self::UShort(number) => tagged(USHORT, &number.to_be_bytes()),
             Self::Time(milliseconds) => tagged(TIME, &milliseconds.to_be_bytes()),
         }
@@ -79,9 +84,22 @@ fn encode_hash<T>(hash: &BTreeMap<String, T>, encode: impl Fn(&T) -> Vec<u8>) ->
     out
 }
 
+fn encode_map(map: &BTreeMap<String, Option<String>>) -> Vec<u8> {
+    let mut out = length(map.len()).to_vec();
+    for (key, value) in map {
+        out.extend(encode_text(key));
+        out.extend(STRING.to_be_bytes());
+        out.extend(value.as_deref().map_or(NULL_TEXT.to_be_bytes().to_vec(), encode_text));
+    }
+    out
+}
+
+/// Stands where the length of a string would.
+const NULL_TEXT: u32 = u32::MAX;
+
 fn encode_text(text: &str) -> Vec<u8> {
     let units: Vec<u8> = text.encode_utf16().flat_map(u16::to_be_bytes).collect();
-    [&length(units.len()), &units[..]].concat()
+    [&length(units.len())[..], &units].concat()
 }
 
 fn length(length: usize) -> [u8; 4] {
@@ -101,28 +119,43 @@ impl<'a> Input<'a> {
         let count = self.u32()?;
         let mut hash = BTreeMap::new();
         for _ in 0..count {
-            let key = self.text()?;
+            let key = self.text()??;
             hash.insert(key, item(self)?);
         }
         Some(hash)
     }
 
-    fn text(&mut self) -> Option<String> {
-        let length = usize::try_from(self.u32()?).ok()?;
-        let units: Vec<u16> = self
-            .take(length)?
-            .chunks(2)
-            .map(|unit| Some(u16::from_be_bytes(unit.try_into().ok()?)))
-            .collect::<Option<_>>()?;
-        String::from_utf16(&units).ok()
-    }
-
     fn item(&mut self) -> Option<HashItem> {
         Some(match self.u32()? {
             INT => HashItem::Integer(i32::from_be_bytes(self.take(4)?.try_into().ok()?)),
-            STRING => HashItem::Text(self.text()?),
+            STRING => HashItem::Text(self.text()?.unwrap_or_default()),
             _ => return None,
         })
+    }
+
+    fn text_map(&mut self) -> Option<BTreeMap<String, Option<String>>> {
+        let count = self.u32()?;
+        let mut map = BTreeMap::new();
+        for _ in 0..count {
+            let key = self.text()??;
+            if self.u32()? != STRING {
+                return None;
+            }
+            map.insert(key, self.text()?);
+        }
+        Some(map)
+    }
+
+    /// The inner `None` is Qt's null string.
+    fn text(&mut self) -> Option<Option<String>> {
+        let length = self.u32()?;
+        if length == NULL_TEXT {
+            return Some(None);
+        }
+        let bytes = self.take(usize::try_from(length).ok()?)?;
+        let units: Option<Vec<u16>> =
+            bytes.chunks(2).map(|unit| Some(u16::from_be_bytes(unit.try_into().ok()?))).collect();
+        String::from_utf16(&units?).ok().map(Some)
     }
 
     /// A variant of any integer type. Upstream has changed the type over time.
@@ -155,5 +188,13 @@ mod tests {
         assert_eq!(bytes[..start.len()], start);
         assert_eq!(Variant::decode(&bytes), Some(hash));
         assert_eq!(Variant::decode(&bytes[..bytes.len() - 1]), None);
+    }
+
+    #[test]
+    fn a_null_text_in_a_hash_is_empty() {
+        // One entry: the key `a` and a string whose length is Qt's mark for null.
+        let bytes = [0, 0, 0, 28, 0, 0, 0, 1, 0, 0, 0, 2, 0, b'a', 0, 0, 0, 10, 0xff, 0xff, 0xff, 0xff];
+        let expected = [("a".to_owned(), HashItem::Text(String::new()))];
+        assert_eq!(Variant::decode(&bytes), Some(Variant::MixedHash(expected.into())));
     }
 }

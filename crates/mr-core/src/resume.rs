@@ -1,26 +1,33 @@
-//! `BT_backup`: one `.fastresume` and one `.torrent` file per torrent, and their queue order.
-//! Ported from upstream's `bencoderesumedatastorage.cpp`.
+//! What the session keeps about its torrents between runs, in files or in a database. The setting
+//! says which. When the torrents are in the other one, the session moves them as it restores them.
 
-use std::collections::{BTreeSet, HashMap};
-use std::str::FromStr;
-use std::sync::Arc;
-use std::sync::mpsc::{Sender, channel};
+use std::fs;
+use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::{fs, io};
 
-use mr_config::{Profile, Utf8Path, Utf8PathBuf, clean_path, write_atomic};
+use mr_config::{Profile, Utf8Path, Utf8PathBuf, clean_path};
 use mr_engine::{AddParams, EngineError, LoadLimits, TorrentFlags};
+use rusqlite::Connection;
 
 use crate::bencode::{BencodeError, Dictionary};
-use crate::{
-    ContentLayout, Log, LogKind, OperatingMode, ShareLimitAction, ShareLimits, ShareLimitsMode, SslParameters,
-    StopCondition, Tag, TorrentId, TorrentParams,
-};
+use crate::{Log, LogKind, OperatingMode, TorrentId, TorrentParams};
+
+mod database;
+mod files;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ResumeError {
     #[error(transparent)]
     Io(#[from] io::Error),
+    #[error(transparent)]
+    Database(#[from] rusqlite::Error),
+    #[error("Database is corrupted.")]
+    Version,
+    #[error("Not found.")]
+    NotFound,
     #[error("Cannot parse resume data: {0}")]
     ResumeData(EngineError),
     #[error("Cannot parse resume data: {0}")]
@@ -39,48 +46,74 @@ enum Job {
     Store(TorrentId, Box<TorrentParams>),
     Remove(TorrentId),
     StoreQueue(Vec<TorrentId>),
+    /// Every torrent is in its new place. `keep_old` if some could not be read in the old one.
+    EndMove {
+        keep_old: bool,
+    },
+}
+
+/// Where torrents are read from.
+enum Source {
+    Files(Utf8PathBuf),
+    Database(Connection),
 }
 
 /// Writes happen on a thread of their own, in order. Dropping the store finishes them.
 pub struct ResumeStore {
-    directory: Utf8PathBuf,
+    /// `None` once the torrents are restored.
+    source: Mutex<Option<Source>>,
     profile: Arc<Profile>,
     limits: LoadLimits,
     /// Known torrents, those in the queue first.
     torrents: Vec<TorrentId>,
+    queued: usize,
+    is_moving: bool,
+    has_unreadable: AtomicBool,
     jobs: Option<Sender<Job>>,
     worker: Option<JoinHandle<()>>,
 }
 
 impl ResumeStore {
-    pub fn open(profile: Arc<Profile>, limits: LoadLimits, log: Arc<Log>) -> io::Result<Self> {
+    /// `use_database` is the setting. The torrents come from the database whenever there is one.
+    /// Ported from `SessionImpl::prepareStartup`.
+    pub fn open(
+        profile: Arc<Profile>,
+        use_database: bool,
+        limits: LoadLimits,
+        log: Arc<Log>,
+    ) -> Result<Self, ResumeError> {
         let directory = profile.directories.data.join("BT_backup");
-        fs::create_dir_all(&directory)?;
-        let mut torrents = Vec::new();
-        for entry in fs::read_dir(&directory)? {
-            let name = entry?.file_name();
-            let id = name.to_str().and_then(|name| name.strip_suffix(".fastresume")).map(TorrentId::from_str);
-            torrents.extend(id.and_then(Result::ok));
+        let database_path = profile.directories.data.join("torrents.db");
+        let existing = database::open(&database_path)?;
+        let is_moving = existing.is_some() != use_database;
+        if !use_database || is_moving {
+            fs::create_dir_all(&directory)?;
         }
-        torrents.sort_unstable();
-        let queue = match fs::read_to_string(directory.join("queue")) {
-            Ok(text) => text,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
-            Err(error) => {
-                log.add(LogKind::Warning, format!("Couldn't load torrents queue: {error}"));
-                String::new()
-            }
+        let (torrents, queued) = match &existing {
+            Some(connection) => database::torrents(connection)?,
+            None => files::torrents(&directory, &log)?,
         };
-        let positions: HashMap<TorrentId, usize> =
-            queue.lines().map_while(|line| TorrentId::from_str(line.trim()).ok()).zip(0..).collect();
-        torrents.sort_by_key(|id| positions.get(id).copied().unwrap_or(usize::MAX));
+        let target = match (use_database, is_moving) {
+            (false, _) => Target::Files { directory: directory.clone(), old: is_moving.then_some(database_path) },
+            (true, false) => Target::Database(Connection::open(&database_path)?),
+            (true, true) => Target::Database(database::create(&database_path, &log)?),
+        };
+        let source = existing.map_or(Source::Files(directory), Source::Database);
 
         let (jobs, receiver) = channel();
-        let writer = Writer { directory: directory.clone(), profile: Arc::clone(&profile), log };
-        let worker = thread::Builder::new()
-            .name("resume-data".to_owned())
-            .spawn(move || receiver.into_iter().for_each(|job| writer.perform(job)))?;
-        Ok(Self { directory, profile, limits, torrents, jobs: Some(jobs), worker: Some(worker) })
+        let writer = Writer { target, is_moving, profile: Arc::clone(&profile), log };
+        let worker = thread::Builder::new().name("resume-data".to_owned()).spawn(move || writer.run(&receiver))?;
+        Ok(Self {
+            source: Mutex::new(Some(source)),
+            profile,
+            limits,
+            torrents,
+            queued,
+            is_moving,
+            has_unreadable: AtomicBool::new(false),
+            jobs: Some(jobs),
+            worker: Some(worker),
+        })
     }
 
     /// The torrents found when the store was opened, in queue order.
@@ -88,14 +121,33 @@ impl ResumeStore {
         &self.torrents
     }
 
+    /// Whether each torrent that is loaded has to be stored again, because the setting has changed.
+    pub fn is_moving(&self) -> bool {
+        self.is_moving
+    }
+
+    /// Works until `finish_loading`.
     pub fn load(&self, id: TorrentId) -> Result<TorrentParams, ResumeError> {
-        let data = fs::read(self.directory.join(format!("{id}.fastresume")))?;
-        let metadata = match fs::read(self.directory.join(format!("{id}.torrent"))) {
-            Ok(metadata) => Some(metadata),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => None,
-            Err(error) => return Err(error.into()),
+        let loaded = match &*self.source.lock().unwrap_or_else(PoisonError::into_inner) {
+            Some(Source::Files(directory)) => files::load(directory, id, &self.profile, self.limits),
+            Some(Source::Database(connection)) => database::load(connection, id, &self.profile, self.limits),
+            None => Err(ResumeError::NotFound),
         };
-        decode(&data, metadata.as_deref(), &self.profile, self.limits)
+        if loaded.is_err() {
+            self.has_unreadable.store(true, Ordering::Relaxed);
+        }
+        loaded
+    }
+
+    /// Every torrent was loaded, and stored again if they are moving. Until then, a program that ends
+    /// leaves the old place as it was.
+    pub fn finish_loading(&self) {
+        // This closes a database that is about to be deleted.
+        *self.source.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        if self.is_moving {
+            self.store_queue(self.torrents[..self.queued].to_vec());
+            self.send(Job::EndMove { keep_old: self.has_unreadable.load(Ordering::Relaxed) });
+        }
     }
 
     pub fn store(&self, id: TorrentId, params: TorrentParams) {
@@ -126,60 +178,126 @@ impl Drop for ResumeStore {
     }
 }
 
+enum Target {
+    /// `old` is the database that the torrents come from.
+    Files {
+        directory: Utf8PathBuf,
+        old: Option<Utf8PathBuf>,
+    },
+    Database(Connection),
+}
+
 struct Writer {
-    directory: Utf8PathBuf,
+    target: Target,
+    is_moving: bool,
     profile: Arc<Profile>,
     log: Arc<Log>,
 }
 
 impl Writer {
-    fn perform(&self, job: Job) {
-        match job {
-            Job::Store(id, params) => self.store(id, *params),
-            Job::Remove(id) => {
-                for extension in ["fastresume", "torrent"] {
-                    let path = self.directory.join(format!("{id}.{extension}"));
-                    if let Err(error) = fs::remove_file(&path)
-                        && error.kind() != io::ErrorKind::NotFound
-                    {
-                        self.log.add(LogKind::Critical, format!("Couldn't remove '{path}'. Error: {error}"));
+    /// Jobs that wait together share one transaction. A move to the database is one as a whole, so it
+    /// is undone if the program ends before it is complete.
+    fn run(mut self, jobs: &Receiver<Job>) {
+        let mut in_transaction = self.is_moving;
+        loop {
+            let job = match jobs.try_recv() {
+                Ok(job) => job,
+                Err(TryRecvError::Disconnected) if self.is_moving => return,
+                Err(_) => {
+                    if in_transaction && !self.is_moving {
+                        self.control("COMMIT");
+                        in_transaction = false;
                     }
+                    let Ok(job) = jobs.recv() else { return };
+                    job
                 }
+            };
+            if !in_transaction {
+                self.control("BEGIN IMMEDIATE");
+                in_transaction = true;
             }
-            Job::StoreQueue(queue) => {
-                let text: String = queue.iter().map(|id| format!("{id}\n")).collect();
-                let path = self.directory.join("queue");
-                if let Err(error) = write_atomic(&path, text.as_bytes()) {
-                    self.log.add(LogKind::Critical, format!("Couldn't save data to '{path}'. Error: {error}"));
-                }
-            }
+            self.perform(job);
         }
     }
 
-    fn store(&self, id: TorrentId, params: TorrentParams) {
-        let path = self.directory.join(format!("{id}.fastresume"));
-        let (data, metadata) = match encode(params, &self.profile) {
-            Ok(encoded) => encoded,
-            Err(error) => {
-                let text = format!("Couldn't save torrent resume data to '{path}'. Error: {error}.");
-                return self.log.add(LogKind::Critical, text);
-            }
-        };
-        if let Some(metadata) = metadata {
-            let path = self.directory.join(format!("{id}.torrent"));
-            if let Err(error) = write_atomic(&path, &metadata) {
-                let text = format!("Couldn't save torrent metadata to '{path}'. Error: {error}.");
-                return self.log.add(LogKind::Critical, text);
-            }
+    fn control(&self, statement: &str) {
+        if let Target::Database(connection) = &self.target
+            && let Err(error) = connection.execute_batch(statement)
+        {
+            let text = format!("Save resume data transaction failed. Error: {error}");
+            self.log.add(LogKind::Critical, text);
         }
-        if let Err(error) = write_atomic(&path, &data) {
-            self.log.add(LogKind::Critical, format!("Couldn't save torrent resume data to '{path}'. Error: {error}."));
+    }
+
+    fn perform(&mut self, job: Job) {
+        let log = &self.log;
+        let critical = |text: String| log.add(LogKind::Critical, text);
+        match (&mut self.target, job) {
+            (Target::Files { directory, old }, Job::Store(id, params)) => {
+                if !files::store(directory, id, *params, &self.profile, log) {
+                    // The database still has this torrent, so it must not go.
+                    old.take_if(|_| self.is_moving);
+                }
+            }
+            (Target::Files { directory, .. }, Job::Remove(id)) => files::remove(directory, id, log),
+            (Target::Files { directory, .. }, Job::StoreQueue(queue)) => files::store_queue(directory, &queue, log),
+            (Target::Files { old, .. }, Job::EndMove { keep_old }) => {
+                self.is_moving = false;
+                if let Some(path) = old.take()
+                    && let Err(error) = database::retire(&path, keep_old)
+                {
+                    critical(format!("Couldn't remove '{path}'. Error: {error}"));
+                }
+            }
+            (Target::Database(connection), Job::Store(id, params)) => {
+                if let Err(error) = database::store(connection, id, *params, &self.profile) {
+                    critical(format!("Couldn't store resume data for torrent '{id}'. Error: {error}"));
+                }
+            }
+            (Target::Database(connection), Job::Remove(id)) => {
+                if let Err(error) = database::remove(connection, id) {
+                    critical(format!("Couldn't delete resume data of torrent '{id}'. Error: {error}"));
+                }
+            }
+            (Target::Database(connection), Job::StoreQueue(queue)) => {
+                if let Err(error) = database::store_queue(connection, &queue) {
+                    critical(format!("Couldn't store torrents queue positions. Error: {error}"));
+                }
+            }
+            (Target::Database(_), Job::EndMove { .. }) => self.is_moving = false,
         }
     }
 }
 
-/// Returns the resume data and, for a torrent with metadata, its `.torrent` file.
-fn encode(mut params: TorrentParams, profile: &Profile) -> Result<(Vec<u8>, Option<Vec<u8>>), ResumeError> {
+/// Makes the paths of an imported profile absolute if they are relative to `old_base`, the folder that
+/// `--relative-fastresume` counted from there. Returns the number of torrents.
+pub fn adopt_torrents(profile: &Profile, old_base: &Utf8Path, limits: LoadLimits) -> Result<usize, ResumeError> {
+    // The torrents stay where they are. The first start moves them if the settings say so.
+    let has_database = profile.directories.data.join("torrents.db").exists();
+    let profile = Arc::new(profile.with_absolute_paths());
+    let store = ResumeStore::open(profile, has_database, limits, Arc::default())?;
+    let is_relative = |path: &Utf8Path| !path.as_str().is_empty() && path.is_relative();
+    for &id in store.torrents() {
+        // The session reports a damaged torrent when it starts.
+        let Ok(mut params) = store.load(id) else { continue };
+        let mut fields = params.engine.fields();
+        let mut location = Utf8PathBuf::from(&fields.save_path);
+        let mut paths = [&mut location, &mut params.save_path, &mut params.download_path];
+        if !paths.iter().any(|path| is_relative(path)) {
+            continue;
+        }
+        for path in paths.iter_mut().filter(|path| is_relative(path)) {
+            **path = clean_path(old_base.join(&**path).as_str());
+        }
+        fields.save_path = location.into_string();
+        params.engine.set_fields(&fields);
+        store.store(id, params);
+    }
+    Ok(store.torrents().len())
+}
+
+/// The engine's part of the resume data, and the torrent file of a torrent with metadata.
+fn encode_engine(params: &mut TorrentParams, profile: &Profile) -> Result<(Dictionary, Option<Vec<u8>>), ResumeError> {
     let mut fields = params.engine.fields();
     fields.save_path = profile.to_portable(Utf8Path::new(&fields.save_path)).into_string();
     let mut flags = TorrentFlags::from_bits_retain(fields.flags);
@@ -202,45 +320,15 @@ fn encode(mut params: TorrentParams, profile: &Profile) -> Result<(Vec<u8>, Opti
         }
         metadata.encode()
     });
-
-    let limits = &params.share_limits;
-    data.set_integer("qBt-ratioLimit", (limits.ratio * 1000.0) as i64);
-    data.set_integer("qBt-seedingTimeLimit", limits.seeding_minutes.into());
-    data.set_integer("qBt-inactiveSeedingTimeLimit", limits.inactive_seeding_minutes.into());
-    data.set_string("qBt-shareLimitsMode", limits.mode.as_str());
-    data.set_string("qBt-shareLimitAction", limits.action.as_str());
-    data.set_string("qBt-category", &params.category);
-    data.set_strings("qBt-tags", params.tags.iter().map(Tag::as_str));
-    data.set_string("qBt-name", &params.name);
-    data.set_string("qBt-comment", &params.comment);
-    data.set_integer("qBt-seedStatus", params.finished.into());
-    data.set_string("qBt-contentLayout", params.content_layout.as_str());
-    data.set_integer("qBt-firstLastPiecePriority", params.first_last_piece_priority.into());
-    data.set_string("qBt-stopCondition", params.stop_condition.as_str());
-    let ssl = &params.ssl;
-    for (key, value) in [
-        ("qBt-sslCertificate", &ssl.certificate),
-        ("qBt-sslPrivateKey", &ssl.private_key),
-        ("qBt-sslDhParams", &ssl.dh_params),
-    ] {
-        if !value.is_empty() {
-            data.set_string(key, value);
-        }
-    }
-    if !params.auto_tmm {
-        data.set_string("qBt-savePath", profile.to_portable(&params.save_path).as_str());
-        data.set_string("qBt-downloadPath", profile.to_portable(&params.download_path).as_str());
-    }
-    Ok((data.encode(), metadata))
+    Ok((data, metadata))
 }
 
-fn decode(
+fn decode_engine(
     data: &[u8],
     metadata: Option<&[u8]>,
     profile: &Profile,
     limits: LoadLimits,
-) -> Result<TorrentParams, ResumeError> {
-    let resume = Dictionary::parse(data)?;
+) -> Result<AddParams, ResumeError> {
     let mut engine = AddParams::from_resume_data(data, limits).map_err(ResumeError::ResumeData)?;
     if let Some(metadata) = metadata {
         let torrent = AddParams::from_torrent(metadata, limits).map_err(ResumeError::Metadata)?;
@@ -250,71 +338,28 @@ fn decode(
         }
         engine.copy_metadata(&torrent);
     }
-
-    let path = |key| profile.from_portable(&clean_path(&resume.text(key)));
     let mut fields = engine.fields();
     let save_path = profile.from_portable(&clean_path(&fields.save_path));
     if save_path.as_str().is_empty() {
         return Err(ResumeError::SavePath);
     }
-    if !engine.info().has_metadata && !resume.contains("info-hash") {
+    if !engine.info().has_metadata && !Dictionary::parse(data)?.contains("info-hash") {
         return Err(ResumeError::NoIdentity);
     }
-
-    let mut flags = TorrentFlags::from_bits_retain(fields.flags);
-    let (paused, auto_managed) = (flags.contains(TorrentFlags::PAUSED), flags.contains(TorrentFlags::AUTO_MANAGED));
-    let mut stop_condition = StopCondition::parse(&resume.text("qBt-stopCondition")).unwrap_or_default();
-    if flags.contains(TorrentFlags::STOP_WHEN_READY) {
-        flags.remove(TorrentFlags::STOP_WHEN_READY);
-        stop_condition = StopCondition::FilesChecked;
-    }
     fields.save_path = save_path.into_string();
+    engine.set_fields(&fields);
+    Ok(engine)
+}
+
+/// Takes the flag off. Upstream has a stop condition of its own for this.
+fn has_stop_when_ready(engine: &mut AddParams) -> bool {
+    let mut fields = engine.fields();
+    let mut flags = TorrentFlags::from_bits_retain(fields.flags);
+    let had = flags.contains(TorrentFlags::STOP_WHEN_READY);
+    flags.remove(TorrentFlags::STOP_WHEN_READY);
     fields.flags = flags.bits();
     engine.set_fields(&fields);
-
-    let minutes = |key| resume.integer(key).and_then(|value| i32::try_from(value).ok()).unwrap_or(ShareLimits::INHERIT);
-    // Older versions wrote the ratio as text.
-    let ratio = match resume.string("qBt-ratioLimit") {
-        Some(text) => std::str::from_utf8(text).ok().and_then(|text| text.parse().ok()).unwrap_or(0.0),
-        None => resume.integer("qBt-ratioLimit").map_or(f64::from(ShareLimits::INHERIT), |value| value as f64 / 1000.0),
-    };
-    let content_layout = if resume.string("qBt-contentLayout").is_some() {
-        ContentLayout::parse(&resume.text("qBt-contentLayout")).unwrap_or_default()
-    } else if resume.integer("qBt-hasRootFolder").unwrap_or(0) != 0 {
-        ContentLayout::Original
-    } else {
-        ContentLayout::NoSubfolder
-    };
-    let save_path = path("qBt-savePath");
-    let auto_tmm = save_path.as_str().is_empty();
-    Ok(TorrentParams {
-        engine,
-        name: resume.text("qBt-name"),
-        category: resume.text("qBt-category"),
-        tags: resume.strings("qBt-tags").iter().filter_map(|tag| Tag::new(tag)).collect::<BTreeSet<_>>(),
-        download_path: if auto_tmm { Utf8PathBuf::new() } else { path("qBt-downloadPath") },
-        save_path,
-        comment: resume.text("qBt-comment"),
-        content_layout,
-        operating_mode: if paused || auto_managed { OperatingMode::AutoManaged } else { OperatingMode::Forced },
-        auto_tmm,
-        first_last_piece_priority: resume.integer("qBt-firstLastPiecePriority").unwrap_or(0) != 0,
-        finished: resume.integer("qBt-seedStatus").unwrap_or(0) != 0,
-        stopped: paused && !auto_managed,
-        stop_condition,
-        share_limits: ShareLimits {
-            ratio,
-            seeding_minutes: minutes("qBt-seedingTimeLimit"),
-            inactive_seeding_minutes: minutes("qBt-inactiveSeedingTimeLimit"),
-            mode: ShareLimitsMode::parse(&resume.text("qBt-shareLimitsMode")).unwrap_or_default(),
-            action: ShareLimitAction::parse(&resume.text("qBt-shareLimitAction")).unwrap_or_default(),
-        },
-        ssl: SslParameters {
-            certificate: resume.string("qBt-sslCertificate").unwrap_or_default().to_vec(),
-            private_key: resume.string("qBt-sslPrivateKey").unwrap_or_default().to_vec(),
-            dh_params: resume.string("qBt-sslDhParams").unwrap_or_default().to_vec(),
-        },
-    })
+    had
 }
 
 #[cfg(test)]
@@ -326,20 +371,35 @@ mod tests {
     use mr_engine::{TorrentFlags, versions};
     use tempfile::TempDir;
 
-    use super::ResumeStore;
+    use rusqlite::Connection;
+    use rusqlite::types::Value;
+
+    use super::{ResumeStore, adopt_torrents, files};
     use crate::bencode::Dictionary;
     use crate::{Log, OperatingMode, Tag, TorrentId, TorrentParams};
 
     /// A profile that upstream wrote. `cargo xtask record-profile` records it again.
     const CORPUS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus/upstream-profile");
 
-    fn open(root: &TempDir, relative_paths: bool) -> (ResumeStore, Arc<Log>, Utf8PathBuf) {
+    /// What upstream made of the same torrents. `cargo xtask record-database` records it again.
+    const DATABASE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus/torrents.db");
+
+    fn profile(root: &TempDir, relative_paths: bool) -> Arc<Profile> {
         let root = Utf8PathBuf::from_path_buf(root.path().to_owned()).unwrap();
         let options = ProfileOptions { root: Some(root), relative_paths, ..ProfileOptions::default() };
-        let profile = Arc::new(Profile::open("test", &options).unwrap());
+        Arc::new(Profile::open("test", &options).unwrap())
+    }
+
+    fn open(root: &TempDir, relative_paths: bool) -> (ResumeStore, Arc<Log>, Utf8PathBuf) {
+        open_as(root, relative_paths, false)
+    }
+
+    fn open_as(root: &TempDir, relative_paths: bool, use_database: bool) -> (ResumeStore, Arc<Log>, Utf8PathBuf) {
+        let profile = profile(root, relative_paths);
         let backup = profile.directories.data.join("BT_backup");
         let log = Arc::new(Log::default());
-        (ResumeStore::open(profile, mr_swarm::LIMITS, Arc::clone(&log)).unwrap(), log, backup)
+        let store = ResumeStore::open(profile, use_database, mr_swarm::LIMITS, Arc::clone(&log));
+        (store.unwrap(), log, backup)
     }
 
     /// Upstream's files in a new profile.
@@ -480,5 +540,246 @@ mod tests {
         drop(store);
         assert!(!backup.join(format!("{id}.fastresume")).exists() && !backup.join(format!("{id}.torrent")).exists());
         assert!(log.since(None).is_empty());
+    }
+
+    /// Upstream ran some of the torrents for a few seconds while it made the database.
+    fn differences_but_time(id: TorrentId, ours: &[u8], theirs: &[u8]) -> Vec<String> {
+        let mut lines = differences(id, ours, theirs);
+        lines.retain(|line| !line.starts_with(&format!("{id} active_time: ")));
+        lines
+    }
+
+    fn database_path(root: &TempDir) -> Utf8PathBuf {
+        profile(root, false).directories.data.join("torrents.db")
+    }
+
+    /// The torrents as files, to compare what the two stores read.
+    fn as_files(torrents: &[(TorrentId, TorrentParams)]) -> Vec<(TorrentId, Vec<u8>)> {
+        let root = TempDir::new().unwrap();
+        let profile = profile(&root, false);
+        let encode = |params: &TorrentParams| files::encode(params.clone(), &profile).unwrap().0;
+        torrents.iter().map(|(id, params)| (*id, encode(params))).collect()
+    }
+
+    fn assert_same(ours: &[(TorrentId, TorrentParams)], theirs: &[(TorrentId, TorrentParams)]) {
+        let (ours, theirs) = (as_files(ours), as_files(theirs));
+        assert_eq!(
+            ours.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            theirs.iter().map(|(id, _)| *id).collect::<Vec<_>>()
+        );
+        let wrong: Vec<_> = ours
+            .iter()
+            .zip(&theirs)
+            .flat_map(|((id, ours), (_, theirs))| differences_but_time(*id, ours, theirs))
+            .collect();
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// Does what the session does when it starts.
+    fn restore_all(store: &ResumeStore) -> Vec<(TorrentId, TorrentParams)> {
+        let torrents = load_all(store);
+        if store.is_moving() {
+            torrents.iter().cloned().for_each(|(id, params)| store.store(id, params));
+        }
+        store.finish_loading();
+        torrents
+    }
+
+    #[test]
+    fn reads_upstreams_database_like_its_files() {
+        let (root, files) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+        fs::copy(DATABASE, database_path(&root)).unwrap();
+        let (store, ..) = open_as(&root, false, true);
+        assert!(!store.is_moving());
+        let torrents = load_all(&store);
+        assert_eq!(torrents.len(), 13);
+        assert_same(&torrents, &load_all(&upstream(&files).0));
+    }
+
+    type Rows = Vec<Vec<(String, Value)>>;
+
+    fn rows(path: &Utf8Path) -> (Vec<String>, Rows) {
+        let connection = Connection::open(path).unwrap();
+        let mut schema = connection.prepare("SELECT sql FROM sqlite_schema WHERE sql NOT NULL ORDER BY name").unwrap();
+        let schema = schema.query_map([], |row| row.get(0)).unwrap().map(Result::unwrap).collect();
+        let mut query = connection.prepare("SELECT * FROM torrents ORDER BY queue_position").unwrap();
+        let names: Vec<String> = query.column_names().map(str::to_owned).collect();
+        let row = |row: &rusqlite::Row| {
+            names.iter().enumerate().map(|(index, name)| Ok((name.clone(), row.get(index)?))).collect()
+        };
+        let rows = query.query_map([], row).unwrap().map(Result::unwrap).collect();
+        (schema, rows)
+    }
+
+    /// From files to the database, as the setting asks. The result has to be the one of upstream.
+    #[test]
+    fn writes_the_database_that_upstream_writes() {
+        let root = TempDir::new().unwrap();
+        drop(upstream(&root));
+        let (store, log, backup) = open_as(&root, false, true);
+        assert!(store.is_moving());
+        restore_all(&store);
+        drop(store);
+        assert!(log.since(None).is_empty());
+        assert!(backup.join("queue").exists());
+
+        let copy = root.path().join("theirs.db");
+        fs::copy(DATABASE, &copy).unwrap();
+        let ((our_schema, ours), (schema, theirs)) =
+            (rows(&database_path(&root)), rows(Utf8Path::from_path(&copy).unwrap()));
+        assert_eq!(our_schema, schema);
+        assert_eq!((ours.len(), theirs.len()), (13, 13));
+        for (ours, theirs) in ours.iter().zip(&theirs) {
+            let Value::Text(id) = &theirs[1].1 else { panic!("{:?}", theirs[1]) };
+            for ((column, ours), (_, theirs)) in ours.iter().zip(theirs) {
+                match (column.as_str(), ours, theirs) {
+                    ("id", ..) => {}
+                    // Qt tells a text that was never set from an empty one. Both are read as empty.
+                    ("comment", Value::Text(ours), Value::Null) => assert_eq!(ours, "", "{id}"),
+                    ("libtorrent_resume_data", Value::Blob(ours), Value::Blob(theirs)) => {
+                        let wrong = differences_but_time(id.parse().unwrap(), ours, theirs);
+                        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+                    }
+                    // The order of tags depends on the locale that upstream ran in.
+                    ("tags", Value::Text(ours), Value::Text(theirs)) => {
+                        let sorted = |tags: &str| {
+                            let mut tags: Vec<_> = tags.split(',').map(str::to_owned).collect();
+                            tags.sort();
+                            tags
+                        };
+                        assert_eq!(sorted(ours), sorted(theirs), "{id}");
+                    }
+                    _ => assert_eq!(ours, theirs, "{id} {column}"),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_database_becomes_files_again() {
+        let root = TempDir::new().unwrap();
+        fs::copy(DATABASE, database_path(&root)).unwrap();
+        let (store, ..) = open_as(&root, false, true);
+        let id = store.torrents()[0];
+        store.remove(id);
+        let mut queue = store.torrents()[1..].to_vec();
+        queue.reverse();
+        store.store_queue(queue.clone());
+        restore_all(&store);
+        drop(store);
+
+        let (store, log, _) = open(&root, false);
+        assert!(store.is_moving());
+        let before = restore_all(&store);
+        assert_eq!(before.iter().map(|(id, _)| *id).collect::<Vec<_>>(), queue);
+        drop(store);
+        assert!(!database_path(&root).exists());
+        let (store, ..) = open(&root, false);
+        assert!(!store.is_moving());
+        assert_same(&load_all(&store), &before);
+        assert!(log.since(None).is_empty());
+    }
+
+    /// The program may end at any point of a move. The old store then still has everything.
+    #[test]
+    fn an_interrupted_move_starts_over() {
+        let root = TempDir::new().unwrap();
+        drop(upstream(&root));
+        let (store, ..) = open_as(&root, false, true);
+        for (id, params) in load_all(&store).into_iter().take(5) {
+            store.store(id, params);
+        }
+        drop(store);
+        let (store, ..) = open_as(&root, false, true);
+        assert!(store.is_moving());
+        assert_eq!(restore_all(&store).len(), 13);
+        drop(store);
+
+        let (store, ..) = open(&root, false);
+        let (id, params) = load_all(&store).swap_remove(0);
+        store.store(id, params);
+        drop(store);
+        assert!(database_path(&root).exists());
+        assert_eq!(restore_all(&open(&root, false).0).len(), 13);
+        assert!(!database_path(&root).exists());
+    }
+
+    #[test]
+    fn a_database_with_a_damaged_torrent_is_kept() {
+        let root = TempDir::new().unwrap();
+        let path = database_path(&root);
+        fs::copy(DATABASE, &path).unwrap();
+        let damage = "UPDATE torrents SET libtorrent_resume_data = 'x' WHERE queue_position = 0";
+        Connection::open(&path).unwrap().execute(damage, []).unwrap();
+        let (store, ..) = open(&root, false);
+        for &id in store.torrents() {
+            if let Ok(params) = store.load(id) {
+                store.store(id, params);
+            }
+        }
+        store.finish_loading();
+        drop(store);
+        assert!(!path.exists() && path.with_extension("db.bak").exists());
+        assert_eq!(load_all(&open(&root, false).0).len(), 12);
+    }
+
+    #[test]
+    fn databases_of_older_versions_are_upgraded() {
+        const ADDED: [(i64, &str); 9] = [
+            (1, "download_path"),
+            (2, "stop_condition"),
+            (4, "inactive_seeding_time_limit"),
+            (5, "ssl_certificate"),
+            (5, "ssl_private_key"),
+            (5, "ssl_dh_params"),
+            (6, "share_limit_action"),
+            (8, "comment"),
+            (9, "share_limits_mode"),
+        ];
+        for version in 1..10 {
+            let root = TempDir::new().unwrap();
+            let path = database_path(&root);
+            fs::copy(DATABASE, &path).unwrap();
+            let old = Connection::open(&path).unwrap();
+            for (_, column) in ADDED.iter().filter(|(last_without, _)| version <= *last_without) {
+                old.execute(&format!("ALTER TABLE torrents DROP {column}"), []).unwrap();
+            }
+            old.execute("UPDATE meta SET value = ?1", [version]).unwrap();
+            drop(old);
+            let (store, ..) = open_as(&root, false, true);
+            assert_eq!(load_all(&store).len(), 13, "{version}");
+            let current: i64 =
+                Connection::open(&path).unwrap().query_row("SELECT value FROM meta", [], |row| row.get(0)).unwrap();
+            assert_eq!(current, 10);
+        }
+    }
+
+    #[test]
+    fn an_import_makes_relative_paths_absolute() {
+        for use_database in [false, true] {
+            let (old, new) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+            let (store, _, backup) = open_as(&old, true, use_database);
+            let base = backup.parent().unwrap().parent().unwrap().to_owned();
+            let (id, mut params) = load_all(&upstream(&TempDir::new().unwrap()).0).pop().unwrap();
+            params.auto_tmm = false;
+            params.save_path = base.join("downloads");
+            params.download_path = "/elsewhere".into();
+            store.store(id, params);
+            store.finish_loading();
+            drop(store);
+
+            let target = profile(&new, false);
+            let data = &target.directories.data;
+            fs::create_dir_all(data.join("BT_backup")).unwrap();
+            for entry in fs::read_dir(&backup).into_iter().flatten().map(Result::unwrap) {
+                fs::copy(entry.path(), data.join("BT_backup").join(entry.file_name().to_str().unwrap())).unwrap();
+            }
+            if use_database {
+                fs::copy(database_path(&old), data.join("torrents.db")).unwrap();
+            }
+            assert_eq!(adopt_torrents(&target, &base, mr_swarm::LIMITS).unwrap(), 1);
+            let adopted = open_as(&new, false, use_database).0.load(id).unwrap();
+            assert_eq!((adopted.save_path, adopted.download_path), (base.join("downloads"), "/elsewhere".into()));
+        }
     }
 }

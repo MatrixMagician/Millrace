@@ -71,10 +71,9 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 
 These features have settings that Millrace reads, corrects and returns as upstream does, but that have no effect yet:
 
-- share limits and what happens when one is reached, the speed scheduler, the IP filter file (M4)
-- watched folders, programs that run when a torrent is added or finished, notification mail and `app/sendTestEmail` (M4)
+- watched folders, programs that run when a torrent is added or finished (M4)
 - dynamic DNS, countries and host names of peers (M4)
-- the embedded tracker and the forwarding of its port, copies of torrent files, the SQLite store, the torrent creator (M4)
+- the torrent creator (M4)
 - RSS (M5), search (M6) and plugins (M7)
 
 A change to the settings of the log file takes effect with the next start. Upstream applies it at once. Upstream also announces again after the computer wakes up, which Millrace does not do yet.
@@ -87,6 +86,8 @@ A change to the settings of the log file takes effect with the next start. Upstr
 - A new torrent waits until the files of the torrents before it are checked. In upstream, a magnet link does not wait.
 - If the file system of a deleted file cannot hold a trash folder, Millrace copies the file to the trash in the user's home. Upstream leaves the file in place and logs an error.
 - An HTTPS key that does not match its certificate makes the WebUI fall back to HTTP. Upstream then answers nobody.
+- A magnet link to a torrent with a v2 part gets its `.torrent` backup when the download is finished. Upstream fails to write that file.
+- The `.torrent` backup of a torrent stays known when the torrent's ID changes. Upstream loses track of it.
 
 ## Open questions
 

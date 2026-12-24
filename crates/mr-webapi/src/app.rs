@@ -12,16 +12,17 @@ use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use base64::{Engine, alphabet};
 use hyper::StatusCode;
 use mr_core::{Log, LogKind};
+use mr_http::{
+    Environment, Handler, Headers, ListenOn, Method, Request, Response, Server, TEXT, describe_bind_error, send_file,
+};
 use tokio::task::{JoinError, spawn_blocking};
 use tokio_rustls::TlsAcceptor;
 
 use crate::api::{self, ApiError, Body, POST_ONLY};
 use crate::configuration::{Configuration, WebSettings};
 use crate::files::{FileError, WebFile};
-use crate::http::{Environment, Headers, Method, Request, Response, TEXT, send_file};
 use crate::net::{Authority, forwarded_client, is_in_any, is_loopback, is_same, parse_address};
 use crate::password::{hash_password, is_equal, verify_password};
-use crate::server::{Handler, ListenOn, Server};
 use crate::sessions::{CurrentSession, FailedLogins, SessionKind, Sessions};
 use crate::{WebConfig, json, tls};
 
@@ -149,7 +150,7 @@ impl App {
             _ => None,
         };
         // Without a session the program is ending.
-        let _ = self.context.config.core.call(move |session| session.forward_web_port(forwarded)).await;
+        let _ = self.context.config.core.call(move |session| session.forward_port("webui", forwarded)).await;
         let status = match plan {
             Plan::Disabled => {
                 self.end(&mut slot);
@@ -309,17 +310,6 @@ fn url(is_https: bool, local: SocketAddr) -> String {
     let scheme = if is_https { "https" } else { "http" };
     let host = if local.ip().is_unspecified() { "localhost".to_owned() } else { local.ip().to_string() };
     format!("{scheme}://{host}:{}", local.port())
-}
-
-/// Qt's words for it.
-fn describe_bind_error(error: &io::Error) -> String {
-    match error.kind() {
-        ErrorKind::AddrInUse => "The bound address is already in use".to_owned(),
-        ErrorKind::AddrNotAvailable => "The address is not available".to_owned(),
-        ErrorKind::PermissionDenied => "The address is protected".to_owned(),
-        ErrorKind::InvalidInput => "Unsupported socket operation".to_owned(),
-        _ => crate::http::describe(error),
-    }
 }
 
 /// The client gets the text, or the name of the status.
@@ -576,7 +566,8 @@ impl Exchange {
             return Err(StatusCode::METHOD_NOT_ALLOWED.into());
         }
         let Some(session) = session else {
-            let (user, password) = (request.form.text("username"), request.form.text("password"));
+            let text = |name: &str| request.form.params.get(name).map_or("", String::as_str);
+            let (user, password) = (text("username"), text("password"));
             self.log_in(client, user, password).await?;
             self.renew_cookie(&self.start_session(), &request, headers);
             return Ok(self.finish(Body::None.into(), headers));
@@ -586,8 +577,7 @@ impl Exchange {
             return Ok(self.finish(answer, headers));
         }
         let range = request.header("range").to_owned();
-        let parameters =
-            if is_post { request.form } else { api::Request { params: request.query, ..Default::default() } };
+        let parameters = if is_post { request.form.into() } else { api::Request::from_query(request.query) };
         let answer = api::run(scope, action, &self.app.context, &session.state, &parameters).await;
         let answer = answer.ok_or(StatusCode::NOT_FOUND)??;
         if scope == "app" && APPLY_SETTINGS.contains(&action) && self.app.has_new_settings() {

@@ -12,7 +12,6 @@ mod watched;
 use std::sync::Arc;
 use std::time::Duration;
 
-use mr_core::LogKind;
 use mr_net::Cookie;
 use serde_json::{Map, Value, json};
 use tokio::task::spawn_blocking;
@@ -75,8 +74,8 @@ async fn with_access<T: Send + 'static>(
     let download_path = context.call(|session| session.default_paths().download.clone()).await?;
     let config = Arc::clone(&context.config);
     let work = move || {
-        let WebConfig { settings, profile, log, watched_folders, .. } = &*config;
-        work(&Access { store: settings, profile, log, watched_folders, download_path })
+        let WebConfig { settings, profile, watched_folders, .. } = &*config;
+        work(&Access { store: settings, profile, watched_folders, download_path })
     };
     blocking(work).await
 }
@@ -88,9 +87,17 @@ async fn set_preferences(context: &Context, request: &Request) -> Result {
         Ok(Value::Object(changes)) => changes,
         _ => Map::new(),
     };
+    // Upstream looks at the port of the tracker only then.
+    let has_tracker = changes.contains_key("enable_embedded_tracker");
     let outcome = with_access(context, move |access| preferences::write(access, &changes)).await?;
     // Settings in front of a refused one are changed all the same.
-    context.call(mr_core::Session::apply_settings).await?;
+    let apply = move |session: &mut mr_core::Session| {
+        session.apply_settings();
+        if has_tracker {
+            session.apply_embedded_tracker();
+        }
+    };
+    context.call(apply).await?;
     outcome?;
     save(&context.config).await?;
     Ok(String::new().into())
@@ -138,7 +145,7 @@ fn shut_down(config: &Arc<WebConfig>) -> Answer {
 }
 
 fn send_test_email(config: &WebConfig) -> Answer {
-    config.log.add(LogKind::Warning, "Cannot send a test email. Millrace does not support email notifications yet.");
+    config.services.mailer.send_test();
     String::new().into()
 }
 

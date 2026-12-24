@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{Core, CoreConfig, Identity, Log, SessionSettings, WatchedFolders};
-use mr_net::Downloader;
+use mr_net::{Downloader, Services};
 use serde_json::{Map, Value, json};
 
 use super::preferences::{self, Access, PREFERENCES};
@@ -130,8 +130,8 @@ impl Rig {
     }
 
     fn access(&self) -> Access<'_> {
-        let Self { store, profile, log, watched_folders, download_path, .. } = self;
-        Access { store, profile, log, watched_folders, download_path: download_path.clone() }
+        let Self { store, profile, watched_folders, download_path, .. } = self;
+        Access { store, profile, watched_folders, download_path: download_path.clone() }
     }
 
     fn write(&mut self, request: &Object) -> Result<(), ApiError> {
@@ -359,7 +359,7 @@ fn the_session_has_the_same_defaults() {
             ("excluded names", format!("{:?}", settings.excluded_names().is_some())),
             ("trackers", format!("{:?}", settings.additional_trackers().len())),
             ("reannounce", format!("{:?}", settings.reannounces_on_address_change())),
-            ("IP filter", format!("{:?}", settings.is_ip_filter_enabled())),
+            ("IP filter", format!("{:?}", settings.ip_filter_file())),
             ("LAN", format!("{:?}", settings.ignores_limits_on_lan())),
             ("uTP", format!("{:?}", settings.limits_utp())),
         ] {
@@ -401,6 +401,7 @@ impl Live {
         .unwrap();
         let stopped = Arc::new(AtomicBool::new(false));
         let stop = Arc::clone(&stopped);
+        let services = Arc::new(Services::new(Arc::clone(&settings), log.reporter()));
         let config = WebConfig {
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
@@ -408,6 +409,7 @@ impl Live {
             profile,
             log,
             downloader,
+            services,
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
             launch_time: 1_700_000_000,

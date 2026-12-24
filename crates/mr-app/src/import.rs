@@ -2,11 +2,14 @@
 
 use std::fs;
 use std::path::absolute;
+use std::sync::Arc;
 
 use anyhow::{Context, Result, bail, ensure};
 use mr_config::{
-    Directories, Profile, Setting, Settings, Utf8Path, Utf8PathBuf, Value, clean_path, newest_settings, write_atomic,
+    Directories, Profile, Setting, Settings, SettingsStore, Utf8Path, Utf8PathBuf, Value, clean_path, newest_settings,
+    write_atomic,
 };
+use mr_core::{SessionSettings, adopt_torrents};
 use nix::errno::Errno;
 use nix::sys::signal::kill;
 use nix::unistd::{Pid, gethostname};
@@ -20,6 +23,8 @@ const MARKER: &str = "import-unfinished";
 struct Source {
     config: Utf8PathBuf,
     data: Utf8PathBuf,
+    /// What `--relative-fastresume` made saved paths relative to.
+    base: Utf8PathBuf,
     /// The default save path that upstream uses for this profile.
     downloads: Option<Utf8PathBuf>,
 }
@@ -34,12 +39,13 @@ impl Source {
         for base in [directory.join(UPSTREAM), directory.clone()] {
             if has_settings(&base.join("config"))? {
                 let downloads = Some(base.join("downloads"));
-                return Ok(Self { config: base.join("config"), data: base.join("data"), downloads });
+                return Ok(Self { config: base.join("config"), data: base.join("data"), base, downloads });
             }
         }
         let config = directory.join(".config").join(UPSTREAM);
         if has_settings(&config)? {
-            return Ok(Self { config, data: directory.join(".local/share").join(UPSTREAM), downloads: None });
+            let data = directory.join(".local/share").join(UPSTREAM);
+            return Ok(Self { config, data, base: directory, downloads: None });
         }
         bail!("no qBittorrent profile in {directory}")
     }
@@ -99,7 +105,14 @@ pub fn import(directory: &Utf8Path, target: &Profile) -> Result<usize> {
     for name in ["categories.json", "watched_folders.json", "plugins.json", "rss"] {
         copy(&source.config.join(name), &config.join(name))?;
     }
-    for name in ["BT_backup", "GeoDB", "nova3", "plugins", "rss", "web_clientdata.json"] {
+    // Upstream leaves the other two files of a database behind if it crashed.
+    for name in ["torrents.db", "torrents.db-wal", "torrents.db-shm"] {
+        copy(&source.data.join(name), &data.join(name))?;
+    }
+    // `backup` has the torrent files that the database next to it lists.
+    for name in
+        ["BT_backup", "BackupTorrentFiles.db", "backup", "GeoDB", "nova3", "plugins", "rss", "web_clientdata.json"]
+    {
         copy(&source.data.join(name), &data.join(name))?;
     }
     for suffix in ["-data", "-rss"] {
@@ -108,11 +121,11 @@ pub fn import(directory: &Utf8Path, target: &Profile) -> Result<usize> {
         }
     }
     write_atomic(&target.settings_path(), &settings.to_bytes())?;
+    let settings = SettingsStore::open(target.settings_path())?;
+    let limits = SessionSettings::new(Arc::new(settings), target.directories.downloads.clone()).load_limits();
+    let torrents = adopt_torrents(target, &source.base, limits).context("reading the saved torrents")?;
     fs::remove_file(marker)?;
-
-    let Ok(backup) = fs::read_dir(data.join("BT_backup")) else { return Ok(0) };
-    let is_torrent = |name: &str| name.ends_with(".fastresume");
-    Ok(backup.filter_map(Result::ok).filter(|entry| entry.file_name().to_str().is_some_and(is_torrent)).count())
+    Ok(torrents)
 }
 
 /// What is in a profile directory, apart from the lock that this program holds.
@@ -141,12 +154,6 @@ fn convert(mut settings: Settings, downloads: Option<&Utf8Path>) -> Result<Setti
     // Older settings are brought up to date when the program first starts on them.
     let version = settings.0.get(upgrade::VERSION_KEY).and_then(i32::from_value).unwrap_or(0);
     ensure!(version <= upgrade::VERSION, "the profile is from a newer qBittorrent than {}", crate::UPSTREAM_VERSION);
-    let storage = settings.0.get("BitTorrent/Session/ResumeDataStorageType").and_then(String::from_value);
-    ensure!(
-        storage.as_deref() != Some("SQLite"),
-        "the profile keeps its torrents in a database, which Millrace cannot read yet. In qBittorrent's advanced \
-         options, set the resume data storage type to \"Fastresume files\" and restart it once"
-    );
     const GEOMETRY: [&str; 3] = ["@Size", "@Point", "@Rect"];
     const LAYOUT: [&str; 5] = ["HeaderState", "SplitterState", "SplitterSizes", "ViewState", "geometrySize"];
     settings.0.retain(|key, value| {

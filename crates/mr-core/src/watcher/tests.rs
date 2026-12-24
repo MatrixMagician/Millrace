@@ -314,6 +314,22 @@ async fn a_folder_may_appear_later_and_come_back() {
     running.stop().await;
 }
 
+/// The watcher deletes the file at once, so the copy may have to come from memory.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_watched_torrent_has_a_backup() {
+    let rig = Rig::new();
+    rig.settings.set("BitTorrent/Session/TorrentBackupEnabled", &true);
+    rig.settings.set("BitTorrent/Session/TorrentBackupDirectory", &rig.path("copies"));
+    let running = rig.start().await;
+    let folder = rig.folder("in");
+    fs::write(folder.join("a.torrent"), rig.torrent("v1")).unwrap();
+    running.set(&folder, WatchedFolderOptions::default());
+    let name = running.added(&rig, 1).await.remove(0).name.clone();
+    running.stop().await;
+    let copy = fs::read(rig.path("copies").join(format!("{name}.torrent"))).unwrap();
+    assert!(mr_engine::AddParams::from_torrent(&copy, mr_swarm::LIMITS).is_ok());
+}
+
 /// The program starts with folders in its file, and a file that came while it was off.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_folders_survive_a_restart() {
@@ -406,6 +422,7 @@ fn folders_of_old_versions_are_taken_over() {
         ("/here".to_owned(), HashItem::Integer(0)),
         ("/default".to_owned(), HashItem::Integer(1)),
         ("/there/".to_owned(), HashItem::Text("/out".to_owned())),
+        ("/unset".to_owned(), HashItem::Text(String::new())),
     ];
     rig.settings.set(LEGACY_KEY, &Stored::Variant(Variant::MixedHash(places.into())));
     let folders = rig.load().folders();
@@ -416,6 +433,21 @@ fn folders_of_old_versions_are_taken_over() {
     assert_eq!(place("/here"), ("/here", Some(false)));
     assert_eq!(place("/default"), ("", None));
     assert_eq!(place("/there"), ("/out", Some(false)));
+    assert_eq!(place("/unset"), ("", Some(false)));
     assert!(!rig.settings.contains(LEGACY_KEY));
-    assert_eq!(rig.json().as_object().unwrap().len(), 3);
+    assert_eq!(rig.json().as_object().unwrap().len(), 4);
+}
+
+#[test]
+fn folders_that_cannot_be_read_are_not_lost() {
+    for value in [Stored::Opaque("@Variant(\\0\\0\\0\\x1c?)".to_owned()), Stored::String("/in".to_owned())] {
+        let rig = Rig::new();
+        rig.settings.set(LEGACY_KEY, &value);
+        for _ in 0..2 {
+            assert!(rig.load().folders().is_empty());
+            assert!(!rig.file().exists());
+            assert_eq!(rig.settings.get(LEGACY_KEY, Stored::Invalid), value);
+        }
+        assert_eq!(rig.log_text().matches("Cannot read the watched folders").count(), 2, "{}", rig.log_text());
+    }
 }

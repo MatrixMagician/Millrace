@@ -87,6 +87,11 @@ impl Dictionary {
         self.0.insert(key.into(), [b"l", &items[..], b"e"].concat());
     }
 
+    pub fn set_dictionaries(&mut self, key: &str, values: impl IntoIterator<Item = Self>) {
+        let items: Vec<u8> = values.into_iter().flat_map(|value| value.encode()).collect();
+        self.0.insert(key.into(), [b"l", &items[..], b"e"].concat());
+    }
+
     /// Moves an entry to another dictionary, if it exists.
     pub fn move_to(&mut self, other: &mut Self, key: &str) {
         if let Some((key, value)) = self.0.remove_entry(key.as_bytes()) {

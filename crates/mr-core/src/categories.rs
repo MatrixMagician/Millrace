@@ -32,6 +32,14 @@ impl Categories {
         categories
     }
 
+    pub fn from_save_paths(save_paths: Vec<(String, Utf8PathBuf)>) -> Self {
+        let mut categories = Self::default();
+        for (name, save_path) in save_paths {
+            categories.insert_with_parents(&name, CategoryOptions { save_path, ..CategoryOptions::default() });
+        }
+        categories
+    }
+
     pub fn to_json(&self) -> Value {
         self.0.iter().map(|(name, options)| (name.clone(), options.to_json())).collect()
     }

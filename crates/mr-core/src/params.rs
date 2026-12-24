@@ -55,6 +55,12 @@ named_enum! {
 named_enum! { StopCondition, default None: None = 0, MetadataReceived = 1, FilesChecked = 2 }
 named_enum! { ShareLimitAction, default Default: Default = -1, Stop = 0, Remove = 1, EnableSuperSeeding = 2, RemoveWithContent = 3 }
 named_enum! { ShareLimitsMode, default Default: Default = -1, MatchAny = 0, MatchAll = 1 }
+named_enum! {
+    /// When the schedule applies.
+    ScheduleDays, default EveryDay:
+        EveryDay = 0, Weekday = 1, Weekend = 2, Monday = 3, Tuesday = 4, Wednesday = 5, Thursday = 6, Friday = 7,
+        Saturday = 8, Sunday = 9
+}
 
 /// Whether queueing limits apply to a torrent.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

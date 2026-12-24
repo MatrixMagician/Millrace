@@ -8,7 +8,8 @@ A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 
 - `mr-config`, which reads and writes the settings file format
 - `mr-lt-sys` and `mr-engine`, the bridge to libtorrent 2.0.10+ and 2.1
 - `mr-core`, the torrent session, and `mr-app` with `millrace-nox`, the program around it
-- `mr-webapi`, the Web API and the WebUI, and `mr-net`, which downloads over HTTP
+- `mr-webapi`, the Web API and the WebUI, and `mr-http`, the HTTP server under it and the embedded tracker
+- `mr-net`, which downloads over HTTP and sends notification mail
 - `mr-parity`, which compares the Web API with recorded answers of qBittorrent
 - `mr-swarm`, a BitTorrent swarm on the loopback interface for tests
 
@@ -39,12 +40,14 @@ cargo xtask record-states    # record the torrent states that upstream reports
 cargo xtask record-api       # record what upstream answers to the scenarios of the Web API
 cargo xtask record-preferences  # record what upstream makes of app/setPreferences
 cargo xtask record-upgrades  # record what upstream makes of old settings
+cargo xtask record-profile   # record a profile that upstream wrote
+cargo xtask record-database  # record the database that upstream makes of that profile
 cargo xtask cross-profile    # take a profile from upstream to Millrace and back
 ```
 
 `record-states`, `record-api` and `cross-profile` run test programs beside upstream. Build them first with `containers/run cargo build --workspace`.
 
-The last six need the image from `containers/upstream-nox.Containerfile`, tagged `millrace-upstream-nox:5.3.1`, and one of `container`, `docker` or `podman`. Set `MR_CONTAINER` to choose one. On macOS, give Apple's builder enough memory:
+All of them from `parity` on need the image from `containers/upstream-nox.Containerfile`, tagged `millrace-upstream-nox:5.3.1`, and one of `container`, `docker` or `podman`. Set `MR_CONTAINER` to choose one. On macOS, give Apple's builder enough memory:
 
 ```sh
 container build --cpus 12 --memory 32g -t millrace-upstream-nox:5.3.1 \

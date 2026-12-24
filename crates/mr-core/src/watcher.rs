@@ -50,12 +50,21 @@ impl WatchedFolders {
         let shared = Shared { folders: watch::Sender::default(), changing: Mutex::default(), file, log };
         let folders = match read(&shared.file) {
             Ok(Some(folders)) => shared.usable(folders),
-            Ok(None) => {
-                let folders = shared.usable(legacy(settings));
-                shared.store(&folders);
-                settings.remove(LEGACY_KEY);
-                folders
-            }
+            Ok(None) => match legacy(settings) {
+                Some(folders) => {
+                    let folders = shared.usable(folders);
+                    shared.store(&folders);
+                    settings.remove(LEGACY_KEY);
+                    folders
+                }
+                // Without a file the next start tries again, so nothing is lost.
+                None => {
+                    let text =
+                        format!("Cannot read the watched folders of an older version. Setting: \"{LEGACY_KEY}\"");
+                    shared.log.add(LogKind::Warning, text);
+                    Folders::new()
+                }
+            },
             Err(problem) => {
                 shared.log.add(LogKind::Warning, problem);
                 Folders::new()
@@ -152,13 +161,15 @@ fn read(path: &Utf8Path) -> Result<Option<Folders>, String> {
     Ok(Some(json.iter().map(|(folder, json)| (clean_path(folder), WatchedFolderOptions::from_json(json))).collect()))
 }
 
-fn legacy(settings: &SettingsStore) -> Folders {
+/// `None` if the setting holds something else.
+fn legacy(settings: &SettingsStore) -> Option<Folders> {
     let places: Vec<(String, HashItem)> = match settings.get(LEGACY_KEY, Stored::Invalid) {
         Stored::Variant(Variant::MixedHash(places)) => places.into_iter().collect(),
         Stored::Variant(Variant::IntegerHash(places)) => {
             places.into_iter().map(|(folder, place)| (folder, HashItem::Integer(i32::from(place != 0)))).collect()
         }
-        _ => Vec::new(),
+        Stored::Invalid => Vec::new(),
+        _ => return None,
     };
     let read = |(folder, place): (String, HashItem)| {
         let folder = clean_path(&folder);
@@ -170,5 +181,5 @@ fn legacy(settings: &SettingsStore) -> Folders {
         }
         (folder, options)
     };
-    places.into_iter().map(read).collect()
+    Some(places.into_iter().map(read).collect())
 }
