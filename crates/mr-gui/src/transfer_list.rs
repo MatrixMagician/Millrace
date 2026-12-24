@@ -8,12 +8,16 @@ use std::sync::Arc;
 use gtk4::glib::BoxedAnyObject;
 use gtk4::prelude::*;
 use gtk4::{
-    ColumnView, ColumnViewColumn, CustomSorter, Label, ListItem, MultiSelection, ProgressBar, ScrolledWindow,
-    SignalListItemFactory, SortListModel, Sorter, SorterChange, gio, pango,
+    ColumnView, ColumnViewColumn, CssProvider, CustomSorter, Label, ListItem, MultiSelection, ProgressBar,
+    STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow, SignalListItemFactory, SortListModel, Sorter, SorterChange,
+    gdk, gio, pango, style_context_add_provider_for_display,
 };
 use mr_core::{SessionView, TorrentId, TorrentView};
 
 use crate::columns::Column;
+
+/// A bar is at least 150 pixels wide by default, so a narrow column would cut it off and show too much progress.
+const STYLE: &str = "columnview progressbar > trough, columnview progressbar > trough > progress { min-width: 0; }";
 
 /// The cells on the screen. Only these are compared with a new view of the session.
 type Bound = Rc<RefCell<Vec<(Column, ListItem)>>>;
@@ -85,6 +89,11 @@ fn new_column(column: Column, bound: &Bound) -> ColumnViewColumn {
 
 impl TransferList {
     pub fn new() -> Self {
+        if let Some(display) = gdk::Display::default() {
+            let style = CssProvider::new();
+            style.load_from_string(STYLE);
+            style_context_add_provider_for_display(&display, &style, STYLE_PROVIDER_PRIORITY_APPLICATION);
+        }
         let bound = Bound::default();
         let store = gio::ListStore::new::<BoxedAnyObject>();
         let table = ColumnView::builder().reorderable(true).show_column_separators(true).build();

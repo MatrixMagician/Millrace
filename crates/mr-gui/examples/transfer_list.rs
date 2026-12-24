@@ -1,4 +1,4 @@
-//! Measures the transfer list with many torrents. usage: transfer_list [rows] [percent that change per update] [all]
+//! Measures the transfer list with many torrents. usage: transfer_list [rows] [percent that change per update] [all] [picture.png]
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -125,6 +125,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     run_for(Duration::from_secs(1), || ());
     println!("renderer: {}", window.renderer().map(|renderer| renderer.type_().name().to_owned()).unwrap_or_default());
     frames.borrow_mut().clear();
+
+    if let Some(path) = std::env::args().find(|argument| argument.ends_with(".png")) {
+        let snapshot = gtk4::Snapshot::new();
+        let (width, height) = (f64::from(window.width()), f64::from(window.height()));
+        gtk4::WidgetPaintable::new(Some(&window)).snapshot(&snapshot, width, height);
+        let node = snapshot.to_node().ok_or("nothing is drawn")?;
+        window.renderer().ok_or("the window has no renderer")?.render_texture(node, None).save_to_png(path)?;
+        return Ok(());
+    }
 
     let columns: Vec<_> = list.table.columns().iter::<gtk4::ColumnViewColumn>().flatten().collect();
     let sorted_by = |column: Column| &columns[Column::ALL.iter().position(|known| *known == column).unwrap_or(0)];
