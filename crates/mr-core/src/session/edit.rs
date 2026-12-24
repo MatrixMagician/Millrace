@@ -8,6 +8,7 @@ use mr_config::{Utf8Path, Utf8PathBuf, clean_path};
 use mr_engine::{Endpoint, TorrentFlags, TrackerSpec};
 
 use super::{Session, Slot};
+use crate::content::{plan_file_rename, plan_folder_rename};
 use crate::torrent::{IGNORED, NORMAL, Rename, Torrent, clean_limit};
 use crate::tracker::endpoint_name;
 use crate::view::FolderRename;
@@ -161,33 +162,20 @@ impl Session {
     /// Ported from `TorrentContentHandler::renameFile`.
     pub fn rename_file(&mut self, id: TorrentId, old: &Utf8Path, new: &Utf8Path) -> Result<(), RenameError> {
         let slot = self.slot(id).ok_or(RenameError::UnknownTorrent)?;
-        let (old, new) = check_paths(old, new)?;
-        let files = self.torrents[&slot].files();
-        let index = files.iter().position(|file| file.path == old);
-        if files.iter().zip(0..).any(|(file, other)| Some(other) != index && file.path == new) {
-            return Err(RenameError::Refused(format!("The file already exists: '{new}'.")));
-        }
-        let index = index.ok_or_else(|| RenameError::Refused(format!("No such file: '{old}'.")))?;
-        self.rename_files(slot, &[(index, new)], false);
+        let paths = self.torrents[&slot].files().iter().map(|file| file.path.as_path());
+        let rename = plan_file_rename(paths, old, new).map_err(RenameError::Refused)?;
+        self.rename_files(slot, &[rename], false);
         Ok(())
     }
 
     /// Ported from `TorrentContentHandler::renameFolder`.
     pub fn rename_folder(&mut self, id: TorrentId, old: &Utf8Path, new: &Utf8Path) -> Result<(), RenameError> {
         let slot = self.slot(id).ok_or(RenameError::UnknownTorrent)?;
-        let (old, new) = check_paths(old, new)?;
-        let files = self.torrents[&slot].files();
-        if files.iter().any(|file| below(&file.path, &new).is_some()) {
-            return Err(RenameError::Refused(format!("The folder already exists: '{new}'.")));
-        }
-        let inside = files.iter().zip(0..).filter_map(|(file, index)| Some((index, below(&file.path, &old)?)));
-        let renames: Vec<(usize, Utf8PathBuf)> =
-            inside.map(|(index, rest)| (index, clean_path(new.join(rest).as_str()))).collect();
-        if renames.is_empty() {
-            return Err(RenameError::Refused(format!("No such folder: '{old}'.")));
-        }
+        let paths = self.torrents[&slot].files().iter().map(|file| file.path.as_path());
+        let renames = plan_folder_rename(paths, old, new).map_err(RenameError::Refused)?;
+        let (old_path, new_path) = (clean_path(old.as_str()), clean_path(new.as_str()));
         if let Some(torrent) = self.torrents.get_mut(&slot) {
-            torrent.folder_renames.push_back(FolderRename { old_path: old, new_path: new, ..FolderRename::default() });
+            torrent.folder_renames.push_back(FolderRename { old_path, new_path, ..FolderRename::default() });
         }
         self.rename_files(slot, &renames, true);
         Ok(())
@@ -364,30 +352,6 @@ fn replace<T: PartialEq>(current: &mut T, new: T) -> bool {
     let changed = *current != new;
     *current = new;
     changed
-}
-
-/// What upstream demands of both kinds of rename. The names are those of its texts.
-fn check_paths(old: &Utf8Path, new: &Utf8Path) -> Result<(Utf8PathBuf, Utf8PathBuf), RenameError> {
-    let (old, new) = (clean_path(old.as_str()), clean_path(new.as_str()));
-    let is_valid = |path: &Utf8Path| {
-        let name_is_valid = |part: &str| part.len() <= 255 && !part.bytes().any(|byte| byte.is_ascii_control());
-        !path.as_str().is_empty() && path.as_str().split('/').all(name_is_valid)
-    };
-    let refusal = if old.as_str().is_empty() {
-        format!("The old path is invalid: '{old}'.")
-    } else if !is_valid(&new) {
-        format!("The new path is invalid: '{new}'.")
-    } else if new.is_absolute() {
-        format!("Absolute path isn't allowed: '{new}'.")
-    } else {
-        return Ok((old, new));
-    };
-    Err(RenameError::Refused(refusal))
-}
-
-/// The rest of a path below a folder.
-fn below<'a>(path: &'a Utf8Path, folder: &Utf8Path) -> Option<&'a str> {
-    path.as_str().strip_prefix(folder.as_str())?.strip_prefix('/')
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

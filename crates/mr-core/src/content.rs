@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use mr_config::{Utf8Path, Utf8PathBuf};
+use mr_config::{Utf8Path, Utf8PathBuf, clean_path};
 use regex::{Regex, RegexBuilder};
 
 use crate::ContentLayout;
@@ -42,6 +42,69 @@ pub fn apply_layout(layout: ContentLayout, paths: &mut [Utf8PathBuf]) {
         }
         _ => {}
     }
+}
+
+/// Characters that file names cannot have.
+pub fn is_reserved(c: char) -> bool {
+    c.is_ascii_control() || c == '/'
+}
+
+/// Ported from `Utils::Fs::isValidFileName`.
+pub fn is_valid_file_name(name: &str) -> bool {
+    !matches!(name, "" | "." | "..") && name.len() <= 255 && !name.contains(is_reserved)
+}
+
+/// The file that gets a new path. An error has upstream's text.
+/// Ported from `TorrentContentHandler::renameFile`.
+pub fn plan_file_rename<'a>(
+    paths: impl Iterator<Item = &'a Utf8Path> + Clone,
+    old: &Utf8Path,
+    new: &Utf8Path,
+) -> Result<(usize, Utf8PathBuf), String> {
+    let (old, new) = check_paths(old, new)?;
+    let index = paths.clone().position(|path| path == old);
+    if paths.zip(0..).any(|(path, other)| Some(other) != index && path == new) {
+        return Err(format!("The file already exists: '{new}'."));
+    }
+    index.map(|index| (index, new)).ok_or_else(|| format!("No such file: '{old}'."))
+}
+
+/// The files that get a new path. Ported from `TorrentContentHandler::renameFolder`.
+pub fn plan_folder_rename<'a>(
+    paths: impl Iterator<Item = &'a Utf8Path> + Clone,
+    old: &Utf8Path,
+    new: &Utf8Path,
+) -> Result<Vec<(usize, Utf8PathBuf)>, String> {
+    let (old, new) = check_paths(old, new)?;
+    if paths.clone().any(|path| below(path, &new).is_some()) {
+        return Err(format!("The folder already exists: '{new}'."));
+    }
+    let inside = paths.zip(0..).filter_map(|(path, index)| Some((index, below(path, &old)?)));
+    let renames: Vec<_> = inside.map(|(index, rest)| (index, clean_path(new.join(rest).as_str()))).collect();
+    if renames.is_empty() { Err(format!("No such folder: '{old}'.")) } else { Ok(renames) }
+}
+
+/// What upstream demands of both kinds of rename. The names are those of its texts.
+fn check_paths(old: &Utf8Path, new: &Utf8Path) -> Result<(Utf8PathBuf, Utf8PathBuf), String> {
+    let (old, new) = (clean_path(old.as_str()), clean_path(new.as_str()));
+    let is_valid = |path: &Utf8Path| {
+        let name_is_valid = |part: &str| part.len() <= 255 && !part.bytes().any(|byte| byte.is_ascii_control());
+        !path.as_str().is_empty() && path.as_str().split('/').all(name_is_valid)
+    };
+    if old.as_str().is_empty() {
+        Err(format!("The old path is invalid: '{old}'."))
+    } else if !is_valid(&new) {
+        Err(format!("The new path is invalid: '{new}'."))
+    } else if new.is_absolute() {
+        Err(format!("Absolute path isn't allowed: '{new}'."))
+    } else {
+        Ok((old, new))
+    }
+}
+
+/// The rest of a path below a folder.
+fn below<'a>(path: &'a Utf8Path, folder: &Utf8Path) -> Option<&'a str> {
+    path.as_str().strip_prefix(folder.as_str())?.strip_prefix('/')
 }
 
 /// Extensions with a dot of their own that the shared MIME database knows, as Qt uses it.

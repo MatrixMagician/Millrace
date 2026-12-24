@@ -272,14 +272,9 @@ pub fn torrent_file(bytes: Vec<u8>, name: &str) -> Answer {
 /// `None` if no usable character is left. Ported from `Utils::Fs::toValidFileName`.
 fn valid_file_name(name: &str) -> Option<String> {
     let name = name.trim();
-    let valid: String = name.chars().filter(|c| !is_reserved(*c)).collect();
+    let valid: String = name.chars().filter(|c| !mr_core::is_reserved(*c)).collect();
     let valid = valid.trim();
     (!valid.is_empty() && name != "." && name != "..").then(|| valid.to_owned())
-}
-
-/// Characters that file names cannot have.
-pub fn is_reserved(c: char) -> bool {
-    c.is_ascii_control() || c == '/'
 }
 
 pub async fn ssl_parameters(context: &Context, request: &Request) -> Result {

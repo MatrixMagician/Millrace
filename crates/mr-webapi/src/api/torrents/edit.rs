@@ -5,12 +5,12 @@ use std::fs;
 use mr_config::{Utf8Path, Utf8PathBuf, clean_path};
 use mr_core::{
     LogKind, OperatingMode, QueueStep, RenameError, Session, ShareLimitAction, ShareLimits, ShareLimitsMode, TorrentId,
-    TorrentView,
+    TorrentView, is_valid_file_name,
 };
 use nix::unistd::{AccessFlags, access};
 use tokio::task::spawn_blocking;
 
-use super::{ApiError, bad_params, change_each, change_one, conflict, done, query, sources, ssl};
+use super::{ApiError, bad_params, change_each, change_one, conflict, done, sources, ssl};
 use crate::api::{Context, Request, Result, parse, unknown_action};
 
 pub async fn run(action: &str, context: &Context, request: &Request) -> Result {
@@ -253,11 +253,6 @@ async fn rename_content(context: &Context, request: &Request, kind: &str, rename
     };
     change_one(context, request.text("hash"), change).await?;
     done()
-}
-
-/// Ported from `Utils::Fs::isValidFileName`.
-fn is_valid_file_name(name: &str) -> bool {
-    !matches!(name, "" | "." | "..") && name.len() <= 255 && !name.contains(query::is_reserved)
 }
 
 async fn set_ssl_parameters(context: &Context, request: &Request) -> Result {
