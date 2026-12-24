@@ -11,6 +11,8 @@ runtime=${MR_CONTAINER:-container}
 cache=${MR_CACHE:-$HOME/.cache/millrace}
 port=${PORT:-18200}
 inner=$port
+python=docker.io/library/python:3.13-slim
+sonarr=ghcr.io/linuxserver/sonarr@sha256:cc6192b35a9e29b784f7ea5f5d0aed048efbecc31289283c502814c51cb56ec7
 name=millrace-client-$server-$client-$port
 work=$(mktemp -d "$cache/client.XXXXXX")
 trap '"$runtime" rm -f "$name" >/dev/null 2>&1 || true; "$runtime" rm -f "$name-test" >/dev/null 2>&1 || true; rm -r "$work"' EXIT
@@ -37,6 +39,9 @@ start_server() {
 		Session\LSDEnabled=false
 		Session\PeXEnabled=false
 
+		[Network]
+		PortForwardingEnabled=false
+
 		[LegalNotice]
 		Accepted=true
 
@@ -59,6 +64,15 @@ start_server() {
 	exit 1
 }
 
+# A registry may refuse a pull for a moment, because many machines of a CI service share its limit.
+fetch_image() {
+	for pause in 5 20 60 0; do
+		if "$runtime" image inspect "$1" >/dev/null 2>&1 || "$runtime" image pull "$1" >&2; then return; fi
+		sleep "$pause"
+	done
+	exit 1
+}
+
 # The address of the server as other containers see it.
 server_address() {
 	"$runtime" exec "$name" sh -c "hostname -I" | cut -d' ' -f1
@@ -67,6 +81,7 @@ server_address() {
 case $client in
 qbittorrent-api)
 	fetch_suite
+	fetch_image "$python"
 	# The suite wants its server on this port, on its own machine.
 	inner=8080
 	start_server
@@ -74,7 +89,7 @@ qbittorrent-api)
 	"$runtime" run --rm --name "$name-test" --volume "$work/qbittorrent-api:/source:ro" \
 		--volume "$here:/clients" --env QBITTORRENTAPI_HOST=localhost:8080 --env QBITTORRENTAPI_USERNAME=admin \
 		--env QBITTORRENTAPI_PASSWORD=adminadmin --env QBT_VER=v5.3.1 --env IS_QBT_DEV=false \
-		--env SETUPTOOLS_SCM_PRETEND_VERSION=2026.12.0 docker.io/library/python:3.13-slim \
+		--env SETUPTOOLS_SCM_PRETEND_VERSION=2026.12.0 "$python" \
 		sh -c 'cp -R /source /qbittorrent-api && cd /qbittorrent-api &&
 			pip install --quiet --disable-pip-version-check --root-user-action=ignore . pytest==9.2.0 &&
 			{ python /clients/forward.py "$0" & } &&
@@ -84,8 +99,9 @@ fetch)
 	fetch_suite
 	;;
 sonarr)
+	fetch_image "$sonarr"
 	start_server
-	"$runtime" run --detach --name "$name-test" --publish "127.0.0.1:18989:8989" ghcr.io/linuxserver/sonarr@sha256:cc6192b35a9e29b784f7ea5f5d0aed048efbecc31289283c502814c51cb56ec7 >/dev/null
+	"$runtime" run --detach --name "$name-test" --publish "127.0.0.1:18989:8989" "$sonarr" >/dev/null
 	python3 -I "$here/sonarr.py" "$(server_address)" "$port" "$runtime" "$name-test"
 	;;
 webui)
