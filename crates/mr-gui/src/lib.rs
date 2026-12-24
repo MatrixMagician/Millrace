@@ -2,6 +2,7 @@
 
 mod columns;
 mod compare;
+pub mod icons;
 mod sidebar;
 mod sidebar_rows;
 mod status_bar;

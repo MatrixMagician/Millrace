@@ -8,6 +8,8 @@ use mr_config::SettingsStore;
 use mr_core::SessionStatus;
 use mr_net::friendly_unit;
 
+use crate::icons;
+
 pub struct StatusBar {
     pub widget: gtk4::Box,
     settings: Arc<SettingsStore>,
@@ -16,8 +18,8 @@ pub struct StatusBar {
     dht: Item<Label>,
     connection: Image,
     alternative_limits: ToggleButton,
-    download: Button,
-    upload: Button,
+    download: Label,
+    upload: Label,
 }
 
 /// A part of the bar that comes and goes with the line behind it.
@@ -57,11 +59,17 @@ impl StatusBar {
         alternative_limits.connect_clicked(move |button| on_alternative_limits(button.is_active()));
         widget.append(&alternative_limits);
         separator();
-        let speed = || Button::builder().has_frame(false).focusable(false).label("").build();
-        let (download, upload) = (speed(), speed());
-        widget.append(&download);
+        let speed = |icon| {
+            let label = Label::new(None);
+            let content = gtk4::Box::new(Orientation::Horizontal, 4);
+            content.append(&Image::from_icon_name(&icons::name(icon)));
+            content.append(&label);
+            widget.append(&Button::builder().has_frame(false).focusable(false).child(&content).build());
+            label
+        };
+        let download = speed("downloading");
         separator();
-        widget.append(&upload);
+        let upload = speed("upload");
         let bar =
             Self { widget, settings, free_space, addresses, dht, connection, alternative_limits, download, upload };
         bar.update(&SessionStatus { free_disk_space: -1, ..SessionStatus::default() });
@@ -79,19 +87,19 @@ impl StatusBar {
         self.dht.widget.set_text(&format!("DHT: {} nodes", status.dht_nodes));
 
         let (icon, tooltip) = connection(status);
-        self.connection.set_icon_name(Some(icon));
+        self.connection.set_icon_name(Some(&icons::name(icon)));
         self.connection.set_tooltip_markup(Some(&format!("<b>Connection Status:</b>\n{tooltip}")));
 
         let is_alternative = status.uses_alternative_limits;
         self.alternative_limits.set_active(is_alternative);
-        self.alternative_limits.set_icon_name(if is_alternative { "slow" } else { "slow_off" });
+        self.alternative_limits.set_icon_name(&icons::name(if is_alternative { "slow" } else { "slow_off" }));
         let other = if is_alternative { "regular" } else { "alternative" };
         self.alternative_limits.set_tooltip_text(Some(&format!("Click to switch to {other} speed limits")));
 
         let download = (status.payload_download_rate, status.download_limit, status.total_payload_download);
-        self.download.set_label(&format!("↓ {}", speed(download)));
+        self.download.set_text(&speed(download));
         let upload = (status.payload_upload_rate, status.upload_limit, status.total_payload_upload);
-        self.upload.set_label(&format!("↑ {}", speed(upload)));
+        self.upload.set_text(&speed(upload));
     }
 }
 

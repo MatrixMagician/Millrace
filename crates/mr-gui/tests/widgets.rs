@@ -7,13 +7,13 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk4::prelude::*;
-use gtk4::{Expander, Label, ListBox, Widget, Window, glib};
+use gtk4::{Expander, IconTheme, Label, ListBox, Widget, Window, gdk, gio, glib};
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{
     SessionView, ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView,
 };
 use mr_engine::{InfoHashes, TorrentStatus};
-use mr_gui::{Sidebar, TransferList};
+use mr_gui::{Sidebar, TransferList, icons};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -57,7 +57,8 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 2] = [
+    let tests: [(&str, Test); 3] = [
+        ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
     ];
@@ -142,6 +143,24 @@ fn choose(sidebar: &Sidebar, title: &str, text: &str) -> Result<(), String> {
 fn settings(folder: &tempfile::TempDir) -> Result<Arc<SettingsStore>, Box<dyn std::error::Error>> {
     let path = Utf8PathBuf::try_from(folder.path().join("Millrace.conf"))?;
     Ok(Arc::new(SettingsStore::open(path)?))
+}
+
+fn every_icon_can_be_drawn() -> Outcome {
+    let display = gdk::Display::default().ok_or("no display")?;
+    icons::install(&display)?;
+    let theme = IconTheme::for_display(&display);
+    for icon in ["list-add", "connected", "flag-de"] {
+        assert!(theme.has_icon(&icons::name(icon)), "{icon}");
+    }
+    // This fails without the loader for SVG files, which is a package of its own.
+    let folder = format!("{}/scalable/actions/", icons::RESOURCES);
+    let names = gio::resources_enumerate_children(&folder, gio::ResourceLookupFlags::NONE)?;
+    assert!(names.len() > 300, "{}", names.len());
+    for name in names {
+        let data = gio::resources_lookup_data(&format!("{folder}{name}"), gio::ResourceLookupFlags::NONE)?;
+        gdk::Texture::from_bytes(&data).map_err(|error| format!("{name}: {error}"))?;
+    }
+    Ok(())
 }
 
 fn the_sidebar_filters_the_list() -> Outcome {
