@@ -378,17 +378,26 @@ namespace mr
     CreatedTorrent create_torrent(const CreateRequest &request, const CreateProgress &progress)
     {
         if (request.files.empty())
-            throw std::invalid_argument {"no files"};
+            throw lt::system_error {lt::errors::make_error_code(lt::errors::no_files_in_torrent)};
+        // libtorrent only corrects or refuses such a size in torrents that have a v2 hash.
+        if ((request.piece_size < 0) && (request.format == TorrentFormat::V1))
+            throw lt::system_error {lt::errors::make_error_code(lt::errors::invalid_piece_size)};
         ensure_utf8_locale();
 
+        const auto attributes = [](const NewFile &file) -> lt::file_flags_t
+        {
+            if (file.is_executable)
+                return lt::file_storage::flag_executable;
+            return {};
+        };
 #if LIBTORRENT_VERSION_NUM >= 20100
         std::vector<lt::create_file_entry> files;
         for (const NewFile &file : request.files)
-            files.emplace_back(native(file.path), file.size);
+            files.emplace_back(native(file.path), file.size, attributes(file));
 #else
         lt::file_storage files;
         for (const NewFile &file : request.files)
-            files.add_file(native(file.path), file.size);
+            files.add_file(native(file.path), file.size, attributes(file));
 #endif
 
         const auto flags = [format = request.format]() -> lt::create_flags_t

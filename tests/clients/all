@@ -26,8 +26,9 @@ part 18201 sonarr "$server" sonarr &
 part 18202 webui "$server" webui &
 suite 18203 api-torrents tests/test_torrents.py &
 suite 18204 api-torrent tests/test_torrent.py tests/test_request.py &
-# Millrace does not have these yet. On upstream, two tests of the torrent creator fail here.
-if [ "$server" = upstream ]; then suite 18205 api-later tests/test_rss.py tests/test_search.py tests/test_torrentcreator.py & fi
+# Millrace does not have these yet.
+if [ "$server" = upstream ]; then suite 18205 api-later tests/test_rss.py tests/test_search.py & fi
+suite 18207 api-creator tests/test_torrentcreator.py &
 # shellcheck disable=SC2086
 suite 18206 api-rest tests $rest &
 wait

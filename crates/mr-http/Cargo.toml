@@ -1,0 +1,22 @@
+[package]
+name = "mr-http"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+arc-swap = "1"
+flate2 = "1"
+hyper = { version = "1.13", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+memchr = "2"
+mr-config = { path = "../mr-config" }
+percent-encoding = "2"
+socket2 = "0.6"
+tokio = { version = "1.55", features = ["fs", "macros", "net", "rt", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }

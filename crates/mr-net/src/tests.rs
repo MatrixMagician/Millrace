@@ -17,19 +17,19 @@ use tokio_rustls::TlsAcceptor;
 use crate::{Cookie, Downloaded, Downloader};
 
 /// What a server does with a request.
-enum Answer {
+pub(crate) enum Answer {
     Send(Vec<u8>),
     /// Says nothing and keeps the connection open.
     Stall,
 }
 
-struct Server {
-    port: u16,
+pub(crate) struct Server {
+    pub(crate) port: u16,
     seen: Arc<Mutex<Vec<String>>>,
 }
 
 impl Server {
-    async fn start(answer: impl Fn(&str) -> Answer + Send + Sync + 'static) -> Self {
+    pub(crate) async fn start(answer: impl Fn(&str) -> Answer + Send + Sync + 'static) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let seen = Arc::new(Mutex::new(Vec::new()));
@@ -54,11 +54,11 @@ impl Server {
         Self { port, seen }
     }
 
-    fn url(&self, path: &str) -> String {
+    pub(crate) fn url(&self, path: &str) -> String {
         format!("http://127.0.0.1:{}{path}", self.port)
     }
 
-    fn requests(&self) -> Vec<String> {
+    pub(crate) fn requests(&self) -> Vec<String> {
         self.seen.lock().unwrap().clone()
     }
 }
@@ -73,16 +73,16 @@ async fn read_head(stream: &mut (impl AsyncReadExt + Unpin)) -> Option<String> {
     Some(String::from_utf8_lossy(&data).into_owned())
 }
 
-fn path(head: &str) -> &str {
+pub(crate) fn path(head: &str) -> &str {
     head.split(' ').nth(1).unwrap_or_default()
 }
 
-fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
+pub(crate) fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
     let lines = head.lines().filter_map(|line| line.split_once(": "));
     lines.filter(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value).next()
 }
 
-fn reply(status: &str, headers: &[&str], body: &[u8]) -> Answer {
+pub(crate) fn reply(status: &str, headers: &[&str], body: &[u8]) -> Answer {
     let mut out = format!("HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\n", body.len());
     for header in headers {
         out += &format!("{header}\r\n");
@@ -91,7 +91,7 @@ fn reply(status: &str, headers: &[&str], body: &[u8]) -> Answer {
     Answer::Send([out.as_bytes(), body].concat())
 }
 
-fn ok(body: &[u8]) -> Answer {
+pub(crate) fn ok(body: &[u8]) -> Answer {
     reply("200 OK", &[], body)
 }
 
@@ -99,33 +99,33 @@ fn redirect(to: &str) -> Answer {
     reply("302 Found", &[&format!("Location: {to}")], b"")
 }
 
-struct Profile {
+pub(crate) struct Profile {
     directory: tempfile::TempDir,
-    settings: Arc<SettingsStore>,
+    pub(crate) settings: Arc<SettingsStore>,
 }
 
 impl Profile {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::with("")
     }
 
     /// `file` is the content of the settings file.
-    fn with(file: &str) -> Self {
+    pub(crate) fn with(file: &str) -> Self {
         let directory = tempfile::tempdir().unwrap();
         let path = Utf8PathBuf::try_from(directory.path().join("millrace.conf")).unwrap();
         std::fs::write(&path, file).unwrap();
         Self { directory, settings: Arc::new(SettingsStore::open(path).unwrap()) }
     }
 
-    fn set(&self, key: &str, value: &str) {
+    pub(crate) fn set(&self, key: &str, value: &str) {
         self.settings.set(key, &value.to_owned());
     }
 
-    fn downloader(&self) -> Downloader {
+    pub(crate) fn downloader(&self) -> Downloader {
         Downloader::new(Arc::clone(&self.settings))
     }
 
-    fn file(&self) -> String {
+    pub(crate) fn file(&self) -> String {
         self.settings.save().unwrap();
         std::fs::read_to_string(self.directory.path().join("millrace.conf")).unwrap()
     }
@@ -267,12 +267,11 @@ async fn names_the_failures_as_upstream_does() {
 
 #[tokio::test]
 async fn refused_and_unknown_hosts() {
-    // A port that was just free refuses the connection.
-    let port = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+    // The system never hands out port 1, so no test that runs at the same time listens there.
     let downloader = Profile::new().downloader();
 
     let refused = failed("The remote server refused the connection");
-    assert_eq!(get(&downloader, &format!("http://127.0.0.1:{port}/")).await, refused);
+    assert_eq!(get(&downloader, "http://127.0.0.1:1/").await, refused);
     let unknown = failed("The remote host name was not found (invalid hostname)");
     for url in ["http://nosuchhost.invalid/x", "http:x", "https:", "http://"] {
         assert_eq!(get(&downloader, url).await, unknown, "{url}");
@@ -585,9 +584,9 @@ async fn names_the_failures_a_socks5_proxy_reports() {
     }
 }
 
-/// An HTTPS server with a self-signed certificate for `127.0.0.1`, which redirects `/down` to plain HTTP.
+/// With a self-signed certificate for `127.0.0.1`.
 #[expect(deprecated, reason = "as in `tls.rs`")]
-async fn https_server() -> u16 {
+pub(crate) fn tls_acceptor() -> TlsAcceptor {
     let certificate = CertificateDer::from(&include_bytes!("../testdata/self-signed.crt.der")[..]);
     let key = PrivatePkcs8KeyDer::from(&include_bytes!("../testdata/self-signed.key.der")[..]);
     let provider = Arc::new(rustls::crypto::ring::default_provider());
@@ -597,7 +596,12 @@ async fn https_server() -> u16 {
         .with_no_client_auth()
         .with_single_cert(vec![certificate], key.into())
         .unwrap();
-    let acceptor = TlsAcceptor::from(Arc::new(config));
+    TlsAcceptor::from(Arc::new(config))
+}
+
+/// An HTTPS server, which redirects `/down` to plain HTTP.
+async fn https_server() -> u16 {
+    let acceptor = tls_acceptor();
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     tokio::spawn(async move {

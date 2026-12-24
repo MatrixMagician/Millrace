@@ -5,8 +5,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind};
-use mr_net::Downloader;
+use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
+use mr_net::{Downloader, Services, Sites};
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -18,9 +18,11 @@ use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
 use crate::upgrade::upgrade;
-use crate::web;
+use crate::{events, web};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The environment variable with a server that stands in for all that the network services ask.
+const TEST_SITE: &str = "MILLRACE_TEST_SITE";
 const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
 
 /// Runs the program without a graphical interface.
@@ -203,6 +205,16 @@ async fn serve(
             log.add(LogKind::Warning, text);
         }
     }
+    let sites = std::env::var(TEST_SITE).map_or_else(|_| Sites::default(), |server| Sites::at(&server));
+    let services = Arc::new(Services::new(
+        Arc::clone(&settings),
+        downloader.clone(),
+        log.reporter(),
+        sites,
+        profile.directories.data.clone(),
+    ));
+    let (torrents, own_settings) = (core.handle.clone(), Arc::clone(&settings));
+    tokio::spawn(events::follow(torrents, own_settings, Arc::clone(&services), Arc::clone(&log)));
     let handle = core.handle.clone();
     tokio::spawn(async move {
         // Torrents that arrive earlier wait in the channel.
@@ -213,13 +225,18 @@ async fn serve(
         }
     });
 
+    let watched_folders = WatchedFolders::load(&profile, &settings, Arc::clone(&log));
+    tokio::spawn(watched_folders.clone().watch(core.handle.clone()));
+
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let parts = web::Parts {
         core: core.handle.clone(),
         settings: Arc::clone(&settings),
         profile,
         log: Arc::clone(&log),
+        watched_folders,
         downloader,
+        services: Arc::clone(&services),
         launch_time,
         quit,
     };
@@ -241,6 +258,7 @@ async fn serve(
     if let Ok(Some(web)) = web.await {
         web.stop().await;
     }
+    services.stop();
     core.shut_down().await;
     save(&settings, &log).await;
     log.add(LogKind::Normal, "Millrace is now ready to exit");

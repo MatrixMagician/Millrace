@@ -79,6 +79,11 @@ impl Profile {
         self.directories.config.join(format!("{}{suffix}.conf", self.app_name))
     }
 
+    /// The same directories, with every saved path taken as it is.
+    pub fn with_absolute_paths(&self) -> Self {
+        Self { portable_base: None, ..self.clone() }
+    }
+
     pub fn to_portable(&self, path: &Utf8Path) -> Utf8PathBuf {
         match &self.portable_base {
             Some(base) if path.is_absolute() => relative_path(base, path),

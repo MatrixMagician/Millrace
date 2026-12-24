@@ -65,11 +65,13 @@ impl Seed {
     }
 }
 
-/// A link to a torrent that a peer on this machine has.
+/// A link to a torrent that a peer on this machine has. It names the v1 hash if there is one.
 pub fn magnet(torrent: &[u8], port: u16) -> Result<String> {
     let hashes = AddParams::from_torrent(torrent, LIMITS)?.info().info_hashes;
-    let hash: String = hashes.v1.iter().map(|byte| format!("{byte:02x}")).collect();
-    Ok(format!("magnet:?xt=urn:btih:{hash}&x.pe=127.0.0.1:{port}"))
+    let hex = |hash: &[u8]| hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+    let topic =
+        if hashes.has_v1 { format!("btih:{}", hex(&hashes.v1)) } else { format!("btmh:1220{}", hex(&hashes.v2)) };
+    Ok(format!("magnet:?xt=urn:{topic}&x.pe=127.0.0.1:{port}"))
 }
 
 pub fn connect(handle: &dyn TorrentHandle, port: u16) -> Result<()> {

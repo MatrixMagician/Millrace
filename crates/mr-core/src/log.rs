@@ -1,6 +1,8 @@
 use std::collections::VecDeque;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+use mr_net::{Reporter, Severity};
 
 /// The values are those of the Web API.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,6 +86,20 @@ impl Log {
         if let Some(listener) = &self.listener {
             listener(&message);
         }
+    }
+
+    /// Lets the services of `mr-net` write here.
+    pub fn reporter(self: &Arc<Self>) -> Reporter {
+        let log = Arc::clone(self);
+        Reporter::new(move |severity, text| {
+            let kind = match severity {
+                Severity::Normal => LogKind::Normal,
+                Severity::Info => LogKind::Info,
+                Severity::Warning => LogKind::Warning,
+                Severity::Critical => LogKind::Critical,
+            };
+            log.add(kind, text);
+        })
     }
 
     /// Messages with a greater ID, or all of them.

@@ -4,16 +4,20 @@
 //! task: commands go in as closures, and readers take the latest `SessionView` without a lock.
 
 mod actor;
+mod backup;
 mod banned;
 mod bencode;
 mod categories;
 mod category;
 mod content;
+mod embedded_tracker;
+mod filter_file;
 mod id;
 mod log;
 mod params;
 mod queries;
 mod resume;
+mod schedule;
 mod session;
 mod settings;
 mod source;
@@ -23,8 +27,10 @@ mod tag;
 #[cfg(test)]
 mod testing;
 mod torrent;
+mod torrent_creator;
 mod tracker;
 mod view;
+mod watcher;
 
 pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity};
 pub use categories::{Categories, DefaultPaths};
@@ -36,12 +42,14 @@ pub use params::{
     ContentLayout, OperatingMode, ShareLimitAction, ShareLimits, ShareLimitsMode, SslParameters, StopCondition,
     TorrentParams,
 };
-pub use resume::{ResumeError, ResumeStore};
+pub use resume::{ResumeError, ResumeStore, adopt_torrents};
 pub use session::{AddError, AddOptions, QueueStep, RenameError, Session};
 pub use settings::SessionSettings;
 pub use source::{AddOutcome, parse_magnet};
 pub use status::SessionStatus;
 pub use tag::Tag;
 pub use torrent::TorrentState;
+pub use torrent_creator::{CreatedFile, CreatorParams, CreatorTask, TorrentCreator};
 pub use tracker::{AnnounceStatus, TrackerEndpoint, TrackerState, TrackerStatus};
 pub use view::{Event, FileView, MAX_ETA, SessionView, TorrentView};
+pub use watcher::{WatchedFolderOptions, WatchedFolders};

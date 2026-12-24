@@ -13,7 +13,7 @@ use memchr::memmem::Finder;
 use mr_config::Utf8Path;
 use percent_encoding::percent_decode;
 
-use crate::{api, mime};
+use crate::mime;
 
 /// Names are in lower case. Values are Latin-1, as in upstream.
 pub type Headers = BTreeMap<String, String>;
@@ -33,8 +33,17 @@ pub struct Request {
     pub method: Method,
     pub path: String,
     pub headers: Headers,
-    pub query: BTreeMap<String, String>,
-    pub form: api::Request,
+    /// The values are bytes, because trackers get hashes in them.
+    pub query: BTreeMap<String, Vec<u8>>,
+    pub form: Form,
+}
+
+/// What a `POST` request brings.
+#[derive(Clone, Debug, Default)]
+pub struct Form {
+    pub params: BTreeMap<String, String>,
+    /// Uploaded files by name.
+    pub files: BTreeMap<String, Vec<u8>>,
 }
 
 impl Request {
@@ -64,17 +73,18 @@ fn unquote(text: &str) -> &str {
 }
 
 /// Splits the target of a request into its path and its parameters. Parameters without a name are dropped.
-pub fn parse_target(target: &str) -> (String, BTreeMap<String, String>) {
+pub fn parse_target(target: &str) -> (String, BTreeMap<String, Vec<u8>>) {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let decode = |text: &str| percent_decode(text.as_bytes()).decode_utf8_lossy().into_owned();
     let pairs = query.split('&').filter_map(|parameter| parameter.split_once('='));
     let pairs = pairs.filter(|(name, _)| !name.is_empty());
-    let parameters = pairs.map(|(name, value)| (decode(&name.replace('+', " ")), decode(&value.replace('+', " "))));
+    let bytes = |text: &str| percent_decode(text.replace('+', " ").as_bytes()).collect();
+    let parameters = pairs.map(|(name, value)| (decode(&name.replace('+', " ")), bytes(value)));
     (decode(path), parameters.collect())
 }
 
 /// `None` if the body is not a form.
-pub fn parse_form(content_type: &str, body: &[u8]) -> Option<api::Request> {
+pub fn parse_form(content_type: &str, body: &[u8]) -> Option<Form> {
     let kind = content_type.to_ascii_lowercase();
     if kind.starts_with("application/x-www-form-urlencoded") {
         return Some(parse_url_encoded(&String::from_utf8_lossy(body)));
@@ -86,11 +96,11 @@ pub fn parse_form(content_type: &str, body: &[u8]) -> Option<api::Request> {
     None
 }
 
-fn parse_url_encoded(body: &str) -> api::Request {
+fn parse_url_encoded(body: &str) -> Form {
     let body = body.replace('+', " ");
     let pairs = body.split('&').map(|pair| pair.split_once('=').unwrap_or((pair, "")));
     let params = pairs.map(|(name, value)| (decode_form_text(name), decode_form_text(value))).collect();
-    api::Request { params, ..Default::default() }
+    Form { params, ..Default::default() }
 }
 
 /// `QUrlQuery` leaves a text alone if any `%` in it is not the start of an escape.
@@ -102,11 +112,11 @@ fn decode_form_text(text: &str) -> String {
     percent_decode(text.as_bytes()).decode_utf8_lossy().into_owned()
 }
 
-fn parse_multipart(boundary: &[u8], body: &[u8]) -> Option<api::Request> {
+fn parse_multipart(boundary: &[u8], body: &[u8]) -> Option<Form> {
     let start = [b"--", boundary, b"\r\n"].concat();
     let start = Finder::new(&start);
     let end = [b"--", boundary, b"--\r\n"].concat();
-    let mut form = api::Request::default();
+    let mut form = Form::default();
     let mut rest = body.strip_suffix(&end[..]).unwrap_or(body);
     while !rest.is_empty() {
         let (part, next) = split_at(rest, &start).unwrap_or((rest, b""));
@@ -120,7 +130,7 @@ fn parse_multipart(boundary: &[u8], body: &[u8]) -> Option<api::Request> {
 }
 
 /// A part with a file name goes to the files, any other to the parameters.
-fn parse_part(part: &[u8], form: &mut api::Request) -> Option<()> {
+fn parse_part(part: &[u8], form: &mut Form) -> Option<()> {
     let (head, data) = split_at(part, &Finder::new(b"\r\n\r\n"))?;
     let data = data.strip_suffix(b"\r\n").unwrap_or(data);
     let mut fields = BTreeMap::new();

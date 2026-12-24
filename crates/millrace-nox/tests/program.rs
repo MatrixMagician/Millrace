@@ -330,6 +330,40 @@ fn an_upstream_profile_can_be_imported() -> Result<()> {
     Ok(())
 }
 
+/// The setting then moves the torrents to files, and back to a database.
+#[test]
+fn a_profile_with_a_database_can_be_imported() -> Result<()> {
+    const STORAGE: &str = "Session\\ResumeDataStorageType=";
+    let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mr-core/tests/corpus");
+    let rig = Rig { root: tempfile::tempdir()?, web_port: free_port()? };
+    let old = rig.path("old/qBittorrent");
+    copy(&corpus.join("upstream-profile/config"), &old.join("config"))?;
+    fs::create_dir_all(old.join("data"))?;
+    fs::copy(corpus.join("torrents.db"), old.join("data/torrents.db"))?;
+    let settings = old.join("config/qBittorrent.conf");
+    // The other test with this profile listens on its port at the same time.
+    let text = fs::read_to_string(&settings)?.replace("Port=26881", &format!("Port={}", free_port()?));
+    fs::write(&settings, text.replacen("[BitTorrent]\n", &format!("[BitTorrent]\n{STORAGE}SQLite\n"), 1))?;
+    let output = import(&rig)?;
+    assert!(output.status.success(), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Imported 13 torrents"), "{output:?}");
+
+    let database = rig.path("millrace/data/torrents.db");
+    let settings = rig.path("millrace/config/millrace.conf");
+    for (run, (storage, files)) in [("SQLite", 0), ("Legacy", 13), ("SQLite", 13)].into_iter().enumerate() {
+        let text = fs::read_to_string(&settings)?;
+        let other = if storage == "SQLite" { "Legacy" } else { "SQLite" };
+        fs::write(&settings, text.replace(&format!("{STORAGE}{other}"), &format!("{STORAGE}{storage}")))?;
+        let program = rig.start(&[])?;
+        rig.wait_for_log("Restored torrent.", 13 * (run + 1))?;
+        program.stop(Signal::SIGTERM)?;
+        assert_eq!(database.exists(), storage == "SQLite", "{run}");
+        assert_eq!(rig.saved_torrents().len(), files, "{run}");
+    }
+    assert!(!rig.log().contains("\n(C)"), "{}", rig.log());
+    Ok(())
+}
+
 #[test]
 fn options_also_come_from_the_environment() -> Result<()> {
     let rig = Rig::new("")?;
@@ -405,8 +439,6 @@ fn an_import_refuses_what_it_cannot_do() -> Result<()> {
         Ok(())
     };
     refusal("no qBittorrent profile")?;
-    old_profile(&rig, "[BitTorrent]\nSession\\ResumeDataStorageType=SQLite\n")?;
-    refusal("in a database")?;
     old_profile(&rig, "")?;
     let lock = rig.path("old/qBittorrent/config/lockfile");
     fs::write(&lock, format!("{}\nqbittorrent\n", std::process::id()))?;
@@ -472,4 +504,97 @@ fn deleted_files_go_to_the_trash_if_the_settings_say_so() -> Result<()> {
         program.stop(Signal::SIGTERM)?;
     }
     Ok(())
+}
+
+/// A change to the preference reaches the running watcher, and the file holds it for the next start.
+#[test]
+fn a_watched_folder_takes_effect_at_once_and_stays() -> Result<()> {
+    let rig = Rig::new("Session\\AddTorrentStopped=true\n\n[WebUI]\nLocalHostAuth=false\n")?;
+    let folder = rig.path("in");
+    fs::create_dir(&folder)?;
+    let program = rig.start(&[])?;
+    rig.wait_for_log("WebUI: Now listening", 1)?;
+    rig.post("app/setPreferences", &format!("json={{\"scan_dirs\":{{\"{}\":1}}}}", text(&folder)?))?;
+    rig.wait_for_log(&format!("Watching folder: \"{}\"", text(&folder)?), 1)?;
+    let drop_in = |name: &str| -> Result<PathBuf> {
+        let file = folder.join(format!("{name}.torrent"));
+        fs::rename(rig.write_torrent(name)?, &file)?;
+        Ok(file)
+    };
+    let file = drop_in("v1")?;
+    rig.wait_for_log("Added new torrent. Torrent: \"single.bin\"", 1)?;
+    wait("deletion", || !file.exists())?;
+    program.stop(Signal::SIGTERM)?;
+
+    let program = rig.start(&[])?;
+    let file = drop_in("v1-multi")?;
+    rig.wait_for_log("Added new torrent. Torrent: \"multi\"", 1)?;
+    wait("deletion", || !file.exists())?;
+    rig.wait_for_log("WebUI: Now listening", 2)?;
+    rig.post("app/setPreferences", "json={\"scan_dirs\":{}}")?;
+    let file = drop_in("v2")?;
+    sleep(Duration::from_secs(4));
+    assert!(file.exists());
+    assert_eq!(fs::read_to_string(rig.path("millrace/config/watched_folders.json"))?.trim(), "{}");
+    program.stop(Signal::SIGTERM)
+}
+
+#[test]
+fn programs_run_for_added_and_finished_torrents() -> Result<()> {
+    let rig = Rig::new("\n[WebUI]\nLocalHostAuth=false\n")?;
+    let script = rig.path("a script");
+    // `ls` itself opens the folder that it lists.
+    fs::write(&script, "#!/bin/sh\n(printf '%s\\n' \"$@\"; ls /proc/self/fd) >\"$0.new\"\nmv \"$0.new\" \"$0.$1\"\n")?;
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+    let torrent = rig.write_torrent("v1-multi")?;
+    let content = rig.path("content");
+    let program = rig.start(&[])?;
+    rig.wait_for_log("WebUI: Now listening", 1)?;
+    let script = text(&script)?;
+    let settings = serde_json::json!({
+        "autorun_on_torrent_added_enabled": true,
+        "autorun_on_torrent_added_program": format!("\"{script}\" added \"%N; %L\" %G %C %Z"),
+        "autorun_enabled": true,
+        "autorun_program": format!("\"{script}\" finished \"%F\" \"%D\" \"%J\" %%N"),
+    });
+    let set = |settings: &serde_json::Value| {
+        let encoded = settings.to_string().replace('%', "%25").replace('&', "%26").replace('+', "%2B");
+        rig.post("app/setPreferences", &format!("json={encoded}"))
+    };
+    set(&settings)?;
+    rig.post("torrents/createCategory", "category=films")?;
+    let add = [&format!("--save-path={}", text(&content)?), "--category=films", text(&torrent)?];
+    ensure!(rig.output(&add)?.status.success(), "the second instance failed");
+
+    let noted = |event: &str| -> Result<Vec<String>> {
+        let file = rig.path(&format!("a script.{event}"));
+        wait(event, || file.exists()).with_context(|| rig.log())?;
+        Ok(fs::read_to_string(file)?.lines().map(str::to_owned).collect())
+    };
+    let descriptors = ["0", "1", "2", "3"];
+    // Without tags the program still gets an argument for them.
+    let added = ["added", "multi; films", "", "5", "1040002"];
+    assert_eq!(noted("added")?, [&added[..], &descriptors].concat());
+    let folder = content.join("multi");
+    let finished = ["finished", text(&folder)?, text(&content)?, "-", "%multi"];
+    assert_eq!(noted("finished")?, [&finished[..], &descriptors].concat());
+    rig.wait_for_log(
+        &format!("Running external program. Torrent: \"multi\". Command: `\"{script}\" added \"multi; films\""),
+        1,
+    )?;
+
+    set(&serde_json::json!({"autorun_on_torrent_added_program": "/nowhere/program %N"}))?;
+    ensure!(rig.output(&[text(&rig.write_torrent("v1")?)?])?.status.success(), "the second instance failed");
+    rig.wait_for_log(
+        "Failed to run external program. Torrent: \"single.bin\". Command: `/nowhere/program single.bin`",
+        1,
+    )?;
+    program.stop(Signal::SIGTERM)?;
+
+    let known = rig.log().matches("external program").count();
+    let program = rig.start(&[])?;
+    rig.wait_for_log("WebUI: Now listening", 2)?;
+    sleep(Duration::from_millis(500));
+    assert_eq!(rig.log().matches("external program").count(), known);
+    program.stop(Signal::SIGTERM)
 }

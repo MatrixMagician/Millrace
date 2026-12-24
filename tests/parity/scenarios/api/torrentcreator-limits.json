@@ -1,0 +1,22 @@
+{
+  "about": "The largest number of tasks, and a limit for the size of torrent files.",
+  "settings": {"TorrentCreator/Manager/MaxTasks": "3", "BitTorrent/TorrentFileSizeLimit": "300"},
+  "steps": [
+    {"do": "POST torrentcreator/addTask", "form": {"sourcePath": "{fixtures}/creator/b.txt", "startSeeding": "false"}, "capture": {"first": "/taskID"}},
+    {"do": "GET torrentcreator/status", "query": {"taskID": "{first}"}, "until": {"/0/status": "Finished"}},
+    {"do": "POST torrentcreator/addTask", "form": {"sourcePath": "{fixtures}/creator/A.txt", "startSeeding": "false"}, "capture": {"second": "/taskID"}},
+    {"do": "GET torrentcreator/status", "query": {"taskID": "{second}"}, "until": {"/0/status": "Finished"}},
+    {"do": "POST torrentcreator/addTask", "form": {"sourcePath": "{fixtures}/creator/sub", "startSeeding": "false", "comment": "makes the file longer than the limit allows, and then a little more to be on the safe side"}, "capture": {"third": "/taskID"}},
+    {"do": "GET torrentcreator/status", "query": {"taskID": "{third}"}, "until": {"/0/status": "Finished"}},
+    {"do": "GET torrentcreator/status", "note": "their order", "pick": ["sourcePath"]},
+    {"do": "POST torrentcreator/addTask", "note": "one too many", "form": {"sourcePath": "{fixtures}/creator", "startSeeding": "false"}, "capture": {"fourth": "/taskID"}},
+    {"do": "GET torrentcreator/status", "query": {"taskID": "{fourth}"}, "until": {"/0/status": "Finished"}},
+    {"do": "GET torrentcreator/status", "note": "which one is gone", "pick": ["sourcePath"]},
+    {"do": "POST torrentcreator/addTask", "form": {"sourcePath": "{fixtures}/creator/b.txt", "format": "v1", "startSeeding": "false"}, "capture": {"fifth": "/taskID"}},
+    {"do": "GET torrentcreator/status", "query": {"taskID": "{fifth}"}, "until": {"/0/status": "Finished"}},
+    {"do": "GET torrentcreator/status", "note": "which one is gone", "pick": ["sourcePath", "format"]},
+    {"do": "POST torrentcreator/addTask", "note": "a file above the limit", "form": {"sourcePath": "{fixtures}/creator", "torrentFilePath": "{profile}/large.torrent"}, "capture": {"large": "/taskID"}},
+    {"do": "GET torrentcreator/status", "query": {"taskID": "{large}"}, "until": {"/0/status": "Finished"}},
+    {"do": "GET torrentcreator/torrentFile", "note": "too large", "query": {"taskID": "{large}"}}
+  ]
+}

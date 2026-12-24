@@ -11,12 +11,15 @@ workspace = true
 
 [dependencies]
 arc-swap = "1.9"
+jiff = "1"
 mr-config = { path = "../mr-config" }
 mr-engine = { path = "../mr-engine" }
+mr-http = { path = "../mr-http" }
 mr-net = { path = "../mr-net" }
-nix = { version = "0.31", features = ["fs", "net"] }
+nix = { version = "0.31", features = ["fs", "inotify", "net", "poll"] }
 rand = "0.9"
 regex = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"

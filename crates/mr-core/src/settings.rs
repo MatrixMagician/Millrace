@@ -4,7 +4,7 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use mr_config::{SettingsStore, Utf8PathBuf};
+use mr_config::{Setting, SettingsStore, Utf8PathBuf, Value, Variant, clean_path};
 use mr_engine::{DiskIo, EngineSettings, LoadLimits, SessionOptions, SettingValue, TrackerSpec, has_setting, versions};
 
 use crate::categories::DefaultPaths;
@@ -40,6 +40,10 @@ impl SessionSettings {
     }
 
     fn flag(&self, key: &str, default: bool) -> bool {
+        self.store.get(key, default)
+    }
+
+    pub(crate) fn value<T: Setting>(&self, key: &str, default: T) -> T {
         self.store.get(key, default)
     }
 
@@ -174,6 +178,17 @@ impl SessionSettings {
         self.store.get(key!("Tags"), Vec::new())
     }
 
+    /// Names and save paths from before qBittorrent 4.4, which gave them a file. `None` if there is
+    /// something else in their place.
+    pub(crate) fn old_categories(&self) -> Option<Vec<(String, Utf8PathBuf)>> {
+        let categories = match self.value(key!("Categories"), Value::Invalid) {
+            Value::Variant(Variant::TextMap(categories)) => categories,
+            Value::Invalid => return Some(Vec::new()),
+            _ => return None,
+        };
+        Some(categories.into_iter().map(|(name, path)| (name, clean_path(&path.unwrap_or_default()))).collect())
+    }
+
     pub fn set_tags(&self, tags: &Vec<String>) {
         self.store.set(key!("Tags"), tags);
     }
@@ -293,8 +308,32 @@ impl SessionSettings {
         }
     }
 
-    pub fn is_ip_filter_enabled(&self) -> bool {
-        self.flag(key!("IPFilteringEnabled"), false)
+    /// The file of addresses to refuse, or `None` if that is off.
+    pub fn ip_filter_file(&self) -> Option<Utf8PathBuf> {
+        self.flag(key!("IPFilteringEnabled"), false).then(|| self.text(key!("IPFilter")).into())
+    }
+
+    pub fn has_schedule(&self) -> bool {
+        self.flag(key!("BandwidthSchedulerEnabled"), false)
+    }
+
+    fn backup_folder(&self, switch: &str, key: &str) -> Option<Utf8PathBuf> {
+        let folder = || Some(self.text(key)).filter(|path| !path.is_empty()).unwrap_or_else(|| "backup".to_owned());
+        self.flag(switch, false).then(|| folder().into())
+    }
+
+    /// Where copies of torrent files go, or `None` if that is off. It may be relative.
+    pub(crate) fn backups(&self) -> Option<Utf8PathBuf> {
+        self.backup_folder(key!("TorrentBackupEnabled"), key!("TorrentBackupDirectory"))
+    }
+
+    /// Where those copies go once the torrent is complete, or `None` if they stay.
+    pub(crate) fn finished_backups(&self) -> Option<Utf8PathBuf> {
+        self.backup_folder(key!("FinishedTorrentBackupDirectoryEnabled"), key!("FinishedTorrentBackupDirectory"))
+    }
+
+    pub(crate) fn removes_backups(&self) -> bool {
+        self.flag(key!("RemoveTorrentFileBackup"), false)
     }
 
     pub fn ignores_limits_on_lan(&self) -> bool {
@@ -307,6 +346,16 @@ impl SessionSettings {
 
     pub(crate) fn forwards_ports(&self) -> bool {
         self.flag("Network/PortForwardingEnabled", true)
+    }
+
+    /// The port of the embedded tracker, if it is on. A number out of range wraps, as in upstream.
+    pub(crate) fn embedded_tracker_port(&self) -> Option<u16> {
+        let port = || self.int("Preferences/Advanced/trackerPort", 9000) as u16;
+        self.flag("BitTorrent/TrackerEnabled", false).then(port)
+    }
+
+    pub(crate) fn forwards_tracker_port(&self) -> bool {
+        self.flag("Preferences/Advanced/trackerPortForwarding", false)
     }
 
     pub fn session_options(&self) -> SessionOptions {
@@ -708,7 +757,7 @@ mod tests {
     use mr_engine::{EngineSettings, LibtorrentEngine, SettingValue};
 
     use super::{SessionSettings, listen_addresses};
-    use crate::Log;
+    use crate::{Log, ShareLimitAction, ShareLimitsMode};
 
     fn settings(text: &str) -> (tempfile::TempDir, SessionSettings) {
         let directory = tempfile::tempdir().unwrap();
@@ -770,6 +819,256 @@ mod tests {
         }
         assert_eq!(pack["enable_outgoing_utp"], SettingValue::Bool(false));
         assert!(!pack.contains_key("proxy_hostname"));
+    }
+
+    fn shown(pack: &EngineSettings, name: &str) -> String {
+        match &pack[name] {
+            SettingValue::Int(value) => value.to_string(),
+            SettingValue::Bool(value) => value.to_string(),
+            SettingValue::Str(value) => value.clone(),
+        }
+    }
+
+    /// The defaults are those of the constructor of upstream's `SessionImpl`.
+    #[test]
+    fn each_key_changes_its_libtorrent_setting() {
+        let is_2_1 = mr_engine::has_setting("webtorrent_stun_server");
+        let (disk_queue, requests) = if is_2_1 { ("104857600", "1500") } else { ("1048576", "500") };
+        let nodes = "dht.libtorrent.org:25401, dht.transmissionbt.com:6881, router.bt.ouinet.work:6881";
+        let plain = [
+            ("DHTBootstrapNodes=a:1", "dht_bootstrap_nodes", nodes, "a:1"),
+            ("WebTorrentSTUNServer=b:2", "webtorrent_stun_server", "stun.l.google.com:19302", "b:2"),
+            ("DHTEnabled=false", "enable_dht", "true", "false"),
+            ("LSDEnabled=false", "enable_lsd", "true", "false"),
+            ("TrackerFilteringEnabled=true", "apply_ip_filter_to_trackers", "false", "true"),
+            ("AnnounceToAllTrackers=true", "announce_to_all_trackers", "false", "true"),
+            ("AnnounceToAllTiers=false", "announce_to_all_tiers", "true", "false"),
+            ("AsyncIOThreadsCount=4", "aio_threads", "10", "4"),
+            ("HashingThreadsCount=2", "hashing_threads", "1", "2"),
+            ("FilePoolSize=5", "file_pool_size", "100", "5"),
+            ("CheckingMemUsageSize=2", "checking_mem_usage", "2048", "128"),
+            ("DiskQueueSize=7", "max_queued_disk_bytes", disk_queue, "7"),
+            ("DiskIOReadMode=DisableOSCache", "disk_io_read_mode", "0", "2"),
+            ("DiskIOWriteMode=DisableOSCache", "disk_io_write_mode", "0", "2"),
+            ("DiskIOWriteMode=WriteThrough", "disk_io_write_mode", "0", "3"),
+            ("PieceExtentAffinity=true", "piece_extent_affinity", "false", "true"),
+            ("SuggestMode=true", "suggest_mode", "0", "1"),
+            ("SendBufferWatermark=1", "send_buffer_watermark", "512000", "1024"),
+            ("SendBufferLowWatermark=1", "send_buffer_low_watermark", "10240", "1024"),
+            ("SendBufferWatermarkFactor=60", "send_buffer_watermark_factor", "50", "60"),
+            ("ConnectionSpeed=9", "connection_speed", "30", "9"),
+            ("SeedingOutgoingConnectionsEnabled=false", "seeding_outgoing_connections", "true", "false"),
+            ("SocketSendBufferSize=8", "send_socket_buffer_size", "0", "8"),
+            ("SocketReceiveBufferSize=8", "recv_socket_buffer_size", "0", "8"),
+            ("SocketBacklogSize=8", "listen_queue_size", "30", "8"),
+            ("AnonymousModeEnabled=true", "anonymous_mode", "false", "true"),
+            ("OutgoingPortsMin=10", "outgoing_port", "0", "10"),
+            ("OutgoingPortsMax=20", "num_outgoing_ports", "0", "20"),
+            ("UPnPLeaseDuration=6", "upnp_lease_duration", "0", "6"),
+            ("UPnPLeaseDuration=6", "natpmp_lease_duration", "0", "6"),
+            ("PeerToS=2", "peer_dscp", "1", "2"),
+            ("IncludeOverheadInLimits=true", "rate_limit_ip_overhead", "false", "true"),
+            ("AnnounceIP=192.0.2.1", "announce_ip", "", "192.0.2.1"),
+            ("AnnouncePort=99", "announce_port", "0", "99"),
+            ("MaxConcurrentHTTPAnnounces=3", "max_concurrent_http_announces", "50", "3"),
+            ("StopTrackerTimeout=3", "stop_tracker_timeout", "2", "3"),
+            ("MaxConnections=0", "connections_limit", "500", "-1"),
+            ("MaxUploads=0", "unchoke_slots_limit", "20", "-1"),
+            ("BTProtocol=UTP", "enable_incoming_tcp", "true", "false"),
+            ("BTProtocol=UTP", "enable_outgoing_tcp", "true", "false"),
+            ("BTProtocol=TCP", "enable_incoming_utp", "true", "false"),
+            ("BTProtocol=TCP", "enable_outgoing_utp", "true", "false"),
+            ("uTPMixedMode=Proportional", "mixed_mode_algorithm", "0", "1"),
+            ("HostnameCacheTTL=5", "resolver_cache_timeout", "1200", "5"),
+            ("IDNSupportEnabled=true", "allow_idna", "false", "true"),
+            ("MultiConnectionsPerIp=true", "allow_multiple_connections_per_ip", "false", "true"),
+            ("MultiConnectionsPerPeerID=true", "allow_multiple_connections_per_pid", "false", "true"),
+            ("ValidateHTTPSTrackerCertificate=false", "validate_https_trackers", "true", "false"),
+            ("SSRFMitigation=false", "ssrf_mitigation", "true", "false"),
+            ("BlockPeersOnPrivilegedPorts=true", "no_connect_privileged_ports", "false", "true"),
+            ("ChokingAlgorithm=RateBased", "choking_algorithm", "0", "2"),
+            ("SeedChokingAlgorithm=RoundRobin", "seed_choking_algorithm", "1", "0"),
+            ("SeedChokingAlgorithm=AntiLeech", "seed_choking_algorithm", "1", "2"),
+            ("PeerTurnover=5", "peer_turnover", "4", "5"),
+            ("PeerTurnoverCutOff=5", "peer_turnover_cutoff", "90", "5"),
+            ("PeerTurnoverInterval=5", "peer_turnover_interval", "300", "5"),
+            ("RequestQueueSize=5", "max_out_request_queue", requests, "5"),
+            ("MaxOutstandingBlockRequests=5", "max_allowed_in_request_queue", "2000", "5"),
+            ("Encryption=1", "in_enc_policy", "1", "0"),
+            ("Encryption=2", "out_enc_policy", "1", "2"),
+            ("MaxActiveCheckingTorrents=2", "active_checking", "1", "2"),
+            ("GlobalDLSpeedLimit=3", "download_rate_limit", "0", "3072"),
+            ("GlobalUPSpeedLimit=3", "upload_rate_limit", "0", "3072"),
+            ("UseAlternativeGlobalSpeedLimit=true", "download_rate_limit", "0", "10240"),
+            ("QueueingSystemEnabled=true", "active_downloads", "-1", "3"),
+            ("I2P\\Enabled=true", "i2p_hostname", "", "127.0.0.1"),
+            ("I2P\\Enabled=true", "i2p_port", "0", "7656"),
+            ("I2P\\Address=a", "i2p_hostname", "", ""),
+            ("I2P\\MixedMode=true", "allow_i2p_mixed", "false", "false"),
+            ("I2P\\InboundQuantity=99", "i2p_inbound_quantity", "3", "16"),
+            ("I2P\\OutboundQuantity=0", "i2p_outbound_quantity", "3", "1"),
+            ("I2P\\InboundLength=99", "i2p_inbound_length", "3", "7"),
+            ("I2P\\OutboundLength=-1", "i2p_outbound_length", "3", "0"),
+            ("I2P\\InboundLengthVariance=99", "i2p_inbound_length_variance", "0", "7"),
+            ("I2P\\OutboundLengthVariance=-99", "i2p_outbound_length_variance", "0", "-7"),
+        ];
+        let queueing = [
+            ("MaxActiveDownloads=-5", "active_downloads", "3", "-1"),
+            ("MaxActiveUploads=9", "active_seeds", "3", "9"),
+            ("MaxActiveTorrents=9", "active_limit", "5", "9"),
+            ("IgnoreSlowTorrentsForQueueing=true", "dont_count_slow_torrents", "false", "true"),
+            ("SlowTorrentsDownloadRate=3", "inactive_down_rate", "2048", "3072"),
+            ("SlowTorrentsUploadRate=3", "inactive_up_rate", "2048", "3072"),
+            ("SlowTorrentsInactivityTimer=3", "auto_manage_startup", "60", "3"),
+        ];
+        let i2p = [
+            ("I2P\\Address=a", "i2p_hostname", "127.0.0.1", "a"),
+            ("I2P\\Port=1", "i2p_port", "7656", "1"),
+            ("I2P\\MixedMode=true", "allow_i2p_mixed", "false", "true"),
+        ];
+        let alternative = [
+            ("AlternativeGlobalDLSpeedLimit=1", "download_rate_limit", "10240", "1024"),
+            ("AlternativeGlobalUPSpeedLimit=1", "upload_rate_limit", "10240", "1024"),
+        ];
+        /// A line, the setting of libtorrent, and its value without and with the line.
+        type Row = (&'static str, &'static str, &'static str, &'static str);
+        let tables: [(&str, &[Row]); 4] = [
+            ("", &plain),
+            ("Session\\QueueingSystemEnabled=true\n", &queueing),
+            ("Session\\I2P\\Enabled=true\n", &i2p),
+            ("Session\\UseAlternativeGlobalSpeedLimit=true\n", &alternative),
+        ];
+        for (base, rows) in tables {
+            let before = settings(base).1.engine_settings();
+            for &(line, name, default, changed) in rows.iter().filter(|(_, name, ..)| mr_engine::has_setting(name)) {
+                let after = settings(&format!("{base}Session\\{line}\n")).1.engine_settings();
+                assert_eq!((&*shown(&before, name), &*shown(&after, name)), (default, changed), "{line} {name}");
+            }
+        }
+        let warnings = |text| int(&settings(text).1.engine_settings(), "alert_mask") & (1 << 9) != 0;
+        assert_eq!((warnings(""), warnings("Session\\PerformanceWarning=true\n")), (false, true));
+    }
+
+    /// What upstream passes whatever the settings say, but for the last three.
+    #[test]
+    fn fixed_libtorrent_settings() {
+        let text = "Session\\DiskIOType=SimplePreadPwrite\nBdecodeTokenLimit=5\n";
+        let pack = settings(text).1.startup_settings("-MR0100-", "Millrace", &Log::default());
+        for (name, value) in [
+            ("peer_fingerprint", "-MR0100-"),
+            ("user_agent", "Millrace"),
+            ("listen_system_port_fallback", "false"),
+            ("use_dht_as_fallback", "false"),
+            ("auto_scrape_interval", "1200"),
+            ("auto_scrape_min_interval", "900"),
+            ("enable_set_file_valid_data", "true"),
+            ("allowed_enc_level", "2"),
+            ("prefer_rc4", "true"),
+            ("active_tracker_limit", "-1"),
+            ("active_dht_limit", "-1"),
+            ("active_lsd_limit", "-1"),
+            ("alert_queue_size", "1073741823"),
+            ("max_retry_port_bind", "0"),
+            ("mmap_file_size_cutoff", "2147483647"),
+            ("disk_write_mode", "0"),
+            ("metadata_token_limit", "5"),
+        ] {
+            assert_eq!(shown(&pack, name), value, "{name}");
+        }
+        let plain = settings("").1.startup_settings("-MR0100-", "Millrace", &Log::default());
+        assert_eq!(shown(&plain, "metadata_token_limit"), "10000000");
+        assert!(!plain.contains_key("mmap_file_size_cutoff") && !plain.contains_key("disk_write_mode"));
+    }
+
+    #[test]
+    fn a_proxy_is_used_only_for_what_the_settings_name() {
+        let proxy = |lines: &str| settings(&format!("Session\\ProxyPeerConnections=true\n\n[Network]\n{lines}")).1;
+        let on =
+            "Proxy\\Profiles\\BitTorrent=true\nProxy\\IP=192.0.2.1\nProxy\\Port=@Variant(\\0\\0\\0\\x85\\x4\\x38)\n";
+        for (kind, is_authenticated, expected) in [
+            ("None", false, 0),
+            ("SOCKS4", false, 1),
+            ("SOCKS4", true, 1),
+            ("SOCKS5", false, 2),
+            ("SOCKS5", true, 3),
+            ("HTTP", false, 4),
+            ("HTTP", true, 5),
+        ] {
+            let lines = format!(
+                "{on}Proxy\\Type={kind}\nProxy\\AuthEnabled={is_authenticated}\nProxy\\Username=u\nProxy\\Password=p\n"
+            );
+            let settings = proxy(&lines);
+            let pack = settings.engine_settings();
+            assert_eq!(int(&pack, "proxy_type"), expected, "{kind}");
+            assert_eq!(settings.proxies_peers(), expected != 0, "{kind}");
+            if expected == 0 {
+                assert!(!pack.contains_key("proxy_hostname"));
+                continue;
+            }
+            let fields = ["proxy_hostname", "proxy_port", "proxy_peer_connections", "proxy_hostnames"];
+            assert_eq!(fields.map(|name| shown(&pack, name)), ["192.0.2.1", "1080", "true", "true"]);
+            let login = ["proxy_username", "proxy_password"].map(|name| pack.contains_key(name));
+            assert_eq!(login, [is_authenticated; 2], "{kind}");
+        }
+        // The proxy is there, but not for BitTorrent.
+        let settings = proxy("Proxy\\Type=SOCKS5\nProxy\\IP=192.0.2.1\n");
+        assert_eq!((int(&settings.engine_settings(), "proxy_type"), settings.proxies_peers()), (0, false));
+    }
+
+    #[test]
+    fn what_the_session_listens_on() {
+        let listen = |text: &str| {
+            let text = format!("Session\\Port=1000\nSession\\SSL\\Port=2000\n{text}");
+            let pack = settings(&text).1.network().engine_settings(&Log::default());
+            (shown(&pack, "listen_interfaces"), shown(&pack, "outgoing_interfaces"))
+        };
+        for (text, interfaces, outgoing) in [
+            ("", "0.0.0.0:1000,[::]:1000", ""),
+            ("Session\\SSL\\Enabled=true\n", "0.0.0.0:1000,0.0.0.0:2000s,[::]:1000,[::]:2000s", ""),
+            ("Session\\InterfaceAddress=0.0.0.0\n", "0.0.0.0:1000", ""),
+            ("Session\\InterfaceAddress=203.0.113.5\n", "203.0.113.5:1000", "203.0.113.5"),
+            ("Session\\Interface=missing0\n", "missing0:1000", "missing0"),
+        ] {
+            assert_eq!(listen(text), (interfaces.to_owned(), outgoing.to_owned()), "{text}");
+        }
+    }
+
+    #[test]
+    fn options_that_need_a_restart() {
+        use mr_engine::DiskIo;
+        let options = |text: &str| {
+            let options = settings(text).1.session_options();
+            (options.disk_io, options.pex, options.i2p_pex)
+        };
+        assert_eq!(options(""), (DiskIo::Default, true, true));
+        assert_eq!(options("Session\\PeXEnabled=false\n"), (DiskIo::Default, false, true));
+        assert_eq!(options("Session\\I2P\\PeXEnabled=false\n"), (DiskIo::Default, true, false));
+        for (name, disk_io) in [("MMap", DiskIo::Mmap), ("Posix", DiskIo::Posix), ("SimplePreadPwrite", DiskIo::Mmap)] {
+            assert_eq!(options(&format!("Session\\DiskIOType={name}\n")).0, disk_io);
+        }
+    }
+
+    #[test]
+    fn intervals_and_share_limits() {
+        let read = |text: &str| {
+            let settings = settings(text).1;
+            let minutes = (settings.save_interval_minutes(), settings.statistics_interval_minutes());
+            (minutes, settings.shutdown_timeout_seconds(), settings.share_limits())
+        };
+        let (minutes, timeout, limits) = read("");
+        assert_eq!((minutes, timeout), ((Some(60), Some(15)), None));
+        assert_eq!((limits.ratio, limits.seeding_minutes, limits.inactive_seeding_minutes), (-1.0, -1, -1));
+        assert_eq!((limits.mode, limits.action), (ShareLimitsMode::MatchAny, ShareLimitAction::Stop));
+
+        let (minutes, timeout, limits) = read(
+            "Session\\SaveResumeDataInterval=0\nSession\\SaveStatisticsInterval=3\nSession\\ShutdownTimeout=9\n\
+             Session\\GlobalMaxRatio=1.5\nSession\\GlobalMaxSeedingMinutes=2\n\
+             Session\\GlobalMaxInactiveSeedingMinutes=-9\nSession\\ShareLimitsMode=MatchAll\n\
+             Session\\ShareLimitAction=Remove\n",
+        );
+        assert_eq!((minutes, timeout), ((None, Some(3)), Some(9)));
+        assert_eq!((limits.ratio, limits.seeding_minutes, limits.inactive_seeding_minutes), (1.5, 2, -1));
+        assert_eq!((limits.mode, limits.action), (ShareLimitsMode::MatchAll, ShareLimitAction::Remove));
     }
 
     #[test]

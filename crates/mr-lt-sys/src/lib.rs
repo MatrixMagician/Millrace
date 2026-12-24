@@ -369,6 +369,7 @@ pub mod ffi {
         /// Relative to `CreateRequest::parent_path`.
         path: String,
         size: i64,
+        is_executable: bool,
     }
 
     #[derive(Clone, Debug)]
@@ -405,6 +406,8 @@ pub mod ffi {
         include!("mr-lt-sys/shim/shim.h");
 
         fn versions() -> Versions;
+        /// Programs that start after this get none of our files and sockets but the standard three.
+        fn close_descriptors_on_exec();
         /// Seconds on libtorrent's monotonic clock.
         fn clock_now() -> i64;
         fn session_metrics() -> Vec<Metric>;

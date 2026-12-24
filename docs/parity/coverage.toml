@@ -138,6 +138,14 @@ items = "7.1/torrents/*"
 by = "`tests/parity/scenarios/api`"
 
 [[covered]]
+items = "7.1/torrentcreator/*"
+by = "`tests/parity/scenarios/api/torrentcreator*.json`"
+
+[[covered]]
+items = "7.1/app/sendTestEmail"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
 items = "7.1/transfer/*"
 by = "`tests/parity/scenarios/api`"
 
@@ -154,6 +162,18 @@ items = "7.4/--webui-port"
 by = "`crates/millrace-nox/tests/webapi.rs`"
 
 [[covered]]
+items = "7.3/BitTorrent/TrackerEnabled"
+by = "`crates/mr-core/tests/session/embedded_tracker.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/trackerPort"
+by = "`crates/mr-core/tests/session/embedded_tracker.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/trackerPortForwarding"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
 items = "7.3/BitTorrent/Session/TorrentContentRemoveOption"
 by = "`crates/millrace-nox/tests/program.rs`"
 
@@ -168,3 +188,197 @@ by = "`crates/mr-core/src/session/tests.rs`"
 [[covered]]
 items = "7.5/key:Network/PortForwardingEnabled"
 by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/IPFilteringEnabled"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/IPFilter"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/IgnoreLimitsOnLAN"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/ReannounceWhenAddressChanged"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/MaxConnectionsPerTorrent"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/MaxUploadsPerTorrent"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/uTPRateLimited"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/AddTorrentToTopOfQueue"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/AddTorrentStopped"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/TorrentStopCondition"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/TorrentContentLayout"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/Preallocation"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/BandwidthSchedulerEnabled"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/UseCategoryPathsInManualMode"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/ExcludedFileNames"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/ExcludedFileNamesEnabled"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/AddTrackersEnabled"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/AdditionalTrackers"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/UseUnwantedFolder"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/AddExtensionToIncompleteFiles"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/DefaultSavePath"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/TempPath"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/TempPathEnabled"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/DisableAutoTMMByDefault"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/DisableAutoTMMTriggers/DefaultSavePathChanged"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/StartPaused"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/Categories"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/Tags"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/State/BannedIPs"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/MergeTrackersEnabled"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/Stats/AllStats"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/AddTrackersFromURLEnabled"
+by = "`crates/mr-core/tests/session/tracker_list.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/AdditionalTrackersURL"
+by = "`crates/mr-core/tests/session/tracker_list.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/RefreshInterval"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/DisableAutoTMMTriggers/CategoryChanged"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/DisableAutoTMMTriggers/CategorySavePathChanged"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/TorrentBackupEnabled"
+by = "`crates/mr-core/tests/session/backup.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/TorrentBackupDirectory"
+by = "`crates/mr-core/tests/session/backup.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/FinishedTorrentBackupDirectoryEnabled"
+by = "`crates/mr-core/tests/session/backup.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/FinishedTorrentBackupDirectory"
+by = "`crates/mr-core/tests/session/backup.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/RemoveTorrentFileBackup"
+by = "`crates/mr-core/tests/session/backup.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/ResumeDataStorageType"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/InterfaceName"
+by = "`tests/parity/scenarios/api/prefs-restart.json`. Upstream only shows it"
+
+[[excluded]]
+items = "7.3/BitTorrent/Session/DiskCacheSize"
+deviation = "V2 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.3/BitTorrent/Session/DiskCacheTTL"
+deviation = "V2 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.3/BitTorrent/Session/CoalesceReadWrite"
+deviation = "V2 in `docs/spec.md`"
+
+# What is left. The tests there compare each key and field with its value in upstream.
+
+[[covered]]
+items = "7.3/BitTorrent/Session/*"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.3/settings_pack::*"
+by = "`crates/mr-core/src/settings.rs`"

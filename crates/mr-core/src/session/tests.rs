@@ -1,15 +1,16 @@
 //! What the session tells the engine, and what it makes of events that a real engine sends rarely.
 
+use mr_config::{Value, Variant};
 use mr_engine::{
     AddFailure, AddParams, AlertBody, BlockReason, Endpoint, ErrorInfo, SessionEvent, TorrentEvent, TorrentKey,
     TrackerEvent, TrackerSpec,
 };
 use tokio::sync::oneshot::error::TryRecvError;
 
-use super::JobResult;
+use super::{Job, JobResult};
 use crate::testing::{Rig, magnet_params, take};
 use crate::view::Event;
-use crate::{AddOptions, TrackerState};
+use crate::{AddOptions, ContentLayout, StopCondition, TrackerState};
 
 const A: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000a&tr=http://a/";
 const B: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000b&tr=http://a/";
@@ -245,24 +246,184 @@ fn port_forwarding_follows_its_setting() {
 }
 
 #[test]
-fn the_port_of_the_webui_is_forwarded_while_forwarding_is_on() {
+fn ports_of_services_are_forwarded_while_forwarding_is_on() {
     let mut rig = Rig::new();
     let mapped = |rig: &Rig| -> Vec<String> {
         take(&rig.calls).into_iter().filter(|call| call.contains("port_mapping")).collect()
     };
-    rig.session.forward_web_port(Some(8080));
-    rig.session.forward_web_port(Some(8080));
+    rig.session.forward_port("webui", Some(8080));
+    rig.session.forward_port("webui", Some(8080));
     assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8080"]);
-    rig.session.forward_web_port(Some(8081));
+    rig.session.forward_port("webui", Some(8081));
     assert_eq!(mapped(&rig), ["delete_port_mapping 8080", "add_port_mapping Tcp 8081"]);
+
+    rig.session.forward_port("tracker", Some(9000));
+    assert_eq!(mapped(&rig), ["add_port_mapping Tcp 9000"]);
+    rig.session.forward_port("tracker", Some(8081));
+    assert_eq!(mapped(&rig), ["delete_port_mapping 9000"]);
+    rig.session.forward_port("webui", None);
+    assert!(mapped(&rig).is_empty());
 
     rig.settings.set("Network/PortForwardingEnabled", &false);
     rig.session.apply_settings();
-    rig.session.forward_web_port(Some(8082));
+    rig.session.forward_port("webui", Some(8082));
     assert!(mapped(&rig).is_empty());
     rig.settings.set("Network/PortForwardingEnabled", &true);
     rig.session.apply_settings();
-    assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8082"]);
-    rig.session.forward_web_port(None);
+    assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8081", "add_port_mapping Tcp 8082"]);
+    rig.session.forward_port("webui", None);
     assert_eq!(mapped(&rig), ["delete_port_mapping 8082"]);
+}
+
+#[test]
+fn the_filter_file_adds_to_the_banned_addresses() {
+    let mut rig = Rig::new();
+    let read = |rig: &mut Rig, path: &str, address: &str| {
+        let address: std::net::Ipv4Addr = address.parse().unwrap();
+        let filter = mr_engine::IpFilter { v4: std::iter::once(address..=address).collect(), v6: Vec::new() };
+        rig.session.job_done(JobResult::Filter { path: path.into(), filter });
+    };
+    let filters = |rig: &Rig| {
+        let mut calls = take(&rig.calls);
+        calls.retain(|call| call.starts_with("set_ip_filter"));
+        calls
+    };
+    rig.settings.set("State/BannedIPs", &"10.0.0.1".to_owned());
+    rig.settings.set("BitTorrent/Session/IPFilter", &"/a.dat".to_owned());
+    rig.settings.set("BitTorrent/Session/IPFilteringEnabled", &true);
+    rig.session.apply_settings();
+    assert_eq!(filters(&rig), ["set_ip_filter [10.0.0.1..=10.0.0.1] []"]);
+    assert!(rig.session.jobs.iter().any(|job| matches!(job, Job::ReadFilter(path) if path == "/a.dat")));
+    read(&mut rig, "/a.dat", "1.1.1.1");
+    assert_eq!(filters(&rig), ["set_ip_filter [10.0.0.1..=10.0.0.1, 1.1.1.1..=1.1.1.1] []"]);
+
+    // The old addresses stay until the new file is read, and a late answer for the old file is ignored.
+    rig.settings.set("BitTorrent/Session/IPFilter", &"/b.dat".to_owned());
+    rig.session.apply_settings();
+    read(&mut rig, "/a.dat", "3.3.3.3");
+    assert_eq!(filters(&rig), Vec::<String>::new());
+    read(&mut rig, "/b.dat", "2.2.2.2");
+    rig.session.ban("10.0.0.2".parse().unwrap());
+    let both = "set_ip_filter [10.0.0.1..=10.0.0.1, 10.0.0.2..=10.0.0.2, 2.2.2.2..=2.2.2.2] []";
+    assert_eq!(filters(&rig).last().unwrap(), both);
+
+    rig.settings.set("BitTorrent/Session/IPFilteringEnabled", &false);
+    rig.session.apply_settings();
+    assert_eq!(filters(&rig), ["set_ip_filter [10.0.0.1..=10.0.0.1, 10.0.0.2..=10.0.0.2] []"]);
+}
+
+#[test]
+fn the_schedule_switches_the_limits_only_when_it_changes() {
+    const LAST: i32 = 24 * 60 * 60 * 1000 - 1;
+    let mut rig = Rig::new();
+    let hours = |rig: &Rig, start: i32, end: i32| {
+        for (name, time) in [("start_time", start), ("end_time", end)] {
+            rig.settings.set(&format!("Preferences/Scheduler/{name}"), &Value::Variant(Variant::Time(time)));
+        }
+    };
+    let is_alternative = |rig: &Rig| rig.session.status.uses_alternative_limits;
+    hours(&rig, 0, LAST);
+    rig.session.follow_schedule();
+    assert!(!is_alternative(&rig));
+    rig.settings.set("BitTorrent/Session/BandwidthSchedulerEnabled", &true);
+    rig.session.apply_settings();
+    assert!(is_alternative(&rig));
+    rig.session.use_alternative_limits(false);
+    rig.session.follow_schedule();
+    assert!(!is_alternative(&rig));
+    hours(&rig, LAST, 0);
+    rig.session.use_alternative_limits(true);
+    rig.session.follow_schedule();
+    assert!(!is_alternative(&rig));
+}
+
+/// The settings that a new torrent starts with, unless the user says otherwise.
+#[test]
+fn new_torrents_follow_the_settings() {
+    let mut rig = Rig::new();
+    let mut add = |settings: &[(&str, &str)]| {
+        for (key, value) in settings {
+            rig.settings.set(&format!("BitTorrent/{key}"), &(*value).to_owned());
+        }
+        let files = tempfile::tempdir().unwrap();
+        let fixture = mr_swarm::fixtures().find(|fixture| fixture.name == "v1-multi").unwrap();
+        let torrent = fixture.create(files.path(), "http://a/", None).unwrap();
+        let params = AddParams::from_torrent(&torrent, mr_swarm::LIMITS).unwrap();
+        rig.session.add_torrent(params, &AddOptions::default()).unwrap();
+        for (token, search) in rig.searches() {
+            rig.session.job_done(JobResult::FilesFound { token, found: search.run() });
+        }
+        let pending = rig.session.pending_adds.values().next().unwrap();
+        let super::PendingAdd::New { params, .. } = pending else { panic!("not a new torrent") };
+        let params = params.clone();
+        take(&rig.calls);
+        rig.confirm_add().unwrap();
+        let is_first = take(&rig.calls).iter().any(|call| call.ends_with("queue_position_top"));
+        let id = *rig.view().torrents.keys().next().unwrap();
+        rig.session.remove(id, false);
+        (params, is_first)
+    };
+    let (params, is_first) = add(&[]);
+    let fields = params.engine.fields();
+    assert_eq!((params.stopped, params.stop_condition, is_first), (false, StopCondition::None, false));
+    assert_eq!(params.content_layout, ContentLayout::Original);
+    assert_eq!((fields.max_connections, fields.max_uploads, fields.preallocate), (100, 4, false));
+    assert!(fields.file_priorities.iter().all(|priority| *priority > 0));
+
+    let (params, is_first) = add(&[
+        ("Session/TorrentStopCondition", "FilesChecked"),
+        ("Session/TorrentContentLayout", "NoSubfolder"),
+        ("Session/AddTorrentToTopOfQueue", "true"),
+        ("Session/MaxConnectionsPerTorrent", "7"),
+        ("Session/MaxUploadsPerTorrent", "0"),
+        ("Session/Preallocation", "true"),
+        ("Session/ExcludedFileNames", "*"),
+        ("ExcludedFileNamesEnabled", "true"),
+    ]);
+    let fields = params.engine.fields();
+    assert_eq!((params.stop_condition, is_first), (StopCondition::FilesChecked, true));
+    assert_eq!(params.content_layout, ContentLayout::NoSubfolder);
+    assert_eq!((fields.max_connections, fields.max_uploads, fields.preallocate), (7, -1, true));
+    assert!(fields.file_priorities.contains(&0));
+
+    assert!(add(&[("Session/AddTorrentStopped", "true")]).0.stopped);
+}
+
+#[test]
+fn local_peers_and_utp_follow_their_switches() {
+    let mut rig = Rig::new();
+    rig.settings.set("BitTorrent/Session/IgnoreLimitsOnLAN", &true);
+    rig.settings.set("BitTorrent/Session/uTPRateLimited", &false);
+    rig.session.apply_settings();
+    assert!(take(&rig.calls).contains(&"configure_peer_classes true false".to_owned()));
+}
+
+#[test]
+fn categories_give_paths_in_manual_mode_if_the_settings_say_so() {
+    let mut rig = Rig::new();
+    let options = crate::CategoryOptions { save_path: "/films".into(), ..Default::default() };
+    assert!(rig.session.add_category("films", options));
+    assert_ne!(rig.session.suggested_paths("films", Some(false)).0, "/films");
+    rig.settings.set("BitTorrent/Session/UseCategoryPathsInManualMode", &true);
+    assert_eq!(rig.session.suggested_paths("films", Some(false)).0, "/films");
+}
+
+#[test]
+fn the_port_of_the_embedded_tracker_is_forwarded_while_it_runs() {
+    let mut rig = Rig::new();
+    assert_eq!(rig.session.take_tracker_request(), Some(None));
+    let apply = |rig: &mut Rig, port: i32, forward: bool, enabled: bool| {
+        rig.settings.set("Preferences/Advanced/trackerPort", &port);
+        rig.settings.set("Preferences/Advanced/trackerPortForwarding", &forward);
+        rig.settings.set("BitTorrent/TrackerEnabled", &enabled);
+        rig.session.apply_embedded_tracker();
+        let mapped = take(&rig.calls).into_iter().filter(|call| call.contains("port_mapping")).collect::<Vec<_>>();
+        (rig.session.take_tracker_request().flatten(), mapped)
+    };
+    assert_eq!(apply(&mut rig, 9000, true, false), (None, vec![]));
+    assert_eq!(apply(&mut rig, 9000, false, true), (Some(9000), vec![]));
+    assert_eq!(apply(&mut rig, 9000, true, true), (Some(9000), vec!["add_port_mapping Tcp 9000".to_owned()]));
+    let moved = ["delete_port_mapping 9000", "add_port_mapping Tcp 9001"].map(str::to_owned).to_vec();
+    assert_eq!(apply(&mut rig, 9001, true, true), (Some(9001), moved));
+    assert_eq!(apply(&mut rig, 9001, true, false), (None, vec!["delete_port_mapping 9001".to_owned()]));
 }

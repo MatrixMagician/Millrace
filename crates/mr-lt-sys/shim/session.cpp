@@ -7,6 +7,9 @@
 #include <unordered_map>
 
 #include <langinfo.h>
+#include <linux/close_range.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include <boost/version.hpp>
 #include <libtorrent/alert_types.hpp>
 #include <libtorrent/announce_entry.hpp>
@@ -137,6 +140,12 @@ namespace mr
     Versions versions()
     {
         return {text(lt::version()), text(BOOST_LIB_VERSION), text(OpenSSL_version(OPENSSL_VERSION_STRING))};
+    }
+
+    void close_descriptors_on_exec()
+    {
+        // libtorrent opens its sockets without this mark. Before Linux 5.11 nothing happens.
+        ::syscall(SYS_close_range, 3U, ~0U, CLOSE_RANGE_CLOEXEC);
     }
 
     std::int64_t clock_now()

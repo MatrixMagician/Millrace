@@ -1,9 +1,12 @@
 //! The program around the session: command line, single instance, signals and the log file.
 
+mod events;
 mod file_log;
 mod import;
 mod instance;
+mod mail;
 mod options;
+mod programs;
 mod run;
 mod upgrade;
 mod web;

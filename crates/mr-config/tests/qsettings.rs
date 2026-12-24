@@ -31,7 +31,10 @@ fn describe(value: &Value) -> Json {
             json!({"type": "hash", "entries": entries})
         }
         // The recording names only the type of these.
-        Value::Opaque(_) | Value::Variant(Variant::UShort(_) | Variant::Time(_)) => json!({"type": "opaque"}),
+        Value::Opaque(_)
+        | Value::Variant(Variant::UShort(_) | Variant::Time(_) | Variant::TextMap(_) | Variant::MixedHash(_)) => {
+            json!({"type": "opaque"})
+        }
     }
 }
 
@@ -140,5 +143,19 @@ fn numbers_and_times_in_binary_come_back_as_written() {
     assert_eq!(settings.0["Network/Proxy/Port"], Value::Variant(Variant::UShort(1080)));
     assert_eq!(settings.0["Preferences/Scheduler/end_time"], Value::Variant(Variant::Time((23 * 60 + 59) * 60_000)));
     assert_eq!(settings.0["Preferences/Scheduler/start_time"], Value::Variant(Variant::Time(-1)));
+    assert_eq!(String::from_utf8(settings.to_bytes()).unwrap(), text);
+}
+
+/// Qt wrote this for a `QVariantMap` as qBittorrent kept its categories in before 4.4.
+#[test]
+fn old_categories_come_back_as_written() {
+    let text = r"[BitTorrent]
+Session\Categories=@Variant(\0\0\0\b\0\0\0\x4\0\0\0\b\0\x63\0\x61\0\x66\0\xe9\0\0\0\n\0\0\0\x6\0r\0\x65\0l\0\0\0\n\0\x66\0i\0l\0m\0s\0\0\0\n\0\0\0\x16\0/\0\x64\0\x61\0t\0\x61\0/\0\x66\0i\0l\0m\0s\0\0\0\x12\0\x66\0i\0l\0m\0s\0/\0n\0\x65\0w\0\0\0\n\0\0\0\0\0\0\0\b\0n\0u\0l\0l\0\0\0\n\xff\xff\xff\xff)
+";
+    let settings = Settings::parse(text.as_bytes());
+    let expected =
+        [("caf\u{e9}", Some("rel")), ("films", Some("/data/films")), ("films/new", Some("")), ("null", None)]
+            .map(|(name, path)| (name.to_owned(), path.map(str::to_owned)));
+    assert_eq!(settings.0["BitTorrent/Session/Categories"], Value::Variant(Variant::TextMap(expected.into())));
     assert_eq!(String::from_utf8(settings.to_bytes()).unwrap(), text);
 }

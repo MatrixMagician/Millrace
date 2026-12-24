@@ -98,7 +98,15 @@ const VOLATILE_AT: &[(&str, &str, Kind)] = &[
     ("app/getFreeSpaceAtPath", "", Kind::Digits),
     ("log/main", "id", Kind::Integer),
     ("log/peers", "id", Kind::Integer),
+    ("torrentcreator/addTask", "taskID", Kind::Text),
+    ("torrentcreator/status", "taskID", Kind::Text),
+    ("torrentcreator/status", "timeAdded", Kind::Time),
+    ("torrentcreator/status", "timeFinished", Kind::Time),
+    ("torrentcreator/status", "timeStarted", Kind::Time),
 ];
+
+/// Answers with a torrent that the program has just made. It holds the time and the name of the program.
+const NEW_TORRENTS: &[&str] = &["torrentcreator/torrentFile"];
 
 /// Lists without an order, because upstream fills them from a hash table or a directory. `*` is any name.
 const UNORDERED: &[(&str, &str)] = &[
@@ -205,6 +213,9 @@ impl Reader<'_> {
         if response.body.is_empty() {
             return Value::Null;
         }
+        if NEW_TORRENTS.contains(&self.endpoint) && response.body.starts_with(b"d") {
+            return self.summary(&without_origin(&response.body));
+        }
         let Ok(text) = std::str::from_utf8(&response.body) else { return self.summary(&response.body) };
         if response.header("content-type") == Some("application/json") {
             return serde_json::from_str(text).map_or_else(
@@ -213,6 +224,7 @@ impl Reader<'_> {
             );
         }
         let text = without_cache_id(&self.names.hide(text));
+        let text = if NEW_TORRENTS.contains(&self.endpoint) { without_file_size(&text) } else { text };
         if text.len() > LONG {
             return self.summary(text.as_bytes());
         }
@@ -330,6 +342,27 @@ fn sorted(fields: Map<String, Value>) -> Value {
     Value::Object(fields.into_iter().collect())
 }
 
+/// Takes the creation date and the creator out of a torrent file. They stand next to each other.
+fn without_origin(torrent: &[u8]) -> Vec<u8> {
+    const START: &[u8] = b"10:created by";
+    const DATE: &[u8] = b"13:creation datei";
+    let find = |bytes: &[u8], part: &[u8]| bytes.windows(part.len()).position(|window| window == part);
+    let Some(start) = find(torrent, START) else { return torrent.to_vec() };
+    let end = find(&torrent[start..], DATE).and_then(|date| {
+        let digits = start + date + DATE.len();
+        find(&torrent[digits..], b"e").map(|length| digits + length + 1)
+    });
+    end.map_or_else(|| torrent.to_vec(), |end| [&torrent[..start], &torrent[end..]].concat())
+}
+
+/// The size of a new torrent file depends on the name of the program in it.
+fn without_file_size(text: &str) -> String {
+    const MARK: &str = "File size: ";
+    let Some((start, rest)) = text.split_once(MARK) else { return text.to_owned() };
+    let end = rest.trim_start_matches(|letter: char| letter.is_ascii_digit());
+    if end.len() == rest.len() { text.to_owned() } else { format!("{start}{MARK}<digits>{end}") }
+}
+
 /// Every start of the program has another `v` in the addresses of scripts and style sheets.
 fn without_cache_id(text: &str) -> String {
     const MARKS: &[&str] = &["?v=", "&v=", "v: \""];
@@ -388,6 +421,20 @@ mod tests {
             without_cache_id("a.js?locale=C&v=1a2b\" v=5 b.css?v=9"),
             "a.js?locale=C&v=<text>\" v=5 b.css?v=<text>"
         );
+    }
+
+    #[test]
+    fn the_origin_of_a_torrent() {
+        let torrent = b"d8:announce1:a10:created by4:some13:creation datei17e4:infodee";
+        assert_eq!(without_origin(torrent), b"d8:announce1:a4:infodee");
+        assert_eq!(without_origin(b"d4:infodee"), b"d4:infodee");
+    }
+
+    #[test]
+    fn the_size_of_a_torrent_file() {
+        let text = "File: \"a\". File size: 907. Size limit: 300";
+        assert_eq!(without_file_size(text), "File: \"a\". File size: <digits>. Size limit: 300");
+        assert_eq!(without_file_size("File size: none"), "File size: none");
     }
 
     #[test]
