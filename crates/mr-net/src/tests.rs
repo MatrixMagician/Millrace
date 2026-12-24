@@ -99,25 +99,25 @@ fn redirect(to: &str) -> Answer {
     reply("302 Found", &[&format!("Location: {to}")], b"")
 }
 
-struct Profile {
+pub(crate) struct Profile {
     directory: tempfile::TempDir,
-    settings: Arc<SettingsStore>,
+    pub(crate) settings: Arc<SettingsStore>,
 }
 
 impl Profile {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::with("")
     }
 
     /// `file` is the content of the settings file.
-    fn with(file: &str) -> Self {
+    pub(crate) fn with(file: &str) -> Self {
         let directory = tempfile::tempdir().unwrap();
         let path = Utf8PathBuf::try_from(directory.path().join("millrace.conf")).unwrap();
         std::fs::write(&path, file).unwrap();
         Self { directory, settings: Arc::new(SettingsStore::open(path).unwrap()) }
     }
 
-    fn set(&self, key: &str, value: &str) {
+    pub(crate) fn set(&self, key: &str, value: &str) {
         self.settings.set(key, &value.to_owned());
     }
 
@@ -584,9 +584,9 @@ async fn names_the_failures_a_socks5_proxy_reports() {
     }
 }
 
-/// An HTTPS server with a self-signed certificate for `127.0.0.1`, which redirects `/down` to plain HTTP.
+/// With a self-signed certificate for `127.0.0.1`.
 #[expect(deprecated, reason = "as in `tls.rs`")]
-async fn https_server() -> u16 {
+pub(crate) fn tls_acceptor() -> TlsAcceptor {
     let certificate = CertificateDer::from(&include_bytes!("../testdata/self-signed.crt.der")[..]);
     let key = PrivatePkcs8KeyDer::from(&include_bytes!("../testdata/self-signed.key.der")[..]);
     let provider = Arc::new(rustls::crypto::ring::default_provider());
@@ -596,7 +596,12 @@ async fn https_server() -> u16 {
         .with_no_client_auth()
         .with_single_cert(vec![certificate], key.into())
         .unwrap();
-    let acceptor = TlsAcceptor::from(Arc::new(config));
+    TlsAcceptor::from(Arc::new(config))
+}
+
+/// An HTTPS server, which redirects `/down` to plain HTTP.
+async fn https_server() -> u16 {
+    let acceptor = tls_acceptor();
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     tokio::spawn(async move {

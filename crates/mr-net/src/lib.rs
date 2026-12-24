@@ -1,4 +1,4 @@
-//! Downloads over HTTP. Ported from upstream's `src/base/net`.
+//! Downloads over HTTP and the services that use the network beside the session. Ported from upstream's `src/base/net`.
 
 mod address;
 mod cookie;
@@ -6,8 +6,14 @@ mod error;
 mod fetch;
 mod jar;
 mod limit;
+mod mail;
+#[cfg(test)]
+mod mail_tests;
 mod proxy;
+mod report;
+mod services;
 mod size;
+mod smtp;
 #[cfg(test)]
 mod tests;
 mod tls;
@@ -18,6 +24,10 @@ use std::time::Duration;
 use mr_config::SettingsStore;
 
 pub use address::parse_ipv4;
+pub use mail::Mailer;
+pub use report::{Reporter, Severity};
+pub use services::Services;
+pub use size::friendly_unit;
 
 use crate::jar::Jar;
 use crate::limit::HostLimits;
