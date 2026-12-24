@@ -37,9 +37,12 @@ pub struct TransferList {
     row_filter: CustomFilter,
 }
 
+fn as_row(row: &gtk4::glib::Object) -> &BoxedAnyObject {
+    row.downcast_ref().expect("every row is a torrent")
+}
+
 fn torrent(row: &gtk4::glib::Object) -> Arc<TorrentView> {
-    let row = row.downcast_ref::<BoxedAnyObject>().expect("every row is a torrent");
-    Arc::clone(&row.borrow::<Arc<TorrentView>>())
+    Arc::clone(&as_row(row).borrow::<Arc<TorrentView>>())
 }
 
 fn show(column: Column, item: &ListItem) {
@@ -83,7 +86,10 @@ fn new_column(column: Column, bound: &Bound) -> ColumnViewColumn {
         let item = as_item(item);
         cells.borrow_mut().retain(|(_, known)| *known != item);
     });
-    let sorter = CustomSorter::new(move |left, right| column.compare(&torrent(left), &torrent(right)).into());
+    let sorter = CustomSorter::new(move |left, right| {
+        let [left, right] = [left, right].map(|row| as_row(row).borrow::<Arc<TorrentView>>());
+        column.compare(&left, &right).into()
+    });
     ColumnViewColumn::builder()
         .title(column.title())
         .factory(&factory)
