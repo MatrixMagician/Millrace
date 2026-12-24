@@ -170,6 +170,14 @@ impl TransferList {
         }
     }
 
+    /// The selected torrents, in the order of the list.
+    pub fn selected(&self) -> Vec<TorrentId> {
+        let Some(model) = self.table.model() else { return Vec::new() };
+        let selection = model.selection();
+        let count = u32::try_from(selection.size()).unwrap_or(u32::MAX);
+        (0..count).filter_map(|index| model.item(selection.nth(index))).map(|row| torrent(&row).id).collect()
+    }
+
     pub fn sorter(&self) -> Option<Sorter> {
         self.table.sorter()
     }

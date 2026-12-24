@@ -3,6 +3,7 @@
 mod columns;
 mod compare;
 pub mod icons;
+mod main_window;
 mod sidebar;
 mod sidebar_rows;
 mod status_bar;
@@ -12,6 +13,7 @@ mod text_filter;
 mod transfer_list;
 
 pub use columns::Column;
+pub use main_window::{Command, MainWindow};
 pub use sidebar::Sidebar;
 pub use status_bar::StatusBar;
 pub use text_filter::{FILTER_COLUMNS, TextFilter};

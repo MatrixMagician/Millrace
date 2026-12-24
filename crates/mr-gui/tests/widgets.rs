@@ -7,13 +7,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk4::prelude::*;
-use gtk4::{Expander, IconTheme, Label, ListBox, Widget, Window, gdk, gio, glib};
+use gtk4::{Entry, Expander, IconTheme, Label, ListBox, Widget, Window, gdk, gio, glib};
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{
-    SessionView, ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView,
+    OperatingMode, QueueStep, SessionView, ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId,
+    TorrentState, TorrentView,
 };
 use mr_engine::{InfoHashes, TorrentStatus};
-use mr_gui::{Sidebar, TransferList, icons};
+use mr_gui::{Command as Asked, MainWindow, Sidebar, TransferList, icons};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -57,10 +58,11 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 3] = [
+    let tests: [(&str, Test); 4] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
+        ("the_window_sends_commands", the_window_sends_commands),
     ];
     for (name, test) in tests {
         test().map_err(|error| format!("{name}: {error}"))?;
@@ -212,6 +214,53 @@ fn the_sidebar_filters_the_list() -> Outcome {
     section(&sidebar, "Status")?.0.set_expanded(false);
     assert_eq!(count(), 2);
     window.destroy();
+    Ok(())
+}
+
+fn the_window_sends_commands() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let main = MainWindow::new(Arc::clone(&settings), move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let mut session = view(vec![torrent(1, |_| ()), torrent(2, |_| ())]);
+    let ids: Vec<TorrentId> = session.torrents.keys().copied().collect();
+    main.update(&session);
+    let run = |action: &str| main.window.activate_action(&format!("win.{action}"), None);
+    let model = main.list().table.model().ok_or("no model")?;
+
+    // Without a selection there is nothing to ask for.
+    model.unselect_all();
+    run("start")?;
+    assert!(commands.borrow().is_empty());
+    model.select_all();
+    run("start")?;
+    run("stop")?;
+    // There is no queue, and the session is not paused.
+    let _ = run("queue-top");
+    let _ = run("resume-session");
+    run("pause-session")?;
+    let start = Asked::Start(ids.clone(), OperatingMode::AutoManaged);
+    assert_eq!(commands.take(), [start, Asked::Stop(ids.clone()), Asked::PauseSession]);
+
+    (session.status.is_queueing, session.status.is_paused) = (true, true);
+    main.update(&session);
+    run("queue-top")?;
+    run("resume-session")?;
+    assert_eq!(commands.take(), [Asked::MoveInQueue(ids, QueueStep::Top), Asked::ResumeSession]);
+    assert!(main.window.title().is_some_and(|title| title.starts_with("[PAUSED] Millrace")));
+
+    let entry = find::<Entry>(main.window.upcast_ref(), &|_| true).ok_or("no filter field")?;
+    entry.set_text("^torrent 2");
+    assert_eq!(model.n_items(), 0);
+    run("regex")?;
+    assert_eq!(model.n_items(), 1);
+    run("toolbar")?;
+    assert_eq!(model.n_items(), 2);
+    assert!(!settings.get("Preferences/General/ToolbarDisplayed", true));
+    assert!(settings.get("TransferList/UseRegexAsFilteringPattern", false));
+    main.window.destroy();
     Ok(())
 }
 
