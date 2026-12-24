@@ -24,6 +24,7 @@ mod tag;
 #[cfg(test)]
 mod testing;
 mod torrent;
+mod torrent_creator;
 mod tracker;
 mod view;
 
@@ -44,5 +45,6 @@ pub use source::{AddOutcome, parse_magnet};
 pub use status::SessionStatus;
 pub use tag::Tag;
 pub use torrent::TorrentState;
+pub use torrent_creator::{CreatedFile, CreatorParams, CreatorTask, TorrentCreator};
 pub use tracker::{AnnounceStatus, TrackerEndpoint, TrackerState, TrackerStatus};
 pub use view::{Event, FileView, MAX_ETA, SessionView, TorrentView};

@@ -49,7 +49,7 @@ impl WebUi {
     /// the next change of the settings.
     pub async fn start(config: WebConfig) -> Self {
         let app = Arc::new(App {
-            context: api::Context { config: Arc::new(config), client_data: api::ClientData::default() },
+            context: api::Context::new(Arc::new(config)),
             configuration: ArcSwapOption::empty(),
             state: Mutex::default(),
             login: tokio::sync::Mutex::default(),

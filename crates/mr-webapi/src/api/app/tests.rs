@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 
 use super::preferences::{self, Access, PREFERENCES};
 use crate::WebConfig;
-use crate::api::{ApiError, Body, ClientData, Context, Request, parse};
+use crate::api::{ApiError, Body, Context, Request, parse};
 use crate::json::to_bytes;
 use crate::translation::system_locale;
 
@@ -408,7 +408,7 @@ impl Live {
             shut_down: Box::new(move || stop.store(true, Ordering::SeqCst)),
             temporary_password: None,
         };
-        let context = Context { config: Arc::new(config), client_data: ClientData::default() };
+        let context = Context::new(Arc::new(config));
         Self { context, core, stopped, directory }
     }
 

@@ -71,7 +71,7 @@ impl Rig {
             shut_down: Box::new(|| ()),
             temporary_password: None,
         };
-        let context = Context { config: Arc::new(config), client_data: ClientData::default() };
+        let context = Context::new(Arc::new(config));
         Self { _root: root, core, context, session: SessionState::default() }
     }
 

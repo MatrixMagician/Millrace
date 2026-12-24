@@ -224,6 +224,7 @@ impl Reader<'_> {
             );
         }
         let text = without_cache_id(&self.names.hide(text));
+        let text = if NEW_TORRENTS.contains(&self.endpoint) { without_file_size(&text) } else { text };
         if text.len() > LONG {
             return self.summary(text.as_bytes());
         }
@@ -354,6 +355,14 @@ fn without_origin(torrent: &[u8]) -> Vec<u8> {
     end.map_or_else(|| torrent.to_vec(), |end| [&torrent[..start], &torrent[end..]].concat())
 }
 
+/// The size of a new torrent file depends on the name of the program in it.
+fn without_file_size(text: &str) -> String {
+    const MARK: &str = "File size: ";
+    let Some((start, rest)) = text.split_once(MARK) else { return text.to_owned() };
+    let end = rest.trim_start_matches(|letter: char| letter.is_ascii_digit());
+    if end.len() == rest.len() { text.to_owned() } else { format!("{start}{MARK}<digits>{end}") }
+}
+
 /// Every start of the program has another `v` in the addresses of scripts and style sheets.
 fn without_cache_id(text: &str) -> String {
     const MARKS: &[&str] = &["?v=", "&v=", "v: \""];
@@ -419,6 +428,13 @@ mod tests {
         let torrent = b"d8:announce1:a10:created by4:some13:creation datei17e4:infodee";
         assert_eq!(without_origin(torrent), b"d8:announce1:a4:infodee");
         assert_eq!(without_origin(b"d4:infodee"), b"d4:infodee");
+    }
+
+    #[test]
+    fn the_size_of_a_torrent_file() {
+        let text = "File: \"a\". File size: 907. Size limit: 300";
+        assert_eq!(without_file_size(text), "File: \"a\". File size: <digits>. Size limit: 300");
+        assert_eq!(without_file_size("File size: none"), "File size: none");
     }
 
     #[test]
