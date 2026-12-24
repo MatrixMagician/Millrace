@@ -1514,6 +1514,7 @@ dependencies = [
  "mr-net",
  "pcre2",
  "tempfile",
+ "tokio",
 ]
 
 [[package]]

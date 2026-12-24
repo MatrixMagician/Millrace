@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk4::prelude::*;
-use gtk4::{Entry, Expander, IconTheme, Label, ListBox, Widget, Window, gdk, gio, glib};
+use gtk4::{Button, CheckButton, Entry, Expander, IconTheme, Label, ListBox, TextView, Widget, Window, gdk, gio, glib};
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{
     OperatingMode, QueueStep, SessionView, ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId,
@@ -58,11 +58,12 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 4] = [
+    let tests: [(&str, Test); 5] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("the_window_sends_commands", the_window_sends_commands),
+        ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
     ];
     for (name, test) in tests {
         test().map_err(|error| format!("{name}: {error}"))?;
@@ -260,6 +261,72 @@ fn the_window_sends_commands() -> Outcome {
     assert_eq!(model.n_items(), 2);
     assert!(!settings.get("Preferences/General/ToolbarDisplayed", true));
     assert!(settings.get("TransferList/UseRegexAsFilteringPattern", false));
+    main.window.destroy();
+    Ok(())
+}
+
+fn dialog(title: &str) -> Option<Window> {
+    let windows = Window::list_toplevels().into_iter().filter_map(|window| window.downcast::<Window>().ok());
+    windows.filter(|window| window.is_visible()).find(|window| window.title().as_deref() == Some(title))
+}
+
+fn click(window: &Window, label: &str) -> Result<(), String> {
+    let is_wanted = |button: &Button| button.label().as_deref() == Some(label);
+    let button = find::<Button>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no button {label}"))?;
+    button.emit_clicked();
+    Ok(())
+}
+
+fn dialogs_ask_before_they_act() -> Outcome {
+    const REMOVAL: &str = "Remove torrent(s)";
+    const LINKS: &str = "Download from URLs";
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let main = MainWindow::new(Arc::clone(&settings), move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let session = view(vec![torrent(1, |_| ()), torrent(2, |_| ())]);
+    let ids: Vec<TorrentId> = session.torrents.keys().copied().collect();
+    main.update(&session);
+    let run = |action: &str| main.window.activate_action(&format!("win.{action}"), None);
+    let model = main.list().table.model().ok_or("no model")?;
+
+    model.unselect_all();
+    run("remove")?;
+    assert!(dialog(REMOVAL).is_none());
+    model.select_all();
+    run("remove")?;
+    let removal = dialog(REMOVAL).ok_or("no question")?;
+    let is_question = |label: &Label| label.text().contains("these 2 torrents");
+    assert!(find::<Label>(removal.upcast_ref(), &is_question).is_some());
+    click(&removal, "Cancel")?;
+    assert!(dialog(REMOVAL).is_none() && commands.borrow().is_empty());
+
+    run("remove")?;
+    let removal = dialog(REMOVAL).ok_or("no question")?;
+    let check = find::<CheckButton>(removal.upcast_ref(), &|_| true).ok_or("no choice")?;
+    assert!(!check.is_active());
+    check.set_active(true);
+    click(&removal, "Remove torrent and content")?;
+    assert_eq!(commands.take(), [Asked::Remove(ids.clone(), true)]);
+    // Only the button beside it makes the choice last.
+    assert!(!settings.get("Preferences/General/DeleteTorrentsFilesAsDefault", false));
+
+    run("remove-with-content")?;
+    click(&dialog(REMOVAL).ok_or("no question")?, "Remove torrent and content")?;
+    assert_eq!(commands.take(), [Asked::Remove(ids.clone(), true)]);
+    settings.set("Preferences/Advanced/confirmTorrentDeletion", &false);
+    run("remove")?;
+    assert_eq!(commands.take(), [Asked::Remove(ids, false)]);
+
+    run("open-links")?;
+    let links = dialog(LINKS).ok_or("no dialog for links")?;
+    let text = find::<TextView>(links.upcast_ref(), &|_| true).ok_or("no text")?;
+    text.buffer().set_text("magnet:?a\n\n http://b/ \nmagnet:?a");
+    click(&links, "Download")?;
+    assert!(dialog(LINKS).is_none());
+    assert_eq!(commands.take(), [Asked::Add(vec!["magnet:?a".to_owned(), "http://b/".to_owned()])]);
     main.window.destroy();
     Ok(())
 }

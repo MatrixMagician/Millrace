@@ -48,7 +48,7 @@ pub use params::{
 pub use resume::{ResumeError, ResumeStore, adopt_torrents};
 pub use session::{AddError, AddOptions, QueueStep, RenameError, Session};
 pub use settings::SessionSettings;
-pub use source::{AddOutcome, parse_magnet};
+pub use source::{AddOutcome, is_link, parse_magnet};
 pub use status::SessionStatus;
 pub use tag::Tag;
 pub use torrent::TorrentState;

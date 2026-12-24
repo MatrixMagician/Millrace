@@ -33,6 +33,8 @@ const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
 pub struct Running {
     pub core: CoreHandle,
     pub settings: Arc<SettingsStore>,
+    /// For work that the main thread cannot do itself.
+    pub runtime: tokio::runtime::Handle,
     /// Ends the program in an orderly way.
     pub quit: mpsc::UnboundedSender<()>,
 }
@@ -267,7 +269,12 @@ async fn serve(
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let is_graphical = ready.is_some();
     if let Some(ready) = ready {
-        let running = Running { core: core.handle.clone(), settings: Arc::clone(&settings), quit: quit.clone() };
+        let running = Running {
+            core: core.handle.clone(),
+            settings: Arc::clone(&settings),
+            runtime: tokio::runtime::Handle::current(),
+            quit: quit.clone(),
+        };
         // The interface may be gone already.
         let _ = ready.send(running);
     }

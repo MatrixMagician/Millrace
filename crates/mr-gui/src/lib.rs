@@ -3,6 +3,7 @@
 mod application;
 mod columns;
 mod compare;
+mod dialogs;
 pub mod icons;
 mod main_window;
 mod sidebar;

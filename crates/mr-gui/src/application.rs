@@ -6,7 +6,8 @@ use std::time::Duration;
 use gtk4::prelude::*;
 use gtk4::{AlertDialog, Window, gdk, glib};
 use mr_config::SettingsStore;
-use mr_core::{CoreHandle, Session};
+use mr_core::{AddOptions, CoreHandle, Session};
+use tokio::runtime::Handle;
 
 use crate::{Command, MainWindow, icons};
 
@@ -27,12 +28,21 @@ pub fn show_notice(title: &str, text: &str) {
     let _ = glib::MainContext::default().block_on(dialog.choose_future(None::<&Window>));
 }
 
-/// Shows the main window. Returns once the session has ended.
-pub fn run(core: &CoreHandle, settings: Arc<SettingsStore>, quit: impl Fn() + 'static) {
+/// Shows the main window. Returns once the session has ended. `runtime` is that of the session.
+pub fn run(core: &CoreHandle, settings: Arc<SettingsStore>, runtime: Handle, quit: impl Fn() + 'static) {
     let context = glib::MainContext::default();
     let session = core.clone();
     let main = MainWindow::new(settings, move |command| match command {
         Command::Quit => quit(),
+        Command::Add(sources) => {
+            let session = session.clone();
+            // Reading files and downloading need the runtime, which this thread is not part of.
+            runtime.spawn(async move {
+                for source in sources {
+                    session.add_source(&source, &AddOptions::default()).await;
+                }
+            });
+        }
         command => {
             let session = session.clone();
             // The new view shows the effect.
@@ -68,9 +78,15 @@ fn apply(session: &mut Session, command: Command) {
             }
         }
         Command::MoveInQueue(ids, step) => session.move_in_queue(&ids, step),
+        Command::Remove(ids, removes_content) => {
+            for id in ids {
+                session.remove(id, removes_content);
+            }
+        }
         Command::PauseSession => session.pause(),
         Command::ResumeSession => session.resume(),
         Command::UseAlternativeLimits(enabled) => session.use_alternative_limits(enabled),
-        Command::Quit => {}
+        // These are not for the session itself.
+        Command::Add(_) | Command::Quit => {}
     }
 }

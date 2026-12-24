@@ -1,0 +1,186 @@
+//! The small dialogs of the main window. Ported from upstream's `deletionconfirmationdialog.cpp` and
+//! `downloadfromurldialog.cpp`.
+
+use std::rc::Rc;
+use std::sync::Arc;
+
+use gtk4::prelude::*;
+use gtk4::{
+    AlertDialog, Align, Button, CallbackAction, CheckButton, Image, Label, NamedAction, Orientation, ScrolledWindow,
+    Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, TextView, Window, glib,
+};
+use mr_config::SettingsStore;
+use mr_core::is_link;
+
+use crate::icons;
+
+const REMOVES_CONTENT: &str = "Preferences/General/DeleteTorrentsFilesAsDefault";
+
+fn new_dialog(parent: &Window, title: &str) -> (Window, gtk4::Box) {
+    let content = gtk4::Box::new(Orientation::Vertical, 12);
+    content.set_margin_top(12);
+    content.set_margin_bottom(12);
+    content.set_margin_start(12);
+    content.set_margin_end(12);
+    let window = Window::builder()
+        .title(title)
+        .transient_for(parent)
+        .modal(true)
+        .destroy_with_parent(true)
+        .child(&content)
+        .build();
+    let escape = ShortcutTrigger::parse_string("Escape");
+    add_shortcut(&window, Shortcut::new(escape, Some(NamedAction::new("window.close"))));
+    (window, content)
+}
+
+fn add_shortcut(window: &Window, shortcut: Shortcut) {
+    let controller = ShortcutController::new();
+    controller.set_scope(ShortcutScope::Global);
+    controller.add_shortcut(shortcut);
+    window.add_controller(controller);
+}
+
+/// Appends the buttons to cancel and to accept, and returns them.
+fn add_buttons(window: &Window, content: &gtk4::Box, accept: &str) -> (Button, Button) {
+    let buttons = gtk4::Box::builder().spacing(6).halign(Align::End).build();
+    let (cancel, accept) = (Button::with_label("Cancel"), Button::with_label(accept));
+    let closed = window.downgrade();
+    cancel.connect_clicked(move |_| {
+        closed.upgrade().inspect(Window::close);
+    });
+    buttons.append(&accept);
+    buttons.append(&cancel);
+    content.append(&buttons);
+    (cancel, accept)
+}
+
+/// Asks before torrents go. `on_accept` gets whether their files go too.
+pub fn confirm_removal(
+    parent: &Window,
+    settings: &Arc<SettingsStore>,
+    (count, name): (usize, &str),
+    removes_content: bool,
+    on_accept: impl Fn(bool) + 'static,
+) {
+    let (window, content) = new_dialog(parent, "Remove torrent(s)");
+    let question = if count == 1 {
+        format!("Are you sure you want to remove '{name}' from the transfer list?")
+    } else {
+        format!("Are you sure you want to remove these {count} torrents from the transfer list?")
+    };
+    let text = gtk4::Box::new(Orientation::Horizontal, 12);
+    text.append(&Image::builder().icon_name(icons::name("dialog-warning")).pixel_size(32).build());
+    text.append(&Label::builder().label(question).wrap(true).max_width_chars(60).build());
+    content.append(&text);
+
+    let choice = gtk4::Box::new(Orientation::Horizontal, 6);
+    let remember = Button::builder()
+        .child(&Image::from_icon_name(&icons::name("object-locked")))
+        .tooltip_text("Remember choice")
+        .sensitive(false)
+        .build();
+    let is_checked = removes_content || settings.get(REMOVES_CONTENT, false);
+    let check = CheckButton::builder().label("Also remove the content files").active(is_checked).build();
+    choice.append(&remember);
+    choice.append(&check);
+    content.append(&choice);
+
+    let label = |is_checked| if is_checked { "Remove torrent and content" } else { "Remove torrent" };
+    let (cancel, accept) = add_buttons(&window, &content, label(is_checked));
+    let (store, saved, button) = (Arc::clone(settings), remember.clone(), accept.clone());
+    check.connect_toggled(move |check| {
+        saved.set_sensitive(check.is_active() != store.get(REMOVES_CONTENT, false));
+        button.set_label(label(check.is_active()));
+    });
+    let (store, chosen) = (Arc::clone(settings), check.clone());
+    remember.connect_clicked(move |remember| {
+        store.set(REMOVES_CONTENT, &chosen.is_active());
+        remember.set_sensitive(false);
+    });
+    let closed = window.downgrade();
+    accept.connect_clicked(move |_| {
+        on_accept(check.is_active());
+        closed.upgrade().inspect(Window::close);
+    });
+    gtk4::prelude::GtkWindowExt::set_focus(&window, Some(&cancel));
+    window.present();
+}
+
+/// Asks for links to add. Those in the clipboard are filled in.
+pub fn ask_for_links(parent: &Window, on_accept: impl Fn(Vec<String>) + 'static) {
+    let (window, content) = new_dialog(parent, "Download from URLs");
+    window.set_default_size(500, 300);
+    content.append(&Label::builder().label("<b>Add torrent links</b>").use_markup(true).xalign(0.0).build());
+    let text = TextView::new();
+    content.append(&ScrolledWindow::builder().child(&text).vexpand(true).has_frame(true).build());
+    let hint = "One link per line (HTTP links, Magnet links and info-hashes are supported)";
+    content.append(&Label::builder().label(hint).wrap(true).xalign(0.0).build());
+    let (_, accept) = add_buttons(&window, &content, "Download");
+
+    let (typed, closed) = (text.buffer(), window.downgrade());
+    let submit = Rc::new(move || {
+        let Some(window) = closed.upgrade() else { return };
+        let links = unique_lines(&typed.text(&typed.start_iter(), &typed.end_iter(), false));
+        if links.is_empty() {
+            let warning = AlertDialog::builder().message("No URL entered").detail("Please type at least one URL.");
+            warning.modal(true).build().show(Some(&window));
+            return;
+        }
+        on_accept(links);
+        window.close();
+    });
+    let by_keys = Rc::clone(&submit);
+    let action = CallbackAction::new(move |_, _| {
+        by_keys();
+        glib::Propagation::Stop
+    });
+    add_shortcut(&window, Shortcut::new(ShortcutTrigger::parse_string("<Control>Return"), Some(action)));
+    accept.connect_clicked(move |_| submit());
+
+    let (clipboard, buffer) = (window.clipboard(), text.buffer());
+    glib::spawn_future_local(async move {
+        // The clipboard may hold a picture, or nothing.
+        let Ok(Some(copied)) = clipboard.read_text_future().await else { return };
+        let links = links_in(&copied);
+        // The user may have begun to type.
+        if !links.is_empty() && buffer.char_count() == 0 {
+            buffer.set_text(&(links.join("\n") + "\n"));
+            accept.grab_focus();
+        }
+    });
+    window.present();
+}
+
+fn links_in(text: &str) -> Vec<&str> {
+    text.lines().map(str::trim).filter(|line| is_link(line)).collect()
+}
+
+/// Without empty ones, in their order.
+fn unique_lines(text: &str) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        if !lines.iter().any(|known| known == line) {
+            lines.push(line.to_owned());
+        }
+    }
+    lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{links_in, unique_lines};
+
+    #[test]
+    fn links() {
+        let hash = "0123456789abcdef0123456789abcdef01234567";
+        let text = format!(" https://a/b.torrent \r\n\nsome words\nMAGNET:?xt=1\n{hash}\nfile:///etc/passwd\n");
+        assert_eq!(links_in(&text), ["https://a/b.torrent", "MAGNET:?xt=1", hash]);
+    }
+
+    #[test]
+    fn lines() {
+        assert_eq!(unique_lines("b\n a \n\nb\nA"), ["b", "a", "A"]);
+        assert!(unique_lines(" \n").is_empty());
+    }
+}

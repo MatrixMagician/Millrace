@@ -127,6 +127,11 @@ pub fn parse_magnet(text: &str) -> Result<AddParams, String> {
     }
 }
 
+/// Whether a text is a magnet link, an info-hash or an HTTP address.
+pub fn is_link(text: &str) -> bool {
+    !matches!(Source::from(text), Source::File(_))
+}
+
 /// What became of a source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddOutcome {

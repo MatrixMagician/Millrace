@@ -3,22 +3,25 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gtk4::gio::{Menu, MenuItem, SimpleAction, SimpleActionGroup};
-use gtk4::glib::Propagation;
+use gtk4::gio::{File, ListStore, Menu, MenuItem, SimpleAction, SimpleActionGroup};
+use gtk4::glib::{self, Propagation};
 use gtk4::prelude::*;
 use gtk4::{
-    Button, DropDown, Entry, Image, Label, NamedAction, Orientation, Paned, PopoverMenuBar, Separator, Shortcut,
-    ShortcutController, ShortcutScope, ShortcutTrigger, Window,
+    Button, DropDown, Entry, FileDialog, FileFilter, Image, Label, NamedAction, Orientation, Paned, PopoverMenuBar,
+    Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, Window,
 };
 use mr_config::SettingsStore;
 use mr_core::{OperatingMode, QueueStep, SessionStatus, SessionView, TorrentId};
 use mr_net::friendly_unit;
 
+use crate::dialogs::{ask_for_links, confirm_removal};
 use crate::{FILTER_COLUMNS, Sidebar, StatusBar, TextFilter, TransferList, icons};
 
 const TITLE: &str = concat!("Millrace ", env!("CARGO_PKG_VERSION"));
 const SIDEBAR_WIDTH: &str = "GUI/MainWindow/FiltersSidebarWidth";
 const USES_REGEX: &str = "TransferList/UseRegexAsFilteringPattern";
+const CONFIRMS_REMOVAL: &str = "Preferences/Advanced/confirmTorrentDeletion";
+const LAST_FOLDER: &str = "MainWindow/LastDir";
 const TOOLBAR: (&str, &str) = ("toolbar", "Preferences/General/ToolbarDisplayed");
 const STATUS_BAR: (&str, &str) = ("status-bar", "Preferences/General/StatusbarDisplayed");
 const SIDEBAR: (&str, &str) = ("sidebar", "GUI/MainWindow/FiltersSidebarVisible");
@@ -30,6 +33,10 @@ pub enum Command {
     Start(Vec<TorrentId>, OperatingMode),
     Stop(Vec<TorrentId>),
     MoveInQueue(Vec<TorrentId>, QueueStep),
+    /// The files go too if the second value is true.
+    Remove(Vec<TorrentId>, bool),
+    /// Paths and links.
+    Add(Vec<String>),
     PauseSession,
     ResumeSession,
     UseAlternativeLimits(bool),
@@ -78,6 +85,10 @@ impl MainWindow {
             queue_buttons.append(&button(action, icon, tooltip));
         }
         let toolbar = gtk4::Box::new(Orientation::Horizontal, 0);
+        toolbar.append(&button("win.open", "list-add", "Add Torrent File..."));
+        toolbar.append(&button("win.open-links", "insert-link", "Add Torrent Link..."));
+        toolbar.append(&button("win.remove", "list-remove", "Remove"));
+        toolbar.append(&Separator::new(Orientation::Vertical));
         toolbar.append(&button("win.start", "torrent-start", "Start"));
         toolbar.append(&button("win.stop", "torrent-stop", "Stop"));
         toolbar.append(&queue_buttons);
@@ -124,7 +135,9 @@ impl MainWindow {
             on_command,
         });
         inner.add_actions();
-        window.add_controller(shortcuts());
+        window.add_controller(shortcuts(SHORTCUTS, ShortcutScope::Global));
+        // Elsewhere these keys delete text.
+        inner.list.table.add_controller(shortcuts(LIST_SHORTCUTS, ShortcutScope::Local));
         let weak = Rc::downgrade(&inner);
         window.connect_close_request(move |_| {
             weak.upgrade().inspect(|inner| inner.send(Command::Quit));
@@ -166,6 +179,15 @@ impl Inner {
         self.on("pause-session", |inner| inner.send(Command::PauseSession));
         self.on("resume-session", |inner| inner.send(Command::ResumeSession));
         self.on("quit", |inner| inner.send(Command::Quit));
+        self.on("remove", |inner| inner.remove_selected(false));
+        self.on("remove-with-content", |inner| inner.remove_selected(true));
+        self.on("open", Self::open_files);
+        self.on("open-links", |inner| {
+            let weak = Rc::downgrade(inner);
+            ask_for_links(&inner.window, move |links| {
+                weak.upgrade().inspect(|inner| inner.send(Command::Add(links.clone())));
+            });
+        });
         self.on("find", |inner| {
             inner.filter_text.grab_focus();
         });
@@ -193,11 +215,45 @@ impl Inner {
         });
     }
 
-    fn on(self: &Rc<Self>, name: &str, run: fn(&Self)) {
+    fn remove_selected(self: &Rc<Self>, removes_content: bool) {
+        let ids = self.list.selected();
+        let Some(name) = ids.first().and_then(|id| self.list.name(*id)) else { return };
+        if !self.settings.get(CONFIRMS_REMOVAL, true) {
+            return self.send(Command::Remove(ids, removes_content));
+        }
+        let weak = Rc::downgrade(self);
+        confirm_removal(&self.window, &self.settings, (ids.len(), &name), removes_content, move |removes_content| {
+            weak.upgrade().inspect(|inner| inner.send(Command::Remove(ids.clone(), removes_content)));
+        });
+    }
+
+    fn open_files(self: &Rc<Self>) {
+        let filter = FileFilter::new();
+        filter.set_name(Some("Torrent Files"));
+        filter.add_suffix("torrent");
+        let filters = ListStore::from_iter([filter]);
+        let folder: String = self.settings.get(LAST_FOLDER, String::new());
+        let folder = if folder.is_empty() { glib::home_dir() } else { folder.into() };
+        let dialog = FileDialog::builder().title("Open Torrent Files").filters(&filters).build();
+        dialog.set_initial_folder(Some(&File::for_path(folder)));
+        let inner = Rc::clone(self);
+        glib::spawn_future_local(async move {
+            // An error means that the user chose nothing.
+            let Ok(files) = dialog.open_multiple_future(Some(&inner.window)).await else { return };
+            let paths: Vec<_> = files.iter::<File>().flatten().filter_map(|file| file.path()).collect();
+            if let Some(folder) = paths.first().and_then(|path| path.parent()).and_then(|folder| folder.to_str()) {
+                inner.settings.set(LAST_FOLDER, &folder.to_owned());
+            }
+            let paths = paths.into_iter().filter_map(|path| path.into_os_string().into_string().ok()).collect();
+            inner.send(Command::Add(paths));
+        });
+    }
+
+    fn on(self: &Rc<Self>, name: &str, run: fn(&Rc<Self>)) {
         let action = SimpleAction::new(name, None);
         let weak = Rc::downgrade(self);
         action.connect_activate(move |_, _| {
-            weak.upgrade().inspect(|inner| run(inner));
+            weak.upgrade().as_ref().inspect(|inner| run(inner));
         });
         self.actions.add_action(&action);
     }
@@ -226,7 +282,10 @@ impl Inner {
 
     fn send(&self, command: Command) {
         let is_empty = match &command {
-            Command::Start(ids, _) | Command::Stop(ids) | Command::MoveInQueue(ids, _) => ids.is_empty(),
+            Command::Start(ids, _) | Command::Stop(ids) | Command::MoveInQueue(ids, _) | Command::Remove(ids, _) => {
+                ids.is_empty()
+            }
+            Command::Add(sources) => sources.is_empty(),
             _ => false,
         };
         if !is_empty {
@@ -267,10 +326,13 @@ fn menus() -> Menu {
         menu
     };
     let bar = Menu::new();
-    bar.append_submenu(Some("_File"), &menu(&[&[("E_xit", "quit")]]));
+    let file =
+        menu(&[&[("_Add Torrent File...", "open"), ("Add Torrent _Link...", "open-links")], &[("E_xit", "quit")]]);
+    bar.append_submenu(Some("_File"), &file);
     let edit = menu(&[
         &[("Sta_rt", "start"), ("Sto_p", "stop")],
         &[
+            ("_Remove", "remove"),
             ("Top of Queue", "queue-top"),
             ("Move Up Queue", "queue-up"),
             ("Move Down Queue", "queue-down"),
@@ -289,21 +351,26 @@ fn menus() -> Menu {
     bar
 }
 
-fn shortcuts() -> ShortcutController {
+const SHORTCUTS: &[(&str, &str)] = &[
+    ("<Control>o", "win.open"),
+    ("<Control><Shift>o", "win.open-links"),
+    ("<Control>q", "win.quit"),
+    ("<Control>s", "win.start"),
+    ("<Control>p", "win.stop"),
+    ("<Control><Shift>p", "win.pause-session"),
+    ("<Control><Shift>s", "win.resume-session"),
+    ("<Control><Shift>plus", "win.queue-top"),
+    ("<Control>plus", "win.queue-up"),
+    ("<Control>minus", "win.queue-down"),
+    ("<Control><Shift>minus", "win.queue-bottom"),
+    ("<Control>f|<Control>e", "win.find"),
+];
+const LIST_SHORTCUTS: &[(&str, &str)] = &[("Delete", "win.remove"), ("<Shift>Delete", "win.remove-with-content")];
+
+fn shortcuts(keys: &[(&str, &str)], scope: ShortcutScope) -> ShortcutController {
     let controller = ShortcutController::new();
-    controller.set_scope(ShortcutScope::Global);
-    for (keys, action) in [
-        ("<Control>q", "win.quit"),
-        ("<Control>s", "win.start"),
-        ("<Control>p", "win.stop"),
-        ("<Control><Shift>p", "win.pause-session"),
-        ("<Control><Shift>s", "win.resume-session"),
-        ("<Control><Shift>plus", "win.queue-top"),
-        ("<Control>plus", "win.queue-up"),
-        ("<Control>minus", "win.queue-down"),
-        ("<Control><Shift>minus", "win.queue-bottom"),
-        ("<Control>f|<Control>e", "win.find"),
-    ] {
+    controller.set_scope(scope);
+    for (keys, action) in keys {
         let trigger = ShortcutTrigger::parse_string(keys);
         controller.add_shortcut(Shortcut::new(trigger, Some(NamedAction::new(action))));
     }

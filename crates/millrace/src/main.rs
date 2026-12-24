@@ -16,8 +16,8 @@ impl Interface for Gui {
 
     fn run(&self, running: Receiver<Running>) {
         // Without a session there is nothing to show, and the caller reports why.
-        let Ok(Running { core, settings, quit }) = running.recv() else { return };
-        mr_gui::run(&core, settings, move || {
+        let Ok(Running { core, settings, runtime, quit }) = running.recv() else { return };
+        mr_gui::run(&core, settings, runtime, move || {
             // The program may be ending already.
             let _ = quit.send(());
         });
