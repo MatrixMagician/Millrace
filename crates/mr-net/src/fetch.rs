@@ -4,15 +4,17 @@
 use std::io::Write;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use flate2::write::{GzDecoder, ZlibDecoder};
 use reqwest::header::{self, HeaderValue};
-use reqwest::{Response, Url, redirect, retry};
+use reqwest::{RequestBuilder, Response, StatusCode, Url, redirect, retry};
 use tokio::time::timeout;
 
 use crate::error::{self, text};
 use crate::proxy::{self, ProxyConfig};
 use crate::size::friendly_unit;
-use crate::{DownloadError, Downloaded, Downloader, tls};
+use crate::{DownloadError, Downloaded, Downloader, Request, tls};
 
 /// The common value of web browsers.
 const MAX_REDIRECTIONS: usize = 20;
@@ -39,10 +41,12 @@ enum Step {
     Redirect(String),
 }
 
-pub(crate) async fn download(downloader: &Downloader, url: &str, limit: u64) -> Result<Downloaded, DownloadError> {
-    let mut url = parse(url).ok_or_else(|| text(error::HOST_NOT_FOUND))?;
+pub(crate) async fn download(downloader: &Downloader, request: &Request<'_>) -> Result<Downloaded, DownloadError> {
+    let first = parse(request.url).ok_or_else(|| text(error::HOST_NOT_FOUND))?;
+    let mut url = first.clone();
     for _ in 0..=MAX_REDIRECTIONS {
-        match step(downloader, &url, limit).await? {
+        let credentials = request.credentials.filter(|_| url.origin() == first.origin());
+        match step(downloader, &url, &Request { credentials, ..*request }).await? {
             Step::Done(data) => return Ok(Downloaded::Data(data)),
             Step::Redirect(location) => match follow(&url, location)? {
                 Target::Magnet(magnet) => return Ok(Downloaded::Magnet(magnet)),
@@ -75,11 +79,11 @@ fn follow(url: &Url, location: String) -> Result<Target, DownloadError> {
 }
 
 /// Sends one request with the settings of this moment.
-async fn step(downloader: &Downloader, url: &Url, limit: u64) -> Result<Step, DownloadError> {
+async fn step(downloader: &Downloader, url: &Url, options: &Request<'_>) -> Result<Step, DownloadError> {
     let _place = downloader.hosts.enter(url).await;
     let proxy = proxy::from_settings(&downloader.settings);
     let kind = proxy.as_ref().map(|proxy| proxy.kind);
-    let client = client(downloader, proxy.as_ref())?;
+    let client = client(downloader, proxy.as_ref(), options.user_agent)?;
     let mut request = client
         .get(url.clone())
         .header(header::REFERER, url.as_str())
@@ -90,11 +94,20 @@ async fn step(downloader: &Downloader, url: &Url, limit: u64) -> Result<Step, Do
     if let Some(value) = cookies.and_then(|cookies| HeaderValue::from_bytes(&cookies).ok()) {
         request = request.header(header::COOKIE, value);
     }
-    let response = timeout(downloader.timeout, request.send())
-        .await
-        .map_err(|_| text(error::CANCELED))?
-        .map_err(|failure| error::transport(&failure, kind))?;
-    keep_cookies(downloader, &response, url);
+    let send = async |request: RequestBuilder| {
+        let response = timeout(downloader.timeout, request.send())
+            .await
+            .map_err(|_| text(error::CANCELED))?
+            .map_err(|failure| error::transport(&failure, kind))?;
+        keep_cookies(downloader, &response, url);
+        Ok(response)
+    };
+    // A request without a body can always be repeated.
+    let again = request.try_clone();
+    let mut response = send(request).await?;
+    if let (Some(login), Some(again)) = (login(&response, options.credentials), again) {
+        response = send(again.header(header::AUTHORIZATION, login)).await?;
+    }
 
     let status = response.status().as_u16();
     if status >= 400 {
@@ -106,15 +119,30 @@ async fn step(downloader: &Downloader, url: &Url, limit: u64) -> Result<Step, Do
         let location = location.map_or(url.as_str().into(), |value| String::from_utf8_lossy(value.as_bytes()));
         return Ok(Step::Redirect(location.into_owned()));
     }
-    body(downloader, response, limit).await.map(Step::Done)
+    body(downloader, response, options.limit).await.map(Step::Done)
 }
 
-fn client(downloader: &Downloader, proxy: Option<&ProxyConfig>) -> Result<reqwest::Client, DownloadError> {
+/// As Qt, which sends name and password only after the server has asked for them, and in Latin-1.
+fn login(response: &Response, credentials: Option<(&str, &str)>) -> Option<String> {
+    let (user, password) = credentials.filter(|_| response.status() == StatusCode::UNAUTHORIZED)?;
+    let challenges = response.headers().get_all(header::WWW_AUTHENTICATE);
+    let is_basic =
+        |value: &HeaderValue| value.as_bytes().get(..5).is_some_and(|name| name.eq_ignore_ascii_case(b"basic"));
+    challenges.iter().any(is_basic).then_some(())?;
+    let pair: Vec<u8> = format!("{user}:{password}").chars().map(|c| u8::try_from(c).unwrap_or(b'?')).collect();
+    Some(format!("Basic {}", BASE64_STANDARD.encode(pair)))
+}
+
+fn client(
+    downloader: &Downloader,
+    proxy: Option<&ProxyConfig>,
+    user_agent: Option<&str>,
+) -> Result<reqwest::Client, DownloadError> {
     let ignore_errors = downloader.settings.get("Preferences/Advanced/IgnoreSSLErrors", false);
     let tls = tls::client_config(ignore_errors).ok_or_else(|| text(error::UNKNOWN_NETWORK))?;
     let mut builder = reqwest::Client::builder()
         .tls_backend_preconfigured(tls)
-        .user_agent(browser_user_agent())
+        .user_agent(user_agent.map_or_else(browser_user_agent, str::to_owned))
         .redirect(redirect::Policy::none())
         .referer(false)
         .retry(retry::never())

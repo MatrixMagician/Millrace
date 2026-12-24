@@ -42,6 +42,8 @@ impl Rig {
             .arg(format!("--profile={}", self.root.path().display()))
             .arg(format!("--webui-port={}", self.ports.web))
             .arg("--confirm-legal-notice")
+            // Some scenarios switch on services that would ask servers on the internet. Nobody listens here.
+            .env("MILLRACE_TEST_SITE", "http://127.0.0.1:1")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .spawn()?;

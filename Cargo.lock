@@ -1027,6 +1027,7 @@ dependencies = [
  "md-5",
  "mr-config",
  "nix",
+ "percent-encoding",
  "reqwest",
  "rustls",
  "rustls-platform-verifier",
