@@ -223,6 +223,8 @@ pub struct Session {
     /// Whether the schedule last asked for the alternative speed limits.
     scheduled: Option<bool>,
     ports: Ports,
+    /// For the actor, which runs the embedded tracker.
+    tracker_request: Option<Option<u16>>,
     /// One runs at a time, the first.
     moves: VecDeque<MoveJob>,
     removing: HashMap<TorrentId, Removing>,
@@ -283,6 +285,7 @@ impl Session {
             file_filter: IpFilter::default(),
             scheduled: None,
             ports: Ports::default(),
+            tracker_request: None,
             moves: VecDeque::new(),
             removing: HashMap::new(),
             saves_outstanding: 0,
@@ -309,6 +312,7 @@ impl Session {
         if session.applied.forwards_ports {
             session.log_port_forwarding();
         }
+        session.apply_embedded_tracker();
         session.start_tracker_list();
         session.tags = Arc::new(session.settings.tags().iter().filter_map(|tag| Tag::new(tag)).collect());
         session.follow_schedule();

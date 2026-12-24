@@ -345,6 +345,16 @@ impl SessionSettings {
         self.flag("Network/PortForwardingEnabled", true)
     }
 
+    /// The port of the embedded tracker, if it is on. A number out of range wraps, as in upstream.
+    pub(crate) fn embedded_tracker_port(&self) -> Option<u16> {
+        let port = || self.int("Preferences/Advanced/trackerPort", 9000) as u16;
+        self.flag("BitTorrent/TrackerEnabled", false).then(port)
+    }
+
+    pub(crate) fn forwards_tracker_port(&self) -> bool {
+        self.flag("Preferences/Advanced/trackerPortForwarding", false)
+    }
+
     pub fn session_options(&self) -> SessionOptions {
         let disk_io = match self.text(key!("DiskIOType")).as_str() {
             "MMap" | "SimplePreadPwrite" => DiskIo::Mmap,

@@ -14,6 +14,7 @@ use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::task::{JoinHandle, spawn_blocking};
 use tokio::time::{Instant, Interval, MissedTickBehavior, interval_at, sleep_until};
 
+use crate::embedded_tracker::EmbeddedTracker;
 use crate::resume::{ResumeError, ResumeStore};
 use crate::session::{Job, JobResult, Session, fetch_tracker_list};
 use crate::view::{Event, SessionView};
@@ -161,6 +162,7 @@ impl Core {
         };
         let questions = Questions::start(results.clone());
         let actor = Actor {
+            tracker: EmbeddedTracker::new(Arc::clone(&log)),
             session,
             settings,
             log,
@@ -255,6 +257,7 @@ fn every(period: Duration) -> Interval {
 
 struct Actor {
     session: Session,
+    tracker: EmbeddedTracker,
     settings: SessionSettings,
     log: Arc<Log>,
     downloader: Downloader,
@@ -279,6 +282,7 @@ impl Actor {
         let mut save = every(minutes(save_minutes));
         let mut measure = every(SPACE_INTERVAL);
         self.session.measure_space();
+        self.run_tracker().await;
         let mut tracker_list = every(TRACKER_LIST_INTERVAL);
         let mut has_tracker_list = self.session.has_tracker_list();
         let mut share_limits = every(SHARE_LIMITS_INTERVAL);
@@ -299,6 +303,7 @@ impl Actor {
                 Some(command) = self.commands.recv() => {
                     let answer = command(&mut self.session);
                     self.end_turn();
+                    self.run_tracker().await;
                     answer();
                     // The day counts from when the list was switched on.
                     if std::mem::replace(&mut has_tracker_list, self.session.has_tracker_list()) != has_tracker_list {
@@ -333,6 +338,13 @@ impl Actor {
             self.end_turn();
         }
         self.shut_down().await;
+    }
+
+    /// Waits for nothing but the end of a task that has nothing left to do.
+    async fn run_tracker(&mut self) {
+        if let Some(port) = self.session.take_tracker_request() {
+            self.tracker.listen(port).await;
+        }
     }
 
     /// Carries out what the last change to the session left behind.

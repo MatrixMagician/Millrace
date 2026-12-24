@@ -10,6 +10,7 @@ mod bencode;
 mod categories;
 mod category;
 mod content;
+mod embedded_tracker;
 mod filter_file;
 mod id;
 mod log;
