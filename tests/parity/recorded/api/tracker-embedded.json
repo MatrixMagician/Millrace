@@ -1,0 +1,428 @@
+{
+  "steps": [
+    {
+      "do": "POST app/setPreferences",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET /announce",
+      "note": "no parameters",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason29:Missing \"info_hash\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaaa",
+      "note": "no peer ID",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason27:Missing \"peer_id\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaaa&peer_id=-XX0000-000000000001",
+      "note": "no port",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason24:Missing \"port\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaa&peer_id=-XX0000-000000000001&port=6699",
+      "note": "a short hash",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peers6:\u0000\u0000\u0001\u001a+e"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaaa&peer_id=-XX0000-0000000000012&port=6699",
+      "note": "a long peer ID",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason27:Invalid \"peer_id\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaaa&peer_id=x&port=0",
+      "note": "port 0",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason24:Invalid \"port\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaaa&peer_id=x&port=65536",
+      "note": "a port out of range",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason24:Invalid \"port\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaaa&peer_id=x&port=6699&numwant=-1",
+      "note": "a negative number",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason27:Invalid \"numwant\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaaa&peer_id=x&port=6699&event=nonsense",
+      "note": "an unknown event",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason25:Invalid \"event\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=aaaaaaaaaaaaaaaaaaaa&peer_id=x&port=6699&ip=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "note": "a long address",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d14:failure reason22:Invalid \"ip\" parametere"
+    },
+    {
+      "do": "GET /announce?info_hash=hhhhhhhhhhhhhhhhhhhh&peer_id=x&port=6699&ip=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "note": "the longest address",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peers6:\u0000\u0000\u0001\u001a+e"
+    },
+    {
+      "do": "GET /announce?info_hash=%00%01%02+%2baaaaaaaaaaaaaaa&peer_id=-XX0000-000000000001&port=6699&left=5&event=started",
+      "note": "the first peer",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peers6:\u0000\u0000\u0001\u001a+e"
+    },
+    {
+      "do": "GET /announce?info_hash=%00%01%02+%2baaaaaaaaaaaaaaa&peer_id=-XX0000-000000000001&port=6699&left=0&event=completed",
+      "note": "the same peer is done",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei1e11:external ip4:\u0000\u0000\u000110:incompletei0e8:intervali1800e5:peers6:\u0000\u0000\u0001\u001a+e"
+    },
+    {
+      "do": "GET /announce?info_hash=%00%01%02+%2baaaaaaaaaaaaaaa&peer_id=-XX0000-000000000002&port=6700&left=5&numwant=0",
+      "note": "another peer that wants none",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei1e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peers0:e"
+    },
+    {
+      "do": "GET /announce?info_hash=%00%01%02+%2baaaaaaaaaaaaaaa&peer_id=-XX0000-000000000002&port=6700&event=stopped",
+      "note": "it leaves",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei1e11:external ip4:\u0000\u0000\u000110:incompletei0e8:intervali1800e5:peers0:e"
+    },
+    {
+      "do": "GET /announce?info_hash=%00%01%02+%2baaaaaaaaaaaaaaa&peer_id=-XX0000-000000000001&port=6699&left=0&compact=0",
+      "note": "the long form",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei1e11:external ip4:\u0000\u0000\u000110:incompletei0e8:intervali1800e5:peersld2:ip9:127.0.0.17:peer id20:-XX0000-0000000000014:porti6699eeee"
+    },
+    {
+      "do": "GET /announce?info_hash=%00%01%02+%2baaaaaaaaaaaaaaa&peer_id=-XX0000-000000000001&port=6699&left=0&compact=0&no_peer_id=1",
+      "note": "without peer IDs",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei1e11:external ip4:\u0000\u0000\u000110:incompletei0e8:intervali1800e5:peersld2:ip9:127.0.0.14:porti6699eeee"
+    },
+    {
+      "do": "GET /announce?info_hash=bbbbbbbbbbbbbbbbbbbb&peer_id=x&port=6699&ip=fd00::1",
+      "note": "an IPv6 address",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": {
+        "base64": "ZDg6Y29tcGxldGVpMGUxMTpleHRlcm5hbCBpcDQ6fwAAATEwOmluY29tcGxldGVpMWU4OmludGVydmFsaTE4MDBlNTpwZWVyczA6NjpwZWVyczYxODr9AAAAAAAAAAAAAAAAAAABGitl"
+      }
+    },
+    {
+      "do": "GET /announce?info_hash=cccccccccccccccccccc&peer_id=x&port=6699&ip=10.1",
+      "note": "a short IPv4 address",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peers6:\n\u0000\u0000\u0001\u001a+e"
+    },
+    {
+      "do": "GET /announce?info_hash=dddddddddddddddddddd&peer_id=x&port=6699&ip=a.example&compact=0",
+      "note": "a name",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peersld2:ip9:a.example7:peer id1:x4:porti6699eeee"
+    },
+    {
+      "do": "GET /announce?info_hash=dddddddddddddddddddd&peer_id=x&port=6699&ip=a.example",
+      "note": "a name in the short form",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peers6:\u0000\u0000\u0001\u001a+e"
+    },
+    {
+      "do": "GET /announce?info_hash=eeeeeeeeeeeeeeeeeeee&peer_id=x&port=%206699&numwant=x&event=paused",
+      "note": "numbers as Qt reads them",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peers0:e"
+    },
+    {
+      "do": "GET /announce?info_hash=ffffffffffffffffffff&peer_id=x&port=6699&event=stopped",
+      "note": "an unknown torrent",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei0e8:intervali1800e5:peers0:e"
+    },
+    {
+      "do": "GET /ANNOUNCEMENT?info_hash=gggggggggggggggggggg&peer_id=x&port=6699&event=empty",
+      "note": "only the start of the path counts",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei1e8:intervali1800e5:peers6:\u0000\u0000\u0001\u001a+e"
+    },
+    {
+      "do": "GET /scrape",
+      "note": "another path",
+      "status": 404,
+      "headers": {},
+      "body": null
+    },
+    {
+      "do": "HEAD /announce",
+      "note": "another method",
+      "status": 405,
+      "headers": {
+        "content-length": "<digits>"
+      },
+      "body": null
+    },
+    {
+      "do": "POST /announce",
+      "note": "another method",
+      "status": 405,
+      "headers": {},
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "a new port alone changes nothing",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET /scrape",
+      "note": "still at the old port",
+      "status": 404,
+      "headers": {},
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "a port that is taken",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "back to the old port",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET /announce?info_hash=%00%01%02+%2baaaaaaaaaaaaaaa&peer_id=x&port=6699&event=stopped",
+      "note": "the peers are gone only after they leave",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei0e8:intervali1800e5:peers0:e"
+    },
+    {
+      "do": "GET /announce?info_hash=cccccccccccccccccccc&peer_id=x&port=6699&numwant=0",
+      "note": "a move keeps the peers",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei2e8:intervali1800e5:peers0:e"
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "nothing new",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET /announce?info_hash=cccccccccccccccccccc&peer_id=x&port=6699&event=stopped",
+      "note": "switching it off forgets the peers",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8"
+      },
+      "body": "d8:completei0e11:external ip4:\u0000\u0000\u000110:incompletei0e8:intervali1800e5:peers0:e"
+    },
+    {
+      "do": "GET log/main",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Embedded Tracker: Now listening on IP: 0.0.0.0, port: {seeder_port}",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Embedded Tracker: Unable to bind to IP: 0.0.0.0, port: {web_port}. Reason: The bound address is already in use",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "Embedded Tracker: Now listening on IP: 0.0.0.0, port: {seeder_port}",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Embedded Tracker: Now listening on IP: 0.0.0.0, port: {seeder_port}",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    }
+  ]
+}

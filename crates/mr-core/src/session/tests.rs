@@ -274,3 +274,23 @@ fn ports_of_services_are_forwarded_while_forwarding_is_on() {
     rig.session.forward_port("webui", None);
     assert_eq!(mapped(&rig), ["delete_port_mapping 8082"]);
 }
+
+#[test]
+fn the_port_of_the_embedded_tracker_is_forwarded_while_it_runs() {
+    let mut rig = Rig::new();
+    assert_eq!(rig.session.take_tracker_request(), Some(None));
+    let apply = |rig: &mut Rig, port: i32, forward: bool, enabled: bool| {
+        rig.settings.set("Preferences/Advanced/trackerPort", &port);
+        rig.settings.set("Preferences/Advanced/trackerPortForwarding", &forward);
+        rig.settings.set("BitTorrent/TrackerEnabled", &enabled);
+        rig.session.apply_embedded_tracker();
+        let mapped = take(&rig.calls).into_iter().filter(|call| call.contains("port_mapping")).collect::<Vec<_>>();
+        (rig.session.take_tracker_request().flatten(), mapped)
+    };
+    assert_eq!(apply(&mut rig, 9000, true, false), (None, vec![]));
+    assert_eq!(apply(&mut rig, 9000, false, true), (Some(9000), vec![]));
+    assert_eq!(apply(&mut rig, 9000, true, true), (Some(9000), vec!["add_port_mapping Tcp 9000".to_owned()]));
+    let moved = ["delete_port_mapping 9000", "add_port_mapping Tcp 9001"].map(str::to_owned).to_vec();
+    assert_eq!(apply(&mut rig, 9001, true, true), (Some(9001), moved));
+    assert_eq!(apply(&mut rig, 9001, true, false), (None, vec!["delete_port_mapping 9001".to_owned()]));
+}

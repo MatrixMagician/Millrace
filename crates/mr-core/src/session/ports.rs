@@ -27,6 +27,20 @@ impl Session {
         self.map_ports();
     }
 
+    /// Follows the settings of the embedded tracker, and tries again to listen if that has failed.
+    /// `apply_settings` leaves this out, because upstream only does it when a client sets the switch.
+    /// Ported from `SessionImpl::enableTracker`.
+    pub fn apply_embedded_tracker(&mut self) {
+        let port = self.settings.embedded_tracker_port();
+        self.forward_port("embeddedTracker", port.filter(|_| self.settings.forwards_tracker_port()));
+        self.tracker_request = Some(port);
+    }
+
+    /// Where the tracker has to listen from now on, if it was asked to change.
+    pub(crate) fn take_tracker_request(&mut self) -> Option<Option<u16>> {
+        self.tracker_request.take()
+    }
+
     pub(super) fn apply_port_forwarding(&mut self, enabled: bool) {
         if enabled == self.applied.forwards_ports {
             return;

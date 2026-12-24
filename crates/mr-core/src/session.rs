@@ -205,6 +205,8 @@ pub struct Session {
     /// Trackers from the downloaded list.
     listed_trackers: Vec<TrackerSpec>,
     ports: Ports,
+    /// For the actor, which runs the embedded tracker.
+    tracker_request: Option<Option<u16>>,
     /// One runs at a time, the first.
     moves: VecDeque<MoveJob>,
     removing: HashMap<TorrentId, Removing>,
@@ -260,6 +262,7 @@ impl Session {
             tracker_updates: HashMap::new(),
             listed_trackers: Vec::new(),
             ports: Ports::default(),
+            tracker_request: None,
             moves: VecDeque::new(),
             removing: HashMap::new(),
             saves_outstanding: 0,
@@ -284,6 +287,7 @@ impl Session {
         if session.applied.forwards_ports {
             session.log_port_forwarding();
         }
+        session.apply_embedded_tracker();
         session.start_tracker_list();
         session.tags = Arc::new(session.settings.tags().iter().filter_map(|tag| Tag::new(tag)).collect());
         if session.settings.is_ip_filter_enabled() {

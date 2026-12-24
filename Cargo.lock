@@ -973,6 +973,7 @@ dependencies = [
  "arc-swap",
  "mr-config",
  "mr-engine",
+ "mr-http",
  "mr-net",
  "mr-swarm",
  "nix",

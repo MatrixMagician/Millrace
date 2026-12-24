@@ -154,6 +154,18 @@ items = "7.4/--webui-port"
 by = "`crates/millrace-nox/tests/webapi.rs`"
 
 [[covered]]
+items = "7.3/BitTorrent/TrackerEnabled"
+by = "`crates/mr-core/tests/session/embedded_tracker.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/trackerPort"
+by = "`crates/mr-core/tests/session/embedded_tracker.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/trackerPortForwarding"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
 items = "7.3/BitTorrent/Session/TorrentContentRemoveOption"
 by = "`crates/millrace-nox/tests/program.rs`"
 

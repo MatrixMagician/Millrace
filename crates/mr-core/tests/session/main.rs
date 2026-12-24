@@ -2,6 +2,7 @@
 
 mod control;
 mod edit;
+mod embedded_tracker;
 mod metadata;
 mod states;
 mod tracker_list;
