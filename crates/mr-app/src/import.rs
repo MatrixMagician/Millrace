@@ -109,7 +109,10 @@ pub fn import(directory: &Utf8Path, target: &Profile) -> Result<usize> {
     for name in ["torrents.db", "torrents.db-wal", "torrents.db-shm"] {
         copy(&source.data.join(name), &data.join(name))?;
     }
-    for name in ["BT_backup", "GeoDB", "nova3", "plugins", "rss", "web_clientdata.json"] {
+    // `backup` has the torrent files that the database next to it lists.
+    for name in
+        ["BT_backup", "BackupTorrentFiles.db", "backup", "GeoDB", "nova3", "plugins", "rss", "web_clientdata.json"]
+    {
         copy(&source.data.join(name), &data.join(name))?;
     }
     for suffix in ["-data", "-rss"] {

@@ -1,5 +1,6 @@
 //! The session against real peers on the loopback interface.
 
+mod backup;
 mod control;
 mod edit;
 mod metadata;

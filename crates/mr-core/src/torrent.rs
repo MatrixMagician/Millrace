@@ -148,6 +148,8 @@ pub(crate) struct Torrent {
     pub unchecked: bool,
     pub maintenance: Maintenance,
     pub save_requested: bool,
+    /// The next save has the hashes that the backup of the torrent file needs.
+    pub backup_after_save: bool,
     pub renaming: usize,
     pub on_status: VecDeque<Trigger>,
     /// The finished event waits until files stop moving.
@@ -198,6 +200,7 @@ impl Torrent {
             unchecked: false,
             maintenance: Maintenance::None,
             save_requested: false,
+            backup_after_save: false,
             renaming: 0,
             on_status: VecDeque::new(),
             finish_after_move: false,

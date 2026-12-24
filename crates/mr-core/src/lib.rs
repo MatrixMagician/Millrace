@@ -4,6 +4,7 @@
 //! task: commands go in as closures, and readers take the latest `SessionView` without a lock.
 
 mod actor;
+mod backup;
 mod banned;
 mod bencode;
 mod categories;

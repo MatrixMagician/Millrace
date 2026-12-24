@@ -11,6 +11,7 @@ use mr_engine::{AddParams, InfoHashes, LoadLimits, has_setting};
 use mr_net::{DownloadError, Downloaded};
 use tokio::task::spawn_blocking;
 
+use crate::backup::Original;
 use crate::params::AutoDelete;
 use crate::{AddError, AddOptions, CoreHandle, Event, LogKind, TorrentId};
 
@@ -34,6 +35,13 @@ impl From<&str> for Source {
             32 if is_base32 => Self::Magnet(format!("magnet:?xt=urn:btih:{text}")),
             _ => Self::File(text.into()),
         }
+    }
+}
+
+impl Original {
+    /// Of a magnet link or a hash. Anything else has to be downloaded or read first.
+    pub(crate) fn from_link(text: &str) -> Self {
+        if let Source::Magnet(uri) = Source::from(text) { Self::Magnet(uri) } else { Self::Data }
     }
 }
 
@@ -139,13 +147,13 @@ impl CoreHandle {
                 self.start_download(source, options);
                 AddOutcome::Pending
             }
-            Source::Magnet(uri) => self.add_loaded(source, read_magnet(&uri), options, None).await,
+            Source::Magnet(uri) => self.add_loaded(source, read_magnet(&uri), options, Original::Magnet(uri)).await,
             Source::File(path) => {
                 let limits = self.settings.load_limits();
                 let file = path.clone();
                 let read = spawn_blocking(move || read_torrent(&path, limits)).await;
                 let loaded = read.unwrap_or_else(|error| Err(error.to_string()));
-                self.add_loaded(source, loaded, options, Some(file)).await
+                self.add_loaded(source, loaded, options, Original::File(file)).await
             }
         }
     }
@@ -166,7 +174,11 @@ impl CoreHandle {
             let limit = u64::try_from(core.settings.torrent_size_limit()).unwrap_or(0);
             let answer = core.downloader.download(&url, limit).await;
             core.under_way().remove(&url);
-            core.add_loaded(&url, read_download(answer, limits), &options, None).await;
+            let original = match &answer {
+                Ok(Downloaded::Magnet(uri)) => Original::Magnet(uri.clone()),
+                _ => Original::Data,
+            };
+            core.add_loaded(&url, read_download(answer, limits), &options, original).await;
         });
     }
 
@@ -175,7 +187,7 @@ impl CoreHandle {
         source: &str,
         loaded: Result<AddParams, String>,
         options: &AddOptions,
-        file: Option<Utf8PathBuf>,
+        original: Original,
     ) -> AddOutcome {
         let fail = |reason: &str| {
             let text = format!("Failed to add torrent. Source: \"{source}\". Reason: \"{reason}\"");
@@ -188,11 +200,14 @@ impl CoreHandle {
         };
         let hashes = params.info().info_hashes;
         let mode = self.settings.auto_delete();
-        let file = file.filter(|_| mode != AutoDelete::Never);
+        let file = match &original {
+            Original::File(file) if mode != AutoDelete::Never => Some(file.clone()),
+            _ => None,
+        };
         // Before the command, so that the answer cannot be missed.
         let events = file.map(|file| (file, self.subscribe()));
         let (options, origin) = (options.clone(), source.to_owned());
-        match self.call(move |session| session.add_torrent_from(params, &options, Some(&origin))).await {
+        match self.call(move |session| session.add_torrent_from(params, &options, Some(&origin), original)).await {
             Some(Ok(())) => {
                 if let Some((file, events)) = events {
                     tokio::spawn(delete_when_added(file, hashes, events));

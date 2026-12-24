@@ -306,6 +306,25 @@ impl SessionSettings {
         self.flag(key!("BandwidthSchedulerEnabled"), false)
     }
 
+    fn backup_folder(&self, switch: &str, key: &str) -> Option<Utf8PathBuf> {
+        let folder = || Some(self.text(key)).filter(|path| !path.is_empty()).unwrap_or_else(|| "backup".to_owned());
+        self.flag(switch, false).then(|| folder().into())
+    }
+
+    /// Where copies of torrent files go, or `None` if that is off. It may be relative.
+    pub(crate) fn backups(&self) -> Option<Utf8PathBuf> {
+        self.backup_folder(key!("TorrentBackupEnabled"), key!("TorrentBackupDirectory"))
+    }
+
+    /// Where those copies go once the torrent is complete, or `None` if they stay.
+    pub(crate) fn finished_backups(&self) -> Option<Utf8PathBuf> {
+        self.backup_folder(key!("FinishedTorrentBackupDirectoryEnabled"), key!("FinishedTorrentBackupDirectory"))
+    }
+
+    pub(crate) fn removes_backups(&self) -> bool {
+        self.flag(key!("RemoveTorrentFileBackup"), false)
+    }
+
     pub fn ignores_limits_on_lan(&self) -> bool {
         self.flag(key!("IgnoreLimitsOnLAN"), false)
     }
