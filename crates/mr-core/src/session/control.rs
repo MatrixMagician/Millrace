@@ -1,6 +1,7 @@
 //! Commands on the session as a whole.
 
 use std::net::IpAddr;
+use std::time::Duration;
 
 use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_engine::{EngineSettings, IpFilter};
@@ -11,6 +12,9 @@ use crate::schedule::Schedule;
 use crate::settings::{Network, SessionSettings, Switches};
 use crate::view::Event;
 use crate::{CategoryOptions, DefaultPaths, DownloadPathOption, LogKind, SessionStatus, ShareLimits, Tag};
+
+/// Checks come every 30 seconds.
+const LONGEST_WAKE_CHECK: Duration = Duration::from_secs(100);
 
 const BUFFER_SIZES: [&str; 2] = ["recv_socket_buffer_size", "send_socket_buffer_size"];
 
@@ -299,6 +303,15 @@ impl Session {
             && self.settings.uses_alternative_limits() != is_alternative
         {
             self.use_alternative_limits(is_alternative);
+        }
+    }
+
+    /// `elapsed` is the time since the last check, which is much longer than planned after a sleep.
+    pub(crate) fn check_wake(&mut self, elapsed: Duration) {
+        if elapsed > LONGEST_WAKE_CHECK {
+            let text = "System wake-up event detected. Re-announcing to all the trackers...";
+            self.log.add(LogKind::Normal, text);
+            self.reannounce_all();
         }
     }
 

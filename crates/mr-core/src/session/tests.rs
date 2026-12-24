@@ -1,5 +1,7 @@
 //! What the session tells the engine, and what it makes of events that a real engine sends rarely.
 
+use std::time::Duration;
+
 use mr_config::{Value, Variant};
 use mr_engine::{
     AddFailure, AddParams, AlertBody, BlockReason, Endpoint, ErrorInfo, SessionEvent, TorrentEvent, TorrentKey,
@@ -35,6 +37,19 @@ fn only_changed_settings_reach_torrents_and_the_filter() {
     assert_eq!(count("set_max_connections"), 0);
     assert_eq!(count("set_ip_filter [10.0.0.1..=10.0.0.1] []"), 1);
     assert_eq!((count("listen=true"), count("force_reannounce None")), (1, 2));
+}
+
+#[test]
+fn trackers_hear_from_us_after_a_sleep() {
+    let mut rig = Rig::new();
+    rig.add(A);
+    rig.add(B);
+    take(&rig.calls);
+    let mut announces = |seconds| {
+        rig.session.check_wake(Duration::from_secs(seconds));
+        take(&rig.calls).iter().filter(|call| call.contains("force_reannounce None")).count()
+    };
+    assert_eq!((announces(30), announces(100), announces(101)), (0, 0, 2));
 }
 
 /// libtorrent crashes when it gets a new size while a proxy takes the peers.
