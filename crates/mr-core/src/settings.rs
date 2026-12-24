@@ -744,7 +744,7 @@ mod tests {
     use mr_engine::{EngineSettings, LibtorrentEngine, SettingValue};
 
     use super::{SessionSettings, listen_addresses};
-    use crate::Log;
+    use crate::{Log, ShareLimitAction, ShareLimitsMode};
 
     fn settings(text: &str) -> (tempfile::TempDir, SessionSettings) {
         let directory = tempfile::tempdir().unwrap();
@@ -995,6 +995,29 @@ mod tests {
         for (name, disk_io) in [("MMap", DiskIo::Mmap), ("Posix", DiskIo::Posix), ("SimplePreadPwrite", DiskIo::Mmap)] {
             assert_eq!(options(&format!("Session\\DiskIOType={name}\n")).0, disk_io);
         }
+    }
+
+    #[test]
+    fn intervals_and_share_limits() {
+        let read = |text: &str| {
+            let settings = settings(text).1;
+            let minutes = (settings.save_interval_minutes(), settings.statistics_interval_minutes());
+            (minutes, settings.shutdown_timeout_seconds(), settings.share_limits())
+        };
+        let (minutes, timeout, limits) = read("");
+        assert_eq!((minutes, timeout), ((Some(60), Some(15)), None));
+        assert_eq!((limits.ratio, limits.seeding_minutes, limits.inactive_seeding_minutes), (-1.0, -1, -1));
+        assert_eq!((limits.mode, limits.action), (ShareLimitsMode::MatchAny, ShareLimitAction::Stop));
+
+        let (minutes, timeout, limits) = read(
+            "Session\\SaveResumeDataInterval=0\nSession\\SaveStatisticsInterval=3\nSession\\ShutdownTimeout=9\n\
+             Session\\GlobalMaxRatio=1.5\nSession\\GlobalMaxSeedingMinutes=2\n\
+             Session\\GlobalMaxInactiveSeedingMinutes=-9\nSession\\ShareLimitsMode=MatchAll\n\
+             Session\\ShareLimitAction=Remove\n",
+        );
+        assert_eq!((minutes, timeout), ((None, Some(3)), Some(9)));
+        assert_eq!((limits.ratio, limits.seeding_minutes, limits.inactive_seeding_minutes), (1.5, 2, -1));
+        assert_eq!((limits.mode, limits.action), (ShareLimitsMode::MatchAll, ShareLimitAction::Remove));
     }
 
     #[test]

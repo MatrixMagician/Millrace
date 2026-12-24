@@ -360,3 +360,14 @@ async fn an_old_profile_gets_categories_and_download_paths() -> Result<()> {
     }
     Ok(())
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_can_start_paused() -> Result<()> {
+    for (settings, is_paused) in [("", false), ("Session\\StartPaused=true\n", true)] {
+        let rig = Rig::new(settings)?;
+        let running = rig.start().await?;
+        assert_eq!(running.handle().view().status.is_paused, is_paused);
+        running.stop().await?;
+    }
+    Ok(())
+}

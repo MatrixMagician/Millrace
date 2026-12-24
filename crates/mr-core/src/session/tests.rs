@@ -10,7 +10,7 @@ use tokio::sync::oneshot::error::TryRecvError;
 use super::{Job, JobResult};
 use crate::testing::{Rig, magnet_params, take};
 use crate::view::Event;
-use crate::{AddOptions, TrackerState};
+use crate::{AddOptions, ContentLayout, StopCondition, TrackerState};
 
 const A: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000a&tr=http://a/";
 const B: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000b&tr=http://a/";
@@ -331,4 +331,75 @@ fn the_schedule_switches_the_limits_only_when_it_changes() {
     rig.session.use_alternative_limits(true);
     rig.session.follow_schedule();
     assert!(!is_alternative(&rig));
+}
+
+/// The settings that a new torrent starts with, unless the user says otherwise.
+#[test]
+fn new_torrents_follow_the_settings() {
+    let mut rig = Rig::new();
+    let mut add = |settings: &[(&str, &str)]| {
+        for (key, value) in settings {
+            rig.settings.set(&format!("BitTorrent/{key}"), &(*value).to_owned());
+        }
+        let files = tempfile::tempdir().unwrap();
+        let fixture = mr_swarm::fixtures().find(|fixture| fixture.name == "v1-multi").unwrap();
+        let torrent = fixture.create(files.path(), "http://a/", None).unwrap();
+        let params = AddParams::from_torrent(&torrent, mr_swarm::LIMITS).unwrap();
+        rig.session.add_torrent(params, &AddOptions::default()).unwrap();
+        for (token, search) in rig.searches() {
+            rig.session.job_done(JobResult::FilesFound { token, found: search.run() });
+        }
+        let pending = rig.session.pending_adds.values().next().unwrap();
+        let super::PendingAdd::New { params, .. } = pending else { panic!("not a new torrent") };
+        let params = params.clone();
+        take(&rig.calls);
+        rig.confirm_add().unwrap();
+        let is_first = take(&rig.calls).iter().any(|call| call.ends_with("queue_position_top"));
+        let id = *rig.view().torrents.keys().next().unwrap();
+        rig.session.remove(id, false);
+        (params, is_first)
+    };
+    let (params, is_first) = add(&[]);
+    let fields = params.engine.fields();
+    assert_eq!((params.stopped, params.stop_condition, is_first), (false, StopCondition::None, false));
+    assert_eq!(params.content_layout, ContentLayout::Original);
+    assert_eq!((fields.max_connections, fields.max_uploads, fields.preallocate), (100, 4, false));
+    assert!(fields.file_priorities.iter().all(|priority| *priority > 0));
+
+    let (params, is_first) = add(&[
+        ("Session/TorrentStopCondition", "FilesChecked"),
+        ("Session/TorrentContentLayout", "NoSubfolder"),
+        ("Session/AddTorrentToTopOfQueue", "true"),
+        ("Session/MaxConnectionsPerTorrent", "7"),
+        ("Session/MaxUploadsPerTorrent", "0"),
+        ("Session/Preallocation", "true"),
+        ("Session/ExcludedFileNames", "*"),
+        ("ExcludedFileNamesEnabled", "true"),
+    ]);
+    let fields = params.engine.fields();
+    assert_eq!((params.stop_condition, is_first), (StopCondition::FilesChecked, true));
+    assert_eq!(params.content_layout, ContentLayout::NoSubfolder);
+    assert_eq!((fields.max_connections, fields.max_uploads, fields.preallocate), (7, -1, true));
+    assert!(fields.file_priorities.contains(&0));
+
+    assert!(add(&[("Session/AddTorrentStopped", "true")]).0.stopped);
+}
+
+#[test]
+fn local_peers_and_utp_follow_their_switches() {
+    let mut rig = Rig::new();
+    rig.settings.set("BitTorrent/Session/IgnoreLimitsOnLAN", &true);
+    rig.settings.set("BitTorrent/Session/uTPRateLimited", &false);
+    rig.session.apply_settings();
+    assert!(take(&rig.calls).contains(&"configure_peer_classes true false".to_owned()));
+}
+
+#[test]
+fn categories_give_paths_in_manual_mode_if_the_settings_say_so() {
+    let mut rig = Rig::new();
+    let options = crate::CategoryOptions { save_path: "/films".into(), ..Default::default() };
+    assert!(rig.session.add_category("films", options));
+    assert_ne!(rig.session.suggested_paths("films", Some(false)).0, "/films");
+    rig.settings.set("BitTorrent/Session/UseCategoryPathsInManualMode", &true);
+    assert_eq!(rig.session.suggested_paths("films", Some(false)).0, "/films");
 }
