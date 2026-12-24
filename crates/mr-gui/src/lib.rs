@@ -6,6 +6,7 @@ mod application;
 mod batch_rename;
 mod columns;
 mod compare;
+mod context_menu;
 mod dialogs;
 mod file_list;
 mod file_tree;

@@ -8,11 +8,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
-use gtk4::{Button, CheckButton, Entry, Expander, IconTheme, Label, ListBox, TextView, Widget, Window, gdk, gio, glib};
+use gtk4::{
+    Button, CheckButton, Entry, Expander, IconTheme, Label, ListBox, ListBoxRow, TextView, Widget, Window, gdk, gio,
+    glib,
+};
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
     AddOptions, Addition, Core, CoreConfig, Identity, OperatingMode, QueueStep, SessionSettings, SessionView,
-    ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView,
+    ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView, TrackerStatus,
 };
 use mr_engine::{AddParams, InfoHashes, LoadLimits, TorrentStatus};
 use mr_gui::{
@@ -57,16 +60,18 @@ fn run_on_new_display() -> Outcome {
         .status();
     server.kill()?;
     server.wait()?;
-    if status?.success() { Ok(()) } else { Err("the widget tests failed".into()) }
+    let status = status?;
+    if status.success() { Ok(()) } else { Err(format!("the widget tests failed: {status}").into()) }
 }
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 8] = [
+    let tests: [(&str, Test); 9] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("the_window_sends_commands", the_window_sends_commands),
+        ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
         ("files_can_be_chosen_and_renamed", files_can_be_chosen_and_renamed),
         ("the_add_dialog_collects_options", the_add_dialog_collects_options),
@@ -140,7 +145,8 @@ fn section(sidebar: &Sidebar, title: &str) -> Result<(Expander, ListBox), String
 
 fn texts(list: &ListBox) -> Vec<String> {
     let rows = (0..).map_while(|index| list.row_at_index(index));
-    rows.filter_map(|row| Some(row.child()?.downcast::<Label>().ok()?.text().to_string())).collect()
+    let text = |row: ListBoxRow| Some(row.child()?.last_child()?.downcast::<Label>().ok()?.text().to_string());
+    rows.filter_map(text).collect()
 }
 
 fn choose(sidebar: &Sidebar, title: &str, text: &str) -> Result<(), String> {
@@ -272,6 +278,82 @@ fn the_window_sends_commands() -> Outcome {
     Ok(())
 }
 
+fn the_sidebar_acts_on_what_it_shows() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let main = MainWindow::new(Arc::clone(&settings), move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let tag = |name: &str| Tag::new(name).ok_or("a bad tag");
+    let (used, unused) = (tag("used")?, tag("unused")?);
+    let tracker = TrackerStatus { url: "http://t.example/announce".to_owned(), ..TrackerStatus::default() };
+    let mut session = view(vec![
+        torrent(1, |torrent| torrent.tags.extend([used.clone()])),
+        torrent(2, |torrent| torrent.category = "films/old".to_owned()),
+        torrent(3, |torrent| torrent.trackers = [tracker].into()),
+    ]);
+    let tagged = torrent(1, |_| ()).id;
+    Arc::make_mut(&mut session.tags).insert(unused.clone());
+    for name in ["films/old", "music"] {
+        Arc::make_mut(&mut session.categories).add(name, Default::default());
+    }
+    main.update(&session);
+    let run = |action: &str| main.window.activate_action(&format!("win.{action}"), None);
+
+    // The rows for all have nothing that could go.
+    for action in ["remove-category", "remove-tag", "remove-tracker"] {
+        run(action)?;
+    }
+    assert!(commands.borrow().is_empty() && dialog("Removal confirmation").is_none());
+    run("remove-unused-categories")?;
+    run("remove-unused-tags")?;
+    let unused_categories = Asked::RemoveCategories(vec!["music".to_owned()]);
+    assert_eq!(commands.take(), [unused_categories, Asked::RemoveTags(vec![unused])]);
+
+    // Only the torrents that the sidebar lets through, selected or not.
+    choose(main.sidebar(), "Tags", "used (1)")?;
+    main.list().table.model().ok_or("no model")?.unselect_all();
+    run("force-start-shown")?;
+    run("stop-shown")?;
+    run("remove-tag")?;
+    let start = Asked::Start(vec![tagged], OperatingMode::Forced);
+    assert_eq!(commands.take(), [start, Asked::Stop(vec![tagged]), Asked::RemoveTags(vec![used])]);
+    run("remove-shown")?;
+    click(&dialog("Remove torrent(s)").ok_or("no question")?, "Remove torrent")?;
+    assert_eq!(commands.take(), [Asked::Remove(vec![tagged], false)]);
+    choose(main.sidebar(), "Tags", "All (3)")?;
+    choose(main.sidebar(), "Categories", "films (1)")?;
+    run("remove-category")?;
+    assert_eq!(commands.take(), [Asked::RemoveCategories(vec!["films".to_owned()])]);
+
+    run("add-tag")?;
+    let adding = dialog("Add tag").ok_or("no dialog for a tag")?;
+    let entry = find::<Entry>(adding.upcast_ref(), &|_| true).ok_or("no entry")?;
+    for (text, message) in [("a,b", "Tag name 'a,b' is invalid"), ("used", "Tag name already exists.")] {
+        entry.set_text(text);
+        click(&adding, "OK")?;
+        dismiss(message)?;
+    }
+    entry.set_text("new");
+    click(&adding, "OK")?;
+    assert!(dialog("Add tag").is_none());
+    assert_eq!(commands.take(), [Asked::AddTag(tag("new")?)]);
+
+    choose(main.sidebar(), "Trackers", "t.example (1)")?;
+    run("remove-tracker")?;
+    click(&dialog("Removal confirmation").ok_or("no question")?, "No")?;
+    assert!(commands.borrow().is_empty());
+    run("remove-tracker")?;
+    let question = dialog("Removal confirmation").ok_or("no question")?;
+    find::<CheckButton>(question.upcast_ref(), &|_| true).ok_or("no choice")?.set_active(true);
+    click(&question, "Yes")?;
+    run("remove-tracker")?;
+    assert_eq!(commands.take(), [(); 2].map(|()| Asked::RemoveTracker("t.example".to_owned())));
+    main.window.destroy();
+    Ok(())
+}
+
 fn dialog(title: &str) -> Option<Window> {
     let windows = Window::list_toplevels().into_iter().filter_map(|window| window.downcast::<Window>().ok());
     windows.filter(|window| window.is_visible()).find(|window| window.title().as_deref() == Some(title))
@@ -391,7 +473,7 @@ fn files_can_be_chosen_and_renamed() -> Outcome {
     common.set_text("/new");
     apply.emit_clicked();
     let message = "Absolute path isn't allowed: '/new/c.bin'.\nThere are 1 more renaming error(s).";
-    click(&wait_for("the error", || window_with(message))?, "_Close")?;
+    dismiss(message)?;
     assert!(apply.is_sensitive() && list.contents().paths()[1] == "t/new/c.bin");
     click(&batch, "Close")?;
     let size: String = settings.get("GUI/Layout/TorrentContentDialog", String::new());
@@ -427,6 +509,13 @@ fn window_with(text: &str) -> Option<Window> {
     let windows = Window::list_toplevels().into_iter().filter_map(|window| window.downcast::<Window>().ok());
     let is_wanted = |label: &Label| label.text() == text;
     windows.filter(|window| window.is_visible()).find(|window| find(window.upcast_ref(), &is_wanted).is_some())
+}
+
+/// Closes an alert. GTK lets go of it a little later, and must do so before the window behind it closes.
+fn dismiss(message: &str) -> Result<(), String> {
+    click(&wait_for(message, || window_with(message))?, "_Close")?;
+    while glib::MainContext::default().iteration(false) {}
+    Ok(())
 }
 
 fn the_manager_looks_after_its_dialogs() -> Outcome {
@@ -502,7 +591,7 @@ fn the_manager_looks_after_its_dialogs() -> Outcome {
     wait_for("the private torrent", || trackers("p"))?;
     add(&private, None);
     let refusal = "Trackers cannot be merged because it is a private torrent.";
-    click(&wait_for("the refusal", || window_with(refusal))?, "_Close")?;
+    dismiss(refusal)?;
     runtime.block_on(core.shut_down());
     Ok(())
 }

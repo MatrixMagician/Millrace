@@ -10,9 +10,8 @@ use gtk4::glib::{self, BoxedAnyObject, VariantTy};
 use gtk4::prelude::*;
 use gtk4::{
     AlertDialog, CheckButton, ColumnView, ColumnViewColumn, CustomSorter, GestureClick, Label, ListItem,
-    MultiSelection, NamedAction, PopoverMenu, ScrolledWindow, Shortcut, ShortcutController, ShortcutTrigger,
-    SignalListItemFactory, SortListModel, TreeExpander, TreeListModel, TreeListRow, TreeListRowSorter, Window, gdk,
-    graphene, pango,
+    MultiSelection, NamedAction, ScrolledWindow, Shortcut, ShortcutController, ShortcutTrigger, SignalListItemFactory,
+    SortListModel, TreeExpander, TreeListModel, TreeListRow, TreeListRowSorter, Window, gdk, pango,
 };
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::ContentLayout;
@@ -20,6 +19,7 @@ use mr_net::friendly_unit;
 use pcre2::bytes::Regex;
 
 use crate::batch_rename::{Failures, NewPaths, rename_files};
+use crate::context_menu::pop_up;
 use crate::dialogs::ask_for_name;
 use crate::file_tree::{Check, Contents, Node, Priority};
 use crate::text_filter::{PatternFormat, compile};
@@ -381,18 +381,8 @@ fn add_menu(cell: &gtk4::Widget, item: &ListItem, inner: &std::rc::Weak<Inner>, 
         if !item.is_selected() {
             inner.selection.select_item(item.position(), true);
         }
-        let point = graphene::Point::new(x as f32, y as f32);
-        let point = source.upgrade().and_then(|cell| cell.compute_point(&table, &point)).unwrap_or(point);
-        let menu = PopoverMenu::from_model(Some(&menu(inner.selected().len() == 1)));
-        menu.set_parent(&table);
-        menu.set_has_arrow(false);
-        menu.set_pointing_to(Some(&gdk::Rectangle::new(point.x() as i32, point.y() as i32, 1, 1)));
-        menu.connect_closed(|menu| {
-            let menu = menu.clone();
-            // The chosen action still needs the menu's place in the window.
-            glib::idle_add_local_once(move || menu.unparent());
-        });
-        menu.popup();
+        let Some(cell) = source.upgrade() else { return };
+        pop_up(&menu(inner.selected().len() == 1), &table, &cell, x, y);
     });
     cell.add_controller(click);
 }

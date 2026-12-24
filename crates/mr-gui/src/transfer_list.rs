@@ -181,6 +181,13 @@ impl TransferList {
         (0..count).filter_map(|index| model.item(selection.nth(index))).map(|row| torrent(&row).id).collect()
     }
 
+    /// Those that pass the filters, from top to bottom.
+    pub fn shown(&self) -> Vec<TorrentId> {
+        let model = self.table.model();
+        let rows = model.iter().flat_map(|model| model.iter::<gtk4::glib::Object>().flatten());
+        rows.map(|row| torrent(&row).id).collect()
+    }
+
     pub fn name(&self, id: TorrentId) -> Option<String> {
         self.rows.borrow().get(&id).map(|row| row.borrow::<Arc<TorrentView>>().name.clone())
     }

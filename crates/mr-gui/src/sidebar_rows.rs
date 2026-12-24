@@ -66,6 +66,26 @@ impl Section {
         }
     }
 
+    /// The entries of the context menu above those for the torrents, with their actions.
+    pub fn entries(self, selected: &Key) -> Vec<(&'static str, &'static str)> {
+        let has_name = selected.name().is_some();
+        let entries: &[(&str, &str, bool)] = match self {
+            Self::Status | Self::TrackerStatus => &[],
+            Self::Categories => &[
+                ("Remove category", "win.remove-category", true),
+                ("Remove unused categories", "win.remove-unused-categories", false),
+            ],
+            Self::Tags => &[
+                ("Add tag...", "win.add-tag", false),
+                ("Remove tag", "win.remove-tag", true),
+                ("Remove unused tags", "win.remove-unused-tags", false),
+            ],
+            Self::Trackers => &[("Remove tracker", "win.remove-tracker", true)],
+        };
+        let is_shown = |(_, _, needs_name): &&(&str, &str, bool)| has_name || !needs_name;
+        entries.iter().filter(is_shown).map(|(label, action, _)| (*label, *action)).collect()
+    }
+
     /// The first row, which accepts any torrent.
     pub fn any(self) -> Key {
         match self {
@@ -92,6 +112,29 @@ impl Section {
 }
 
 impl Key {
+    /// Of the category, tag or tracker. The rows for all torrents and for those without one have no name.
+    pub fn name(&self) -> Option<&str> {
+        match self {
+            Self::Category(name) | Self::Tag(name) | Self::Tracker(name) => {
+                name.as_deref().filter(|name| !name.is_empty())
+            }
+            Self::Status(_) | Self::Problem(_) => None,
+        }
+    }
+
+    /// The name of upstream's icon.
+    pub fn icon(&self) -> &'static str {
+        match self {
+            Self::Status(status) => status_icon(*status),
+            Self::Category(_) => "view-categories",
+            Self::Tag(_) => "tags",
+            Self::Problem(AnnounceProblem::Warning) => "tracker-warning",
+            Self::Problem(_) => "tracker-error",
+            Self::Tracker(Some(host)) if host.is_empty() => "trackerless",
+            Self::Tracker(_) => "trackers",
+        }
+    }
+
     pub fn apply(&self, filter: &mut TorrentFilter) {
         match self {
             Self::Status(status) => filter.status = *status,
@@ -139,6 +182,25 @@ fn status_name(status: StatusFilter) -> &'static str {
         StatusFilter::Checking => "Checking",
         StatusFilter::Moving => "Moving",
         StatusFilter::Errored => "Errored",
+    }
+}
+
+fn status_icon(status: StatusFilter) -> &'static str {
+    match status {
+        StatusFilter::All => "filter-all",
+        StatusFilter::Downloading => "downloading",
+        StatusFilter::Seeding => "upload",
+        StatusFilter::Completed => "checked-completed",
+        StatusFilter::Running => "torrent-start",
+        StatusFilter::Stopped => "stopped",
+        StatusFilter::Active => "filter-active",
+        StatusFilter::Inactive => "filter-inactive",
+        StatusFilter::Stalled => "filter-stalled",
+        StatusFilter::StalledUploading => "stalledUP",
+        StatusFilter::StalledDownloading => "stalledDL",
+        StatusFilter::Checking => "force-recheck",
+        StatusFilter::Moving => "set-location",
+        StatusFilter::Errored => "error",
     }
 }
 
@@ -248,8 +310,8 @@ mod tests {
     use std::sync::Arc;
 
     use mr_core::{
-        AnnounceStatus, Categories, SessionView, StatusFilter, Tag, TorrentFilter, TorrentId, TorrentState,
-        TorrentView, TrackerState, TrackerStatus,
+        AnnounceProblem, AnnounceStatus, Categories, SessionView, StatusFilter, Tag, TorrentFilter, TorrentId,
+        TorrentState, TorrentView, TrackerState, TrackerStatus,
     };
     use mr_engine::InfoHashes;
 
@@ -311,6 +373,20 @@ mod tests {
         let empty = texts(Section::Status, &SessionView::default(), options);
         assert_eq!(empty, ["All (0)"]);
         assert_counts(&view);
+    }
+
+    #[test]
+    fn only_named_rows_can_be_removed() {
+        let labels = |section: Section, key: Key| -> Vec<&str> {
+            section.entries(&key).into_iter().map(|(label, _)| label).collect()
+        };
+        let tag = |name: &str| Key::Tag(Some(name.to_owned()));
+        assert_eq!(labels(Section::Tags, tag("a")), ["Add tag...", "Remove tag", "Remove unused tags"]);
+        for key in [Key::Tag(None), tag("")] {
+            assert_eq!(labels(Section::Tags, key), ["Add tag...", "Remove unused tags"]);
+        }
+        assert!(labels(Section::Trackers, Key::Problem(AnnounceProblem::Warning)).is_empty());
+        assert!(labels(Section::Status, Section::Status.any()).is_empty());
     }
 
     #[test]

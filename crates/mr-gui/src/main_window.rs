@@ -11,10 +11,11 @@ use gtk4::{
     Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, Window,
 };
 use mr_config::SettingsStore;
-use mr_core::{OperatingMode, QueueStep, SessionStatus, SessionView, TorrentId};
+use mr_core::{OperatingMode, QueueStep, SessionStatus, SessionView, Tag, TorrentId};
 use mr_net::friendly_unit;
 
-use crate::dialogs::{ask_for_links, confirm_removal};
+use crate::dialogs::{ask_for_links, ask_for_tag, confirm_removal, confirm_tracker_removal};
+use crate::sidebar_rows::Section;
 use crate::{FILTER_COLUMNS, Sidebar, StatusBar, TextFilter, TransferList, icons};
 
 const TITLE: &str = concat!("Millrace ", env!("CARGO_PKG_VERSION"));
@@ -37,6 +38,11 @@ pub enum Command {
     Remove(Vec<TorrentId>, bool),
     /// Paths and links.
     Add(Vec<String>),
+    RemoveCategories(Vec<String>),
+    AddTag(Tag),
+    RemoveTags(Vec<Tag>),
+    /// From every torrent, by its host.
+    RemoveTracker(String),
     PauseSession,
     ResumeSession,
     UseAlternativeLimits(bool),
@@ -166,6 +172,10 @@ impl MainWindow {
     pub fn list(&self) -> &TransferList {
         &self.inner.list
     }
+
+    pub fn sidebar(&self) -> &Sidebar {
+        &self.inner.sidebar
+    }
 }
 
 impl Inner {
@@ -179,8 +189,41 @@ impl Inner {
         self.on("pause-session", |inner| inner.send(Command::PauseSession));
         self.on("resume-session", |inner| inner.send(Command::ResumeSession));
         self.on("quit", |inner| inner.send(Command::Quit));
-        self.on("remove", |inner| inner.remove_selected(false));
-        self.on("remove-with-content", |inner| inner.remove_selected(true));
+        self.on("remove", |inner| inner.remove(inner.list.selected(), false));
+        self.on("remove-with-content", |inner| inner.remove(inner.list.selected(), true));
+        self.on("start-shown", |inner| inner.send(Command::Start(inner.list.shown(), OperatingMode::AutoManaged)));
+        self.on("force-start-shown", |inner| inner.send(Command::Start(inner.list.shown(), OperatingMode::Forced)));
+        self.on("stop-shown", |inner| inner.send(Command::Stop(inner.list.shown())));
+        self.on("remove-shown", |inner| inner.remove(inner.list.shown(), false));
+        self.on("remove-category", |inner| {
+            let category = inner.sidebar.selected(Section::Categories);
+            inner.send(Command::RemoveCategories(category.into_iter().collect()));
+        });
+        self.on("remove-unused-categories", |inner| {
+            inner.send(Command::RemoveCategories(inner.unused(Section::Categories)));
+        });
+        self.on("add-tag", |inner| {
+            let known = inner.sidebar.names(Section::Tags).into_iter().map(|(name, _)| name).collect();
+            let weak = Rc::downgrade(inner);
+            ask_for_tag(&inner.window, known, move |tag| {
+                weak.upgrade().inspect(|inner| inner.send(Command::AddTag(tag.clone())));
+            });
+        });
+        self.on("remove-tag", |inner| {
+            let tag = inner.sidebar.selected(Section::Tags).and_then(|name| Tag::new(&name));
+            inner.send(Command::RemoveTags(tag.into_iter().collect()));
+        });
+        self.on("remove-unused-tags", |inner| {
+            let tags = inner.unused(Section::Tags);
+            inner.send(Command::RemoveTags(tags.iter().filter_map(|name| Tag::new(name)).collect()));
+        });
+        self.on("remove-tracker", |inner| {
+            let Some(host) = inner.sidebar.selected(Section::Trackers) else { return };
+            let (weak, removed) = (Rc::downgrade(inner), host.clone());
+            confirm_tracker_removal(&inner.window, &inner.settings, &host, move || {
+                weak.upgrade().inspect(|inner| inner.send(Command::RemoveTracker(removed.clone())));
+            });
+        });
         self.on("open", Self::open_files);
         self.on("open-links", |inner| {
             let weak = Rc::downgrade(inner);
@@ -215,8 +258,13 @@ impl Inner {
         });
     }
 
-    fn remove_selected(self: &Rc<Self>, removes_content: bool) {
-        let ids = self.list.selected();
+    /// The categories or tags that no torrent has.
+    fn unused(&self, section: Section) -> Vec<String> {
+        let names = self.sidebar.names(section).into_iter();
+        names.filter(|(_, count)| *count == 0).map(|(name, _)| name).collect()
+    }
+
+    fn remove(self: &Rc<Self>, ids: Vec<TorrentId>, removes_content: bool) {
         let Some(name) = ids.first().and_then(|id| self.list.name(*id)) else { return };
         if !self.settings.get(CONFIRMS_REMOVAL, true) {
             return self.send(Command::Remove(ids, removes_content));
@@ -285,7 +333,8 @@ impl Inner {
             Command::Start(ids, _) | Command::Stop(ids) | Command::MoveInQueue(ids, _) | Command::Remove(ids, _) => {
                 ids.is_empty()
             }
-            Command::Add(sources) => sources.is_empty(),
+            Command::Add(names) | Command::RemoveCategories(names) => names.is_empty(),
+            Command::RemoveTags(tags) => tags.is_empty(),
             _ => false,
         };
         if !is_empty {

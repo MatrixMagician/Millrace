@@ -7,7 +7,7 @@ use std::time::Duration;
 use gtk4::prelude::*;
 use gtk4::{AlertDialog, Window, gdk, glib};
 use mr_config::SettingsStore;
-use mr_core::{Addition, CoreHandle, Session};
+use mr_core::{Addition, CoreHandle, Session, SessionView, TorrentId, tracker_host};
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -46,6 +46,17 @@ pub fn run(
     let main = MainWindow::new(settings, move |command| match command {
         Command::Quit => quit(),
         Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
+        Command::RemoveTracker(host) => {
+            let (session, found) = (session.clone(), trackers_of(&session.view(), &host));
+            glib::spawn_future_local(async move {
+                let remove = move |session: &mut Session| {
+                    for (id, urls) in found {
+                        session.remove_trackers(id, &urls);
+                    }
+                };
+                session.call(remove).await
+            });
+        }
         command => {
             let session = session.clone();
             // The new view shows the effect.
@@ -73,6 +84,15 @@ pub fn run(
     main.window.destroy();
 }
 
+/// The URLs with that host, for every torrent that has any.
+fn trackers_of(view: &SessionView, host: &str) -> Vec<(TorrentId, Vec<String>)> {
+    let torrents = view.torrents.values().map(|torrent| {
+        let urls = torrent.trackers.iter().map(|tracker| &tracker.url);
+        (torrent.id, urls.filter(|url| tracker_host(url) == host).cloned().collect::<Vec<_>>())
+    });
+    torrents.filter(|(_, urls)| !urls.is_empty()).collect()
+}
+
 fn apply(session: &mut Session, command: Command) {
     match command {
         // A torrent that is gone in the meantime needs nothing.
@@ -95,7 +115,21 @@ fn apply(session: &mut Session, command: Command) {
         Command::PauseSession => session.pause(),
         Command::ResumeSession => session.resume(),
         Command::UseAlternativeLimits(enabled) => session.use_alternative_limits(enabled),
+        Command::RemoveCategories(names) => {
+            // One may be gone already, together with the category above it.
+            for name in names {
+                session.remove_category(&name);
+            }
+        }
+        Command::AddTag(tag) => {
+            session.create_tag(&tag);
+        }
+        Command::RemoveTags(tags) => {
+            for tag in tags {
+                session.delete_tag(&tag);
+            }
+        }
         // These are not for the session itself.
-        Command::Add(_) | Command::Quit => {}
+        Command::Add(_) | Command::RemoveTracker(_) | Command::Quit => {}
     }
 }

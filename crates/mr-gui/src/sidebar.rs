@@ -5,15 +5,28 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use gtk4::gio::Menu;
 use gtk4::prelude::*;
-use gtk4::{Expander, Label, ListBox, ListBoxRow, Orientation, PolicyType, ScrolledWindow, SelectionMode, pango};
+use gtk4::{
+    Expander, GestureClick, Image, Label, ListBox, ListBoxRow, Orientation, PolicyType, ScrolledWindow, SelectionMode,
+    gdk, pango,
+};
 use mr_config::SettingsStore;
 use mr_core::{SessionView, StatusFilter, TorrentFilter};
 
+use crate::context_menu::pop_up;
+use crate::icons;
 use crate::sidebar_rows::{Key, Options, Row, Section};
 
 const SELECTED_STATUS: &str = "TransferListFilters/selectedFilterIndex";
 const INDENT: i32 = 16;
+/// Of every section, for the torrents that the list shows.
+const TORRENT_ENTRIES: [(&str, &str); 4] = [
+    ("Start torrents", "win.start-shown"),
+    ("Force start torrents", "win.force-start-shown"),
+    ("Stop torrents", "win.stop-shown"),
+    ("Remove torrents", "win.remove-shown"),
+];
 
 pub struct Sidebar {
     pub widget: ScrolledWindow,
@@ -75,6 +88,18 @@ impl Sidebar {
                     inner.select(index, row);
                 }
             });
+            // Not the list itself, which drops its children when its rows change.
+            let (weak, owner) = (Rc::downgrade(&inner), column.downgrade());
+            let click = GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
+            click.connect_pressed(move |_, _, x, y| {
+                let (Some(inner), Some(owner)) = (weak.upgrade(), owner.upgrade()) else { return };
+                let list = &inner.lists[index];
+                if let Some(row) = list.list.row_at_y(y as i32) {
+                    list.list.select_row(Some(&row));
+                }
+                pop_up(&list.menu(), &owner, &list.list, x, y);
+            });
+            list.list.add_controller(click);
             let weak = Rc::downgrade(&inner);
             list.expander.connect_expanded_notify(move |expander| {
                 if let Some(inner) = weak.upgrade() {
@@ -88,6 +113,19 @@ impl Sidebar {
 
     pub fn filter(&self) -> TorrentFilter {
         self.inner.shown.borrow().clone()
+    }
+
+    /// The name of the selected category, tag or tracker.
+    pub fn selected(&self, section: Section) -> Option<String> {
+        let list = self.inner.lists.iter().find(|list| list.section == section)?;
+        list.selected.borrow().name().map(str::to_owned)
+    }
+
+    /// The categories, tags or trackers with the numbers of their torrents.
+    pub fn names(&self, section: Section) -> Vec<(String, usize)> {
+        let lists = self.inner.lists.iter().filter(|list| list.section == section);
+        let named = |row: &Row| Some((row.key.name()?.to_owned(), row.count));
+        lists.flat_map(|list| list.rows.borrow().iter().filter_map(named).collect::<Vec<_>>()).collect()
     }
 
     pub fn set_visible(&self, is_visible: bool) {
@@ -163,6 +201,18 @@ impl Inner {
 }
 
 impl List {
+    fn menu(&self) -> Menu {
+        let menu = Menu::new();
+        for entries in [&self.section.entries(&self.selected.borrow())[..], &TORRENT_ENTRIES] {
+            let section = Menu::new();
+            for (label, action) in entries {
+                section.append(Some(label), Some(action));
+            }
+            menu.append_section(None, &section);
+        }
+        menu
+    }
+
     fn update(&self, rows: Vec<Row>) {
         let is_same_list = {
             let shown = self.rows.borrow();
@@ -187,10 +237,12 @@ impl List {
                 .label(row.text())
                 .tooltip_text(row.text())
                 .xalign(0.0)
-                .margin_start(indent)
                 .ellipsize(pango::EllipsizeMode::End)
                 .build();
-            self.list.append(&label);
+            let content = gtk4::Box::builder().spacing(6).margin_start(indent).build();
+            content.append(&Image::from_icon_name(&icons::name(row.key.icon())));
+            content.append(&label);
+            self.list.append(&content);
         }
         let selected = rows.iter().position(|row| row.key == *self.selected.borrow());
         if selected.is_none() {
@@ -202,6 +254,6 @@ impl List {
     }
 
     fn label(&self, index: usize) -> Option<Label> {
-        self.list.row_at_index(i32::try_from(index).ok()?)?.child()?.downcast().ok()
+        self.list.row_at_index(i32::try_from(index).ok()?)?.child()?.last_child()?.downcast().ok()
     }
 }

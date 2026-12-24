@@ -18,6 +18,7 @@ use crate::icons;
 use crate::saved_size::keep_size;
 
 const REMOVES_CONTENT: &str = "Preferences/General/DeleteTorrentsFilesAsDefault";
+const CONFIRMS_TRACKER_REMOVAL: &str = "GUI/ConfirmActions/RemoveTrackerFromAllTorrents";
 
 pub fn new_dialog(parent: &Window, title: &str) -> (Window, gtk4::Box) {
     let content = gtk4::Box::new(Orientation::Vertical, 12);
@@ -175,21 +176,86 @@ pub fn choose_tags(
 
 /// Asks for a new name. The part before the extension is selected if it `is_file`.
 pub fn ask_for_name(parent: &Window, name: &str, is_file: bool, on_accept: impl Fn(&str) + 'static) {
-    let (window, content) = new_dialog(parent, "Renaming");
-    content.append(&Label::builder().label("New name:").xalign(0.0).build());
-    let entry = Entry::builder().text(name).activates_default(true).width_chars(50).build();
+    let stem = name.rfind('.').filter(|dot| is_file && *dot > 0).map_or(name, |dot| &name[..dot]);
+    let selected = i32::try_from(stem.chars().count()).unwrap_or(-1);
+    ask_for_text(parent, ("Renaming", "New name:"), name, selected, move |_, name| {
+        on_accept(name);
+        true
+    });
+}
+
+/// Asks for a tag that is not among the `known` ones. Ported from `TagFilterWidget::addTag`.
+pub fn ask_for_tag(parent: &Window, known: Vec<String>, on_accept: impl Fn(Tag) + 'static) {
+    ask_for_text(parent, ("Add tag", "Tag:"), "", 0, move |window, text| {
+        let problem = match Tag::new(text) {
+            None if text.trim().is_empty() => return true,
+            None => ("Invalid tag name", format!("Tag name '{text}' is invalid")),
+            Some(tag) if known.iter().any(|name| name == tag.as_str()) => {
+                ("Tag exists", "Tag name already exists.".to_owned())
+            }
+            Some(tag) => {
+                on_accept(tag);
+                return true;
+            }
+        };
+        AlertDialog::builder().message(problem.0).detail(problem.1).modal(true).build().show(Some(window));
+        false
+    });
+}
+
+/// The dialog closes once `on_accept` returns true.
+fn ask_for_text(
+    parent: &Window,
+    (title, label): (&str, &str),
+    text: &str,
+    selected: i32,
+    on_accept: impl Fn(&Window, &str) -> bool + 'static,
+) {
+    let (window, content) = new_dialog(parent, title);
+    content.append(&Label::builder().label(label).xalign(0.0).build());
+    let entry = Entry::builder().text(text).activates_default(true).width_chars(50).build();
     content.append(&entry);
     let (_, accept) = add_buttons(&window, &content, "OK");
     window.set_default_widget(Some(&accept));
-    let (typed, closed) = (entry.clone(), window.downgrade());
+    let (typed, asking) = (entry.clone(), window.downgrade());
     accept.connect_clicked(move |_| {
-        on_accept(&typed.text());
-        closed.upgrade().inspect(Window::close);
+        let Some(window) = asking.upgrade() else { return };
+        if on_accept(&window, &typed.text()) {
+            window.close();
+        }
     });
     window.present();
     entry.grab_focus();
-    let stem = name.rfind('.').filter(|dot| is_file && *dot > 0).map_or(name, |dot| &name[..dot]);
-    entry.select_region(0, i32::try_from(stem.chars().count()).unwrap_or(-1));
+    entry.select_region(0, selected);
+}
+
+/// Asks before a tracker goes from every torrent. Ported from `TrackersFilterWidget::onRemoveTrackerTriggered`.
+pub fn confirm_tracker_removal(
+    parent: &Window,
+    settings: &Arc<SettingsStore>,
+    host: &str,
+    on_accept: impl Fn() + 'static,
+) {
+    if !settings.get(CONFIRMS_TRACKER_REMOVAL, true) {
+        return on_accept();
+    }
+    let (window, content) = new_dialog(parent, "Removal confirmation");
+    let question = format!("Are you sure you want to remove tracker \"{host}\" from all torrents?");
+    content.append(&Label::builder().label(question).wrap(true).max_width_chars(60).xalign(0.0).build());
+    let never_again = CheckButton::with_label("Don't ask me again.");
+    content.append(&never_again);
+    let (cancel, accept) = add_buttons(&window, &content, "Yes");
+    cancel.set_label("No");
+    let (settings, closed) = (Arc::clone(settings), window.downgrade());
+    accept.connect_clicked(move |_| {
+        if never_again.is_active() {
+            settings.set(CONFIRMS_TRACKER_REMOVAL, &false);
+        }
+        on_accept();
+        closed.upgrade().inspect(Window::close);
+    });
+    gtk4::prelude::GtkWindowExt::set_focus(&window, Some(&cancel));
+    window.present();
 }
 
 /// Asks for links to add. Those in the clipboard are filled in.
