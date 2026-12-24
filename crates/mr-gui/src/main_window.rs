@@ -184,7 +184,7 @@ impl Inner {
         self.on("open", Self::open_files);
         self.on("open-links", |inner| {
             let weak = Rc::downgrade(inner);
-            ask_for_links(&inner.window, move |links| {
+            ask_for_links(&inner.window, &inner.settings, move |links| {
                 weak.upgrade().inspect(|inner| inner.send(Command::Add(links.clone())));
             });
         });

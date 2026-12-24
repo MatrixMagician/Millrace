@@ -201,6 +201,14 @@ impl Contents {
         Ok(())
     }
 
+    /// Gives a file a new path. An error has upstream's text for the user.
+    pub fn move_file(&mut self, file: usize, new: &Utf8Path) -> Result<(), String> {
+        let paths = self.paths.iter().map(Utf8PathBuf::as_path);
+        let (index, path) = plan_file_rename(paths, &self.paths[file], new)?;
+        self.paths[index] = path;
+        Ok(())
+    }
+
     /// The top of the tree, sorted by name. A folder is shown if its name matches, or that of anything below it.
     pub fn tree(&self, is_match: &dyn Fn(&str) -> bool) -> Vec<Rc<Node>> {
         let files = self.paths.iter().map(|path| path.as_str()).enumerate().collect();

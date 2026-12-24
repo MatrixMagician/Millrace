@@ -1513,6 +1513,7 @@ dependencies = [
  "mr-engine",
  "mr-net",
  "pcre2",
+ "serde_json",
  "tempfile",
  "tokio",
 ]

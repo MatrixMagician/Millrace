@@ -10,8 +10,8 @@ use gtk4::gio::{File, Menu, SimpleAction, SimpleActionGroup};
 use gtk4::glib::{self, Propagation, VariantTy};
 use gtk4::prelude::*;
 use gtk4::{
-    AlertDialog, Align, Button, CheckButton, DropDown, Entry, FileDialog, Frame, Grid, Label, MenuButton, NamedAction,
-    Orientation, Paned, PolicyType, ScrolledWindow, Shortcut, ShortcutTrigger, Spinner, StringList, Window, pango,
+    AlertDialog, Align, Button, CheckButton, DropDown, Entry, FileDialog, Frame, Grid, Label, MenuButton, Orientation,
+    Paned, PolicyType, ScrolledWindow, Spinner, StringList, Window, pango,
 };
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_core::{AddOptions, ContentLayout, LoadedTorrent, SessionSettings, SessionView, StopCondition, Tag, free_space};
@@ -20,9 +20,10 @@ use mr_net::friendly_unit;
 
 use crate::columns::{date, hash};
 use crate::compare::natural;
-use crate::dialogs::{add_shortcut, choose_tags};
+use crate::dialogs::{choose_tags, close_on_escape};
 use crate::file_list::FileList;
 use crate::file_tree::{Contents, Priority};
+use crate::saved_size::keep_size;
 use crate::text_filter::PatternFormat;
 
 pub const ENABLED: &str = "AddNewTorrentDialog/Enabled";
@@ -31,6 +32,7 @@ const DOWNLOAD_PATHS: &str = "AddNewTorrentDialog/DownloadPathHistory";
 const HISTORY_LENGTH: &str = "AddNewTorrentDialog/SavePathHistoryLength";
 const REMEMBERS_PATH: &str = "AddNewTorrentDialog/RememberLastSavePath";
 const DEFAULT_CATEGORY: &str = "AddNewTorrentDialog/DefaultCategory";
+const SPLITTER: &str = "GUI/Layout/AddNewTorrentDialogSplitter";
 const FILTER_FORMAT: &str = "GUI/AddNewTorrentDialog/FilterPatternFormat";
 const AUTOMATIC: u32 = 1;
 
@@ -348,16 +350,25 @@ impl AddDialog {
         content.set_margin_bottom(8);
         content.set_margin_start(8);
         content.set_margin_end(8);
-        let window = Window::builder().default_width(1000).default_height(740).child(&content).build();
+        let window = Window::builder().child(&content).build();
+        keep_size(&window, &settings, "AddNewTorrentDialog", (1000, 740));
+        let position = settings.get(SPLITTER, 0);
+        if position > 0 {
+            halves.set_position(position);
+        }
+        let saved = Arc::clone(&settings);
+        window.connect_close_request(move |_| {
+            saved.set(SPLITTER, &halves.position());
+            Propagation::Proceed
+        });
         window.set_transient_for(parent);
         window.set_default_widget(Some(&accept));
-        let escape = ShortcutTrigger::parse_string("Escape");
-        add_shortcut(&window, Shortcut::new(escape, Some(NamedAction::new("window.close"))));
+        close_on_escape(&window);
 
         let manual = RefCell::new(first_paths(&settings, &session, &given));
         let inner = Rc::new_cyclic(|weak: &std::rc::Weak<Inner>| {
             let changed = weak.clone();
-            let files = FileList::new(move || {
+            let files = FileList::new(Arc::clone(&settings), move || {
                 changed.upgrade().inspect(|inner| inner.show_size());
             });
             right.append(&files.widget);
@@ -641,7 +652,7 @@ impl Inner {
 
     fn edit_tags(self: &Rc<Self>) {
         let weak = Rc::downgrade(self);
-        choose_tags(&self.window, &self.view.tags, &self.tags.borrow(), move |tags| {
+        choose_tags(&self.window, &self.settings, &self.view.tags, &self.tags.borrow(), move |tags| {
             let Some(inner) = weak.upgrade() else { return };
             *inner.tags.borrow_mut() = tags;
             inner.show_tags();

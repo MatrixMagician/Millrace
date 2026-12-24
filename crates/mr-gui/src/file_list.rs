@@ -3,6 +3,7 @@
 use std::cell::{Cell, Ref, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gtk4::gio::{ListStore, Menu, SimpleAction, SimpleActionGroup};
 use gtk4::glib::{self, BoxedAnyObject, VariantTy};
@@ -13,11 +14,12 @@ use gtk4::{
     SignalListItemFactory, SortListModel, TreeExpander, TreeListModel, TreeListRow, TreeListRowSorter, Window, gdk,
     graphene, pango,
 };
-use mr_config::Utf8PathBuf;
+use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::ContentLayout;
 use mr_net::friendly_unit;
 use pcre2::bytes::Regex;
 
+use crate::batch_rename::{Failures, NewPaths, rename_files};
 use crate::dialogs::ask_for_name;
 use crate::file_tree::{Check, Contents, Node, Priority};
 use crate::text_filter::{PatternFormat, compile};
@@ -40,6 +42,7 @@ impl Column {
 }
 
 struct Inner {
+    settings: Arc<SettingsStore>,
     contents: RefCell<Contents>,
     /// `Some(None)` is a pattern that is not valid.
     filter: RefCell<Option<Option<Regex>>>,
@@ -78,7 +81,7 @@ fn as_item(item: &glib::Object) -> ListItem {
 
 impl FileList {
     /// `on_change` runs after a change of priorities by the user.
-    pub fn new(on_change: impl Fn() + 'static) -> Self {
+    pub fn new(settings: Arc<SettingsStore>, on_change: impl Fn() + 'static) -> Self {
         let top = ListStore::new::<BoxedAnyObject>();
         let tree = TreeListModel::new(top.clone(), false, false, |object| {
             let node = node(object);
@@ -88,6 +91,7 @@ impl FileList {
         let sorter = TreeListRowSorter::new(table.sorter());
         let selection = MultiSelection::new(Some(SortListModel::new(Some(tree.clone()), Some(sorter))));
         let inner = Rc::new(Inner {
+            settings,
             contents: RefCell::default(),
             filter: RefCell::default(),
             top,
@@ -247,13 +251,40 @@ impl Inner {
 
     fn rename(&self, node: &Node, name: &str) -> Result<(), String> {
         self.contents.borrow_mut().rename(node, name)?;
-        let open = self.rows().filter(TreeListRow::is_expanded).filter_map(|row| node_of_row(&row));
-        let open: HashSet<Utf8PathBuf> = open.map(|node| node.path.clone()).collect();
+        let open = self.open_folders();
         let renamed = node.path.with_file_name(name.trim());
         self.rebuild();
         // As in upstream, a folder opens when it gets a new name.
         self.expand(|node| open.contains(&node.path) || node.path.starts_with(&renamed));
         Ok(())
+    }
+
+    fn open_folders(&self) -> HashSet<Utf8PathBuf> {
+        let open = self.rows().filter(TreeListRow::is_expanded).filter_map(|row| node_of_row(&row));
+        open.map(|node| node.path.clone()).collect()
+    }
+
+    fn rename_many(self: &Rc<Self>, table: &ColumnView) {
+        let Some(window) = table.root().and_downcast::<Window>() else { return };
+        let files = self.selected().iter().flat_map(|node| node.files()).collect();
+        let paths = self.contents.borrow().paths().to_vec();
+        let weak = Rc::downgrade(self);
+        rename_files(&window, &self.settings, paths, &files, move |new| {
+            weak.upgrade().map(|inner| inner.move_files(new)).unwrap_or_default()
+        });
+    }
+
+    fn move_files(&self, new: &NewPaths) -> Failures {
+        let mut failures = Failures::new();
+        for (file, path) in new {
+            if let Err(message) = self.contents.borrow_mut().move_file(*file, path) {
+                failures.push((*file, message));
+            }
+        }
+        let open = self.open_folders();
+        self.rebuild();
+        self.expand(|node| open.contains(&node.path));
+        failures
     }
 
     fn show(&self, column: Column, item: &ListItem) {
@@ -371,6 +402,7 @@ fn menu(is_single: bool) -> Menu {
     if is_single {
         menu.append(Some("Rename..."), Some("files.rename"));
     }
+    menu.append(Some("Batch rename..."), Some("files.batch-rename"));
     let (priorities, by_order) = (Menu::new(), Menu::new());
     for priority in [Priority::Ignored, Priority::Normal, Priority::High, Priority::Maximum] {
         let number = priority.number().unwrap_or_default();
@@ -398,6 +430,13 @@ fn add_actions(table: &ColumnView, inner: &Rc<Inner>) {
         "rename",
         Box::new(move |inner| {
             window.upgrade().inspect(|table| inner.rename_selected(table));
+        }),
+    );
+    let window = table.downgrade();
+    add(
+        "batch-rename",
+        Box::new(move |inner| {
+            window.upgrade().inspect(|table| inner.rename_many(table));
         }),
     );
     add("toggle", Box::new(|inner| inner.toggle_selected()));

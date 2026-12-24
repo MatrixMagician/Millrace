@@ -20,7 +20,8 @@ use crate::text_filter::TextFilter;
 /// A bar is at least 150 pixels wide by default, so a narrow column would cut it off and show too much progress.
 /// The rows of the sidebar are made for few entries, and leave no room for the counts.
 const STYLE: &str = "columnview progressbar > trough, columnview progressbar > trough > progress { min-width: 0; } \
-    .navigation-sidebar > row { min-height: 0; margin: 0; padding: 2px 6px; }";
+    .navigation-sidebar > row { min-height: 0; margin: 0; padding: 2px 6px; } \
+    editablelabel.changed { font-style: italic; }";
 
 /// The cells on the screen. Only these are compared with a new view of the session.
 type Bound = Rc<RefCell<Vec<(Column, ListItem)>>>;

@@ -5,17 +5,19 @@ use std::io::{BufRead, BufReader};
 use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{Button, CheckButton, Entry, Expander, IconTheme, Label, ListBox, TextView, Widget, Window, gdk, gio, glib};
-use mr_config::{SettingsStore, Utf8PathBuf};
+use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
-    AddOptions, OperatingMode, QueueStep, SessionSettings, SessionView, ShareLimits, StatusFilter, StopCondition, Tag,
-    TorrentFilter, TorrentId, TorrentState, TorrentView,
+    AddOptions, Addition, Core, CoreConfig, Identity, OperatingMode, QueueStep, SessionSettings, SessionView,
+    ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView,
 };
 use mr_engine::{AddParams, InfoHashes, LoadLimits, TorrentStatus};
 use mr_gui::{
-    AddDialog, Command as Asked, Contents, FileList, MainWindow, PatternFormat, Priority, Sidebar, TransferList, icons,
+    AddDialog, AddManager, Command as Asked, Contents, FileList, MainWindow, PatternFormat, Priority, Sidebar,
+    TransferList, icons,
 };
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
@@ -60,7 +62,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 7] = [
+    let tests: [(&str, Test); 8] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -68,6 +70,7 @@ fn run_tests() -> Outcome {
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
         ("files_can_be_chosen_and_renamed", files_can_be_chosen_and_renamed),
         ("the_add_dialog_collects_options", the_add_dialog_collects_options),
+        ("the_manager_looks_after_its_dialogs", the_manager_looks_after_its_dialogs),
     ];
     for (name, test) in tests {
         test().map_err(|error| format!("{name}: {error}"))?;
@@ -336,9 +339,11 @@ fn dialogs_ask_before_they_act() -> Outcome {
 }
 
 fn files_can_be_chosen_and_renamed() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
     let changes = Rc::new(RefCell::new(0));
     let counted = Rc::clone(&changes);
-    let list = FileList::new(move || *counted.borrow_mut() += 1);
+    let list = FileList::new(Arc::clone(&settings), move || *counted.borrow_mut() += 1);
     let window = Window::builder().child(&list.widget).default_width(600).default_height(400).build();
     window.present();
     let files = [("t/b.txt", 1), ("t/sub/c.bin", 2), ("t/sub/d.txt", 4)];
@@ -371,9 +376,134 @@ fn files_can_be_chosen_and_renamed() -> Outcome {
     assert_eq!(list.contents().paths()[0], "t/a.txt");
     assert_eq!(list.shown(), ["t", "t/sub", "t/a.txt"]);
 
+    model.select_item(1, true);
+    run("batch-rename")?;
+    let batch = dialog("Manage Torrent Content").ok_or("no batch dialog")?;
+    let common = find::<Entry>(batch.upcast_ref(), &|_| true).ok_or("no common path")?;
+    let is_apply = |button: &Button| button.label().as_deref() == Some("Apply");
+    let apply = find::<Button>(batch.upcast_ref(), &is_apply).ok_or("no button to apply")?;
+    assert_eq!((common.text().as_str(), apply.is_sensitive()), ("t/sub", false));
+    common.set_text("t/new");
+    assert!(apply.is_sensitive());
+    apply.emit_clicked();
+    assert_eq!(list.contents().paths(), ["t/a.txt", "t/new/c.bin", "t/new/d.txt"]);
+    assert_eq!((list.shown().len(), apply.is_sensitive()), (3, false));
+    common.set_text("/new");
+    apply.emit_clicked();
+    let message = "Absolute path isn't allowed: '/new/c.bin'.\nThere are 1 more renaming error(s).";
+    click(&wait_for("the error", || window_with(message))?, "_Close")?;
+    assert!(apply.is_sensitive() && list.contents().paths()[1] == "t/new/c.bin");
+    click(&batch, "Close")?;
+    let size: String = settings.get("GUI/Layout/TorrentContentDialog", String::new());
+    assert!(size.contains("\"width\":"), "{size}");
+
     list.set_all(Priority::Ignored);
     assert_eq!(list.contents().priorities(), [0, 0, 0]);
     window.destroy();
+    Ok(())
+}
+
+/// Lets the windows work until `check` finds something.
+fn wait_for<T>(what: &str, mut check: impl FnMut() -> Option<T>) -> Result<T, String> {
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(20) {
+        while glib::MainContext::default().iteration(false) {}
+        if let Some(found) = check() {
+            return Ok(found);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    Err(format!("no sign of {what}"))
+}
+
+/// Lets the windows and the session work, to see that nothing happens.
+fn pause() -> Result<(), String> {
+    let start = Instant::now();
+    wait_for("the pause", || (start.elapsed() > Duration::from_millis(300)).then_some(()))
+}
+
+/// The windows for questions have no title.
+fn window_with(text: &str) -> Option<Window> {
+    let windows = Window::list_toplevels().into_iter().filter_map(|window| window.downcast::<Window>().ok());
+    let is_wanted = |label: &Label| label.text() == text;
+    windows.filter(|window| window.is_visible()).find(|window| find(window.upcast_ref(), &is_wanted).is_some())
+}
+
+fn the_manager_looks_after_its_dialogs() -> Outcome {
+    const SETTINGS: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\nSession\\InterfaceAddress=127.0.0.1
+        Session\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\nSession\\RefreshInterval=100\n";
+    let folder = tempfile::tempdir()?;
+    let root = Utf8PathBuf::try_from(folder.path().to_owned())?;
+    std::fs::create_dir_all(root.join("test/config"))?;
+    std::fs::write(root.join("test/config/test.conf"), SETTINGS.replace("        ", ""))?;
+    let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
+    let profile = Arc::new(Profile::open("test", &options)?);
+    let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
+    let config = CoreConfig {
+        profile,
+        settings: Arc::clone(&settings),
+        log: Arc::default(),
+        identity: Identity { fingerprint: "-MR0100-".to_owned(), user_agent: "Millrace/test".to_owned() },
+        downloader: mr_net::Downloader::new(Arc::clone(&settings)),
+        torrenting_port: None,
+    };
+    let runtime = tokio::runtime::Runtime::new()?;
+    let core = runtime.block_on(Core::start(config))?;
+    let handle = core.handle.clone();
+    let manager = AddManager::new(handle.clone(), settings, runtime.handle().clone());
+    let add = |source: &str, skips_dialog: Option<bool>| {
+        manager.add(Addition { sources: vec![source.to_owned()], skips_dialog, ..Addition::default() });
+    };
+
+    // Only one dialog opens for a torrent, and to close it ends the search for its metadata.
+    let magnet = format!("magnet:?xt=urn:btih:{}&dn=linked", "1".repeat(40));
+    let hashes = AddParams::from_magnet(&magnet)?.info().info_hashes;
+    let is_known = || runtime.block_on(handle.call(move |session| session.is_known(&hashes)));
+    add(&magnet, None);
+    let first = wait_for("the dialog", || dialog("linked"))?;
+    wait_for("the search", || is_known().filter(|known| *known))?;
+    add(&magnet, None);
+    pause()?;
+    click(&first, "Cancel")?;
+    assert!(dialog("linked").is_none());
+    wait_for("the end of the search", || is_known().filter(|known| !known))?;
+
+    let file = |name: &str, private: &str| -> Result<(String, String), Box<dyn std::error::Error>> {
+        let info = format!("d6:lengthi5e4:name1:{name}12:piece lengthi16384e6:pieces20:{}{private}e", "a".repeat(20));
+        let data = format!("d4:info{info}e");
+        let path = root.join(format!("{name}.torrent"));
+        std::fs::write(&path, &data)?;
+        let limits =
+            SessionSettings::new(Arc::new(SettingsStore::open(root.join("none"))?), root.clone()).load_limits();
+        let hashes = AddParams::from_torrent(data.as_bytes(), limits)?.info().info_hashes;
+        Ok((path.to_string(), hashes.v1.iter().map(|byte| format!("{byte:02x}")).collect()))
+    };
+    let trackers = |name: &str| {
+        let view = handle.view();
+        let torrent = view.torrents.values().find(|torrent| torrent.name == name)?;
+        Some(torrent.trackers.iter().map(|tracker| tracker.url.clone()).collect::<Vec<_>>())
+    };
+    let (shared, hash) = file("s", "")?;
+    add(&shared, Some(true));
+    wait_for("the torrent", || trackers("s"))?;
+    let tracker = "http://127.0.0.1:9/announce";
+    let question = "Torrent 's' is already in the transfer list. Do you want to merge trackers from new source?";
+    let again = format!("magnet:?xt=urn:btih:{hash}&tr={tracker}");
+    add(&again, None);
+    click(&wait_for("the question", || window_with(question))?, "No")?;
+    pause()?;
+    assert_eq!(trackers("s"), Some(Vec::new()));
+    add(&again, None);
+    click(&wait_for("the question", || window_with(question))?, "Yes")?;
+    wait_for("the tracker", || trackers("s").filter(|urls| *urls == [tracker]))?;
+
+    let (private, _) = file("p", "7:privatei1e")?;
+    add(&private, Some(true));
+    wait_for("the private torrent", || trackers("p"))?;
+    add(&private, None);
+    let refusal = "Trackers cannot be merged because it is a private torrent.";
+    click(&wait_for("the refusal", || window_with(refusal))?, "_Close")?;
+    runtime.block_on(core.shut_down());
     Ok(())
 }
 

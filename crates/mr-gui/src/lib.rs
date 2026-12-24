@@ -3,6 +3,7 @@
 mod add_dialog;
 mod add_manager;
 mod application;
+mod batch_rename;
 mod columns;
 mod compare;
 mod dialogs;
@@ -10,6 +11,7 @@ mod file_list;
 mod file_tree;
 pub mod icons;
 mod main_window;
+mod saved_size;
 mod sidebar;
 mod sidebar_rows;
 mod status_bar;
@@ -19,6 +21,7 @@ mod text_filter;
 mod transfer_list;
 
 pub use add_dialog::AddDialog;
+pub use add_manager::AddManager;
 pub use application::{open, run, show_notice};
 pub use columns::Column;
 pub use file_list::FileList;

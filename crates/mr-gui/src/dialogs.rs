@@ -15,10 +15,11 @@ use mr_config::SettingsStore;
 use mr_core::{Tag, is_link};
 
 use crate::icons;
+use crate::saved_size::keep_size;
 
 const REMOVES_CONTENT: &str = "Preferences/General/DeleteTorrentsFilesAsDefault";
 
-fn new_dialog(parent: &Window, title: &str) -> (Window, gtk4::Box) {
+pub fn new_dialog(parent: &Window, title: &str) -> (Window, gtk4::Box) {
     let content = gtk4::Box::new(Orientation::Vertical, 12);
     content.set_margin_top(12);
     content.set_margin_bottom(12);
@@ -31,12 +32,19 @@ fn new_dialog(parent: &Window, title: &str) -> (Window, gtk4::Box) {
         .destroy_with_parent(true)
         .child(&content)
         .build();
-    let escape = ShortcutTrigger::parse_string("Escape");
-    add_shortcut(&window, Shortcut::new(escape, Some(NamedAction::new("window.close"))));
+    close_on_escape(&window);
     (window, content)
 }
 
-pub fn add_shortcut(window: &Window, shortcut: Shortcut) {
+/// Unless something inside the window uses the key, such as a name that is being edited.
+pub fn close_on_escape(window: &Window) {
+    let escape = ShortcutTrigger::parse_string("Escape");
+    let controller = ShortcutController::new();
+    controller.add_shortcut(Shortcut::new(escape, Some(NamedAction::new("window.close"))));
+    window.add_controller(controller);
+}
+
+fn add_shortcut(window: &Window, shortcut: Shortcut) {
     let controller = ShortcutController::new();
     controller.set_scope(ShortcutScope::Global);
     controller.add_shortcut(shortcut);
@@ -112,12 +120,13 @@ pub fn confirm_removal(
 /// Lets the user choose among the tags that are `known` and add new ones. Ported from `torrenttagsdialog.cpp`.
 pub fn choose_tags(
     parent: &Window,
+    settings: &Arc<SettingsStore>,
     known: &BTreeSet<Tag>,
     chosen: &BTreeSet<Tag>,
     on_accept: impl Fn(BTreeSet<Tag>) + 'static,
 ) {
     let (window, content) = new_dialog(parent, "Torrent Tags");
-    window.set_default_size(300, 360);
+    keep_size(&window, settings, "TorrentTagsDialog", (300, 360));
     let list = gtk4::Box::new(Orientation::Vertical, 4);
     let checks: Rc<RefCell<Vec<(Tag, CheckButton)>>> = Rc::default();
     let (shown, all) = (list.clone(), Rc::clone(&checks));
@@ -184,9 +193,9 @@ pub fn ask_for_name(parent: &Window, name: &str, is_file: bool, on_accept: impl 
 }
 
 /// Asks for links to add. Those in the clipboard are filled in.
-pub fn ask_for_links(parent: &Window, on_accept: impl Fn(Vec<String>) + 'static) {
+pub fn ask_for_links(parent: &Window, settings: &Arc<SettingsStore>, on_accept: impl Fn(Vec<String>) + 'static) {
     let (window, content) = new_dialog(parent, "Download from URLs");
-    window.set_default_size(500, 300);
+    keep_size(&window, settings, "DownloadFromURLDialog", (500, 300));
     content.append(&Label::builder().label("<b>Add torrent links</b>").use_markup(true).xalign(0.0).build());
     let text = TextView::new();
     content.append(&ScrolledWindow::builder().child(&text).vexpand(true).has_frame(true).build());
