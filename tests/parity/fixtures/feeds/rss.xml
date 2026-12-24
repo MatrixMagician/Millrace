@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss>
+<rss version="2.0" xmlns:torrent="http://example.com/ns">
+  <channel>
+    <title>Shows &amp; more</title>
+    <lastBuildDate>Tue, 01 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item><title> Show S01E01 720p </title><guid>one</guid><link>http://example.com/1</link>
+      <pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate><author> Someone </author>
+      <description>Text with <b>markup</b> &amp; an&nbsp;entity</description>
+      <enclosure url="{world}/v1.torrent" type="application/x-bittorrent" length="1"/></item>
+    <item><title>Show s1e2 1080p</title><guid>two</guid><pubDate>Tue, 01 Dec 2026 11:00:00 +0200</pubDate>
+      <link>magnet:?xt=urn:btih:2222222222222222222222222222222222222222&amp;dn=two</link></item>
+    <item><title>Show 01x03</title><guid>three</guid><pubDate>Tuesday, 01-Dec-26 08:30:00 EST</pubDate>
+      <enclosure url="{world}/v2.torrent"/><torrent:infoHash>abc</torrent:infoHash></item>
+    <item><title>Show S01E01 REPACK</title><guid>four</guid><pubDate>Tue, 01 Dec 2026 15:00 PST</pubDate><link>{world}/hybrid.torrent</link></item>
+    <item><title>Same guid</title><guid>one</guid><pubDate>Tue, 01 Dec 2026 16:00:00 GMT</pubDate></item>
+    <item><title>Only a title</title><pubDate>Tue Dec 01 17:00:00 2026</pubDate></item>
+    <item><description>Nothing names this one</description></item>
+    <item><title><![CDATA[Café <2026.12.01>]]></title><guid>cdata</guid><pubDate>Tue, 01 Dec 2026 18:00:00 Z</pubDate><category>a</category><category>b</category></item>
+  </channel>
+</rss>

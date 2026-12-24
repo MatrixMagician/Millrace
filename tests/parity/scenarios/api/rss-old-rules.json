@@ -1,0 +1,12 @@
+{
+  "about": "Rules from before 4.1 stay, and move to the new file.",
+  "named_settings": {"-rss": "old-rss/rules.conf"},
+  "steps": [
+    {"do": "GET rss/rules", "note": "from the old file"},
+    {"do": "POST rss/removeRule", "form": {"ruleName": "Bare"}},
+    {"do": "POST app/shutdown", "silent": true},
+    {"do": "restart"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "silent": true},
+    {"do": "GET rss/rules", "note": "from the new file"}
+  ]
+}

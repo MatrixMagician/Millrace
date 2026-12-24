@@ -24,6 +24,7 @@ mod smtp;
 #[cfg(test)]
 mod tests;
 mod tls;
+mod turns;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -37,11 +38,12 @@ pub use host_names::HostNames;
 pub use mail::Mailer;
 pub use report::{Reporter, Severity};
 pub use services::{Services, Sites};
-pub use size::friendly_unit;
+pub use size::{friendly_duration, friendly_unit, friendly_unit_with};
 
 use crate::dynamic_dns::DynamicDns;
 use crate::jar::Jar;
 use crate::limit::HostLimits;
+use crate::turns::Turns;
 
 /// Downloads files with the proxy and the cookies from the settings. Cheap to clone.
 #[derive(Clone)]
@@ -49,6 +51,7 @@ pub struct Downloader {
     settings: Arc<SettingsStore>,
     jar: Arc<Mutex<Jar>>,
     hosts: HostLimits,
+    turns: Turns,
     /// How long a transfer may stand still.
     timeout: Duration,
 }
@@ -62,6 +65,8 @@ pub(crate) struct Request<'a> {
     pub user_agent: Option<&'a str>,
     /// Name and password for a server that asks for them. Another server never gets them.
     pub credentials: Option<(&'a str, &'a str)>,
+    /// RSS has its own switch for the proxy.
+    pub is_feed: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,7 +96,7 @@ impl Downloader {
     pub fn new(settings: Arc<SettingsStore>) -> Self {
         let jar = Arc::new(Mutex::new(Jar::load(&settings)));
         // Qt's default transfer timeout.
-        Self { settings, jar, hosts: HostLimits::default(), timeout: Duration::from_secs(30) }
+        Self { settings, jar, hosts: HostLimits::default(), turns: Turns::default(), timeout: Duration::from_secs(30) }
     }
 
     /// Whether `download` can take this URL.
@@ -102,6 +107,22 @@ impl Downloader {
     /// `limit` is the largest answer to accept, in bytes. 0 means no limit.
     pub async fn download(&self, url: &str, limit: u64) -> Result<Downloaded, DownloadError> {
         self.fetch(Request { url, limit, ..Request::default() }).await
+    }
+
+    /// Downloads a feed or the icon of one.
+    pub async fn download_for_rss(&self, url: &str) -> Result<Downloaded, DownloadError> {
+        self.fetch(Request { url, is_feed: true, ..Request::default() }).await
+    }
+
+    /// Where the icon of a site usually is.
+    pub fn icon_url(url: &str) -> Option<String> {
+        let url = reqwest::Url::parse(url).ok()?;
+        Some(format!("{}://{}/favicon.ico", url.scheme(), url.host_str()?))
+    }
+
+    /// From now on, downloads from the host of `url` run one after the other with this pause between them.
+    pub fn take_turns(&self, url: &str, pause: Duration) {
+        self.turns.set(url, pause);
     }
 
     pub(crate) async fn fetch(&self, request: Request<'_>) -> Result<Downloaded, DownloadError> {

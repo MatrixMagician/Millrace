@@ -197,6 +197,79 @@ fn read_mail(mails: &Receiver<Vec<String>>) -> Result<(String, String, String)> 
     Ok((recipient.trim().to_owned(), subject.to_owned(), text.replace("\r\n", "\n")))
 }
 
+/// The example plugins of upstream and one that writes down each call, in a program that is driven through the
+/// Web API. Three handlers need failures that a script cannot cause, and `mr-plugins` tests those.
+#[test]
+fn plugins_hear_of_everything_that_happens() -> Result<()> {
+    const PROBE: &str = "NAME = 'Probe'\nVERSION = '0.1'\n\
+        for _, name in ipairs{'onDuplicateTorrentDetected', 'onTorrentsUpdated', 'onTorrentAdded', \
+        'onTorrentMetadataReady', 'onTorrentFinished', 'onTorrentStarted', 'onTorrentStopped', \
+        'onTorrentSavePathChanged', 'onTorrentSavingModeChanged', 'onTorrentCategoryChanged', 'onTorrentTagAdded', \
+        'onTorrentTagRemoved', 'onTorrentContentFileRenamed', 'onTorrentContentFolderRenamed', \
+        'onTorrentAboutToBeRemoved', 'onTorrentAnnounceSuccess', 'onTorrentAnnounceError', \
+        'onTorrentTrackersAdded', 'onTorrentTrackersRemoved', 'onTorrentTrackerStatusesUpdated'} do\n\
+        _G[name] = function() qBittorrent.log('called ' .. name .. '.') end end\n\
+        local setter = onTorrentTagAdded\n\
+        onTorrentTagAdded = function(torrent, tag) setter() torrent.comment = 'tagged ' .. tag end";
+    let seed = Seed::start("v1-multi", 0)?;
+    let mut rig = Rig::new()?;
+    fs::create_dir_all(rig.path("millrace/data/plugins"))?;
+    let example = include_str!("../../mr-plugins/testdata/EventHandler.lua");
+    for (id, source) in [("probe", PROBE), ("EventHandler", example), ("broken", "NAME = 'Broken'")] {
+        fs::write(rig.path(&format!("millrace/data/plugins/{id}.lua")), source)?;
+    }
+    let enabled = json!({"probe": {"enabled": true}, "EventHandler": {"enabled": true}});
+    fs::write(rig.path("millrace/config/plugins.json"), enabled.to_string())?;
+    rig.start("[Network]\nPortForwardingEnabled=false\n")?;
+    rig.wait_for_log("Couldn't load plugin. File: broken.lua. Reason: Plugin version is missing or invalid.")?;
+    rig.wait_for_log("Loaded plugin. ID: probe.")?;
+
+    let heard = |rig: &Rig, name: &str| rig.wait_for_log(&format!("called {name}."));
+    let magnet = format!("urls={}%26tr={}", seed.magnet()?.replace('&', "%26"), seed.tracker);
+    rig.post("torrents/add", &magnet)?;
+    for name in ["onTorrentAdded", "onTorrentMetadataReady", "onTorrentAnnounceSuccess", "onTorrentFinished"] {
+        heard(&rig, name)?;
+    }
+    let torrents: Value = serde_json::from_str(&rig.request("GET /api/v2/torrents/info", "")?)?;
+    let hash = torrents[0]["hash"].as_str().context("a torrent")?;
+    let refused = rig.post("torrents/add", &magnet).unwrap_err().to_string();
+    assert!(refused.starts_with("HTTP/1.1 409"), "{refused}");
+    rig.post("torrents/createCategory", "category=c")?;
+    let tracker = "http://127.0.0.1:9/announce";
+    for (action, form, name) in [
+        ("addTrackers", format!("hash={hash}&urls={tracker}"), "onTorrentTrackersAdded"),
+        ("reannounce", format!("hashes={hash}&urls={tracker}"), "onTorrentAnnounceError"),
+        ("removeTrackers", format!("hash={hash}&urls={tracker}"), "onTorrentTrackersRemoved"),
+        ("stop", format!("hashes={hash}"), "onTorrentStopped"),
+        ("start", format!("hashes={hash}"), "onTorrentStarted"),
+        ("addTags", format!("hashes={hash}&tags=t"), "onTorrentTagAdded"),
+        ("removeTags", format!("hashes={hash}&tags=t"), "onTorrentTagRemoved"),
+        ("setCategory", format!("hashes={hash}&category=c"), "onTorrentCategoryChanged"),
+        ("setAutoManagement", format!("hashes={hash}&enable=true"), "onTorrentSavingModeChanged"),
+        ("renameFile", format!("hash={hash}&oldPath=multi/one&newPath=multi/uno"), "onTorrentContentFileRenamed"),
+        ("renameFolder", format!("hash={hash}&oldPath=multi&newPath=new"), "onTorrentContentFolderRenamed"),
+    ] {
+        rig.post(&format!("torrents/{action}"), &form)?;
+        heard(&rig, name)?;
+    }
+    for name in [
+        "onDuplicateTorrentDetected",
+        "onTorrentsUpdated",
+        "onTorrentSavePathChanged",
+        "onTorrentTrackerStatusesUpdated",
+    ] {
+        heard(&rig, name)?;
+    }
+    let torrents: Value = serde_json::from_str(&rig.request("GET /api/v2/torrents/info", "")?)?;
+    assert_eq!(torrents[0]["comment"], "tagged t");
+    rig.post("torrents/delete", &format!("hashes={hash}&deleteFiles=false"))?;
+    heard(&rig, "onTorrentAboutToBeRemoved")?;
+    rig.wait_for_log("Event Handler Example: Torrent 'multi' is about to be removed.")?;
+    assert!(!rig.log().contains("Failed to call the plugin"), "{}", rig.log());
+    rig.post("app/shutdown", "")?;
+    rig.wait_for_log("Millrace is now ready to exit")
+}
+
 #[test]
 fn a_mail_tells_that_a_torrent_has_finished() -> Result<()> {
     let seed = Seed::start("v1-multi", 0)?;
@@ -219,8 +292,9 @@ fn a_mail_tells_that_a_torrent_has_finished() -> Result<()> {
     rig.post("torrents/add", &format!("urls={}", seed.magnet()?.replace('&', "%26")))?;
     let (_, subject, text) = read_mail(&mails)?;
     assert_eq!(subject, "Torrent \"multi\" has finished downloading");
-    let size = seed.fixture.files().map(|(_, bytes)| bytes.len()).sum::<usize>() as f64 / 1024.0;
-    let size = format!("{:.1}\u{a0}KiB", (size * 10.0).floor() / 10.0);
+    let size = seed.fixture.files().map(|(_, bytes)| bytes.len()).sum::<usize>();
+    assert_eq!(size, 1_040_002);
+    let size = "1,015.6\u{a0}KiB";
     let folder = rig.path("millrace/downloads");
     let start = format!(
         "Torrent name: multi\nTorrent size: {size}\nSave path: {}\n\nThe torrent was downloaded in ",
@@ -287,4 +361,46 @@ fn peers_show_their_country_and_host_name() -> Result<()> {
 
     rig.set(&json!({"resolve_peer_countries": false, "resolve_peer_host_names": false}))?;
     expect(json!([null, null, ""]))
+}
+
+#[test]
+fn the_log_file_follows_the_settings_at_once() -> Result<()> {
+    let mut rig = Rig::new()?;
+    rig.start("")?;
+    let started = "WebUI: Now listening";
+    let count = |text: &str, part: &str| text.matches(part).count();
+
+    // Another folder gets only what comes from now on.
+    let moved = rig.path("moved");
+    rig.set(&json!({"file_log_path": moved}))?;
+    let old = rig.log();
+    rig.post("rss/addFeed", "url=http://127.0.0.1:1/&path=feed")?;
+    rig.post("rss/refreshItem", "itemPath=feed")?;
+    let read_moved = || fs::read_to_string(moved.join("millrace.log")).unwrap_or_default();
+    let failed = "Failed to download RSS feed";
+    let deadline = Instant::now() + PATIENCE;
+    while !read_moved().contains(failed) {
+        ensure!(Instant::now() < deadline, "nothing in the new folder: {}", read_moved());
+        sleep(Duration::from_millis(10));
+    }
+    assert_eq!(count(&read_moved(), started), 0);
+    assert_eq!(rig.log(), old);
+
+    // Switched on again, the file gets every message since the start.
+    rig.set(&json!({"file_log_enabled": false}))?;
+    let before = read_moved();
+    rig.set(&json!({"file_log_enabled": true, "file_log_backup_enabled": false}))?;
+    let after = read_moved();
+    let added = after.strip_prefix(before.as_str()).context("the file only grows")?;
+    assert_eq!((count(added, started), count(added, failed)), (1, 1), "{added}");
+
+    // Every message is longer than the smallest size allows.
+    rig.set(&json!({"file_log_max_size": 1, "file_log_backup_enabled": true}))?;
+    rig.post("rss/refreshItem", "itemPath=feed")?;
+    let deadline = Instant::now() + PATIENCE;
+    while !moved.join("millrace.log.bak").exists() {
+        ensure!(Instant::now() < deadline, "the full file is still in use");
+        sleep(Duration::from_millis(10));
+    }
+    Ok(())
 }

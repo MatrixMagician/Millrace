@@ -1,0 +1,13 @@
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Dates</title>
+<entry><title>2001-12-01T10:00:00Z</title><id>2001-12-01T10:00:00Z</id><updated>2001-12-01T10:00:00Z</updated></entry>
+<entry><title>2001-12-01T10:00:00+02:00</title><id>2001-12-01T10:00:00+02:00</id><updated>2001-12-01T10:00:00+02:00</updated></entry>
+<entry><title>2001-12-01T10:00:00+0200</title><id>2001-12-01T10:00:00+0200</id><updated>2001-12-01T10:00:00+0200</updated></entry>
+<entry><title>2001-12-01T10:00:00+02</title><id>2001-12-01T10:00:00+02</id><updated>2001-12-01T10:00:00+02</updated></entry>
+<entry><title>2001-12-01T10:00:00.123Z</title><id>2001-12-01T10:00:00.123Z</id><updated>2001-12-01T10:00:00.123Z</updated></entry>
+<entry><title>2001-12-01T10:00:00</title><id>2001-12-01T10:00:00</id><updated>2001-12-01T10:00:00</updated></entry>
+<entry><title>2001-12-01 10:00:00Z</title><id>2001-12-01 10:00:00Z</id><updated>2001-12-01 10:00:00Z</updated></entry>
+<entry><title>2001-12-01T10:00Z</title><id>2001-12-01T10:00Z</id><updated>2001-12-01T10:00Z</updated></entry>
+<entry><title>2001-12-01</title><id>2001-12-01</id><updated>2001-12-01</updated></entry>
+<entry><title>2001-12-01T24:00:00Z</title><id>2001-12-01T24:00:00Z</id><updated>2001-12-01T24:00:00Z</updated></entry>
+<entry><title>2001-12-01t10:00:00z</title><id>2001-12-01t10:00:00z</id><updated>2001-12-01t10:00:00z</updated></entry>
+</feed>

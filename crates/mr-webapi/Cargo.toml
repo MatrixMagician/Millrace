@@ -20,6 +20,7 @@ mr-core = { path = "../mr-core" }
 mr-engine = { path = "../mr-engine" }
 mr-http = { path = "../mr-http" }
 mr-net = { path = "../mr-net" }
+mr-rss = { path = "../mr-rss" }
 mr-search = { path = "../mr-search" }
 nix = { version = "0.31", features = ["fs", "net"] }
 pbkdf2 = { version = "0.12", features = ["hmac"] }

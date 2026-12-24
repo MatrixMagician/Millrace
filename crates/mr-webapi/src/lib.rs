@@ -20,6 +20,7 @@ use std::sync::Arc;
 use mr_config::{Profile, SettingsStore};
 use mr_core::{CoreHandle, Log, WatchedFolders};
 use mr_net::{Downloader, Services};
+use mr_rss::Rss;
 use mr_search::SearchJobs;
 
 pub use app::{WebUi, WebUiStatus};
@@ -34,12 +35,15 @@ pub struct WebConfig {
     pub watched_folders: WatchedFolders,
     pub downloader: Downloader,
     pub services: Arc<Services>,
+    pub rss: Rss,
     pub search: SearchJobs,
     /// `app/version` and `app/webapiVersion`, such as `5.3.1` and `2.16.2`.
     pub upstream_version: &'static str,
     pub upstream_api_version: &'static str,
     /// Seconds since the Unix epoch.
     pub launch_time: u64,
+    /// Makes the log file follow the settings.
+    pub apply_log_settings: Box<dyn Fn() + Send + Sync>,
     /// Ends the program in an orderly way.
     pub shut_down: Box<dyn Fn() + Send + Sync>,
     /// Used while the settings hold no password.

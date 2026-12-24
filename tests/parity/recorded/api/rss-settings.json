@@ -1,0 +1,292 @@
+{
+  "steps": [
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/items",
+      "note": "nothing is loaded while refreshing is off",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Shows": {
+          "articles": [],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "",
+          "title": "",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+        }
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/items",
+      "note": "refreshing is on",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Shows": {
+          "articles": [
+            {
+              "author": "Someone",
+              "date": "01 Dec 2026 10:00:00 +0000",
+              "description": "Text with markup & an entity",
+              "id": "one",
+              "link": "http://example.com/1",
+              "title": "Show S01E01 720p",
+              "torrentURL": "http://127.0.0.1:{world_port}/v1.torrent"
+            },
+            {
+              "category": "b",
+              "date": "01 Dec 2026 18:00:00 +0000",
+              "id": "cdata",
+              "title": "Café <2026.12.01>",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2026 09:00:00 +0000",
+              "id": "two",
+              "title": "Show s1e2 1080p",
+              "torrentURL": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two"
+            },
+            {
+              "date": "01 Dec 2026 13:30:00 +0000",
+              "id": "three",
+              "infoHash": "abc",
+              "title": "Show 01x03",
+              "torrentURL": "http://127.0.0.1:{world_port}/v2.torrent"
+            },
+            {
+              "date": "01 Dec 2026 17:00:00 +0000",
+              "id": "Only a title",
+              "title": "Only a title",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2026 23:00:00 +0000",
+              "id": "four",
+              "link": "http://127.0.0.1:{world_port}/hybrid.torrent",
+              "title": "Show S01E01 REPACK",
+              "torrentURL": "http://127.0.0.1:{world_port}/hybrid.torrent"
+            }
+          ],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "Tue, 01 Dec 2026 12:00:00 GMT",
+          "title": "Shows & more",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+        }
+      }
+    },
+    {
+      "do": "GET torrents/count",
+      "note": "the rules are still off",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "0"
+    },
+    {
+      "do": "POST app/setPreferences",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/items",
+      "note": "only the newest two stay",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "Shows": {
+          "articles": [
+            {
+              "category": "b",
+              "date": "01 Dec 2026 18:00:00 +0000",
+              "id": "cdata",
+              "title": "Café <2026.12.01>",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2026 23:00:00 +0000",
+              "id": "four",
+              "link": "http://127.0.0.1:{world_port}/hybrid.torrent",
+              "title": "Show S01E01 REPACK",
+              "torrentURL": "http://127.0.0.1:{world_port}/hybrid.torrent"
+            }
+          ],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "Tue, 01 Dec 2026 12:00:00 GMT",
+          "title": "Shows & more",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+        }
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "the rules see the articles that are there",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": [
+        {
+          "hash": "651cdc181aea54a17a9647615711404cc1f7ad82",
+          "name": "single.bin",
+          "state": "stoppedDL"
+        }
+      ]
+    },
+    {
+      "do": "GET rss/items",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Shows": {
+          "articles": [
+            {
+              "category": "b",
+              "date": "01 Dec 2026 18:00:00 +0000",
+              "id": "cdata",
+              "title": "Café <2026.12.01>",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2026 23:00:00 +0000",
+              "id": "four",
+              "isRead": true,
+              "link": "http://127.0.0.1:{world_port}/hybrid.torrent",
+              "title": "Show S01E01 REPACK",
+              "torrentURL": "http://127.0.0.1:{world_port}/hybrid.torrent"
+            }
+          ],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "Tue, 01 Dec 2026 12:00:00 GMT",
+          "title": "Shows & more",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+        }
+      }
+    },
+    {
+      "do": "GET rss/rules",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "all": {
+          "addPaused": true,
+          "affectedFeeds": [
+            "http://127.0.0.1:{world_port}/feeds/rss.xml"
+          ],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2026 23:00:00 +0000",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stopped": true,
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        }
+      }
+    }
+  ]
+}

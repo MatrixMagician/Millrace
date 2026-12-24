@@ -409,6 +409,15 @@ impl Live {
             Sites::at("http://127.0.0.1:1"),
             profile.directories.data.clone(),
         ));
+        let rss = mr_rss::Rss::start(
+            core.handle.clone(),
+            &profile,
+            Arc::clone(&settings),
+            downloader.clone(),
+            Arc::clone(&log),
+        )
+        .await
+        .unwrap();
         let search =
             SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), &profile.directories.data);
         let search = SearchJobs::load(search, Arc::clone(&settings), Arc::clone(&log), &profile.directories.data);
@@ -420,10 +429,12 @@ impl Live {
             log,
             downloader,
             services,
+            rss,
             search,
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
             launch_time: 1_700_000_000,
+            apply_log_settings: Box::new(|| ()),
             shut_down: Box::new(move || stop.store(true, Ordering::SeqCst)),
             temporary_password: None,
         };

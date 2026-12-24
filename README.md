@@ -2,7 +2,7 @@
 
 A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 5.3.1 in Rust, for Linux. It keeps libtorrent-rasterbar as the BitTorrent engine.
 
-`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. The settings of features that do not work yet are kept, but have no effect. [What does not work yet](docs/spec-review.md#open-after-m4) lists them. The repository holds:
+`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. The settings of features that do not work yet are kept, but have no effect. [What does not work yet](docs/spec-review.md#open-after-m5) lists them. The repository holds:
 
 - the tooling, the vendored upstream assets and the parity checklists
 - `mr-config`, which reads and writes the settings file format
@@ -10,6 +10,7 @@ A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 
 - `mr-core`, the torrent session, and `mr-app` with `millrace-nox`, the program around it
 - `mr-webapi`, the Web API and the WebUI, and `mr-http`, the HTTP server under it and the embedded tracker
 - `mr-net`, which downloads over HTTP, sends notification mail, updates dynamic DNS and finds the country and host name of peers
+- `mr-rss`, the feeds and the rules that download from them
 - `mr-parity`, which compares the Web API with recorded answers of qBittorrent
 - `mr-swarm`, a BitTorrent swarm on the loopback interface for tests
 

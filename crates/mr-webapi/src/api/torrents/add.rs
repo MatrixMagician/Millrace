@@ -77,7 +77,7 @@ async fn add_url(
             return Ok(());
         }
         match (context.config.core.add_source(url, options).await, id) {
-            (AddOutcome::Refused, _) => results.failed += 1,
+            (AddOutcome::Refused | AddOutcome::Duplicate, _) => results.failed += 1,
             (_, Some(id)) => results.added.push(id),
             // Upstream counts every source as pending whose hash it cannot tell from its text.
             (_, None) => results.pending += 1,

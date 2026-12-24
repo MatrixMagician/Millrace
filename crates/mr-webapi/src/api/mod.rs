@@ -4,6 +4,7 @@ mod app;
 mod clientdata;
 mod log;
 mod parse;
+mod rss;
 mod search;
 mod serialize;
 mod sync;
@@ -267,6 +268,7 @@ pub async fn run(
         "app" => app::run(action, context, request).await,
         "clientdata" => clientdata::run(action, context, request).await,
         "log" => log::run(action, context, request),
+        "rss" => rss::run(action, context, request).await,
         "search" => search::run(action, context, request).await,
         "sync" => sync::run(action, context, session, request).await,
         "torrentcreator" => torrentcreator::run(action, context, request).await,

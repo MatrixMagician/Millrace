@@ -1,7 +1,7 @@
 //! Tells the user by mail that a torrent has finished. Ported from upstream's `application.cpp`.
 
 use mr_core::{Log, LogKind, TorrentView};
-use mr_net::{Services, friendly_unit};
+use mr_net::{Services, friendly_duration, friendly_unit};
 
 pub fn torrent_finished(services: &Services, log: &Log, torrent: &TorrentView) {
     if services.mailer.is_enabled() {
@@ -18,43 +18,6 @@ fn content(torrent: &TorrentView) -> String {
         torrent.name,
         friendly_unit(torrent.status.total_wanted.try_into().ok()),
         torrent.save_path,
-        duration(torrent.status.active_seconds)
+        friendly_duration(torrent.status.active_seconds)
     )
-}
-
-/// Ported from `Utils::Misc::userFriendlyDuration`.
-fn duration(seconds: i64) -> String {
-    let (minutes, hours, days) = (seconds / 60, seconds / 3600, seconds / 86400);
-    match seconds {
-        ..0 => "∞".to_owned(),
-        0 => "0".to_owned(),
-        1..60 => "< 1m".to_owned(),
-        _ if minutes < 60 => format!("{minutes}m"),
-        _ if hours < 24 => format!("{hours}h {}m", minutes % 60),
-        _ if days < 365 => format!("{days}d {}h", hours % 24),
-        _ => format!("{}y {}d", days / 365, days % 365),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::duration;
-
-    #[test]
-    fn durations_have_two_units_at_most() {
-        let cases = [
-            (-1, "∞"),
-            (0, "0"),
-            (59, "< 1m"),
-            (60, "1m"),
-            (3599, "59m"),
-            (3600, "1h 0m"),
-            (86_399, "23h 59m"),
-            (93_600, "1d 2h"),
-            (31_536_000, "1y 0d"),
-        ];
-        for (seconds, text) in cases {
-            assert_eq!(duration(seconds), text, "{seconds}");
-        }
-    }
 }

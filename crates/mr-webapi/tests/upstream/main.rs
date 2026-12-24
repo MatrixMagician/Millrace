@@ -106,6 +106,14 @@ impl Instance {
             Sites::at("http://127.0.0.1:1"),
             profile.directories.data.clone(),
         ));
+        let rss = mr_rss::Rss::start(
+            core.handle.clone(),
+            &profile,
+            Arc::clone(&settings),
+            downloader.clone(),
+            Arc::clone(&log),
+        )
+        .await?;
         let search =
             SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), &profile.directories.data);
         let search = SearchJobs::load(search, Arc::clone(&settings), Arc::clone(&log), &profile.directories.data);
@@ -118,9 +126,11 @@ impl Instance {
             log: Arc::clone(&log),
             downloader,
             services,
+            rss,
             search,
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
+            apply_log_settings: Box::new(|| ()),
             shut_down: Box::new(|| ()),
             temporary_password: Some("temporary".to_owned()),
         })

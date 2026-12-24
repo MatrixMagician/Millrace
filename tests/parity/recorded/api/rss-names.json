@@ -1,0 +1,54 @@
+{
+  "steps": [
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/items",
+      "note": "the three newest articles",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Shows & more": {
+          "articles": [
+            {
+              "category": "b",
+              "date": "01 Dec 2026 18:00:00 +0000",
+              "id": "cdata",
+              "title": "Café <2026.12.01>",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2026 17:00:00 +0000",
+              "id": "Only a title",
+              "title": "Only a title",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2026 23:00:00 +0000",
+              "id": "four",
+              "link": "http://127.0.0.1:{world_port}/hybrid.torrent",
+              "title": "Show S01E01 REPACK",
+              "torrentURL": "http://127.0.0.1:{world_port}/hybrid.torrent"
+            }
+          ],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "Tue, 01 Dec 2026 12:00:00 GMT",
+          "title": "Shows & more",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+        }
+      }
+    }
+  ]
+}

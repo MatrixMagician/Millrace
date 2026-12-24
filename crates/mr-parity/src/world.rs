@@ -50,13 +50,14 @@ impl World {
 }
 
 fn serve(stream: &TcpStream, fixtures: &Path) -> Result<()> {
+    let world = format!("http://{}", stream.local_addr()?);
     let mut stream = stream;
     let target = read_request(&mut stream)?;
-    let Some(_host) = target.strip_prefix("CONNECT ") else { return send(stream, &target, fixtures) };
+    let Some(_host) = target.strip_prefix("CONNECT ") else { return send(stream, &target, fixtures, &world) };
     stream.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")?;
     let mut stream = StreamOwned::new(ServerConnection::new(tls(fixtures)?)?, stream);
     let target = read_request(&mut stream)?;
-    send(&mut stream, &target, fixtures)?;
+    send(&mut stream, &target, fixtures, &world)?;
     stream.conn.send_close_notify();
     Ok(stream.flush()?)
 }
@@ -89,10 +90,26 @@ fn tls(fixtures: &Path) -> Result<Arc<ServerConfig>> {
     Ok(Arc::new(builder.with_single_cert(vec![certificate], key)?))
 }
 
-fn send(mut stream: impl Write, path: &str, fixtures: &Path) -> Result<()> {
-    let Answer { status, headers, body } = answer(path, fixtures);
+fn send(mut stream: impl Write, path: &str, fixtures: &Path, world: &str) -> Result<()> {
+    let Answer { status, headers, body } = match path.strip_prefix("/feeds/") {
+        Some(name) => feed(&fixtures.join("feeds").join(name), world),
+        None => answer(path, fixtures),
+    };
     write!(stream, "HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n", body.len())?;
     Ok(stream.write_all(&body)?)
+}
+
+/// A feed, in which `{world}` stands for this server.
+fn feed(path: &Path, world: &str) -> Answer {
+    match fs::read(path) {
+        Ok(bytes) => {
+            // Not every feed is UTF-8.
+            let body = String::from_utf8(bytes)
+                .map_or_else(|error| error.into_bytes(), |text| text.replace("{world}", world).into_bytes());
+            Answer { status: "200 OK", headers: "", body }
+        }
+        Err(_) => Answer { status: "404 Not Found", headers: "", body: Vec::new() },
+    }
 }
 
 fn answer(path: &str, fixtures: &Path) -> Answer {

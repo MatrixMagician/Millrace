@@ -10,6 +10,7 @@ use mr_config::{Profile, SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_engine::{EngineError, LibtorrentEngine};
 use mr_net::Downloader;
 use nix::sys::statvfs::statvfs;
+use nix::time::{ClockId, clock_gettime};
 use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::task::{JoinHandle, spawn_blocking};
 use tokio::time::{Instant, Interval, MissedTickBehavior, interval_at, sleep_until};
@@ -247,6 +248,7 @@ const TRACKER_LIST_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 const SHARE_LIMITS_INTERVAL: Duration = Duration::from_secs(10);
 /// Short, because somebody may set the clock.
 const SCHEDULE_INTERVAL: Duration = Duration::from_secs(30);
+const WAKE_CHECK_INTERVAL: Duration = Duration::from_secs(30);
 
 /// The first tick comes after one period.
 fn every(period: Duration) -> Interval {
@@ -287,6 +289,8 @@ impl Actor {
         let mut has_tracker_list = self.session.has_tracker_list();
         let mut share_limits = every(SHARE_LIMITS_INTERVAL);
         let mut schedule = every(SCHEDULE_INTERVAL);
+        let mut wake_check = every(WAKE_CHECK_INTERVAL);
+        let mut last_wake_check = time_since_boot();
         loop {
             tokio::select! {
                 // In this order, so that a stop is not kept waiting and events keep theirs.
@@ -331,6 +335,10 @@ impl Actor {
                 _ = tracker_list.tick() => self.session.update_tracker_list(),
                 _ = share_limits.tick() => self.session.check_share_limits(),
                 _ = schedule.tick() => self.session.follow_schedule(),
+                _ = wake_check.tick() => {
+                    let now = time_since_boot();
+                    self.session.check_wake(now.saturating_sub(std::mem::replace(&mut last_wake_check, now)));
+                }
             }
             if self.restoring.is_none() && !self.view.load().is_restored && !self.session.has_pending_adds() {
                 self.session.finish_restoring();
@@ -510,4 +518,9 @@ fn delete_content(
             log.add(LogKind::Warning, text);
         }
     }
+}
+
+/// Goes on while the computer sleeps, unlike `Instant`.
+fn time_since_boot() -> Duration {
+    clock_gettime(ClockId::CLOCK_BOOTTIME).map_or(Duration::ZERO, Duration::from)
 }

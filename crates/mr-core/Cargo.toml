@@ -16,7 +16,7 @@ mr-config = { path = "../mr-config" }
 mr-engine = { path = "../mr-engine" }
 mr-http = { path = "../mr-http" }
 mr-net = { path = "../mr-net" }
-nix = { version = "0.31", features = ["fs", "inotify", "net", "poll"] }
+nix = { version = "0.31", features = ["fs", "inotify", "net", "poll", "time"] }
 rand = "0.9"
 regex = "1"
 rusqlite = { version = "0.44", features = ["bundled"] }

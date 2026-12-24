@@ -1,0 +1,21 @@
+{
+  "about": "Changed RSS settings take effect at once.",
+  "settings": {"RSS/Session/FetchDelay": "0"},
+  "steps": [
+    {"do": "POST rss/setRule", "form": {"ruleName": "all", "ruleDef": {"affectedFeeds": ["{world}/feeds/rss.xml"], "torrentParams": {"stopped": true}}}},
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/rss.xml", "path": "Shows"}},
+    {"do": "sleep 500"},
+    {"do": "GET rss/items", "note": "nothing is loaded while refreshing is off", "query": {"withData": "true"}},
+    {"do": "POST app/setPreferences", "form": {"json": {"rss_processing_enabled": true}}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/Shows/isLoading": false, "/Shows/title": "Shows & more"}, "silent": true},
+    {"do": "GET rss/items", "note": "refreshing is on", "query": {"withData": "true"}},
+    {"do": "GET torrents/count", "note": "the rules are still off"},
+    {"do": "POST app/setPreferences", "form": {"json": {"rss_max_articles_per_feed": 2}}},
+    {"do": "GET rss/items", "note": "only the newest two stay", "query": {"withData": "true"}},
+    {"do": "POST app/setPreferences", "form": {"json": {"rss_auto_downloading_enabled": true}}},
+    {"do": "sleep 1500"},
+    {"do": "GET torrents/info", "note": "the rules see the articles that are there", "query": {"sort": "hash"}, "pick": ["hash", "name", "state"]},
+    {"do": "GET rss/items", "query": {"withData": "true"}},
+    {"do": "GET rss/rules"}
+  ]
+}

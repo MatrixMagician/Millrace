@@ -133,6 +133,8 @@ pub enum AddOutcome {
     Added(TorrentId),
     /// It downloads first. Failures go to the log.
     Pending,
+    /// The torrent is there already.
+    Duplicate,
     /// The log says why.
     Refused,
 }
@@ -161,28 +163,46 @@ impl CoreHandle {
         }
     }
 
+    /// As `add_source`, but waits for a download. The answer is `Pending` if one of the same URL is under way.
+    pub async fn add_source_to_end(&self, source: &str, options: &AddOptions) -> AddOutcome {
+        match Source::from(source) {
+            Source::Url if self.begin_download(source) => self.download(source, options).await,
+            Source::Url => AddOutcome::Pending,
+            _ => self.add_source(source, options).await,
+        }
+    }
+
     fn under_way(&self) -> MutexGuard<'_, HashSet<String>> {
         self.downloading.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Ported from `AddTorrentManager::addTorrent` and `onDownloadFinished`.
     fn start_download(&self, url: &str, options: &AddOptions) {
-        if !self.under_way().insert(url.to_owned()) {
-            return;
+        if self.begin_download(url) {
+            let (core, url, options) = (self.clone(), url.to_owned(), options.clone());
+            tokio::spawn(async move { core.download(&url, &options).await });
         }
-        self.log.add(LogKind::Normal, format!("Downloading torrent... Source: \"{url}\""));
-        let (core, url, options) = (self.clone(), url.to_owned(), options.clone());
-        tokio::spawn(async move {
-            let limits = core.settings.load_limits();
-            let limit = u64::try_from(core.settings.torrent_size_limit()).unwrap_or(0);
-            let answer = core.downloader.download(&url, limit).await;
-            core.under_way().remove(&url);
-            let original = match &answer {
-                Ok(Downloaded::Magnet(uri)) => Original::Magnet(uri.clone()),
-                _ => Original::Data,
-            };
-            core.add_loaded(&url, read_download(answer, limits), &options, original).await;
-        });
+    }
+
+    /// False if a download of this URL is under way.
+    fn begin_download(&self, url: &str) -> bool {
+        let is_new = self.under_way().insert(url.to_owned());
+        if is_new {
+            self.log.add(LogKind::Normal, format!("Downloading torrent... Source: \"{url}\""));
+        }
+        is_new
+    }
+
+    /// Ported from `AddTorrentManager::addTorrent` and `onDownloadFinished`.
+    async fn download(&self, url: &str, options: &AddOptions) -> AddOutcome {
+        let limits = self.settings.load_limits();
+        let limit = u64::try_from(self.settings.torrent_size_limit()).unwrap_or(0);
+        let answer = self.downloader.download(url, limit).await;
+        self.under_way().remove(url);
+        let original = match &answer {
+            Ok(Downloaded::Magnet(uri)) => Original::Magnet(uri.clone()),
+            _ => Original::Data,
+        };
+        self.add_loaded(url, read_download(answer, limits), options, original).await
     }
 
     async fn add_loaded(
@@ -222,7 +242,7 @@ impl CoreHandle {
                     // As in upstream, a file that cannot be deleted stays.
                     let _ = fs::remove_file(file);
                 }
-                AddOutcome::Refused
+                AddOutcome::Duplicate
             }
             Some(Err(error)) => fail(&error.to_string()),
             None => fail("the session has ended"),

@@ -21,10 +21,12 @@ pub(crate) struct ProxyConfig {
 ///
 /// `HostnameLookupEnabled` is not read: upstream hands a SOCKS5 proxy the host name either way, and
 /// `reqwest` cannot connect through an HTTP proxy to an address while it checks the name's certificate.
-pub(crate) fn from_settings(settings: &SettingsStore) -> Option<ProxyConfig> {
+///
+/// `profile` is the switch for this kind of download, `Misc` or `RSS`.
+pub(crate) fn from_settings(settings: &SettingsStore, profile: &str) -> Option<ProxyConfig> {
     let get = |name: &str| settings.get(&format!("Network/Proxy/{name}"), String::new());
     let flag = |name: &str| settings.get(&format!("Network/Proxy/{name}"), false);
-    if !flag("Profiles/Misc") {
+    if !flag(&format!("Profiles/{profile}")) {
         return None;
     }
     let kind = match get("Type").as_str() {

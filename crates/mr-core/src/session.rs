@@ -20,9 +20,9 @@ use crate::categories::Categories;
 use crate::content::{self, FileSearch, FoundFiles};
 use crate::resume::{ResumeError, ResumeStore};
 use crate::settings::SessionSettings;
-use crate::torrent::{IGNORED, Maintenance, NORMAL, Torrent, Trigger};
+use crate::torrent::{IGNORED, Maintenance, NORMAL, Rename, Torrent, Trigger};
 use crate::tracker::endpoint_name;
-use crate::view::{Event, Inherited, SessionView, TorrentView};
+use crate::view::{Event, Inherited, SessionView, TorrentView, TrackerAnswer};
 use crate::{
     CategoryOptions, ContentLayout, Log, LogKind, OperatingMode, SessionStatus, ShareLimits, SslParameters,
     StopCondition, Tag, TorrentId, TorrentParams, TorrentState,
@@ -246,6 +246,8 @@ pub struct Session {
     pub(crate) events: Vec<Event>,
     pub(crate) jobs: Vec<Job>,
     dirty: BTreeSet<Slot>,
+    /// The torrents that the next `Event::TorrentsUpdated` names.
+    updated: BTreeSet<Slot>,
     views: BTreeMap<TorrentId, Arc<TorrentView>>,
     view_changed: bool,
 }
@@ -301,6 +303,7 @@ impl Session {
             events: Vec::new(),
             jobs: Vec::new(),
             dirty: BTreeSet::new(),
+            updated: BTreeSet::new(),
             views: BTreeMap::new(),
             view_changed: true,
         };
@@ -454,6 +457,12 @@ impl Session {
                 self.views.insert(view.id, view);
                 self.view_changed = true;
             }
+        }
+        let updated = std::mem::take(&mut self.updated);
+        let views = updated.iter().filter_map(|slot| self.views.get(&self.torrents.get(slot)?.id()).cloned());
+        let updated: Arc<[_]> = views.collect();
+        if !updated.is_empty() {
+            self.events.push(Event::TorrentsUpdated(updated));
         }
         std::mem::take(&mut self.view_changed).then(|| SessionView {
             torrents: self.views.clone(),
@@ -1059,7 +1068,8 @@ impl Session {
         let old_key = std::mem::replace(&mut torrent.key, new_key);
         torrent.handle = None;
         // Renames that the engine has not confirmed end with the old torrent.
-        torrent.renaming = 0;
+        torrent.renaming.clear();
+        torrent.folder_renames.clear();
         torrent.restore_queue_position = Some(torrent.status.queue_position).filter(|position| *position >= 0);
         self.by_key.remove(&old_key);
         if let Err(error) = self.engine.remove_torrent(old_key, RemoveMode::DeletePartfile) {
@@ -1108,6 +1118,7 @@ impl Session {
                     let slot = TorrentKey::new(status.key).and_then(|key| self.by_key.get(&key).copied());
                     if let Some(slot) = slot {
                         self.status_updated(slot, status);
+                        self.updated.insert(slot);
                     }
                 }
                 self.report_finished();
@@ -1261,10 +1272,10 @@ impl Session {
                 self.log.add(LogKind::Warning, text);
             }
             TorrentEvent::FilePrioritiesSet => self.request_save(slot),
-            TorrentEvent::TrackerReply(event) => self.tracker_event(slot, event, true),
-            TorrentEvent::TrackerAnnounce(event)
-            | TorrentEvent::TrackerWarning(event)
-            | TorrentEvent::TrackerError(event, _) => self.tracker_event(slot, event, false),
+            TorrentEvent::TrackerAnnounce(event) => self.tracker_event(slot, event, None),
+            TorrentEvent::TrackerReply(event) => self.tracker_event(slot, event, Some(TrackerAnswer::Success)),
+            TorrentEvent::TrackerWarning(event) => self.tracker_event(slot, event, Some(TrackerAnswer::Warning)),
+            TorrentEvent::TrackerError(event, _) => self.tracker_event(slot, event, Some(TrackerAnswer::Error)),
             TorrentEvent::UrlSeedError { url, message: answer, error } => {
                 let name = self.torrents[&slot].display_name();
                 let text = if error.value == 0 {
@@ -1284,7 +1295,10 @@ impl Session {
                     self.log.add(LogKind::Warning, text);
                 }
             }
-            TorrentEvent::FileError { path, .. } => {
+            TorrentEvent::FileError { path, error } => {
+                if let Some(torrent) = self.torrent_mut(slot) {
+                    torrent.file_error = error.message;
+                }
                 let name = self.torrents[&slot].display_name();
                 let text = format!("File error alert. Torrent: \"{name}\". File: \"{path}\". Reason: \"{message}\"");
                 self.log.add(LogKind::Warning, text);
@@ -1358,7 +1372,7 @@ impl Session {
             return self.recheck_slot(slot);
         }
         torrent.finished = true;
-        if torrent.moving || torrent.renaming > 0 {
+        if torrent.moving || !torrent.renaming.is_empty() {
             torrent.finish_after_move = true;
         } else {
             self.finished.push(slot);
@@ -1577,13 +1591,13 @@ impl Session {
         file.completed = true;
         if append_extension && file.actual != file.path {
             let path = file.path.clone();
-            self.rename_on_disk(slot, engine_index, &path);
+            self.rename_on_disk(slot, engine_index, &path, Rename::File);
         }
     }
 
-    fn rename_on_disk(&mut self, slot: Slot, engine_index: i32, path: &Utf8Path) {
+    fn rename_on_disk(&mut self, slot: Slot, engine_index: i32, path: &Utf8Path, kind: Rename) {
         let Some(torrent) = self.torrents.get_mut(&slot) else { return };
-        torrent.renaming += 1;
+        torrent.renaming.push_back(kind);
         let path = path.to_owned();
         self.tell(slot, move |handle| handle.rename_file(engine_index, path.as_str()));
     }
@@ -1599,24 +1613,26 @@ impl Session {
             .map(|(file, target)| (file.engine_index, target))
             .collect();
         for (index, target) in renames {
-            self.rename_on_disk(slot, index, &target);
+            self.rename_on_disk(slot, index, &target, Rename::File);
         }
     }
 
     /// `actual` is `None` when the rename failed. Ported from `TorrentImpl::handleFileRenamed`.
     fn file_renamed(&mut self, slot: Slot, engine_index: i32, actual: Option<Utf8PathBuf>) {
         let Some(torrent) = self.torrent_mut(slot) else { return };
-        torrent.renaming = torrent.renaming.saturating_sub(1);
+        let kind = torrent.renaming.pop_front().unwrap_or(Rename::File);
         let location = torrent.location().to_owned();
-        let file = torrent.files_mut().iter_mut().find(|file| file.engine_index == engine_index);
-        if let (Some(file), Some(actual)) = (file, actual) {
+        let index = torrent.files().iter().position(|file| file.engine_index == engine_index);
+        let has_failed = actual.is_none();
+        let mut renamed_from = None;
+        if let (Some(index), Some(actual)) = (index, actual) {
+            let file = &mut torrent.files_mut()[index];
             let old_actual = std::mem::replace(&mut file.actual, actual);
             let new_path = content::user_path(&file.actual);
             if new_path != file.path {
                 let old_path = std::mem::replace(&mut file.path, new_path);
                 remove_empty_folders(&location, &old_path, &file.path);
-                let index = engine_index;
-                self.emit(slot, |torrent| Event::FileRenamed { torrent, index, old_path });
+                renamed_from = Some(old_path);
             } else if content::is_in_unwanted_folder(&old_actual)
                 && !content::is_in_unwanted_folder(&file.actual)
                 && let Some(folder) = old_actual.parent()
@@ -1625,8 +1641,32 @@ impl Session {
                 let _ = fs::remove_dir(location.join(folder));
             }
         }
+        if let Some(index) = index {
+            self.report_rename(slot, kind, index, renamed_from, has_failed);
+        }
         self.files_settled(slot);
         self.request_save(slot);
+    }
+
+    /// Reports a file by itself, and a folder with its last file.
+    fn report_rename(&mut self, slot: Slot, kind: Rename, index: usize, old_path: Option<Utf8PathBuf>, failed: bool) {
+        let Rename::InFolder { is_last } = kind else {
+            if let Some(old_path) = old_path {
+                self.emit(slot, |torrent| Event::FileRenamed { torrent, index, old_path });
+            }
+            return;
+        };
+        let Some(torrent) = self.torrents.get_mut(&slot) else { return };
+        if let Some(rename) = torrent.folder_renames.front_mut() {
+            rename.renamed.extend(old_path.map(|old_path| (index, old_path)));
+            rename.failed.extend(failed.then_some(index));
+        }
+        if is_last && let Some(rename) = torrent.folder_renames.pop_front() {
+            self.emit(slot, |torrent| match rename.failed.is_empty() {
+                true => Event::FolderRenamed { torrent, rename },
+                false => Event::FolderRenameFailed { torrent, rename },
+            });
+        }
     }
 
     /// Reports a finished download once its files have stopped moving.
@@ -1634,7 +1674,7 @@ impl Session {
         if let Some(torrent) = self.torrents.get_mut(&slot)
             && torrent.finish_after_move
             && !torrent.moving
-            && torrent.renaming == 0
+            && torrent.renaming.is_empty()
         {
             torrent.finish_after_move = false;
             self.finished.push(slot);
@@ -1704,9 +1744,11 @@ impl Session {
         if self.moves.len() == 1 {
             self.start_move();
         }
-        if let Some(torrent) = self.torrent_mut(slot) {
-            torrent.moving = true;
+        if let Some(torrent) = self.torrent_mut(slot)
+            && !std::mem::replace(&mut torrent.moving, true)
+        {
             torrent.update_state(queueing);
+            self.updated.insert(slot);
         }
     }
 
@@ -1763,6 +1805,10 @@ impl Session {
         torrent.moving = outstanding;
         torrent.status.save_path = path.into_string();
         torrent.update_state(queueing);
+        if !outstanding {
+            self.updated.insert(slot);
+        }
+        let Some(torrent) = self.torrents.get_mut(&slot) else { return };
         let found_again = !outstanding && std::mem::take(&mut torrent.missing_files);
         if found_again {
             let mut fields = torrent.params.fields();
@@ -1780,8 +1826,8 @@ impl Session {
     // Commands on torrents. Each returns false for an unknown ID.
 
     fn log_stopped(&mut self, slot: Slot) {
-        if let Some(torrent) = self.torrents.get_mut(&slot) {
-            torrent.reset_trackers();
+        self.reset_trackers(slot);
+        if let Some(torrent) = self.torrents.get(&slot) {
             self.log.add(LogKind::Normal, format!("Torrent stopped. Torrent: \"{}\"", torrent.display_name()));
             self.emit(slot, Event::TorrentStopped);
         }

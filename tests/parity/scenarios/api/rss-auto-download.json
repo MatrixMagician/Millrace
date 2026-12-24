@@ -1,0 +1,16 @@
+{
+  "about": "Articles that a rule accepts become torrents, and are read afterwards.",
+  "settings": {"RSS/Session/FetchDelay": "0", "RSS/AutoDownloader/EnableProcessing": "true"},
+  "steps": [
+    {"do": "POST rss/setRule", "form": {"ruleName": "first", "ruleDef": {"affectedFeeds": ["{world}/feeds/rss.xml"], "smartFilter": true, "priority": 1, "torrentParams": {"category": "rss", "stopped": true}}}},
+    {"do": "POST rss/setRule", "form": {"ruleName": "off", "ruleDef": {"affectedFeeds": ["{world}/feeds/rss.xml"], "enabled": false}}},
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/rss.xml", "path": "Shows"}},
+    {"do": "GET rss/items", "silent": true, "query": {"withData": "true"}, "until": {"/Shows/isLoading": false}},
+    {"do": "POST rss/refreshItem", "form": {"itemPath": "Shows"}},
+    {"do": "GET torrents/count", "until": {"": 4}, "silent": true},
+    {"do": "sleep 1500"},
+    {"do": "GET torrents/info", "query": {"sort": "hash"}, "pick": ["hash", "name", "category", "state"]},
+    {"do": "GET rss/items", "query": {"withData": "true"}},
+    {"do": "GET rss/rules"}
+  ]
+}

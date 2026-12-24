@@ -16,6 +16,9 @@ pub struct Scenario {
     /// Settings besides those that every scenario has, for example `"WebUI/BanDuration": "2"`.
     #[serde(default)]
     pub settings: BTreeMap<String, String>,
+    /// Further settings files by their suffix, such as `"-rss"`. The value is a file in `tests/parity/fixtures`.
+    #[serde(default)]
+    pub named_settings: BTreeMap<String, String>,
     /// Whether the client `main` logs in before the first step.
     #[serde(default = "yes")]
     pub login: bool,
