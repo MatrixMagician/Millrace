@@ -26,6 +26,12 @@ const STYLE: &str = "columnview progressbar > trough, columnview progressbar > t
     .navigation-sidebar > row { min-height: 0; margin: 0; padding: 2px 6px; } \
     .pieces { color: @theme_selected_bg_color; background: @theme_base_color; border: 1px solid @borders; } \
     editablelabel.changed { font-style: italic; } \
+    .log > row:not(:selected) .time { color: #6e7781; } .log.dark > row:not(:selected) .time { color: #6e7681; } \
+    .log > row:not(:selected) .info { color: #0969da; } .log.dark > row:not(:selected) .info { color: #58a6ff; } \
+    .log > row:not(:selected) .warning { color: #bc4c00; } \
+    .log.dark > row:not(:selected) .warning { color: #db6d28; } \
+    .log > row:not(:selected) .critical { color: #cf222e; } \
+    .log.dark > row:not(:selected) .critical { color: #f85149; } \
     window.splash { background: #2f67ba; color: white; } \
     window.splash .title { font-size: 300%; font-weight: bold; }";
 

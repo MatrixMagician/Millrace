@@ -1,6 +1,7 @@
 //! Upstream's icons, which the program carries with it.
 
-use gtk4::{IconTheme, gdk, gio, glib};
+use gtk4::prelude::*;
+use gtk4::{IconTheme, Image, Label, Orientation, gdk, gio, glib};
 
 pub const RESOURCES: &str = "/org/millrace/Millrace/icons";
 
@@ -15,4 +16,13 @@ pub fn install(display: &gdk::Display) -> Result<(), glib::Error> {
 /// The name in GTK of an icon of upstream, such as `list-add`.
 pub fn name(icon: &str) -> String {
     format!("mr-{icon}")
+}
+
+/// An icon with a title beside it, as tabs have.
+pub fn titled(icon: &str, title: &str) -> (gtk4::Box, Label) {
+    let content = gtk4::Box::new(Orientation::Horizontal, 4);
+    let label = Label::new(Some(title));
+    content.append(&Image::from_icon_name(&name(icon)));
+    content.append(&label);
+    (content, label)
 }

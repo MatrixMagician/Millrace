@@ -23,6 +23,8 @@ use crate::{Answer, Command, Edit, MainWindow, Peer, Question, TorrentOptions, i
 
 /// The least time between two updates of the window. The engine can report far more often.
 const PAUSE: Duration = Duration::from_millis(100);
+/// The time between two looks at the log, which does not change with the session.
+const LOG_PAUSE: Duration = Duration::from_millis(250);
 /// In bytes. Upstream has no limit, but any tracker can send what it likes.
 const LARGEST_ICON: u64 = 1 << 20;
 /// The same for a list of trackers.
@@ -137,6 +139,13 @@ pub fn run(
             adding.add(addition);
         }
     });
+    let (logging, log) = (main.clone(), core.clone());
+    let logging = glib::spawn_future_local(async move {
+        loop {
+            logging.update_log(log.log());
+            glib::timeout_future(LOG_PAUSE).await;
+        }
+    });
     context.block_on(async {
         let mut changes = core.view_changes();
         loop {
@@ -150,6 +159,7 @@ pub fn run(
         }
     });
     answering.abort();
+    logging.abort();
     main.window.destroy();
 }
 

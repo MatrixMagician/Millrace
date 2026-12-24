@@ -5,13 +5,13 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk4::prelude::*;
-use gtk4::{Image, Label, Orientation, Paned, Stack, ToggleButton};
+use gtk4::{Orientation, Paned, Stack, ToggleButton};
 use mr_config::SettingsStore;
 use mr_core::{PeerAddress, SessionView, TorrentId, TorrentView};
 
 use crate::content_tab::ContentTab;
 use crate::general_tab::{GeneralTab, has_availability};
-use crate::icons;
+use crate::icons::titled;
 use crate::main_window::Command;
 use crate::peer_rows::Peer;
 use crate::peers_tab::PeersTab;
@@ -122,10 +122,7 @@ impl Properties {
         let tab_bar = gtk4::Box::builder().spacing(3).margin_top(5).margin_bottom(5).build();
         let mut buttons = Vec::new();
         for (tab, title, icon, _) in TABS {
-            let content = gtk4::Box::new(Orientation::Horizontal, 4);
-            content.append(&Image::from_icon_name(&icons::name(icon)));
-            content.append(&Label::new(Some(title)));
-            let button = ToggleButton::builder().child(&content).build();
+            let button = ToggleButton::builder().child(&titled(icon, title).0).build();
             tab_bar.append(&button);
             buttons.push((tab, button));
         }
@@ -165,6 +162,11 @@ impl Properties {
             }
         });
         panel
+    }
+
+    /// Returns false if the content tab does not show.
+    pub fn focus_file_filter(&self) -> bool {
+        self.tab.get() == Some(CONTENT) && self.content.filter.grab_focus()
     }
 
     /// Shows a tab, or hides the panel if that tab is shown already.

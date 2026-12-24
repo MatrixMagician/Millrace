@@ -23,7 +23,7 @@ const IS_DRAG_ENABLED: &str = "Preferences/General/TorrentContentDragEnabled";
 pub struct ContentTab {
     pub widget: gtk4::Box,
     files: FileList,
-    filter: Entry,
+    pub filter: Entry,
     settings: Arc<SettingsStore>,
     torrent: RefCell<Option<Arc<TorrentView>>>,
     /// How many peers have each piece.

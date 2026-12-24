@@ -10,15 +10,15 @@ use std::time::{Duration, Instant};
 use gtk4::prelude::*;
 use gtk4::{
     Button, CheckButton, ColumnView, ColumnViewColumn, DrawingArea, DropDown, Entry, Expander, GestureClick, IconTheme,
-    Image, Label, ListBox, ListBoxRow, PopoverMenu, ProgressBar, SortType, SpinButton, StringObject, TextView,
-    TreeListRow, Widget, Window, gdk, gio, glib,
+    Image, Label, ListBox, ListBoxRow, ListView, Notebook, PopoverMenu, PositionType, ProgressBar, SortType,
+    SpinButton, StringObject, TextView, TreeListRow, Widget, Window, gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
     AddOptions, Addition, AnnounceStatus, CategoryOptions, Core, CoreConfig, DownloadPathOption, FileView, Identity,
-    OperatingMode, PeerAddress, PeerView, QueueStep, SessionSettings, SessionView, ShareLimitAction, ShareLimits,
-    ShareLimitsMode, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView,
-    TrackerEndpoint, TrackerStatus,
+    Log, LogKind, OperatingMode, PeerAddress, PeerView, QueueStep, SessionSettings, SessionView, ShareLimitAction,
+    ShareLimits, ShareLimitsMode, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState,
+    TorrentView, TrackerEndpoint, TrackerStatus,
 };
 use mr_engine::{AddParams, FileEntry, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
 use mr_gui::{
@@ -69,7 +69,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 19] = [
+    let tests: [(&str, Test); 20] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -81,6 +81,7 @@ fn run_tests() -> Outcome {
         ("the_panel_follows_the_selection", the_panel_follows_the_selection),
         ("the_panel_edits_trackers_peers_and_web_seeds", the_panel_edits_trackers_peers_and_web_seeds),
         ("the_panel_shows_files_and_speeds", the_panel_shows_files_and_speeds),
+        ("the_log_shows_messages_and_peers", the_log_shows_messages_and_peers),
         ("options_change_only_what_was_touched", options_change_only_what_was_touched),
         ("a_file_can_be_previewed", a_file_can_be_previewed),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
@@ -731,6 +732,8 @@ fn the_panel_edits_trackers_peers_and_web_seeds() -> Outcome {
     let folder = tempfile::tempdir()?;
     let settings = settings(&folder)?;
     settings.set("Preferences/Connection/ResolvePeerCountries", &true);
+    // Leaves room for every row of the tables below.
+    settings.set("TorrentProperties/SplitterSizes", &"200,300".to_owned());
     let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
     let sent = Rc::clone(&commands);
     let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
@@ -1533,6 +1536,73 @@ fn wait_for<T>(what: &str, mut check: impl FnMut() -> Option<T>) -> Result<T, St
 fn pause() -> Result<(), String> {
     let start = Instant::now();
     wait_for("the pause", || (start.elapsed() > Duration::from_millis(300)).then_some(()))
+}
+
+fn the_log_shows_messages_and_peers() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, |_| ());
+    main.window.present();
+    main.update(&view(vec![torrent(1, |_| ()), torrent(2, |_| ())]));
+    let shows = |text: &str| {
+        let is_wanted = |label: &Label| label.is_mapped() && label.text() == text;
+        find::<Label>(main.window.upcast_ref(), &is_wanted).is_some()
+    };
+    let run = |action: &str| main.window.activate_action(&format!("win.{action}"), None);
+    let log = Log::default();
+    log.add(LogKind::Normal, "first");
+    log.add(LogKind::Warning, "second");
+    main.update_log(&log);
+    wait_for("the tab with its count", || shows("Transfers (2)").then_some(()))?;
+    assert!(!shows("Execution Log") && shows("Filter by:"));
+
+    run("show-log")?;
+    main.update_log(&log);
+    wait_for("the messages", || (shows("first") && shows("second")).then_some(()))?;
+    assert!(shows("Execution Log") && !shows("Filter by:"));
+    assert!(settings.get("GUI/Log/Enabled", false));
+
+    // The newest line is the first, and shows without scrolling.
+    for number in 0..200 {
+        log.add(LogKind::Info, format!("line {number}"));
+    }
+    main.update_log(&log);
+    wait_for("the newest line", || shows("line 199").then_some(()))?;
+    assert!(!shows("first"));
+    run("log-info")?;
+    wait_for("the other kinds", || (shows("first") && !shows("line 199")).then_some(()))?;
+    assert_eq!(settings.get("GUI/Log/Types", 0), -3);
+
+    let list = find::<ListView>(main.window.upcast_ref(), &|list| list.is_mapped()).ok_or("no list")?;
+    list.model().ok_or("no model")?.select_all();
+    list.activate_action("log.copy", None)?;
+    let read = list.clipboard().read_text_future();
+    let copied = glib::MainContext::default().block_on(read)?.ok_or("nothing copied")?;
+    let lines: Vec<_> = copied.lines().filter_map(|line| line.rsplit(" - ").next()).collect();
+    assert_eq!(lines, ["second", "first"]);
+    list.activate_action("log.clear", None)?;
+    main.update_log(&log);
+    wait_for("the empty list", || (!shows("first")).then_some(()))?;
+
+    log.add_peer("10.0.0.1", true, "IP filter");
+    log.add_peer("10.0.0.2", false, "");
+    main.update_log(&log);
+    let is_side = |book: &Notebook| book.tab_pos() == PositionType::Right;
+    find::<Notebook>(main.window.upcast_ref(), &is_side).ok_or("no pages")?.set_current_page(Some(1));
+    let blocked = "10.0.0.1 was blocked. Reason: IP filter.";
+    wait_for("the peers", || (shows(blocked) && shows("10.0.0.2 was banned")).then_some(()))?;
+
+    // A new tab starts with the whole log, but keeps the kinds.
+    run("log")?;
+    wait_for("the list of torrents", || (!shows("Execution Log") && shows("Filter by:")).then_some(()))?;
+    run("show-log")?;
+    main.update_log(&log);
+    wait_for("the messages again", || (shows("first") && !shows("line 199")).then_some(()))?;
+    run("show-transfers")?;
+    wait_for("the first tab", || shows("Filter by:").then_some(()))?;
+    main.window.destroy();
+    Ok(())
 }
 
 /// The windows for questions have no title.

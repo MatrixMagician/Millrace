@@ -17,6 +17,7 @@ mod file_list;
 mod file_tree;
 mod general_tab;
 pub mod icons;
+mod log_tab;
 mod main_window;
 mod path_field;
 mod peer_rows;

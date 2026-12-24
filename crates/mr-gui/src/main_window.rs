@@ -10,13 +10,13 @@ use gtk4::gio::{File, ListStore, Menu, MenuItem, SimpleAction, SimpleActionGroup
 use gtk4::glib::{self, Propagation};
 use gtk4::prelude::*;
 use gtk4::{
-    Button, DropDown, Entry, FileDialog, FileFilter, GestureClick, Image, Label, NamedAction, Orientation, Paned,
-    PopoverMenuBar, Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, Window, gdk,
+    Button, DropDown, Entry, FileDialog, FileFilter, GestureClick, Image, Label, NamedAction, Notebook, Orientation,
+    Paned, PopoverMenuBar, Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, Window, gdk,
 };
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{
-    Categories, CategoryOptions, OperatingMode, QueueStep, SessionSettings, SessionStatus, SessionView, Tag, TorrentId,
-    TorrentView,
+    Categories, CategoryOptions, Log, LogKind, OperatingMode, QueueStep, SessionSettings, SessionStatus, SessionView,
+    Tag, TorrentId, TorrentView,
 };
 use mr_net::friendly_unit;
 
@@ -24,6 +24,8 @@ use crate::category_dialog::{create_category, edit_category};
 use crate::compare::natural;
 use crate::context_menu::pop_up;
 use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, confirm_tracker_removal};
+use crate::icons::titled;
+use crate::log_tab::LogTab;
 use crate::properties::{Answer, Properties, Question, TABS};
 use crate::saved_size::follow_size;
 use crate::sidebar_rows::Section;
@@ -41,6 +43,15 @@ const TOOLBAR: (&str, &str) = ("toolbar", "Preferences/General/ToolbarDisplayed"
 const STATUS_BAR: (&str, &str) = ("status-bar", "Preferences/General/StatusbarDisplayed");
 const SIDEBAR: (&str, &str) = ("sidebar", "GUI/MainWindow/FiltersSidebarVisible");
 const SPEED_IN_TITLE: (&str, &str) = ("speed-in-title", "Preferences/General/SpeedInTitleBar");
+const LOG: (&str, &str) = ("log", "GUI/Log/Enabled");
+/// The bits of the kinds of messages that the log shows. All are set at first.
+const LOG_KINDS: &str = "GUI/Log/Types";
+const KINDS: [(&str, &str, LogKind); 4] = [
+    ("Normal Messages", "log-normal", LogKind::Normal),
+    ("Information Messages", "log-info", LogKind::Info),
+    ("Warning Messages", "log-warning", LogKind::Warning),
+    ("Critical Messages", "log-critical", LogKind::Critical),
+];
 
 /// What the user asks of the session.
 #[derive(Clone, Debug, PartialEq)]
@@ -87,6 +98,9 @@ pub struct Inner {
     is_transferring: Cell<bool>,
     is_asking_to_quit: Cell<bool>,
     pub list: Rc<TransferList>,
+    tabs: Notebook,
+    transfers_title: Label,
+    log: RefCell<Option<LogTab>>,
     sidebar: Sidebar,
     properties: Rc<Properties>,
     status_bar: StatusBar,
@@ -136,9 +150,11 @@ impl MainWindow {
         let filter_text =
             Entry::builder().placeholder_text("Filter torrents...").width_chars(24).extra_menu(&regex_menu).build();
         let filter_column = DropDown::from_strings(&FILTER_COLUMNS.map(|column| column.title()));
-        toolbar.append(&filter_text);
-        toolbar.append(&Label::builder().label("Filter by:").margin_start(6).margin_end(6).build());
-        toolbar.append(&filter_column);
+        let filter = gtk4::Box::new(Orientation::Horizontal, 0);
+        filter.append(&filter_text);
+        filter.append(&Label::builder().label("Filter by:").margin_start(6).margin_end(6).build());
+        filter.append(&filter_column);
+        toolbar.append(&filter);
 
         let properties = Properties::new(Arc::clone(&settings), &list.widget, Rc::clone(&on_command));
         let (selected, panel) = (Rc::downgrade(&list), Rc::downgrade(&properties));
@@ -158,10 +174,15 @@ impl MainWindow {
             .position(settings.get(SIDEBAR_WIDTH, 120))
             .vexpand(true)
             .build();
+        let tabs = Notebook::new();
+        let (title, transfers_title) = titled("folder-remote", "Transfers");
+        tabs.append_page(&content, Some(&title));
+        // The filter is for the list of torrents, which is always the first tab.
+        tabs.connect_switch_page(move |_, _, tab| filter.set_visible(tab == 0));
         let column = gtk4::Box::new(Orientation::Vertical, 0);
         column.append(&PopoverMenuBar::from_model(Some(&menus())));
         column.append(&toolbar);
-        column.append(&content);
+        column.append(&tabs);
         column.append(&status_bar.widget);
         let window = Window::builder().title(TITLE).child(&column).build();
         follow_size(&window, &settings, "MainWindow", (1100, 700));
@@ -181,6 +202,9 @@ impl MainWindow {
             is_transferring: Cell::default(),
             is_asking_to_quit: Cell::default(),
             list,
+            tabs,
+            transfers_title,
+            log: RefCell::default(),
             sidebar,
             properties,
             status_bar,
@@ -221,6 +245,7 @@ impl MainWindow {
         // The first view comes before the session has started, and does not know of the queue.
         inner.list.set_queueing(inner.session.queueing());
         inner.list.update(view);
+        inner.transfers_title.set_text(&format!("Transfers ({})", view.torrents.len()));
         inner.properties.update(view);
         inner.sidebar.update(view);
         inner.status_bar.update(&view.status);
@@ -232,6 +257,11 @@ impl MainWindow {
         inner.enable("resume-session", view.status.is_paused);
         let shows_speed = inner.settings.get(SPEED_IN_TITLE.1, false);
         inner.window.set_title(Some(&title(&view.status, shows_speed)));
+    }
+
+    /// Takes over new messages, if the user wants to see the log.
+    pub fn update_log(&self, log: &Log) {
+        self.inner.log.borrow().as_ref().inspect(|tab| tab.update(log));
     }
 
     pub fn answer(&self, answer: Answer) {
@@ -323,7 +353,21 @@ impl Inner {
             });
         });
         self.on("find", |inner| {
-            inner.filter_text.grab_focus();
+            if inner.tabs.current_page() != Some(0) {
+                return;
+            }
+            let is_in_filter = inner.filter_text.focus_child().is_some();
+            if !(is_in_filter && inner.properties.focus_file_filter()) {
+                inner.filter_text.grab_focus();
+            }
+        });
+        self.on("show-transfers", |inner| inner.tabs.set_current_page(Some(0)));
+        self.on("show-log", |inner| {
+            if inner.log.borrow().is_none() {
+                inner.run(LOG.0);
+            }
+            let page = inner.log.borrow().as_ref().and_then(|tab| inner.tabs.page_num(&tab.widget));
+            inner.tabs.set_current_page(page);
         });
 
         self.toggle(TOOLBAR, true, |inner, is_on| {
@@ -338,6 +382,20 @@ impl Inner {
         // The next view of the session changes the title.
         self.toggle(SPEED_IN_TITLE, false, |_, _| ());
         self.toggle(("regex", USES_REGEX), false, |inner, _| inner.apply_text_filter());
+        for (_, name, kind) in KINDS {
+            let is_on = self.settings.get(LOG_KINDS, -1) & kind as i32 != 0;
+            let action = SimpleAction::new_stateful(name, None, &is_on.to_variant());
+            let weak = Rc::downgrade(self);
+            action.connect_activate(move |action, _| {
+                let Some(inner) = weak.upgrade() else { return };
+                let kinds = inner.settings.get(LOG_KINDS, -1) ^ kind as i32;
+                action.set_state(&(kinds & kind as i32 != 0).to_variant());
+                inner.settings.set(LOG_KINDS, &kinds);
+                inner.log.borrow().as_ref().inspect(|tab| tab.set_kinds(kinds));
+            });
+            self.actions.add_action(&action);
+        }
+        self.toggle(LOG, false, Self::set_log_visible);
 
         let weak = Rc::downgrade(self);
         self.filter_text.connect_changed(move |_| {
@@ -347,6 +405,20 @@ impl Inner {
         self.filter_column.connect_selected_notify(move |_| {
             weak.upgrade().inspect(|inner| inner.apply_text_filter());
         });
+    }
+
+    fn set_log_visible(&self, is_visible: bool) {
+        for (_, name, _) in KINDS {
+            self.enable(name, is_visible);
+        }
+        // The next look at the log fills a new tab.
+        let tab = is_visible.then(|| LogTab::new(self.settings.get(LOG_KINDS, -1)));
+        if let Some(tab) = &tab {
+            self.tabs.append_page(&tab.widget, Some(&titled("help-contents", "Execution Log").0));
+        }
+        if let Some(old) = self.log.replace(tab) {
+            self.tabs.remove_page(self.tabs.page_num(&old.widget));
+        }
     }
 
     fn open_menu_on_click(self: &Rc<Self>) {
@@ -553,6 +625,14 @@ fn menus() -> Menu {
         ("Filters Sidebar", SIDEBAR.0),
         ("S_peed in Title Bar", SPEED_IN_TITLE.0),
     ]]);
+    let (log, kinds) = (menu(&[&[("Show", LOG.0)]]), Menu::new());
+    for (title, name, _) in KINDS {
+        kinds.append(Some(title), Some(&format!("win.{name}")));
+    }
+    log.append_section(None, &kinds);
+    let tabs = Menu::new();
+    tabs.append_submenu(Some("_Log"), &log);
+    view.append_section(None, &tabs);
     bar.append_submenu(Some("_View"), &view);
     bar
 }
@@ -570,6 +650,8 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>minus", "win.queue-down"),
     ("<Control><Shift>minus", "win.queue-bottom"),
     ("<Control>f|<Control>e", "win.find"),
+    ("<Alt>1", "win.show-transfers"),
+    ("<Alt>4", "win.show-log"),
 ];
 const LIST_SHORTCUTS: &[(&str, &str)] = &[
     ("Delete", "win.remove"),
