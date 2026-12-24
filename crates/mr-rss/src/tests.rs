@@ -3,8 +3,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use mr_config::NestedHash;
 use serde_json::Value;
 
+use crate::Rule;
 use crate::article::key;
 use crate::date::Date;
 use crate::parser::{Channel, Parsed, parse};
@@ -101,6 +103,40 @@ fn dates_of_rules_are_those_of_upstream() {
         let ours = Date::from_rfc2822(text).map(|date| date.to_string()).unwrap_or_default();
         assert_eq!(ours, rule["lastMatch"], "{text}");
     }
+}
+
+#[test]
+fn rules_files_are_those_of_qt() {
+    let file = fs::read(parity().join("fixtures/old-rss/exported.rssrules")).unwrap();
+    let read = |data: &[u8]| -> Vec<Rule> {
+        NestedHash::from_file(data).unwrap().0.values().filter_map(Rule::from_old).collect()
+    };
+    let rules = read(&file);
+    let names: Vec<_> = rules.iter().map(|rule| rule.name.as_str()).collect();
+    assert_eq!(names, ["Full \u{e9}", "Offset", "Plain"]);
+    let full = &rules[0];
+    assert_eq!((full.must_contain.as_str(), full.must_not_contain.as_str()), ("one|two", "three"));
+    assert_eq!(full.feeds, ["http://a.example/1.xml", "http://b.example/2.xml"]);
+    assert!(full.is_enabled && full.uses_regex);
+    assert_eq!((full.add.stopped, full.add.auto_tmm, full.ignore_days), (Some(false), Some(false), 3));
+    assert_eq!((full.add.category.as_str(), full.add.save_path.as_str()), ("old", "/rules/full"));
+    let dates: Vec<_> = rules.iter().map(|rule| rule.last_match.map(|date| date.to_string())).collect();
+    let date = Some("01 Dec 2026 10:00:01 +0000".to_owned());
+    // Qt loses the offset of two hours when it writes the second one.
+    assert_eq!(dates, [date.clone(), date, None]);
+
+    let written = NestedHash::to_file(&rules.iter().map(|rule| (rule.name.clone(), rule.to_old())).collect());
+    assert_eq!(read(&written), rules);
+    // Qt writes the rules in any order, but all fields of the first and the last one are there.
+    assert_eq!(NestedHash::from_file(&written).unwrap().0["Plain"], NestedHash::from_file(&file).unwrap().0["Plain"]);
+    if let Some(copy) = std::env::var_os("MR_RULES_FILE") {
+        fs::write(copy, &written).unwrap();
+    }
+
+    for data in [&b""[..], &file[..file.len() - 1], b"{\"a\": {}}"] {
+        assert!(NestedHash::from_file(data).is_none());
+    }
+    assert!(NestedHash::from_file(&[0; 4]).unwrap().0.is_empty());
 }
 
 #[test]

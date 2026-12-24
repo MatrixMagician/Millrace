@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mr_config::{DateTime, Setting, Value as Stored, clean_path};
+use mr_config::{DateTime, FileItem, Setting, Value as Stored, clean_path};
 use mr_core::{AddOptions, ContentLayout, wildcard_to_regex};
 use pcre2::bytes::{Regex, RegexBuilder};
 use serde_json::{Map, Value, json};
@@ -161,6 +161,31 @@ impl Rule {
                 ..AddOptions::default()
             },
         })
+    }
+
+    /// What `from_old` reads. It has no place for the rest of the rule.
+    pub(crate) fn to_old(&self) -> BTreeMap<String, FileItem> {
+        let text = |text: &str| FileItem::Text(text.to_owned());
+        let stopped = match self.add.stopped {
+            None => 0,
+            Some(true) => 1,
+            Some(false) => 2,
+        };
+        let fields = [
+            ("name", text(&self.name)),
+            ("must_contain", text(&self.must_contain)),
+            ("must_not_contain", text(&self.must_not_contain)),
+            ("save_path", text(self.add.save_path.as_str())),
+            ("affected_feeds", FileItem::Texts(self.feeds.clone())),
+            ("enabled", FileItem::Flag(self.is_enabled)),
+            ("category_assigned", text(&self.add.category)),
+            ("use_regex", FileItem::Flag(self.uses_regex)),
+            ("add_paused", FileItem::Integer(stopped)),
+            ("episode_filter", text(&self.episode_filter)),
+            ("last_match", FileItem::Time(self.last_match.map(Date::to_stored))),
+            ("ignore_days", FileItem::Integer(self.ignore_days)),
+        ];
+        fields.into_iter().map(|(name, item)| (name.to_owned(), item)).collect()
     }
 
     pub fn to_json(&self) -> Value {

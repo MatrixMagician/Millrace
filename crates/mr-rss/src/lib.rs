@@ -21,7 +21,7 @@ use std::io;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use mr_config::{Profile, SettingsStore, Utf8PathBuf};
+use mr_config::{NestedHash, Profile, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOutcome, CoreHandle, Log, LogKind, parse_magnet, pretty_json};
 use mr_net::{Downloaded, Downloader};
 use serde_json::{Map, Value};
@@ -424,6 +424,25 @@ impl Rss {
         let rules = load::read_rules(rules)?;
         let mut state = self.lock();
         rules.into_iter().for_each(|rule| self.put_rule(&mut state, rule));
+        Ok(())
+    }
+
+    /// The content of a file with all rules. The old format is that of versions before 4.1.
+    pub fn export_rules(&self, is_old_format: bool) -> Vec<u8> {
+        if !is_old_format {
+            return to_file(self.rules());
+        }
+        let state = self.lock();
+        NestedHash::to_file(&state.rules.iter().map(|rule| (rule.name.clone(), rule.to_old())).collect())
+    }
+
+    pub fn import_rules_file(&self, data: &[u8], is_old_format: bool) -> Result<(), String> {
+        if !is_old_format {
+            return self.import_rules(&serde_json::from_slice(data).map_err(|error| error.to_string())?);
+        }
+        let rules = NestedHash::from_file(data).ok_or("Invalid data format")?;
+        let mut state = self.lock();
+        rules.0.values().filter_map(Rule::from_old).for_each(|rule| self.put_rule(&mut state, rule));
         Ok(())
     }
 

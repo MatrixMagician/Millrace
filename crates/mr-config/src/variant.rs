@@ -41,14 +41,14 @@ impl Variant {
     /// Reads `QDataStream` version `Qt_4_0`, the version `QSettings` uses.
     /// Returns `None` for any other shape.
     pub(crate) fn decode(bytes: &[u8]) -> Option<Self> {
-        let mut input = Input(bytes);
+        let mut input = Input(bytes, false);
         let variant = match input.u32()? {
             VARIANT_HASH => {
                 let start = input.0;
                 match input.hash(Input::integer) {
                     Some(hash) => Self::IntegerHash(hash),
                     None => {
-                        input = Input(start);
+                        input = Input(start, false);
                         Self::MixedHash(input.hash(Input::item)?)
                     }
                 }
@@ -84,15 +84,59 @@ impl Variant {
 /// A hash of hashes, which held the RSS rules before qBittorrent 4.1. `Setting` converts the items as `QVariant` does.
 pub struct NestedHash(pub BTreeMap<String, BTreeMap<String, Value>>);
 
+/// An item to write into a file with a hash of hashes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FileItem {
+    Flag(bool),
+    Integer(i32),
+    Text(String),
+    Texts(Vec<String>),
+    Time(Option<DateTime>),
+}
+
+impl FileItem {
+    fn encode(&self) -> Vec<u8> {
+        match self {
+            Self::Flag(flag) => flagged(BOOL, &[u8::from(*flag)]),
+            Self::Integer(number) => flagged(INT, &number.to_be_bytes()),
+            Self::Text(text) => flagged(STRING, &encode_text(text)),
+            Self::Texts(texts) => {
+                let texts_bytes = texts.iter().flat_map(|text| encode_text(text));
+                flagged(STRING_LIST, &length(texts.len()).into_iter().chain(texts_bytes).collect::<Vec<_>>())
+            }
+            Self::Time(time) => {
+                let parts = time.and_then(|time| Some((u32::try_from(time.julian_day).ok()?, time)));
+                let (day, milliseconds, zone) = parts.map_or((0, u32::MAX, 0xff), |(day, time)| {
+                    (day, time.milliseconds, if time.is_utc { 2 } else { 0xff })
+                });
+                flagged(DATE_TIME, &[&day.to_be_bytes()[..], &milliseconds.to_be_bytes(), &[zone]].concat())
+            }
+        }
+    }
+}
+
+/// Since version `Qt_4_2`, a flag for null follows the type.
+fn flagged(tag: u32, payload: &[u8]) -> Vec<u8> {
+    [&tag.to_be_bytes()[..], &[0], payload].concat()
+}
+
 impl NestedHash {
     pub fn from_value(value: &Value) -> Option<Self> {
         let Value::Opaque(text) = value else { return None };
         let payload = text.strip_prefix("@Variant(")?.strip_suffix(')')?;
         let bytes: Vec<u8> = payload.chars().map(|c| u8::try_from(c).ok()).collect::<Option<_>>()?;
-        let mut input = Input(&bytes);
-        let hash = |input: &mut Input<'_>| (input.u32()? == VARIANT_HASH).then(|| input.hash(Input::value))?;
-        let hashes = (input.u32()? == VARIANT_HASH).then(|| input.hash(hash))??;
+        let mut input = Input(&bytes, false);
+        let hashes = (input.tag()? == VARIANT_HASH).then(|| input.hash(Input::values))??;
         input.0.is_empty().then_some(Self(hashes))
+    }
+
+    /// Reads a file in `QDataStream` version `Qt_4_5`. As in Qt, more may follow.
+    pub fn from_file(data: &[u8]) -> Option<Self> {
+        Input(data, true).hash(Input::values).map(Self)
+    }
+
+    pub fn to_file(hashes: &BTreeMap<String, BTreeMap<String, FileItem>>) -> Vec<u8> {
+        encode_hash(hashes, |hash| flagged(VARIANT_HASH, &encode_hash(hash, FileItem::encode)))
     }
 }
 
@@ -127,7 +171,8 @@ fn length(length: usize) -> [u8; 4] {
     u32::try_from(length).expect("a settings value is far below 4 GiB").to_be_bytes()
 }
 
-struct Input<'a>(&'a [u8]);
+/// The bytes left, and whether a flag for null follows each type.
+struct Input<'a>(&'a [u8], bool);
 
 impl<'a> Input<'a> {
     fn take(&mut self, count: usize) -> Option<&'a [u8]> {
@@ -154,8 +199,21 @@ impl<'a> Input<'a> {
         })
     }
 
+    /// The type of a variant.
+    fn tag(&mut self) -> Option<u32> {
+        let tag = self.u32()?;
+        if self.1 {
+            self.take(1)?;
+        }
+        Some(tag)
+    }
+
+    fn values(&mut self) -> Option<BTreeMap<String, Value>> {
+        (self.tag()? == VARIANT_HASH).then(|| self.hash(Self::value))?
+    }
+
     fn value(&mut self) -> Option<Value> {
-        Some(match self.u32()? {
+        Some(match self.tag()? {
             BOOL => Value::String((self.take(1)? != [0]).to_string()),
             INT => Value::String(i32::from_be_bytes(self.take(4)?.try_into().ok()?).to_string()),
             STRING => Value::String(self.text()?.unwrap_or_default()),
@@ -169,7 +227,8 @@ impl<'a> Input<'a> {
                 let is_utc = match self.take(1)? {
                     // Standard time, summer time or not known which.
                     [0 | 1 | 0xff] => false,
-                    [2] => true,
+                    // Qt drops an offset when it writes one, and reads the time as UTC.
+                    [2 | 3] => true,
                     _ => return None,
                 };
                 if day == 0 || milliseconds == u32::MAX {
