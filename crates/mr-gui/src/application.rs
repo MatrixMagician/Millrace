@@ -7,14 +7,17 @@ use std::time::Duration;
 use gtk4::prelude::*;
 use gtk4::{AlertDialog, Window, gdk, glib};
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf};
-use mr_core::{Addition, CoreHandle, LogKind, Session, SessionView, TorrentId, tracker_host, valid_file_name};
+use mr_core::{
+    Addition, CategoryOptions, CoreHandle, LogKind, Session, SessionView, TorrentId, tracker_host, valid_file_name,
+};
+use mr_engine::TorrentFlags;
 use mr_net::Downloaded;
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
 use crate::favicons::{Favicons, Fetched};
-use crate::{Command, Edit, MainWindow, icons, splash};
+use crate::{Command, Edit, MainWindow, TorrentOptions, icons, splash};
 
 /// The least time between two updates of the window. The engine can report far more often.
 const PAUSE: Duration = Duration::from_millis(100);
@@ -162,7 +165,46 @@ fn edit(session: &mut Session, id: TorrentId, change: &Edit) -> bool {
         Edit::Files(renames) => renames.iter().all(|(old, new)| session.rename_file(id, old, new).is_ok()),
         Edit::Recheck => session.recheck(id),
         Edit::Reannounce => session.reannounce(id, None),
+        Edit::Options(options) => set_options(session, id, options),
+        Edit::FlushCache => session.flush_cache(id),
     }
+}
+
+/// Ported from `TorrentOptionsDialog::accept`, with its order.
+fn set_options(session: &mut Session, id: TorrentId, options: &TorrentOptions) -> bool {
+    let Some(share_limits) = session.share_limits(id) else { return false };
+    if let Some(enabled) = options.auto_tmm {
+        session.set_auto_tmm(id, enabled);
+    }
+    if let Some(path) = &options.save_path {
+        session.set_save_path(id, path);
+    }
+    if let Some(path) = &options.download_path {
+        session.set_download_path(id, path);
+    }
+    if let Some(category) = &options.category {
+        // Does nothing for one that exists.
+        session.add_category(category, CategoryOptions::default());
+        session.set_category(id, category);
+    }
+    session.set_torrent_limits(id, options.download_limit, options.upload_limit);
+    session.set_share_limits(id, options.share_limits.or(share_limits));
+    for (source, disables) in [
+        (TorrentFlags::DISABLE_DHT, options.disables_dht),
+        (TorrentFlags::DISABLE_PEX, options.disables_pex),
+        (TorrentFlags::DISABLE_LSD, options.disables_lsd),
+    ] {
+        if let Some(disables) = disables {
+            session.set_peer_source_disabled(id, source, disables);
+        }
+    }
+    if let Some(enabled) = options.sequential {
+        session.set_sequential_download(id, enabled);
+    }
+    if let Some(enabled) = options.first_last {
+        session.set_first_last_piece_priority(id, enabled);
+    }
+    true
 }
 
 /// The URLs with that host, for every torrent that has any.
@@ -232,11 +274,11 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-    use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Tag, TorrentView};
+    use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, ShareLimits, Tag, TorrentView};
     use mr_engine::{AddParams, TorrentFlags, TrackerSpec};
 
     use super::{apply, export};
-    use crate::{Command, Edit};
+    use crate::{ChosenLimits, Command, Edit, TorrentOptions};
 
     const SETTINGS: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\n\
         Session\\InterfaceAddress=127.0.0.1\nSession\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n";
@@ -311,7 +353,37 @@ mod tests {
             handle.call(move |session| apply(session, Command::Edit(vec![id], edit))).await.unwrap();
         }
         wait_until(&handle, "reset", |torrent| {
-            torrent.tags.is_empty() && torrent.category.is_empty() && torrent.is_auto_tmm
+            // A move that still runs would make the session drop one of the next two.
+            let has_moved = torrent.location == torrent.save_path;
+            torrent.tags.is_empty() && torrent.category.is_empty() && torrent.is_auto_tmm && has_moved
+        })
+        .await;
+
+        let options = TorrentOptions {
+            auto_tmm: Some(false),
+            save_path: Some(root.join("third")),
+            download_path: Some(root.join("incomplete")),
+            category: Some("new/one".to_owned()),
+            upload_limit: Some(2048),
+            share_limits: ChosenLimits { ratio: Some(2.0), ..ChosenLimits::default() },
+            disables_pex: Some(true),
+            sequential: Some(false),
+            ..TorrentOptions::default()
+        };
+        for edit in [Edit::Options(Box::new(options)), Edit::FlushCache] {
+            handle.call(move |session| apply(session, Command::Edit(vec![id], edit))).await.unwrap();
+        }
+        wait_until(&handle, "options", |torrent| {
+            let flags = TorrentFlags::from_bits_retain(torrent.status.flags);
+            !torrent.is_auto_tmm
+                && torrent.save_path == root.join("third")
+                && torrent.download_path == root.join("incomplete")
+                && torrent.category == "new/one"
+                && (torrent.download_limit, torrent.upload_limit) == (0, 2048)
+                && torrent.share_limits == ShareLimits { ratio: 2.0, ..ShareLimits::default() }
+                && flags.contains(TorrentFlags::DISABLE_PEX)
+                && !flags.contains(TorrentFlags::SEQUENTIAL_DOWNLOAD)
+                && torrent.has_first_last_piece_priority
         })
         .await;
 

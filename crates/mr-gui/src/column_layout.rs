@@ -30,11 +30,11 @@ pub struct ColumnLayout {
 
 impl ColumnLayout {
     /// Every column needs an ID. Call this once the table has all of them. The main column shows if no other does, and
-    /// sorts what is equal in a new profile.
-    pub fn new(table: &ColumnView, settings: &Arc<SettingsStore>, name: &str, main: &str) -> Self {
+    /// sorts what is equal in a new profile. There the first column sorts, in the given `order`.
+    pub fn new(table: &ColumnView, settings: &Arc<SettingsStore>, name: &str, main: &str, order: SortType) -> Self {
         let key = format!("GUI/Layout/{name}");
         let layout: Value = serde_json::from_str(&settings.get(&key, String::new())).unwrap_or_default();
-        restore(table, &layout);
+        restore(table, &layout, order);
         ensure_visible(table, main);
         let second = sorting(table, &layout["sort"][1]).unwrap_or_else(|| (main.to_owned(), false));
 
@@ -167,7 +167,7 @@ fn fit_to_contents(table: &ColumnView) {
 }
 
 /// Columns that the layout does not name keep their places after the others.
-fn restore(table: &ColumnView, layout: &Value) {
+fn restore(table: &ColumnView, layout: &Value, order: SortType) {
     let saved = layout["columns"].as_array().into_iter().flatten();
     let known = saved.filter_map(|saved| Some((find(table, saved["id"].as_str()?)?, saved)));
     for ((column, saved), position) in known.collect::<Vec<_>>().into_iter().zip(0..) {
@@ -182,8 +182,7 @@ fn restore(table: &ColumnView, layout: &Value) {
             column.set_visible(is_visible);
         }
     }
-    // Qt starts with the first column in descending order.
-    let first = || Some((columns(table).next()?.id()?.into(), true));
+    let first = || Some((columns(table).next()?.id()?.into(), order == SortType::Descending));
     if let Some((id, is_descending)) = sorting(table, &layout["sort"][0]).or_else(first) {
         table.sort_by_column(find(table, &id).as_ref(), direction(is_descending));
     }

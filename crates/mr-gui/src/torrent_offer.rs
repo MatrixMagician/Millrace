@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 use mr_core::{Tag, TorrentState, TorrentView};
 use mr_engine::{TorrentFlags, TorrentState as EngineState};
 
+use crate::preview::has_preview;
+
 /// Whether something holds for the selected torrents.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mark {
@@ -32,6 +34,7 @@ pub struct Offer {
     pub force_start: bool,
     pub has_metadata: bool,
     pub has_unfinished: bool,
+    pub has_preview: bool,
     pub reannounce: bool,
     pub has_v1: bool,
     pub has_v2: bool,
@@ -74,6 +77,7 @@ impl Offer {
             force_start: any(&|torrent| !torrent.is_forced || needs_restart(torrent)),
             has_metadata: any(&|torrent| torrent.metadata.is_some()),
             has_unfinished: any(&|torrent| !is_finished(torrent)),
+            has_preview: any(&has_preview),
             reannounce: any(&|torrent| {
                 !torrent.is_stopped && !is_checking(torrent) && !(is_queueing && is_paused_by_queue(torrent))
             }),
@@ -100,7 +104,7 @@ impl Offer {
     }
 }
 
-fn has(torrent: &TorrentView, flag: TorrentFlags) -> bool {
+pub fn has(torrent: &TorrentView, flag: TorrentFlags) -> bool {
     TorrentFlags::from_bits_retain(torrent.status.flags).contains(flag)
 }
 

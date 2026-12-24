@@ -48,9 +48,10 @@ async fn plain_values_change_at_once_and_for_good() -> Result<()> {
             session.set_share_limits(id, limits),
             session.toggle_sequential_download(id),
             session.toggle_first_last_piece_priority(id),
+            session.set_peer_source_disabled(id, TorrentFlags::DISABLE_PEX, true),
         ]
     });
-    assert_eq!(commands.await?, [true; 7]);
+    assert_eq!(commands.await?, [true; 8]);
 
     let check = |torrent: &TorrentView| -> Result<()> {
         assert_eq!((torrent.name.as_str(), torrent.comment.as_str()), ("another name", "a comment"));

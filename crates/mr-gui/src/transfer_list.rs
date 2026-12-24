@@ -10,7 +10,8 @@ use gtk4::prelude::*;
 use gtk4::{
     ColumnView, ColumnViewColumn, CssProvider, CustomFilter, CustomSorter, FilterChange, FilterListModel, Label,
     ListItem, MultiSelection, PickFlags, ProgressBar, STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow,
-    SignalListItemFactory, SortListModel, SorterChange, gdk, gio, pango, style_context_add_provider_for_display,
+    SignalListItemFactory, SortListModel, SortType, SorterChange, gdk, gio, pango,
+    style_context_add_provider_for_display,
 };
 use mr_config::SettingsStore;
 use mr_core::{SessionView, TorrentFilter, TorrentId, TorrentView};
@@ -119,7 +120,8 @@ impl TransferList {
         for column in Column::ALL {
             table.append_column(&new_column(column, &bound));
         }
-        let layout = ColumnLayout::new(&table, settings, "TransferList", &Column::Name.id());
+        // Qt starts in descending order.
+        let layout = ColumnLayout::new(&table, settings, "TransferList", &Column::Name.id(), SortType::Descending);
         let filter: Rc<RefCell<TorrentFilter>> = Rc::default();
         let text_filter: Rc<RefCell<Option<TextFilter>>> = Rc::default();
         let (shown, text) = (Rc::clone(&filter), Rc::clone(&text_filter));

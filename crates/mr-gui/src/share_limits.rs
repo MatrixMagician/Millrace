@@ -37,6 +37,42 @@ fn action_name(action: ShareLimitAction) -> &'static str {
     }
 }
 
+/// What is chosen in the fields. `None` stands for torrents with different limits.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ChosenLimits {
+    pub ratio: Option<f64>,
+    pub seeding_minutes: Option<i32>,
+    pub inactive_seeding_minutes: Option<i32>,
+    pub mode: Option<ShareLimitsMode>,
+    pub action: Option<ShareLimitAction>,
+}
+
+impl ChosenLimits {
+    /// Without what was the same `before`.
+    pub fn changes(&self, before: &Self) -> Self {
+        fn changed<T: PartialEq>(after: Option<T>, before: Option<T>) -> Option<T> {
+            if after == before { None } else { after }
+        }
+        Self {
+            ratio: changed(self.ratio, before.ratio),
+            seeding_minutes: changed(self.seeding_minutes, before.seeding_minutes),
+            inactive_seeding_minutes: changed(self.inactive_seeding_minutes, before.inactive_seeding_minutes),
+            mode: changed(self.mode, before.mode),
+            action: changed(self.action, before.action),
+        }
+    }
+
+    pub fn or(&self, limits: ShareLimits) -> ShareLimits {
+        ShareLimits {
+            ratio: self.ratio.unwrap_or(limits.ratio),
+            seeding_minutes: self.seeding_minutes.unwrap_or(limits.seeding_minutes),
+            inactive_seeding_minutes: self.inactive_seeding_minutes.unwrap_or(limits.inactive_seeding_minutes),
+            mode: self.mode.unwrap_or(limits.mode),
+            action: self.action.unwrap_or(limits.action),
+        }
+    }
+}
+
 /// One limit. The number is hidden while there is none to show.
 struct Limit {
     choice: DropDown,
@@ -98,15 +134,16 @@ impl Limit {
         self.show();
     }
 
-    fn get(&self) -> f64 {
+    fn get(&self) -> Option<f64> {
         match self.choice.selected() {
             ASSIGNED => {
                 // Takes over a number that is still being typed.
                 self.number.update();
-                self.number.value()
+                Some(self.number.value())
             }
-            UNLIMITED => f64::from(ShareLimits::UNLIMITED),
-            _ => f64::from(ShareLimits::INHERIT),
+            UNLIMITED => Some(f64::from(ShareLimits::UNLIMITED)),
+            DEFAULT => Some(f64::from(ShareLimits::INHERIT)),
+            _ => None,
         }
     }
 }
@@ -167,15 +204,39 @@ impl ShareLimitFields {
         self.action.set_selected(action.map_or(0, |(_, at)| at));
     }
 
-    pub fn get(&self) -> ShareLimits {
-        ShareLimits {
+    /// Where the limits differ, the field gets one more entry that says so. GTK always selects an entry.
+    pub fn set_shared(&self, limits: impl Iterator<Item = ShareLimits> + Clone) {
+        let Some(first) = limits.clone().next() else { return };
+        self.set(first);
+        let differs =
+            |is_other: fn(&ShareLimits, &ShareLimits) -> bool| limits.clone().any(|limits| is_other(&limits, &first));
+        for (differs, choice) in [
+            (differs(|a, b| a.ratio != b.ratio), &self.ratio.choice),
+            (differs(|a, b| a.seeding_minutes != b.seeding_minutes), &self.seeding.choice),
+            (differs(|a, b| a.inactive_seeding_minutes != b.inactive_seeding_minutes), &self.inactive.choice),
+            (differs(|a, b| a.mode != b.mode), &self.mode),
+            (differs(|a, b| a.action != b.action), &self.action),
+        ] {
+            if let Some(names) = choice.model().and_downcast::<StringList>().filter(|_| differs) {
+                names.append("≠");
+                choice.set_selected(names.n_items() - 1);
+            }
+        }
+    }
+
+    pub fn chosen(&self) -> ChosenLimits {
+        ChosenLimits {
             ratio: self.ratio.get(),
             // The fields allow whole numbers up to 9999999 only.
-            seeding_minutes: self.seeding.get() as i32,
-            inactive_seeding_minutes: self.inactive.get() as i32,
-            mode: MODES.get(self.mode.selected() as usize).copied().unwrap_or_default(),
-            action: ACTIONS.get(self.action.selected() as usize).copied().unwrap_or_default(),
+            seeding_minutes: self.seeding.get().map(|minutes| minutes as i32),
+            inactive_seeding_minutes: self.inactive.get().map(|minutes| minutes as i32),
+            mode: MODES.get(self.mode.selected() as usize).copied(),
+            action: ACTIONS.get(self.action.selected() as usize).copied(),
         }
+    }
+
+    pub fn get(&self) -> ShareLimits {
+        self.chosen().or(ShareLimits::default())
     }
 }
 

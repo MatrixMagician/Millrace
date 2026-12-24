@@ -35,17 +35,20 @@ pub fn torrent_menu(offer: &Offer, categories: &[String], tags: &BTreeSet<Tag>, 
     edit.append_item(&marked("Automatic Torrent Management", offer.auto_tmm, "torrent.auto-tmm"));
     menu.append_section(None, &edit);
 
+    let options = section(&[("Torrent _options...", "torrent.options")]);
     if !offer.has_unfinished && offer.has_metadata {
-        let seeding = Menu::new();
-        seeding.append_item(&marked("Super seeding mode", offer.super_seeding, "torrent.super-seeding"));
-        menu.append_section(None, &seeding);
+        options.append_item(&marked("Super seeding mode", offer.super_seeding, "torrent.super-seeding"));
+    }
+    menu.append_section(None, &options);
+    let order = Menu::new();
+    if offer.has_preview {
+        order.append(Some("Pre_view file..."), Some("torrent.preview"));
     }
     if offer.has_unfinished {
-        let order = Menu::new();
         order.append_item(&marked("Download in sequential order", offer.sequential, "torrent.sequential"));
         order.append_item(&marked("Download first and last pieces first", offer.first_last, "torrent.first-last"));
-        menu.append_section(None, &order);
     }
+    menu.append_section(None, &order);
 
     let mut check = Vec::new();
     if offer.has_metadata {

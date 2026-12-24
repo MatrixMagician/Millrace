@@ -74,6 +74,11 @@ impl Session {
         })
     }
 
+    /// Without the limits that the torrent takes from its category and the session.
+    pub fn share_limits(&self, id: TorrentId) -> Option<ShareLimits> {
+        self.slot(id).map(|slot| self.torrents[&slot].share_limits)
+    }
+
     pub fn set_share_limits(&mut self, id: TorrentId, mut limits: ShareLimits) -> bool {
         const UNLIMITED: i32 = ShareLimits::UNLIMITED;
         if limits.ratio < f64::from(ShareLimits::INHERIT) {
@@ -117,6 +122,24 @@ impl Session {
             torrent.status.flags = flags.bits();
             true
         })
+    }
+
+    /// `source` is one of the flags that disable DHT, PeX or LSD. A private torrent uses none of them, so nothing changes
+    /// for it. As in upstream, the view changes with the next status from the engine.
+    pub fn set_peer_source_disabled(&mut self, id: TorrentId, source: TorrentFlags, disabled: bool) -> bool {
+        let Some(slot) = self.slot(id) else { return false };
+        let torrent = &self.torrents[&slot];
+        let is_private = torrent.metadata.as_ref().is_some_and(|metadata| metadata.is_private);
+        if !is_private && torrent.flags().contains(source) != disabled {
+            self.set_engine_flag(slot, source, disabled);
+            self.request_save(slot);
+        }
+        true
+    }
+
+    /// Writes what the engine holds in memory to the files.
+    pub fn flush_cache(&mut self, id: TorrentId) -> bool {
+        self.slot(id).map(|slot| self.tell(slot, |handle| handle.flush_cache())).is_some()
     }
 
     pub fn toggle_first_last_piece_priority(&mut self, id: TorrentId) -> bool {

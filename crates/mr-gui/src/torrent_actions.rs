@@ -15,7 +15,9 @@ use crate::batch_rename::rename_files;
 use crate::category_dialog::create_category;
 use crate::dialogs::{ask_for_new_name, ask_for_tags, edit_trackers};
 use crate::main_window::{Command, Inner};
+use crate::preview::{has_preview, preview};
 use crate::torrent_offer::is_finished;
+use crate::torrent_options::{TorrentOptions, ask_for_options};
 
 const CONFIRMS_RECHECK: &str = "Preferences/Advanced/confirmTorrentRecheck";
 const CONFIRMS_CLEARING_TAGS: &str = "Preferences/Advanced/confirmRemoveAllTags";
@@ -40,6 +42,9 @@ pub enum Edit {
     Files(Vec<(Utf8PathBuf, Utf8PathBuf)>),
     Recheck,
     Reannounce,
+    Options(Box<TorrentOptions>),
+    /// Before another program reads the files.
+    FlushCache,
 }
 
 pub fn add_actions(inner: &Rc<Inner>) {
@@ -93,6 +98,25 @@ pub fn add_actions(inner: &Rc<Inner>) {
         confirm(inner, inner.settings.get(CONFIRMS_RECHECK, true), question, Edit::Recheck);
     });
     on(inner, "reannounce", None, |inner, _| edit(inner, Edit::Reannounce));
+    on(inner, "options", None, |inner, _| {
+        let torrents = inner.list.selected_torrents();
+        let send = sender(inner, &torrents);
+        let categories = inner.categories.borrow().clone();
+        ask_for_options(&inner.window, &inner.settings, inner.session.clone(), categories, &torrents, move |options| {
+            send(Edit::Options(Box::new(options)));
+        });
+    });
+    on(inner, "preview", None, |inner, _| {
+        for torrent in inner.list.selected_torrents() {
+            if has_preview(&torrent) {
+                preview_file(inner, &torrent);
+            } else {
+                let text = format!("The selected torrent \"{}\" does not contain previewable files", torrent.name);
+                let dialog = AlertDialog::builder().message("Unable to preview").detail(text).modal(true).build();
+                dialog.show(Some(&inner.window));
+            }
+        }
+    });
     on(inner, "open-folder", None, |inner, _| {
         let mut opened = Vec::new();
         for torrent in inner.list.selected_torrents() {
@@ -133,8 +157,12 @@ pub fn activate(inner: &Rc<Inner>) {
     match action {
         0 if torrent.is_stopped => inner.run("start"),
         0 => inner.run("stop"),
-        // 2 stands for a preview. Upstream opens the folder too if there is nothing to preview.
+        2 if has_preview(torrent) => preview_file(inner, torrent),
         1 | 2 => open_folder(inner, torrent),
+        4 => {
+            // The error is that of an unknown action.
+            let _ = inner.window.activate_action("torrent.options", None);
+        }
         _ => {}
     }
 }
@@ -252,6 +280,11 @@ fn hex(hash: &[u8]) -> String {
 fn shown_path(torrent: &TorrentView) -> Utf8PathBuf {
     let path = torrent.content_path();
     if path.as_str().is_empty() { torrent.save_path.clone() } else { path }
+}
+
+fn preview_file(inner: &Rc<Inner>, torrent: &Arc<TorrentView>) {
+    let send = sender(inner, std::slice::from_ref(torrent));
+    preview(&inner.window, &inner.settings, torrent, move || send(Edit::FlushCache));
 }
 
 fn open_folder(inner: &Rc<Inner>, torrent: &TorrentView) {

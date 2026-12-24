@@ -55,6 +55,11 @@ pub enum Column {
     CreatedOn,
 }
 
+/// `progress` is from 0 to 1.
+pub fn percent(progress: f64) -> String {
+    if progress >= 1.0 { "100%".to_owned() } else { format!("{}%", cut(progress * 100.0, 1)) }
+}
+
 impl Column {
     pub const ALL: [Self; 38] = [
         Self::QueuePosition,
@@ -195,8 +200,7 @@ impl Column {
             Self::QueuePosition if status.queue_position < 0 => "*".to_owned(),
             Self::QueuePosition => (status.queue_position + 1).to_string(),
             Self::Name => torrent.name.clone(),
-            Self::Progress if torrent.progress >= 1.0 => "100%".to_owned(),
-            Self::Progress => format!("{}%", cut(torrent.progress * 100.0, 1)),
+            Self::Progress => percent(torrent.progress),
             Self::Status => status_text(torrent),
             Self::Seeds => format!("{} ({})", status.num_seeds, total_seeds(torrent)),
             Self::Peers => format!("{} ({})", status.num_peers - status.num_seeds, total_leechers(torrent)),

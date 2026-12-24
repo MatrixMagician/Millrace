@@ -10,18 +10,18 @@ use std::time::{Duration, Instant};
 use gtk4::prelude::*;
 use gtk4::{
     Button, CheckButton, ColumnViewColumn, DropDown, Entry, Expander, GestureClick, IconTheme, Image, Label, ListBox,
-    ListBoxRow, PopoverMenu, SortType, SpinButton, TextView, Widget, Window, gdk, gio, glib,
+    ListBoxRow, PopoverMenu, SortType, SpinButton, StringObject, TextView, Widget, Window, gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
-    AddOptions, Addition, CategoryOptions, Core, CoreConfig, DownloadPathOption, Identity, OperatingMode, QueueStep,
-    SessionSettings, SessionView, ShareLimitAction, ShareLimits, ShareLimitsMode, StatusFilter, StopCondition, Tag,
-    TorrentFilter, TorrentId, TorrentState, TorrentView, TrackerStatus,
+    AddOptions, Addition, CategoryOptions, Core, CoreConfig, DownloadPathOption, FileView, Identity, OperatingMode,
+    QueueStep, SessionSettings, SessionView, ShareLimitAction, ShareLimits, ShareLimitsMode, StatusFilter,
+    StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView, TrackerStatus,
 };
-use mr_engine::{AddParams, InfoHashes, LoadLimits, TorrentStatus, TrackerSpec};
+use mr_engine::{AddParams, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
 use mr_gui::{
-    AddDialog, AddManager, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow, PatternFormat, Priority,
-    Sidebar, TransferList, icons,
+    AddDialog, AddManager, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow,
+    PatternFormat, Priority, Sidebar, TorrentOptions, TransferList, icons,
 };
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
@@ -67,7 +67,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 14] = [
+    let tests: [(&str, Test); 16] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -76,6 +76,8 @@ fn run_tests() -> Outcome {
         ("the_window_asks_before_it_quits", the_window_asks_before_it_quits),
         ("the_menu_changes_the_selected_torrents", the_menu_changes_the_selected_torrents),
         ("the_columns_keep_their_layout", the_columns_keep_their_layout),
+        ("options_change_only_what_was_touched", options_change_only_what_was_touched),
+        ("a_file_can_be_previewed", a_file_can_be_previewed),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
         ("categories_can_be_added_and_edited", categories_can_be_added_and_edited),
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
@@ -140,6 +142,13 @@ fn find<T: IsA<Widget>>(parent: &Widget, wanted: &dyn Fn(&T) -> bool) -> Option<
         return Some(found.clone());
     }
     std::iter::successors(parent.first_child(), |child| child.next_sibling()).find_map(|child| find(&child, wanted))
+}
+
+fn all<T: IsA<Widget>>(parent: &Widget, found: &mut Vec<T>) {
+    if let Some(widget) = parent.downcast_ref::<T>() {
+        return found.push(widget.clone());
+    }
+    std::iter::successors(parent.first_child(), |child| child.next_sibling()).for_each(|child| all(&child, found));
 }
 
 fn section(sidebar: &Sidebar, title: &str) -> Result<(Expander, ListBox), String> {
@@ -630,6 +639,180 @@ fn the_columns_keep_their_layout() -> Outcome {
     settings.set("BitTorrent/Session/QueueingSystemEnabled", &true);
     main.update(&SessionView::default());
     assert!(column(&main, "QueuePosition")?.is_visible());
+    main.window.destroy();
+    Ok(())
+}
+
+fn options_change_only_what_was_touched() -> Outcome {
+    const TITLE: &str = "Torrent Options";
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let mut torrents = view(vec![
+        torrent(1, |torrent| {
+            (torrent.upload_limit, torrent.download_limit) = (4096, 1024);
+            torrent.category = "films".to_owned();
+            torrent.has_first_last_piece_priority = true;
+        }),
+        torrent(2, |torrent| {
+            torrent.download_limit = 1024;
+            torrent.share_limits.ratio = 2.0;
+        }),
+    ]);
+    let films = CategoryOptions { save_path: "/films".into(), ..CategoryOptions::default() };
+    Arc::make_mut(&mut torrents.categories).add("films", films).ok_or("a bad category")?;
+    main.update(&torrents);
+    main.list().table.model().ok_or("no model")?.select_all();
+    let open = || -> Result<Window, Box<dyn std::error::Error>> {
+        main.window.activate_action("torrent.options", None)?;
+        pause()?;
+        Ok(dialog(TITLE).ok_or("no dialog")?)
+    };
+    let accept = |window: &Window| -> Result<TorrentOptions, Box<dyn std::error::Error>> {
+        click(window, "OK")?;
+        while glib::MainContext::default().iteration(false) {}
+        match &commands.take()[..] {
+            [Asked::Edit(ids, Edit::Options(options))] if ids.len() == 2 => Ok((**options).clone()),
+            other => Err(format!("{other:?}").into()),
+        }
+    };
+    let check = |window: &Window, label: &str| {
+        let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(label);
+        find::<CheckButton>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no {label}"))
+    };
+    let entries = |window: &Window| {
+        let mut found = Vec::new();
+        all::<Entry>(window.upcast_ref(), &mut found);
+        <[Entry; 3]>::try_from(found).map_err(|found| format!("{} entries", found.len()))
+    };
+    let numbers = |window: &Window| {
+        let mut found = Vec::new();
+        all::<SpinButton>(window.upcast_ref(), &mut found);
+        (found[0].clone(), found[1].clone())
+    };
+
+    let asking = open()?;
+    let (upload, download) = numbers(&asking);
+    assert_eq!((upload.text().as_str(), download.text().as_str()), ("≠", "1"));
+    upload.set_text("nonsense");
+    upload.update();
+    assert_eq!(upload.text(), "≠");
+    assert!(check(&asking, "Download first and last pieces first")?.is_inconsistent());
+    assert!(!check(&asking, "Download in sequential order")?.is_inconsistent());
+    let [save, _, category] = entries(&asking)?;
+    assert_eq!((save.text().as_str(), category.text().as_str()), ("/downloads", ""));
+    let mut choices = Vec::new();
+    all::<DropDown>(asking.upcast_ref(), &mut choices);
+    let shown = |choice: &DropDown| choice.selected_item().and_downcast::<StringObject>().map(|text| text.string());
+    let texts: Vec<_> = choices.iter().filter_map(shown).collect();
+    assert_eq!(texts, ["≠", "Default", "Default", "Default", "Default"]);
+    // Without a download path before, upstream turns it off again, which changes nothing.
+    let untouched = TorrentOptions { download_path: Some("".into()), ..TorrentOptions::default() };
+    assert_eq!(accept(&asking)?, untouched);
+
+    let asking = open()?;
+    numbers(&asking).0.set_value(0.0);
+    assert_eq!(numbers(&asking).0.text(), "∞");
+    entries(&asking)?[0].set_text("/other");
+    check(&asking, "Use another path for incomplete torrent")?.set_active(true);
+    assert_eq!(entries(&asking)?[1].text(), "/downloads/temp");
+    check(&asking, "Download first and last pieces first")?.set_active(true);
+    check(&asking, "Disable DHT for this torrent")?.set_active(true);
+    let expected = TorrentOptions {
+        save_path: Some("/other".into()),
+        download_path: Some("/downloads/temp".into()),
+        upload_limit: Some(0),
+        first_last: Some(true),
+        disables_dht: Some(true),
+        ..TorrentOptions::default()
+    };
+    assert_eq!(accept(&asking)?, expected);
+
+    let asking = open()?;
+    find::<DropDown>(asking.upcast_ref(), &|_| true).ok_or("no ratio")?.set_selected(0);
+    let share_limits = ChosenLimits { ratio: Some(ShareLimits::INHERIT.into()), ..ChosenLimits::default() };
+    assert_eq!(accept(&asking)?, TorrentOptions { share_limits, ..untouched });
+
+    // The paths follow the category, and come back.
+    let asking = open()?;
+    let automatic = check(&asking, "Automatic Torrent Management")?;
+    let [save, _, category] = entries(&asking)?;
+    automatic.set_active(true);
+    assert_eq!((save.text().as_str(), save.is_sensitive()), ("", false));
+    category.activate_action("category.pick", Some(&"films".to_variant()))?;
+    assert_eq!(save.text(), "/films");
+    automatic.set_active(false);
+    assert_eq!((save.text().as_str(), save.is_sensitive()), ("/downloads", true));
+    automatic.set_active(true);
+    let expected =
+        TorrentOptions { auto_tmm: Some(true), category: Some("films".to_owned()), ..TorrentOptions::default() };
+    assert_eq!(accept(&asking)?, expected);
+    main.window.destroy();
+    Ok(())
+}
+
+fn a_file_can_be_previewed() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let file = |path: &str, size| FileView {
+        path: path.into(),
+        size,
+        priority: 1,
+        progress: 0.5,
+        disk_path: format!("{path}.!qB").into(),
+        engine_index: 0,
+    };
+    let metadata = Metadata {
+        name: "t".to_owned(),
+        info_hashes: InfoHashes::default(),
+        total_size: 3,
+        piece_length: 16384,
+        num_pieces: 1,
+        is_private: false,
+        files: Vec::new(),
+    };
+    let show = |files: Vec<FileView>| -> Outcome {
+        main.update(&view(vec![torrent(1, |torrent| {
+            torrent.metadata = Some(Arc::new(metadata.clone()));
+            torrent.location = "/nowhere".into();
+            torrent.files = files.into();
+        })]));
+        main.list().table.model().ok_or("no model")?.select_all();
+        Ok(main.window.activate_action("torrent.preview", None)?)
+    };
+
+    show(vec![file("t/a.txt", 1)])?;
+    dismiss("Unable to preview")?;
+    assert!(commands.take().is_empty());
+
+    // There is nothing to choose from. The file on the disk still has its other name.
+    show(vec![file("t/a.txt", 1), file("t/b.mkv", 2)])?;
+    let missing = |name: &str| format!("Sorry, we can't preview this file: \"/nowhere/t/{name}.!qB\".");
+    assert!(window_with(&missing("b.mkv")).is_some());
+    dismiss("Preview impossible")?;
+    assert!(matches!(&commands.take()[..], [Asked::Edit(_, Edit::FlushCache)]));
+
+    show(vec![file("t/z.mkv", 1), file("t/b.mkv", 2), file("t/a.txt", 3)])?;
+    let choosing = dialog("Preview selection").ok_or("no dialog")?;
+    pause()?;
+    let mut labels = Vec::new();
+    all::<Label>(choosing.upcast_ref(), &mut labels);
+    let names: Vec<_> = labels.iter().map(Label::text).filter(|text| text.ends_with(".mkv")).collect();
+    assert_eq!(names, ["b.mkv", "z.mkv"]);
+    click(&choosing, "Preview")?;
+    assert!(window_with(&missing("b.mkv")).is_some());
+    dismiss("Preview impossible")?;
+    assert!(choosing.is_visible());
+    choosing.close();
     main.window.destroy();
     Ok(())
 }
