@@ -630,3 +630,259 @@ by = "`crates/mr-core/tests/session/main.rs`"
 [[covered]]
 items = "7.6/signal:tagRemoved"
 by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.4/--skip-dialog"
+by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/savePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/startTorrentCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/sequentialCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/buttonSelectNone"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/contentTreeView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/checkBoxNeverShow"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/deletionconfirmationdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/deletionconfirmationdialog/checkRemoveContent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/deletionconfirmationdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/downloadfromurldialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/downloadfromurldialog/textUrls"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/downloadfromurldialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/toolBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionExit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionStart"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionStop"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionPauseSession"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionResumeSession"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDownloadFromURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionTopQueuePos"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionTopToolBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#Use regular expressions"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/textCategoryName"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/comboUseDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/torrentShareLimitsWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxRatioMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/spinBoxRatioValue"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxAction"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Rename..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Add category..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Add subcategory..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Edit category..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Remove category"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Remove unused categories"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Add tag..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Remove tag"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Remove unused tags"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Remove tracker"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_QUEUE_POSITION"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_NAME"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_PROGRESS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_STATUS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SEEDS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_PEERS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_DLSPEED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_UPLIMIT"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_ETA"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_RATIO"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_RATIO_LIMIT"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_DLLIMIT"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_TIME_ELAPSED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AVAILABILITY"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_LEFT"
+by = "`crates/mr-gui/src/columns.rs`"

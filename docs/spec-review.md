@@ -68,9 +68,17 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C15 | 8 | `multer` parses forms and `cookie_store` keeps cookies. | Both are our own code. Upstream's form parser and cookie format differ from what these crates do. |
 | C16 | 6.10 | The code that finds the changes for `sync/maindata` is ported exactly. | The answers are upstream's, but the changes come from comparing two snapshots and not from signals. |
 
-## Open after M7
+## Open after M8
 
-The GUI (M8 and M9), the desktop integration (M10) and the packages (M11) do not exist yet. Settings for them are kept, but have no effect.
+`millrace` has the main window with the transfer list, the sidebar, the status bar and the dialogs to add and remove torrents. The options, the properties panel, the menu of a torrent and the other tabs and dialogs (M9), the desktop integration (M10) and the packages (M11) do not exist yet. Settings for them are kept, but have no effect.
+
+M8 does not meet its performance goal yet. With 10,000 rows, the first sort by name takes 50 to 57 ms, and the frame after it 46 to 57 ms. Later sorts take 4 to 17 ms, and scrolling fits a 60 Hz frame except when it jumps. These numbers come from Xvfb without a GPU. Nobody has run the window on a real display yet.
+
+The window differs from upstream in these points:
+
+- It does not restore its position, because GTK 4 has no way to do so.
+- The splash screen shows the name and the version instead of upstream's picture, and comes with the main window instead of before it.
+- An icon of a tracker may have 1 MiB at most.
 
 `tests/parity/known-differences.json` lists the differences that the recorded scenarios show. No scenario shows these:
 
