@@ -7,10 +7,10 @@ use std::time::Duration;
 
 use mr_config::{Setting, SettingsStore, Utf8PathBuf};
 use mr_core::{Log, LogKind};
+use mr_http::Headers;
 use regex::{Regex, RegexBuilder};
 
 use crate::files::{Files, Root};
-use crate::http::Headers;
 use crate::net::{Subnet, parse_address};
 use crate::password::is_valid_api_key;
 use crate::sessions::SessionLimits;
