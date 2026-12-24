@@ -334,7 +334,11 @@ fn new_column(column: Column, inner: &Rc<Inner>, table: &ColumnView) -> ColumnVi
         order.into()
     });
     let builder = ColumnViewColumn::builder().title(column.title()).factory(&factory).sorter(&sorter).resizable(true);
-    if column == Column::Name { builder.expand(true).build() } else { builder.fixed_width(130).build() }
+    if column == Column::Name {
+        builder.expand(true).build()
+    } else {
+        builder.fixed_width(if column == Column::Size { 100 } else { 150 }).build()
+    }
 }
 
 /// Opens the menu on a right click, and selects the row first unless it is selected already.

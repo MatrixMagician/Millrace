@@ -144,6 +144,15 @@ pub enum AddOutcome {
     Refused,
 }
 
+/// Magnet links, hashes, files and URLs that somebody wants to add.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Addition {
+    pub sources: Vec<String>,
+    pub options: AddOptions,
+    /// Whether a graphical interface adds them without asking. `None` follows the settings.
+    pub skips_dialog: Option<bool>,
+}
+
 /// A torrent that was read and can be added.
 pub struct LoadedTorrent {
     pub params: AddParams,

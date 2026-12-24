@@ -390,11 +390,11 @@ fn the_add_dialog_collects_options() -> Outcome {
     let magnet = AddParams::from_magnet(&format!("magnet:?xt=urn:btih:{hash}&dn=linked"))?;
 
     let answers: Rc<RefCell<Vec<Option<AddOptions>>>> = Rc::default();
-    let open = |params: AddParams| {
+    let open = |params: AddParams, given: AddOptions| {
         let answers = Rc::clone(&answers);
         let (settings, session) = (Arc::clone(&settings), session.clone());
         let on_done = move |_, options| answers.borrow_mut().push(options);
-        let dialog = AddDialog::new(None, settings, session, Arc::default(), params.into(), on_done);
+        let dialog = AddDialog::new(None, settings, session, Arc::default(), params.into(), given, on_done);
         dialog.window.present();
         dialog
     };
@@ -403,7 +403,7 @@ fn the_add_dialog_collects_options() -> Outcome {
         find::<CheckButton>(dialog.window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no check {label}"))
     };
 
-    let dialog = open(whole.clone());
+    let dialog = open(whole.clone(), AddOptions::default());
     assert_eq!(dialog.window.title().as_deref(), Some("t"));
     assert_eq!(dialog.files().shown(), ["t", "t/sub", "t/a.txt"]);
     click(&dialog.window, "Cancel")?;
@@ -411,7 +411,8 @@ fn the_add_dialog_collects_options() -> Outcome {
 
     // The metadata arrives while the dialog is open.
     settings.set("BitTorrent/Session/TorrentStopCondition", &StopCondition::MetadataReceived);
-    let dialog = open(magnet);
+    let given = AddOptions { category: "films".to_owned(), seed_mode: true, ..AddOptions::default() };
+    let dialog = open(magnet, given);
     assert_eq!(dialog.window.title().as_deref(), Some("linked"));
     assert!(dialog.files().shown().is_empty() && check(&dialog, "Start torrent")?.is_active());
     dialog.set_metadata(&whole.metadata().ok_or("no metadata")?);
@@ -430,6 +431,7 @@ fn the_add_dialog_collects_options() -> Outcome {
     assert_eq!((options.stopped, options.stop_condition), (Some(true), Some(StopCondition::None)));
     assert_eq!((options.sequential, &options.file_priorities[..]), (true, &[0, 0][..]));
     assert_eq!(options.file_paths, ["t/a.txt", "t/sub/b.txt"]);
+    assert_eq!((options.category.as_str(), options.seed_mode), ("films", true));
     assert_eq!(settings.get("AddNewTorrentDialog/SavePathHistory", Vec::<String>::new()), ["/films"]);
     assert!(!settings.get("AddNewTorrentDialog/Enabled", true));
     Ok(())

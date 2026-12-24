@@ -7,8 +7,9 @@ use std::time::Duration;
 use gtk4::prelude::*;
 use gtk4::{AlertDialog, Window, gdk, glib};
 use mr_config::SettingsStore;
-use mr_core::{CoreHandle, Session};
+use mr_core::{Addition, CoreHandle, Session};
 use tokio::runtime::Handle;
+use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
 use crate::{Command, MainWindow, icons};
@@ -31,14 +32,20 @@ pub fn show_notice(title: &str, text: &str) {
 }
 
 /// Shows the main window. Returns once the session has ended. `runtime` is that of the session.
-pub fn run(core: &CoreHandle, settings: Arc<SettingsStore>, runtime: Handle, quit: impl Fn() + 'static) {
+pub fn run(
+    core: &CoreHandle,
+    settings: Arc<SettingsStore>,
+    mut additions: UnboundedReceiver<Addition>,
+    runtime: Handle,
+    quit: impl Fn() + 'static,
+) {
     let context = glib::MainContext::default();
     let session = core.clone();
     let adding = AddManager::new(core.clone(), Arc::clone(&settings), runtime);
     let manager = Rc::clone(&adding);
     let main = MainWindow::new(settings, move |command| match command {
         Command::Quit => quit(),
-        Command::Add(sources) => manager.add(sources),
+        Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
         command => {
             let session = session.clone();
             // The new view shows the effect.
@@ -47,6 +54,11 @@ pub fn run(core: &CoreHandle, settings: Arc<SettingsStore>, runtime: Handle, qui
     });
     adding.set_parent(&main.window);
     main.window.present();
+    glib::spawn_future_local(async move {
+        while let Some(addition) = additions.recv().await {
+            adding.add(addition);
+        }
+    });
     context.block_on(async {
         let mut changes = core.view_changes();
         loop {

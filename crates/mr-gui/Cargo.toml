@@ -17,7 +17,7 @@ mr-core = { path = "../mr-core" }
 mr-engine = { path = "../mr-engine" }
 mr-net = { path = "../mr-net" }
 pcre2 = "0.2"
-tokio = { version = "1.55", features = ["rt"] }
+tokio = { version = "1.55", features = ["rt", "sync"] }
 
 [dev-dependencies]
 tempfile = "3"

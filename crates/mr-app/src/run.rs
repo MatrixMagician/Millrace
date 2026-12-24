@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
+use mr_core::{AddOptions, Addition, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
 use mr_plugins::Plugins;
 use mr_rss::Rss;
@@ -33,6 +33,8 @@ const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
 pub struct Running {
     pub core: CoreHandle,
     pub settings: Arc<SettingsStore>,
+    /// Torrents from the command line and from other instances.
+    pub additions: mpsc::UnboundedReceiver<Addition>,
     /// For work that the main thread cannot do itself.
     pub runtime: tokio::runtime::Handle,
     /// Ends the program in an orderly way.
@@ -248,11 +250,21 @@ async fn serve(
     };
     let plugins = Plugins::start(plugin_services, Arc::clone(&profile)).context("cannot start the plugins")?;
     let handle = core.handle.clone();
+    let (forward, additions) = mpsc::unbounded_channel();
+    let is_graphical = ready.is_some();
     tokio::spawn(async move {
         // Torrents that arrive earlier wait in the channel.
         if handle.restored().await {
             while let Some(request) = requests.recv().await {
-                add(&handle, request).await;
+                let addition = Addition::from(request);
+                if is_graphical {
+                    // The interface may be gone already.
+                    let _ = forward.send(addition);
+                    continue;
+                }
+                for source in &addition.sources {
+                    handle.add_source(source, &addition.options).await;
+                }
             }
         }
     });
@@ -267,11 +279,11 @@ async fn serve(
     let search = SearchJobs::load(Arc::clone(&search_plugins), Arc::clone(&settings), Arc::clone(&log), data);
 
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
-    let is_graphical = ready.is_some();
     if let Some(ready) = ready {
         let running = Running {
             core: core.handle.clone(),
             settings: Arc::clone(&settings),
+            additions,
             runtime: tokio::runtime::Handle::current(),
             quit: quit.clone(),
         };
@@ -358,17 +370,17 @@ async fn receive_requests(listener: UnixListener, requests: mpsc::UnboundedSende
     }
 }
 
-async fn add(core: &CoreHandle, request: AddRequest) {
-    let options = AddOptions {
-        save_path: Utf8PathBuf::from(request.save_path),
-        stopped: request.stopped,
-        seed_mode: request.seed_mode,
-        category: request.category,
-        sequential: request.sequential,
-        first_last_piece_priority: request.first_and_last,
-        ..AddOptions::default()
-    };
-    for source in request.sources {
-        core.add_source(&source, &options).await;
+impl From<AddRequest> for Addition {
+    fn from(request: AddRequest) -> Self {
+        let options = AddOptions {
+            save_path: Utf8PathBuf::from(request.save_path),
+            stopped: request.stopped,
+            seed_mode: request.seed_mode,
+            category: request.category,
+            sequential: request.sequential,
+            first_last_piece_priority: request.first_and_last,
+            ..AddOptions::default()
+        };
+        Self { sources: request.sources, options, skips_dialog: request.skip_dialog }
     }
 }

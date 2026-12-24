@@ -11,7 +11,7 @@ use gtk4::glib::{self, Propagation, VariantTy};
 use gtk4::prelude::*;
 use gtk4::{
     AlertDialog, Align, Button, CheckButton, DropDown, Entry, FileDialog, Frame, Grid, Label, MenuButton, NamedAction,
-    Orientation, Paned, ScrolledWindow, Shortcut, ShortcutTrigger, Spinner, StringList, Window, pango,
+    Orientation, Paned, PolicyType, ScrolledWindow, Shortcut, ShortcutTrigger, Spinner, StringList, Window, pango,
 };
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_core::{AddOptions, ContentLayout, LoadedTorrent, SessionSettings, SessionView, StopCondition, Tag, free_space};
@@ -113,6 +113,8 @@ struct Inner {
     has_metadata: Cell<bool>,
     manual: RefCell<ManualPaths>,
     tags: RefCell<BTreeSet<Tag>>,
+    /// The options that the dialog started with.
+    given: AddOptions,
     categories: Vec<String>,
     mode: DropDown,
     paths: gtk4::Box,
@@ -173,6 +175,18 @@ fn remember(mut history: Vec<String>, path: &str, length: usize) -> Vec<String> 
     history
 }
 
+/// The first one is selected.
+fn offered_categories(given: &str, default: String, view: &SessionView) -> Vec<String> {
+    let mut names: Vec<_> = view.categories.iter().map(|(name, _)| name.clone()).collect();
+    names.sort_by(|a, b| natural(a, b));
+    let mut offered: Vec<_> = [given.to_owned(), default].into_iter().filter(|name| !name.is_empty()).collect();
+    offered.dedup();
+    names.retain(|name| !offered.contains(name));
+    offered.push(String::new());
+    offered.extend(names);
+    offered
+}
+
 fn framed(title: &str, content: &impl IsA<gtk4::Widget>) -> Frame {
     for set in [
         gtk4::Widget::set_margin_top,
@@ -202,20 +216,13 @@ impl AddDialog {
         session: SessionSettings,
         view: Arc<SessionView>,
         torrent: LoadedTorrent,
+        given: AddOptions,
         on_done: impl Fn(LoadedTorrent, Option<AddOptions>) + 'static,
     ) -> Self {
-        let default_category: String = settings.get(DEFAULT_CATEGORY, String::new());
-        let mut names: Vec<_> = view.categories.iter().map(|(name, _)| name.clone()).collect();
-        names.retain(|name| *name != default_category);
-        names.sort_by(|a, b| natural(a, b));
-        let first = [default_category, String::new()];
-        let mut categories: Vec<_> = first.into_iter().chain(names).collect();
-        if categories[0].is_empty() {
-            categories.remove(0);
-        }
+        let categories = offered_categories(&given.category, settings.get(DEFAULT_CATEGORY, String::new()), &view);
         let texts: Vec<_> = categories.iter().map(String::as_str).collect();
 
-        let is_automatic = session.auto_tmm_by_default();
+        let is_automatic = given.auto_tmm.unwrap_or_else(|| session.auto_tmm_by_default());
         let mode = DropDown::from_strings(&["Manual", "Automatic"]);
         mode.set_selected(u32::from(is_automatic));
         mode.set_tooltip_text(Some(
@@ -237,19 +244,20 @@ impl AddDialog {
             .placeholder_text("Click [...] button to add/remove tags.")
             .build();
         let edit_tags = Button::builder().label("...").tooltip_text("Add/remove tags").build();
-        let starts = check("Start torrent", !session.add_stopped());
+        let starts = check("Start torrent", !given.stopped.unwrap_or_else(|| session.add_stopped()));
         let stop_condition = DropDown::from_strings(&[]);
         let layout_choice = DropDown::from_strings(&["Original", "Create subfolder", "Don't create subfolder"]);
-        layout_choice.set_selected(match session.content_layout() {
+        layout_choice.set_selected(match given.content_layout.unwrap_or_else(|| session.content_layout()) {
             ContentLayout::Original => 0,
             ContentLayout::Subfolder => 1,
             ContentLayout::NoSubfolder => 2,
         });
         let is_default_category = check("Set as default category", false);
-        let to_queue_top = check("Add to top of queue", session.add_to_queue_top());
-        let seed_mode = check("Seed mode", false);
-        let sequential = check("Download in sequential order", false);
-        let first_last = check("Download first and last pieces first", false);
+        let to_queue_top =
+            check("Add to top of queue", given.to_queue_top.unwrap_or_else(|| session.add_to_queue_top()));
+        let seed_mode = check("Seed mode", given.seed_mode);
+        let sequential = check("Download in sequential order", given.sequential);
+        let first_last = check("Download first and last pieces first", given.first_last_piece_priority);
         let keeps_file = check("Do not delete .torrent file", false);
         keeps_file.set_visible(session.deletes_torrent_files());
         let options = gtk4::Box::new(Orientation::Vertical, 6);
@@ -261,9 +269,11 @@ impl AddDialog {
             Label::new(Some("Stop condition:")).upcast_ref(),
             stop_condition.upcast_ref(),
         ]));
-        for option in [&to_queue_top, &seed_mode, &sequential, &first_last, &keeps_file] {
-            options.append(option);
+        let checks = Grid::builder().row_spacing(6).column_spacing(12).build();
+        for (place, option) in (0..).zip([&to_queue_top, &seed_mode, &sequential, &first_last, &keeps_file]) {
+            checks.attach(option, place % 2, place / 2, 1, 1);
         }
+        options.append(&checks);
         options.append(&row(&[Label::new(Some("Content layout:")).upcast_ref(), layout_choice.upcast_ref()]));
 
         let hashes = torrent.params.info().info_hashes;
@@ -305,11 +315,12 @@ impl AddDialog {
         right.append(&row(&[select_all.upcast_ref(), select_none.upcast_ref(), filter.upcast_ref()]));
 
         let never_again = check("Never show again", false);
+        // Keeps the buttons on the right.
+        never_again.set_hexpand(true);
         let progress = row(&[
             Spinner::builder().spinning(true).build().upcast_ref(),
             Label::new(Some("Retrieving metadata...")).upcast_ref(),
         ]);
-        progress.set_hexpand(true);
         let save_file = Button::builder().label("Save as .torrent file...").visible(false).build();
         let (accept, cancel) = (Button::with_label("OK"), Button::with_label("Cancel"));
         let buttons = row(&[
@@ -321,8 +332,15 @@ impl AddDialog {
         ]);
         buttons.set_halign(Align::Fill);
 
-        let scrolled = ScrolledWindow::builder().child(&left).propagate_natural_width(true).build();
-        let halves = Paned::builder().start_child(&scrolled).end_child(&right).vexpand(true).position(440).build();
+        // Without a scroll bar below, the options are never cut off.
+        let scrolled = ScrolledWindow::builder().child(&left).hscrollbar_policy(PolicyType::Never).build();
+        let halves = Paned::builder()
+            .start_child(&scrolled)
+            .end_child(&right)
+            .shrink_start_child(false)
+            .resize_start_child(false)
+            .vexpand(true)
+            .build();
         let content = gtk4::Box::new(Orientation::Vertical, 8);
         content.append(&halves);
         content.append(&buttons);
@@ -330,13 +348,13 @@ impl AddDialog {
         content.set_margin_bottom(8);
         content.set_margin_start(8);
         content.set_margin_end(8);
-        let window = Window::builder().default_width(900).default_height(660).child(&content).build();
+        let window = Window::builder().default_width(1000).default_height(740).child(&content).build();
         window.set_transient_for(parent);
         window.set_default_widget(Some(&accept));
         let escape = ShortcutTrigger::parse_string("Escape");
         add_shortcut(&window, Shortcut::new(escape, Some(NamedAction::new("window.close"))));
 
-        let manual = RefCell::new(first_paths(&settings, &session));
+        let manual = RefCell::new(first_paths(&settings, &session, &given));
         let inner = Rc::new_cyclic(|weak: &std::rc::Weak<Inner>| {
             let changed = weak.clone();
             let files = FileList::new(move || {
@@ -351,7 +369,8 @@ impl AddDialog {
                 torrent: RefCell::new(Some(torrent)),
                 has_metadata: Cell::new(false),
                 manual,
-                tags: RefCell::default(),
+                tags: RefCell::new(given.tags.clone()),
+                given,
                 categories,
                 mode,
                 paths,
@@ -386,7 +405,8 @@ impl AddDialog {
         cancel.connect_clicked(move |_| {
             closed.upgrade().inspect(Window::close);
         });
-        inner.show_conditions(inner.session.stop_condition());
+        inner.show_conditions(inner.given.stop_condition.unwrap_or_else(|| inner.session.stop_condition()));
+        inner.show_tags();
         inner.show_paths();
         inner.show_torrent();
         Self { window, inner }
@@ -415,16 +435,19 @@ impl AddDialog {
 }
 
 /// Ported from `AddNewTorrentDialog::populateSavePaths`.
-fn first_paths(settings: &SettingsStore, session: &SessionSettings) -> ManualPaths {
+fn first_paths(settings: &SettingsStore, session: &SessionSettings, given: &AddOptions) -> ManualPaths {
     let defaults = session.default_paths();
-    let choose = |key: &str, default: &Utf8Path| {
+    let choose = |key: &str, given: &Utf8Path, default: &Utf8Path| {
+        if !given.as_str().is_empty() {
+            return given.to_string();
+        }
         let last = settings.get(key, Vec::<String>::new()).into_iter().next();
         last.filter(|_| settings.get(REMEMBERS_PATH, false)).unwrap_or_else(|| default.to_string())
     };
     ManualPaths {
-        save: choose(SAVE_PATHS, &defaults.save),
-        download: choose(DOWNLOAD_PATHS, &defaults.download),
-        uses_download: defaults.download_enabled,
+        save: choose(SAVE_PATHS, &given.save_path, &defaults.save),
+        download: choose(DOWNLOAD_PATHS, &given.download_path, &defaults.download),
+        uses_download: given.use_download_path.unwrap_or(defaults.download_enabled),
     }
 }
 
@@ -620,10 +643,15 @@ impl Inner {
         let weak = Rc::downgrade(self);
         choose_tags(&self.window, &self.view.tags, &self.tags.borrow(), move |tags| {
             let Some(inner) = weak.upgrade() else { return };
-            let texts: Vec<_> = tags.iter().map(Tag::as_str).collect();
-            inner.tags_text.set_text(&texts.join(", "));
             *inner.tags.borrow_mut() = tags;
+            inner.show_tags();
         });
+    }
+
+    fn show_tags(&self) {
+        let tags = self.tags.borrow();
+        let texts: Vec<_> = tags.iter().map(Tag::as_str).collect();
+        self.tags_text.set_text(&texts.join(", "));
     }
 
     fn save_torrent_file(self: &Rc<Self>) {
@@ -679,7 +707,10 @@ impl Inner {
             seed_mode: self.seed_mode.is_active(),
             content_layout: Some(layout(self.layout.selected())),
             auto_tmm: Some(self.is_automatic()),
-            ..AddOptions::default()
+            save_path: Utf8PathBuf::new(),
+            use_download_path: None,
+            download_path: Utf8PathBuf::new(),
+            ..self.given.clone()
         };
         if self.has_metadata.get() {
             let contents = self.files.contents();
@@ -716,7 +747,18 @@ impl Inner {
 
 #[cfg(test)]
 mod tests {
-    use super::remember;
+    use mr_core::SessionView;
+
+    use super::{offered_categories, remember};
+
+    #[test]
+    fn the_given_category_comes_first() {
+        let offered = |given, default: &str| offered_categories(given, default.to_owned(), &SessionView::default());
+        assert_eq!(offered("a", "b"), ["a", "b", ""]);
+        assert_eq!(offered("a", "a"), ["a", ""]);
+        assert_eq!(offered("", "b"), ["b", ""]);
+        assert_eq!(offered("", ""), [""]);
+    }
 
     #[test]
     fn the_last_path_comes_first() {

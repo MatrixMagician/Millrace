@@ -88,6 +88,24 @@ fn it_runs_until_it_is_told_to_end() -> Result<()> {
 }
 
 #[test]
+fn torrents_from_the_command_line_wait_for_the_dialog() -> Result<()> {
+    let rig = Rig::new()?;
+    let magnet = |digit: &str, name: &str| format!("magnet:?xt=urn:btih:{}&dn={name}", digit.repeat(40));
+    let skipped = magnet("1", "skipped");
+    let mut program = Running(rig.command(&["--confirm-legal-notice", "--skip-dialog=true", &skipped]).spawn()?);
+    rig.wait_for_log("Added new torrent. Torrent: \"skipped\"")?;
+    // One from another instance, and then one that shows that its turn has come.
+    ensure!(rig.command(&[&magnet("2", "asked")]).status()?.success());
+    ensure!(rig.command(&["--skip-dialog=true", &magnet("3", "last")]).status()?.success());
+    rig.wait_for_log("Added new torrent. Torrent: \"last\"")?;
+    ensure!(!rig.log().contains("Torrent: \"asked\""), "{}", rig.log());
+    kill(Pid::from_raw(program.0.id().try_into()?), Signal::SIGTERM)?;
+    // An open dialog does not keep the program.
+    ensure!(program.0.wait()?.success());
+    Ok(())
+}
+
+#[test]
 fn without_a_display_it_says_so() -> Result<()> {
     let rig = Rig::new()?;
     let output = rig.command(&["--confirm-legal-notice"]).env("DISPLAY", ":none").output()?;

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use gtk4::prelude::*;
 use gtk4::{AlertDialog, Window, glib};
 use mr_config::SettingsStore;
-use mr_core::{AddOptions, CoreHandle, LoadedTorrent, TorrentView};
+use mr_core::{AddOptions, Addition, CoreHandle, LoadedTorrent, TorrentView};
 use mr_engine::InfoHashes;
 use tokio::runtime::Handle;
 
@@ -34,11 +34,12 @@ impl AddManager {
         *self.parent.borrow_mut() = Some(window.clone());
     }
 
-    pub fn add(self: &Rc<Self>, sources: Vec<String>) {
-        for source in sources {
-            let core = self.core.clone();
-            if !self.settings.get(ENABLED, true) {
-                self.runtime.spawn(async move { core.add_source(&source, &AddOptions::default()).await });
+    pub fn add(self: &Rc<Self>, addition: Addition) {
+        let skips_dialog = addition.skips_dialog.unwrap_or_else(|| !self.settings.get(ENABLED, true));
+        for source in addition.sources {
+            let (core, options) = (self.core.clone(), addition.options.clone());
+            if skips_dialog {
+                self.runtime.spawn(async move { core.add_source(&source, &options).await });
                 continue;
             }
             let manager = Rc::clone(self);
@@ -46,14 +47,14 @@ impl AddManager {
             glib::spawn_future_local(async move {
                 // The log says why there is no torrent.
                 if let Ok(Some(torrent)) = loading.await {
-                    manager.show(torrent).await;
+                    manager.show(torrent, options).await;
                 }
             });
         }
     }
 
     /// Ported from `GUIAddTorrentManager::processTorrent`.
-    async fn show(self: &Rc<Self>, torrent: LoadedTorrent) {
+    async fn show(self: &Rc<Self>, torrent: LoadedTorrent, options: AddOptions) {
         let hashes = torrent.params.info().info_hashes;
         if let Some((_, dialog)) = self.dialogs.borrow().iter().find(|(known, _)| *known == hashes) {
             if let Some(metadata) = torrent.params.metadata() {
@@ -72,9 +73,10 @@ impl AddManager {
         let weak = Rc::downgrade(self);
         let session = self.core.settings().clone();
         let settings = Arc::clone(&self.settings);
-        let dialog = AddDialog::new(parent.as_ref(), settings, session, view, torrent, move |torrent, options| {
-            weak.upgrade().inspect(|manager| manager.finish(&hashes, torrent, options));
-        });
+        let dialog =
+            AddDialog::new(parent.as_ref(), settings, session, view, torrent, options, move |torrent, options| {
+                weak.upgrade().inspect(|manager| manager.finish(&hashes, torrent, options));
+            });
         dialog.window.present();
         self.dialogs.borrow_mut().push((hashes, dialog));
 
