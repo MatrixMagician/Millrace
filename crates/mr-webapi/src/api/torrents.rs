@@ -1,7 +1,6 @@
 //! Ported from upstream's `torrentscontroller.cpp`.
 
 mod add;
-mod address;
 mod edit;
 mod info;
 mod labels;
@@ -13,7 +12,6 @@ mod sources;
 mod ssl;
 #[cfg(test)]
 mod testing;
-mod url;
 
 use std::sync::Arc;
 
@@ -21,7 +19,6 @@ use mr_core::{Session, SessionView, TorrentView};
 
 use super::{ApiError, Context, Request, Result, SessionState};
 
-pub use address::PeerAddress;
 pub use metadata::MetadataCache;
 
 pub async fn run(action: &str, context: &Context, session: &SessionState, request: &Request) -> Result {

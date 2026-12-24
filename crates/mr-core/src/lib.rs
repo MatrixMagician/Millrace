@@ -16,6 +16,7 @@ mod filter_file;
 mod id;
 mod log;
 mod params;
+mod peer;
 mod queries;
 mod resume;
 mod schedule;
@@ -49,6 +50,7 @@ pub use params::{
     ContentLayout, OperatingMode, ShareLimitAction, ShareLimits, ShareLimitsMode, SslParameters, StopCondition,
     TorrentParams,
 };
+pub use peer::{PeerAddress, PeerView, count_by_source, peer_bit};
 pub use resume::{ResumeError, ResumeStore, adopt_torrents};
 pub use session::{AddError, AddOptions, QueueStep, RenameError, Session};
 pub use settings::{SessionSettings, parse_trackers};

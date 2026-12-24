@@ -1,11 +1,10 @@
 //! Where a torrent finds its data: trackers, web seeds and peers.
 
-use mr_core::{Session, TorrentView, TrackerStatus, parse_trackers};
+use mr_core::{PeerAddress, Session, TorrentView, TrackerStatus, parse_trackers};
 use mr_engine::TrackerSpec;
+use mr_net::Url;
 use serde_json::{Map, Value, json};
 
-use super::address::PeerAddress;
-use super::url::{Url, decode_percent};
 use super::{ApiError, bad_params, change_each, change_one, conflict, done, split};
 use crate::api::{Context, Request, Result, parse};
 
@@ -86,13 +85,13 @@ pub async fn remove_trackers(context: &Context, request: &Request) -> Result {
     request.require(&["hash", "urls"])?;
     let ids = request.text("hash");
     let ids = if ids == "*" { "all" } else { ids };
-    let urls: Vec<String> = split(request.text("urls"), '|').map(decode_percent).collect();
+    let urls: Vec<String> = split(request.text("urls"), '|').map(parse::decode_percent).collect();
     change_each(context, ids, move |session, torrent| session.remove_trackers(torrent.id, &urls)).await?;
     Ok(().into())
 }
 
 pub async fn reannounce(context: &Context, request: &Request) -> Result {
-    let urls: Vec<String> = split(request.text("urls"), '|').map(decode_percent).collect();
+    let urls: Vec<String> = split(request.text("urls"), '|').map(parse::decode_percent).collect();
     let urls = (!urls.is_empty()).then_some(urls);
     request.require(&["hashes"])?;
     let change = move |session: &mut Session, torrent: &TorrentView| session.reannounce(torrent.id, urls.as_deref());
@@ -101,7 +100,7 @@ pub async fn reannounce(context: &Context, request: &Request) -> Result {
 }
 
 fn parse_web_seed(text: &str) -> Result<Url> {
-    let text = decode_percent(text);
+    let text = parse::decode_percent(text);
     let invalid = || ApiError::BadParams(format!("\"{text}\" is not a valid URL"));
     let url = Url::parse_strict(&text).ok_or_else(invalid)?;
     // Upstream lists them in random order.

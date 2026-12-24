@@ -1,11 +1,11 @@
 //! What clients can ask about one torrent.
 
 use mr_config::{Utf8PathBuf, clean_path};
-use mr_core::{AnnounceStatus, CoreHandle, TorrentView, TrackerState, TrackerStatus};
+use mr_core::{AnnounceStatus, CoreHandle, TorrentView, TrackerState, TrackerStatus, count_by_source};
 use mr_engine::{Metadata, PeerInfo, TorrentState as EngineState};
+use mr_net::Url;
 use serde_json::{Map, Value, json};
 
-use super::url::Url;
 use super::{ApiError, conflict, find, not_found, requested, ssl};
 use crate::api::{Answer, Body, Context, Request, Result, parse, serialize};
 
@@ -87,17 +87,9 @@ pub async fn trackers(context: &Context, request: &Request) -> Result {
 
 /// The sources of peers that are not trackers: DHT, PeX and LSD.
 fn sticky_trackers(torrent: &TorrentView, peers: &[PeerInfo], is_enabled: [bool; 3]) -> Vec<Value> {
-    // `lt::peer_info`
-    const CONNECTING: u32 = 1 << 7;
-    const SEED: u32 = 1 << 10;
-    const SOURCES: [(&str, u8); 3] = [("DHT", 1 << 1), ("PeX", 1 << 2), ("LSD", 1 << 3)];
-
     let is_private = torrent.metadata.as_ref().is_some_and(|metadata| metadata.is_private);
-    let entries = SOURCES.iter().zip(is_enabled).map(|((name, source), is_enabled)| {
-        let count = |flags: u32| {
-            let is_counted = |peer: &&PeerInfo| peer.source & source != 0 && peer.flags & (CONNECTING | SEED) == flags;
-            peers.iter().filter(is_counted).count()
-        };
+    let sources = ["DHT", "PeX", "LSD"].iter().zip(is_enabled).zip(count_by_source(peers));
+    let entries = sources.map(|((name, is_enabled), (seeds, leeches))| {
         json!({
             "url": format!("** [{name}] **"),
             "tier": -1,
@@ -105,8 +97,8 @@ fn sticky_trackers(torrent: &TorrentView, peers: &[PeerInfo], is_enabled: [bool;
             "status": if is_enabled && !is_private { TrackerState::Working as i32 } else { 0 },
             "num_peers": 0,
             "num_downloaded": 0,
-            "num_seeds": count(SEED),
-            "num_leeches": count(0),
+            "num_seeds": seeds,
+            "num_leeches": leeches,
         })
     });
     entries.collect()

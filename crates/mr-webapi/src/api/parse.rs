@@ -1,5 +1,6 @@
 //! Numbers and JSON in parameters, read as Qt reads them.
 
+use percent_encoding::percent_decode;
 use serde_json::{Map, Value};
 
 const SPACE: [char; 6] = [' ', '\t', '\n', '\u{b}', '\u{c}', '\r'];
@@ -27,6 +28,11 @@ pub fn double(text: &str) -> Option<f64> {
 /// `QString::toLatin1`
 pub fn to_latin1(text: &str) -> Vec<u8> {
     text.chars().map(|c| u8::try_from(c).unwrap_or(b'?')).collect()
+}
+
+/// `QUrl::fromPercentEncoding` after `QString::toLatin1`
+pub fn decode_percent(text: &str) -> String {
+    percent_decode(&to_latin1(text)).decode_utf8_lossy().into_owned()
 }
 
 /// `QString::fromLatin1`
@@ -218,7 +224,16 @@ impl Json<'_> {
 mod tests {
     use serde_json::json;
 
-    use super::{double, int, json as parse, long};
+    use super::{decode_percent, double, int, json as parse, long};
+
+    #[test]
+    fn percent_encoding() {
+        for (text, expected) in
+            [("a%20b+c", "a b+c"), ("a%C3%A4", "aä"), ("a%E4", "a\u{fffd}"), ("%4", "%4"), ("\u{65e5}", "?")]
+        {
+            assert_eq!(decode_percent(text), expected, "{text}");
+        }
+    }
 
     #[test]
     fn numbers() {

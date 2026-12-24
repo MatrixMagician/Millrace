@@ -151,9 +151,7 @@ impl TorrentView {
     }
 
     pub fn has_piece(&self, index: i32) -> bool {
-        let Ok(index) = usize::try_from(index) else { return false };
-        // The first piece is the most significant bit.
-        self.status.pieces.get(index / 8).is_some_and(|byte| byte << (index % 8) & 0x80 != 0)
+        has_piece(&self.status.pieces, index)
     }
 
     /// The folder that holds every file, or an empty path if there is none.
@@ -221,6 +219,12 @@ impl TorrentView {
 /// `QUrl::toPercentEncoding`.
 fn percent_encode(text: &str) -> String {
     encode_bytes(text, |byte| byte.is_ascii_alphanumeric() || b"-._~".contains(&byte))
+}
+
+pub(crate) fn has_piece(pieces: &[u8], index: i32) -> bool {
+    let Ok(index) = usize::try_from(index) else { return false };
+    // The first piece is the most significant bit.
+    pieces.get(index / 8).is_some_and(|byte| byte << (index % 8) & 0x80 != 0)
 }
 
 /// Encodes what may not stand in a URL, as `QUrl::FullyEncoded` does.

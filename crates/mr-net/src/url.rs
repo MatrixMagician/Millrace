@@ -6,7 +6,7 @@ use std::net::Ipv6Addr;
 
 use percent_encoding::percent_decode;
 
-use crate::api::parse;
+use crate::parse_ipv4;
 
 /// Two URLs are equal if they look the same to the user.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,11 +32,6 @@ impl fmt::Display for Url {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.0)
     }
-}
-
-/// `QUrl::fromPercentEncoding` after `QString::toLatin1`
-pub fn decode_percent(text: &str) -> String {
-    percent_decode(&parse::to_latin1(text)).decode_utf8_lossy().into_owned()
 }
 
 fn read(text: &str, strict: bool) -> Option<String> {
@@ -90,7 +85,7 @@ fn host(text: &str, strict: bool) -> Option<String> {
         return None;
     }
     let name = percent_decode(text.as_bytes()).decode_utf8().ok()?.to_lowercase();
-    if let Some(address) = mr_net::parse_ipv4(&name) {
+    if let Some(address) = parse_ipv4(&name) {
         return Some(address.to_string());
     }
     let is_label = |label: &str| {
@@ -149,7 +144,7 @@ fn show(bytes: &[u8], out: &mut String) {
 /// The expected values come from Qt 6.8.
 #[cfg(test)]
 mod tests {
-    use super::{Url, decode_percent};
+    use super::Url;
 
     #[test]
     fn urls_look_like_qts() {
@@ -203,15 +198,6 @@ mod tests {
             "http://%/a",
         ] {
             assert_eq!(Url::parse(text), None, "{text}");
-        }
-    }
-
-    #[test]
-    fn percent_encoding() {
-        for (text, expected) in
-            [("a%20b+c", "a b+c"), ("a%C3%A4", "aä"), ("a%E4", "a\u{fffd}"), ("%4", "%4"), ("\u{65e5}", "?")]
-        {
-            assert_eq!(decode_percent(text), expected, "{text}");
         }
     }
 }

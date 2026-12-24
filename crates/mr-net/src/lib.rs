@@ -26,6 +26,7 @@ mod tests;
 pub mod time;
 mod tls;
 mod turns;
+mod url;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -40,6 +41,7 @@ pub use mail::Mailer;
 pub use report::{Reporter, Severity};
 pub use services::{Services, Sites};
 pub use size::{friendly_duration, friendly_unit, friendly_unit_with};
+pub use url::Url;
 
 use crate::dynamic_dns::DynamicDns;
 use crate::jar::Jar;
