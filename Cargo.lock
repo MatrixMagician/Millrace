@@ -155,6 +155,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
+ "jobserver",
+ "libc",
  "shlex",
 ]
 
@@ -901,6 +903,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "jobserver"
+version = "0.1.36"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
+dependencies = [
+ "getrandom 0.4.4",
+ "libc",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1028,6 +1040,7 @@ dependencies = [
  "mr-core",
  "mr-engine",
  "mr-net",
+ "mr-rss",
  "mr-webapi",
  "nix",
  "serde",
@@ -1145,9 +1158,15 @@ version = "0.1.0"
 dependencies = [
  "encoding_rs",
  "jiff",
+ "mr-config",
+ "mr-core",
+ "mr-net",
+ "pcre2",
  "quick-xml",
+ "rand",
  "regex",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -1174,6 +1193,7 @@ dependencies = [
  "mr-engine",
  "mr-http",
  "mr-net",
+ "mr-rss",
  "mr-swarm",
  "nix",
  "pbkdf2",
@@ -1261,6 +1281,28 @@ checksum = "f8ed6a7761f76e3b9f92dfb0a60a6a6477c61024b775147ff0973a02653abaf2"
 dependencies = [
  "digest",
  "hmac",
+]
+
+[[package]]
+name = "pcre2"
+version = "0.2.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9e970b0fcce0c7ee6ef662744ff711f21ccd6f11b7cf03cd187a80e89797fc67"
+dependencies = [
+ "libc",
+ "log",
+ "pcre2-sys",
+]
+
+[[package]]
+name = "pcre2-sys"
+version = "0.2.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "18b9073c1a2549bd409bf4a32c94d903bb1a09bf845bc306ae148897fa0760a4"
+dependencies = [
+ "cc",
+ "libc",
+ "pkg-config",
 ]
 
 [[package]]

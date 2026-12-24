@@ -21,7 +21,8 @@ use crate::upstream::repo_root;
 const PARITY: &str = "/parity";
 
 /// The controllers that the scenarios cover.
-const CONTROLLERS: &[&str] = &["app", "auth", "clientdata", "log", "sync", "torrentcreator", "torrents", "transfer"];
+const CONTROLLERS: &[&str] =
+    &["app", "auth", "clientdata", "log", "rss", "sync", "torrentcreator", "torrents", "transfer"];
 /// Needs a mail server.
 const EXCLUDED: &[&str] = &["app/sendTestEmail"];
 

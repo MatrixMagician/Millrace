@@ -7,6 +7,7 @@ use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
+use mr_rss::Rss;
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -228,6 +229,9 @@ async fn serve(
     let watched_folders = WatchedFolders::load(&profile, &settings, Arc::clone(&log));
     tokio::spawn(watched_folders.clone().watch(core.handle.clone()));
 
+    let rss =
+        Rss::start(core.handle.clone(), &profile, Arc::clone(&settings), downloader.clone(), Arc::clone(&log)).await?;
+
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let parts = web::Parts {
         core: core.handle.clone(),
@@ -237,6 +241,7 @@ async fn serve(
         watched_folders,
         downloader,
         services: Arc::clone(&services),
+        rss: rss.clone(),
         launch_time,
         quit,
     };
@@ -258,6 +263,7 @@ async fn serve(
     if let Ok(Some(web)) = web.await {
         web.stop().await;
     }
+    rss.stop().await;
     services.stop();
     core.shut_down().await;
     save(&settings, &log).await;

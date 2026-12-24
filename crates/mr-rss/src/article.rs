@@ -34,6 +34,15 @@ impl Article {
         self.fields.get(name).and_then(Value::as_str).unwrap_or_default()
     }
 
+    pub fn is_read(&self) -> bool {
+        self.fields.get(key::IS_READ).and_then(Value::as_bool).unwrap_or(false)
+    }
+
+    /// The link, if the article has nothing better.
+    pub fn torrent_url(&self) -> &str {
+        Some(self.text(key::TORRENT_URL)).filter(|url| !url.is_empty()).unwrap_or(self.text(key::LINK))
+    }
+
     pub fn to_json(&self) -> Value {
         let mut fields = self.fields.clone();
         let date = self.date.map(|date| date.to_string()).unwrap_or_default();

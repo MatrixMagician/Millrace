@@ -66,6 +66,15 @@ impl Rig {
             Sites::at("http://127.0.0.1:1"),
             profile.directories.data.clone(),
         ));
+        let rss = mr_rss::Rss::start(
+            core.handle.clone(),
+            &profile,
+            Arc::clone(&settings),
+            downloader.clone(),
+            Arc::clone(&log),
+        )
+        .await
+        .unwrap();
         let config = WebConfig {
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
@@ -74,6 +83,7 @@ impl Rig {
             log,
             downloader,
             services,
+            rss,
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
             launch_time: 0,

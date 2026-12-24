@@ -12,6 +12,12 @@ workspace = true
 [dependencies]
 encoding_rs = "0.8"
 jiff = "1"
+mr-config = { path = "../mr-config" }
+mr-core = { path = "../mr-core" }
+mr-net = { path = "../mr-net" }
+pcre2 = "0.2"
 quick-xml = "0.43"
+rand = "0.9"
 regex = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1.55", features = ["macros", "rt", "sync", "time"] }
