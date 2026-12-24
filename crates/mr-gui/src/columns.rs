@@ -9,8 +9,8 @@ use mr_net::{friendly_duration, friendly_unit};
 
 use crate::compare::{known_first, natural};
 
-const NOT_AVAILABLE: &str = "N/A";
-const INFINITY: &str = "∞";
+pub const NOT_AVAILABLE: &str = "N/A";
+pub const INFINITY: &str = "∞";
 
 /// In upstream's order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -344,20 +344,20 @@ impl Column {
 }
 
 /// Further decimals are cut off, as in upstream.
-fn cut(value: f64, decimals: usize) -> String {
+pub fn cut(value: f64, decimals: usize) -> String {
     let scale = 10_f64.powi(i32::try_from(decimals).unwrap_or_default());
     format!("{:.decimals$}", (value * scale).floor() / scale)
 }
 
-fn speed(rate: i32) -> String {
+pub fn speed(rate: i32) -> String {
     friendly_unit(rate.try_into().ok()) + "/s"
 }
 
-fn limit(rate: i32) -> String {
+pub fn limit(rate: i32) -> String {
     if rate > 0 { speed(rate) } else { INFINITY.to_owned() }
 }
 
-fn ratio(value: f64) -> String {
+pub fn ratio(value: f64) -> String {
     if value as i32 == -1 || value == f64::INFINITY { INFINITY.to_owned() } else { cut(value, 2) }
 }
 
@@ -370,12 +370,12 @@ pub fn date(seconds: i64) -> String {
     if seconds > 0 { short_date(seconds) } else { String::new() }
 }
 
-fn total_seeds(torrent: &TorrentView) -> i32 {
+pub fn total_seeds(torrent: &TorrentView) -> i32 {
     let status = &torrent.status;
     if status.num_complete > -1 { status.num_complete } else { status.list_seeds }
 }
 
-fn total_leechers(torrent: &TorrentView) -> i32 {
+pub fn total_leechers(torrent: &TorrentView) -> i32 {
     let status = &torrent.status;
     if status.num_incomplete > -1 { status.num_incomplete } else { status.list_peers - status.list_seeds }
 }

@@ -20,8 +20,8 @@ use mr_core::{
 };
 use mr_engine::{AddParams, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
 use mr_gui::{
-    AddDialog, AddManager, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow,
-    PatternFormat, Priority, Sidebar, TorrentOptions, TransferList, icons,
+    AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow,
+    PatternFormat, Priority, Question, Sidebar, TorrentOptions, TransferList, icons,
 };
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
@@ -67,7 +67,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 16] = [
+    let tests: [(&str, Test); 17] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -76,6 +76,7 @@ fn run_tests() -> Outcome {
         ("the_window_asks_before_it_quits", the_window_asks_before_it_quits),
         ("the_menu_changes_the_selected_torrents", the_menu_changes_the_selected_torrents),
         ("the_columns_keep_their_layout", the_columns_keep_their_layout),
+        ("the_panel_follows_the_selection", the_panel_follows_the_selection),
         ("options_change_only_what_was_touched", options_change_only_what_was_touched),
         ("a_file_can_be_previewed", a_file_can_be_previewed),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
@@ -639,6 +640,85 @@ fn the_columns_keep_their_layout() -> Outcome {
     settings.set("BitTorrent/Session/QueueingSystemEnabled", &true);
     main.update(&SessionView::default());
     assert!(column(&main, "QueuePosition")?.is_visible());
+    main.window.destroy();
+    Ok(())
+}
+
+fn the_panel_follows_the_selection() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let open = || {
+        let sent = Rc::clone(&commands);
+        let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+        let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+        main.window.present();
+        main
+    };
+    let shows = |main: &MainWindow, text: &str| {
+        let is_wanted = |label: &Label| label.is_mapped() && label.text() == text;
+        find::<Label>(main.window.upcast_ref(), &is_wanted).is_some()
+    };
+    let metadata = Metadata {
+        name: "t".to_owned(),
+        info_hashes: InfoHashes::default(),
+        total_size: 4 << 20,
+        piece_length: 1 << 20,
+        num_pieces: 4,
+        is_private: false,
+        files: Vec::new(),
+    };
+    let session = view(vec![
+        torrent(1, |torrent| {
+            torrent.metadata = Some(Arc::new(metadata));
+            torrent.status.pieces = vec![0b1000_0000];
+            torrent.comment = "see www.example.com".to_owned();
+        }),
+        torrent(2, |torrent| torrent.save_path = "/second".into()),
+    ]);
+    let ids: Vec<TorrentId> = session.torrents.keys().copied().collect();
+
+    let main = open();
+    main.update(&session);
+    let model = main.list().table.model().ok_or("no model")?;
+    let shown = main.list().shown();
+    let select = |id: TorrentId| -> Outcome {
+        let position = shown.iter().position(|shown| *shown == id).ok_or("not in the list")?;
+        model.select_item(u32::try_from(position)?, true);
+        Ok(())
+    };
+    // A new profile hides the panel, and a hidden panel asks nothing.
+    select(ids[0])?;
+    pause()?;
+    assert!(!shows(&main, "Save Path:") && commands.take().is_empty());
+
+    main.window.activate_action("win.tab-0", None)?;
+    pause()?;
+    assert!(shows(&main, "/downloads") && shows(&main, "see www.example.com") && shows(&main, "Availability:"));
+    main.update(&session);
+    let question = Asked::Ask(Question::Pieces(ids[0], true));
+    assert_eq!(commands.take(), [question], "one question at a time");
+    main.answer(Answer::Pieces { torrent: ids[0], downloading: vec![1, 9], availability: vec![2, 1, 0, 0] });
+    pause()?;
+
+    select(ids[1])?;
+    assert!(shows(&main, "/second") && !shows(&main, "Availability:"));
+    // Of several torrents, the one that is shown stays.
+    model.select_all();
+    assert!(shows(&main, "/second"));
+    // It goes together with its torrent.
+    main.update(&view(vec![torrent(1, |_| ())]));
+    assert!(!shows(&main, "/second"));
+    main.window.destroy();
+
+    let main = open();
+    pause()?;
+    assert!(shows(&main, "Save Path:"));
+    main.window.activate_action("win.tab-0", None)?;
+    main.window.destroy();
+    let main = open();
+    pause()?;
+    assert!(!shows(&main, "Save Path:"));
     main.window.destroy();
     Ok(())
 }

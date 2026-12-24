@@ -23,6 +23,7 @@ use crate::category_dialog::{create_category, edit_category};
 use crate::compare::natural;
 use crate::context_menu::pop_up;
 use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, confirm_tracker_removal};
+use crate::properties::{Answer, Properties, Question, TABS};
 use crate::saved_size::follow_size;
 use crate::sidebar_rows::Section;
 use crate::torrent_actions::{self, Edit};
@@ -63,9 +64,12 @@ pub enum Command {
     PauseSession,
     ResumeSession,
     UseAlternativeLimits(bool),
+    /// The answer goes to `MainWindow::answer`.
+    Ask(Question),
     Quit,
 }
 
+#[derive(Clone)]
 pub struct MainWindow {
     pub window: Window,
     inner: Rc<Inner>,
@@ -82,6 +86,7 @@ pub struct Inner {
     is_asking_to_quit: Cell<bool>,
     pub list: Rc<TransferList>,
     sidebar: Sidebar,
+    properties: Rc<Properties>,
     status_bar: StatusBar,
     toolbar: gtk4::Box,
     /// The parts of the toolbar that only make sense with a queue.
@@ -133,9 +138,22 @@ impl MainWindow {
         toolbar.append(&Label::builder().label("Filter by:").margin_start(6).margin_end(6).build());
         toolbar.append(&filter_column);
 
+        let send = Rc::clone(&on_command);
+        let properties =
+            Properties::new(Arc::clone(&settings), &list.widget, move |question| send(Command::Ask(question)));
+        let (selected, panel) = (Rc::downgrade(&list), Rc::downgrade(&properties));
+        if let Some(model) = list.table.model() {
+            model.connect_selection_changed(move |_, _, _| {
+                let (Some(list), Some(panel)) = (selected.upgrade(), panel.upgrade()) else { return };
+                panel.select(&list.selected_torrents());
+            });
+        }
+        let right = gtk4::Box::new(Orientation::Vertical, 0);
+        right.append(&properties.paned);
+        right.append(&properties.tab_bar);
         let content = Paned::builder()
             .start_child(&sidebar.widget)
-            .end_child(&list.widget)
+            .end_child(&right)
             .resize_start_child(false)
             .position(settings.get(SIDEBAR_WIDTH, 120))
             .vexpand(true)
@@ -164,6 +182,7 @@ impl MainWindow {
             is_asking_to_quit: Cell::default(),
             list,
             sidebar,
+            properties,
             status_bar,
             toolbar,
             queue_buttons,
@@ -202,6 +221,7 @@ impl MainWindow {
         // The first view comes before the session has started, and does not know of the queue.
         inner.list.set_queueing(inner.session.queueing());
         inner.list.update(view);
+        inner.properties.update(view);
         inner.sidebar.update(view);
         inner.status_bar.update(&view.status);
         inner.queue_buttons.set_visible(view.status.is_queueing);
@@ -212,6 +232,10 @@ impl MainWindow {
         inner.enable("resume-session", view.status.is_paused);
         let shows_speed = inner.settings.get(SPEED_IN_TITLE.1, false);
         inner.window.set_title(Some(&title(&view.status, shows_speed)));
+    }
+
+    pub fn answer(&self, answer: Answer) {
+        self.inner.properties.answer(answer);
     }
 
     pub fn list(&self) -> &TransferList {
@@ -281,6 +305,16 @@ impl Inner {
                 weak.upgrade().inspect(|inner| inner.send(Command::RemoveTracker(removed.clone())));
             });
         });
+        for (tab, _, _, key) in TABS {
+            let action = SimpleAction::new(&format!("tab-{tab}"), None);
+            let weak = Rc::downgrade(&self.properties);
+            action.connect_activate(move |_, _| {
+                weak.upgrade().inspect(|panel| panel.choose(tab));
+            });
+            self.actions.add_action(&action);
+            let name = format!("win.tab-{tab}");
+            self.window.add_controller(shortcuts(&[(key, &name)], ShortcutScope::Global));
+        }
         self.on("open", Self::open_files);
         self.on("open-links", |inner| {
             let weak = Rc::downgrade(inner);

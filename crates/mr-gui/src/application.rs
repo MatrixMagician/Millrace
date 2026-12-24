@@ -17,7 +17,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
 use crate::favicons::{Favicons, Fetched};
-use crate::{Command, Edit, MainWindow, TorrentOptions, icons, splash};
+use crate::{Answer, Command, Edit, MainWindow, Question, TorrentOptions, icons, splash};
 
 /// The least time between two updates of the window. The engine can report far more often.
 const PAUSE: Duration = Duration::from_millis(100);
@@ -63,8 +63,11 @@ pub fn run(
     let exporting = runtime.clone();
     let adding = AddManager::new(core.clone(), Arc::clone(&settings), runtime);
     let manager = Rc::clone(&adding);
+    let (ask, mut questions) = tokio::sync::mpsc::unbounded_channel();
     let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
         Command::Quit => quit(),
+        // The receiver ends with the window.
+        Command::Ask(question) => drop(ask.send(question)),
         Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
         Command::RemoveTracker(host) => {
             let (session, found) = (session.clone(), trackers_of(&session.view(), &host));
@@ -98,6 +101,12 @@ pub fn run(
     if shows_splash {
         splash::show(&main.window);
     }
+    let (asked, answered) = (core.clone(), main.clone());
+    let answering = glib::spawn_future_local(async move {
+        while let Some(question) = questions.recv().await {
+            answered.answer(answer(&asked, question).await);
+        }
+    });
     glib::spawn_future_local(async move {
         while let Some(addition) = additions.recv().await {
             adding.add(addition);
@@ -115,7 +124,18 @@ pub fn run(
             }
         }
     });
+    answering.abort();
     main.window.destroy();
+}
+
+async fn answer(core: &CoreHandle, question: Question) -> Answer {
+    match question {
+        Question::Pieces(torrent, with_availability) => {
+            let downloading = core.downloading_pieces(torrent).await.unwrap_or_default();
+            let availability = if with_availability { core.piece_availability(torrent).await } else { None };
+            Answer::Pieces { torrent, downloading, availability: availability.unwrap_or_default() }
+        }
+    }
 }
 
 /// Returns false if a file could not be written. Ported from `TransferListWidget::exportTorrent`.
@@ -264,7 +284,7 @@ fn apply(session: &mut Session, command: Command) {
             }
         }
         // These are not for the session itself.
-        Command::Add(_) | Command::Export(..) | Command::RemoveTracker(_) | Command::Quit => {}
+        Command::Add(_) | Command::Ask(_) | Command::Export(..) | Command::RemoveTracker(_) | Command::Quit => {}
     }
 }
 

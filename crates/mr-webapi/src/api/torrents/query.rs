@@ -231,9 +231,7 @@ pub async fn piece_states(context: &Context, request: &Request) -> Result {
 /// 0 is a missing piece, 1 one that is being downloaded and 2 one that is there.
 fn describe_pieces(torrent: &TorrentView, downloading: &[i32]) -> Value {
     let count = torrent.metadata.as_ref().map_or(0, |metadata| metadata.num_pieces);
-    let count = usize::try_from(count).unwrap_or(0);
-    let has = |index: usize| torrent.status.pieces.get(index / 8).is_some_and(|byte| byte << (index % 8) & 0x80 != 0);
-    let mut states: Vec<u8> = (0..count).map(|index| if has(index) { 2 } else { 0 }).collect();
+    let mut states: Vec<u8> = (0..count).map(|index| if torrent.has_piece(index) { 2 } else { 0 }).collect();
     for piece in downloading {
         if let Some(state) = usize::try_from(*piece).ok().and_then(|piece| states.get_mut(piece)) {
             *state = 1;

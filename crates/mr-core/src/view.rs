@@ -150,6 +150,12 @@ impl TorrentView {
             && self.effective_share_limits == inherited.share_limits
     }
 
+    pub fn has_piece(&self, index: i32) -> bool {
+        let Ok(index) = usize::try_from(index) else { return false };
+        // The first piece is the most significant bit.
+        self.status.pieces.get(index / 8).is_some_and(|byte| byte << (index % 8) & 0x80 != 0)
+    }
+
     /// The folder that holds every file, or an empty path if there is none.
     pub fn root_path(&self) -> Utf8PathBuf {
         let root = root_folder(self.files.iter().map(|file| file.path.as_path()));

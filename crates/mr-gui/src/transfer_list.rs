@@ -24,6 +24,7 @@ use crate::text_filter::TextFilter;
 /// The rows of the sidebar are made for few entries, and leave no room for the counts.
 const STYLE: &str = "columnview progressbar > trough, columnview progressbar > trough > progress { min-width: 0; } \
     .navigation-sidebar > row { min-height: 0; margin: 0; padding: 2px 6px; } \
+    .pieces { color: @theme_selected_bg_color; background: @theme_base_color; border: 1px solid @borders; } \
     editablelabel.changed { font-style: italic; } \
     window.splash { background: #2f67ba; color: white; } \
     window.splash .title { font-size: 300%; font-weight: bold; }";
