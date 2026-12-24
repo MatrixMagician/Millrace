@@ -114,6 +114,35 @@ fn use_newer_defaults(recorded: &mut Value) {
 }
 
 fn check(name: &str) -> Result<()> {
+    let mut run = replay_once(name)?;
+    if run.scenario.seeder.is_some() && is_plaintext_fallback(&run.differences) {
+        run = replay_once(name)?;
+    }
+    let Run { scenario, differences, log } = run;
+    ensure!(
+        differences.is_empty(),
+        "{}\n{} differences from upstream:\n  {}\n\nThe log of the program:\n{log}",
+        scenario.about,
+        differences.len(),
+        differences.join("\n  "),
+    );
+    Ok(())
+}
+
+/// In libtorrent 2.0.11 about one encrypted handshake in 256 fails, and the peer comes back without
+/// encryption. `compute_secret` in its `pe_crypto.cpp` does not pad a secret that starts with a zero.
+fn is_plaintext_fallback(differences: &[String]) -> bool {
+    let is_flag = |difference: &String| difference.contains("/flags is ") || difference.contains("/flags_desc is ");
+    !differences.is_empty() && differences.iter().all(is_flag)
+}
+
+struct Run {
+    scenario: Scenario,
+    differences: Vec<String>,
+    log: String,
+}
+
+fn replay_once(name: &str) -> Result<Run> {
     let scenario = Scenario::load(&parity()?.join("scenarios/api").join(name).with_extension("json"))?;
     let recorded = parity()?.join("recorded/api").join(name).with_extension("json");
     let mut recorded: Value = serde_json::from_str(&fs::read_to_string(recorded)?)?;
@@ -143,15 +172,7 @@ fn check(name: &str) -> Result<()> {
     rig.start_program()?;
     let transcript = replay(&scenario, &site, &mut rig).to_json();
     let differences = unexpected(name, differences(&recorded, &transcript))?;
-    ensure!(
-        differences.is_empty(),
-        "{}\n{} differences from upstream:\n  {}\n\nThe log of the program:\n{}",
-        scenario.about,
-        differences.len(),
-        differences.join("\n  "),
-        rig.log()
-    );
-    Ok(())
+    Ok(Run { scenario, differences, log: rig.log() })
 }
 
 /// One test for every scenario.
