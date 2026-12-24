@@ -96,3 +96,7 @@ ts	phase	decision	why	evidence	result
 2026-12-24T17:57:30Z	m5	the check for a sleep uses CLOCK_BOOTTIME	Instant stands still on Linux while the computer sleeps	crates/mr-core/src/actor.rs	a unit test covers the threshold. A real sleep was not tried
 2026-12-24T17:57:30Z	m5	rules and feeds from before 4.1 are taken over	upstream reads them when the new files are absent	scenarios rss-old-rules and rss-old-feeds, with a rules file that Qt wrote	match upstream
 2026-12-24T17:57:30Z	m5	left the refresh interval, the fetch delay and the age of log backups open in the checklists	no test shows that these settings take effect	docs/parity/7.5-profile.md	open
+2026-12-24T18:31:48Z	m7	every Lua handler is called, although upstream 5.3.1 calls only some	a missing header breaks the others, and later upstream adds it	probes against upstream 5.3.1, V15 in docs/spec-review.md	24 handlers tested, 20 of them with real events
+2026-12-24T18:31:48Z	m7	sizes from 1000 to 1023 have a thousands separator	upstream formats them with the system locale	src/base/utils/string.cpp, fromDouble	one stale test expectation fixed
+2026-12-24T18:31:48Z	m6	search comes from a worker that timed out	its three commits were read in full and tested before the merge	merge 72c1b72	15 scenarios match, one listed difference in search-update
+2026-12-24T18:31:48Z	m6	search plugins stop before Lua plugins at the end of the program	a search may still add a torrent, and Lua plugins should hear of it	crates/mr-app/src/run.rs	no test for the order
