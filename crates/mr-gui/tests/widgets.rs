@@ -9,19 +9,21 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, CheckButton, ColumnViewColumn, DropDown, Entry, Expander, GestureClick, IconTheme, Image, Label, ListBox,
-    ListBoxRow, PopoverMenu, SortType, SpinButton, StringObject, TextView, Widget, Window, gdk, gio, glib,
+    Button, CheckButton, ColumnView, ColumnViewColumn, DropDown, Entry, Expander, GestureClick, IconTheme, Image,
+    Label, ListBox, ListBoxRow, PopoverMenu, SortType, SpinButton, StringObject, TextView, TreeListRow, Widget, Window,
+    gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
-    AddOptions, Addition, CategoryOptions, Core, CoreConfig, DownloadPathOption, FileView, Identity, OperatingMode,
-    QueueStep, SessionSettings, SessionView, ShareLimitAction, ShareLimits, ShareLimitsMode, StatusFilter,
-    StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView, TrackerStatus,
+    AddOptions, Addition, AnnounceStatus, CategoryOptions, Core, CoreConfig, DownloadPathOption, FileView, Identity,
+    OperatingMode, PeerAddress, PeerView, QueueStep, SessionSettings, SessionView, ShareLimitAction, ShareLimits,
+    ShareLimitsMode, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView,
+    TrackerEndpoint, TrackerStatus,
 };
 use mr_engine::{AddParams, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
 use mr_gui::{
     AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow,
-    PatternFormat, Priority, Question, Sidebar, TorrentOptions, TransferList, icons,
+    PatternFormat, Peer, Priority, Question, Sidebar, TorrentOptions, TransferList, icons,
 };
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
@@ -67,7 +69,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 17] = [
+    let tests: [(&str, Test); 18] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -77,6 +79,7 @@ fn run_tests() -> Outcome {
         ("the_menu_changes_the_selected_torrents", the_menu_changes_the_selected_torrents),
         ("the_columns_keep_their_layout", the_columns_keep_their_layout),
         ("the_panel_follows_the_selection", the_panel_follows_the_selection),
+        ("the_panel_edits_trackers_peers_and_web_seeds", the_panel_edits_trackers_peers_and_web_seeds),
         ("options_change_only_what_was_touched", options_change_only_what_was_touched),
         ("a_file_can_be_previewed", a_file_can_be_previewed),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
@@ -719,6 +722,189 @@ fn the_panel_follows_the_selection() -> Outcome {
     let main = open();
     pause()?;
     assert!(!shows(&main, "Save Path:"));
+    main.window.destroy();
+    Ok(())
+}
+
+fn the_panel_edits_trackers_peers_and_web_seeds() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("Preferences/Connection/ResolvePeerCountries", &true);
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let tracker = |url: &str, tier| {
+        let status = AnnounceStatus { num_seeds: 7, ..AnnounceStatus::default() };
+        let endpoint = TrackerEndpoint { name: "10.0.0.1:6881".to_owned(), bt_version: 1, status: status.clone() };
+        TrackerStatus { url: url.to_owned(), tier, status, endpoints: vec![endpoint] }
+    };
+    let with_trackers = |trackers: Vec<TrackerStatus>| {
+        view(vec![torrent(1, |torrent| {
+            torrent.trackers = trackers.into();
+            torrent.url_seeds = ["http://seed/a%20b".to_owned(), "http://seed/c".to_owned()].into();
+        })])
+    };
+    let session = with_trackers(vec![tracker("http://b/", 0), tracker("http://a/", 1)]);
+    let id = *session.torrents.keys().next().ok_or("no torrent")?;
+    main.update(&session);
+    main.list().table.model().ok_or("no model")?.select_all();
+    let table = || {
+        let is_wanted = |table: &ColumnView| table.is_mapped() && *table != main.list().table;
+        find::<ColumnView>(main.window.upcast_ref(), &is_wanted).ok_or("no table")
+    };
+    let texts = |table: &ColumnView| {
+        let mut labels = Vec::new();
+        all::<Label>(table.upcast_ref(), &mut labels);
+        labels.iter().filter(|label| label.is_mapped()).map(|label| label.text().to_string()).collect::<Vec<_>>()
+    };
+    let shows = |table: &ColumnView, text: &str| texts(table).iter().any(|shown| shown == text);
+    let edits = || commands.take().into_iter().filter(|command| !matches!(command, Asked::Ask(Question::Peers(_))));
+    let edits = || edits().collect::<Vec<_>>();
+    let edit = |edit| vec![Asked::Edit(vec![id], edit)];
+    let type_in = |window: &Window, text: &str| {
+        find::<Entry>(window.upcast_ref(), &|_| true).ok_or("no entry").map(|entry| entry.set_text(text))
+    };
+
+    main.window.activate_action("win.tab-1", None)?;
+    pause()?;
+    assert_eq!(commands.take(), [Asked::Ask(Question::Peers(id))]);
+    main.answer(Answer::Peers { torrent: id, peers: Vec::new(), sources: [(41, 42), (0, 0), (0, 0)] });
+    pause()?;
+    let trackers = table()?;
+    assert!(shows(&trackers, "** [LSD] **") && shows(&trackers, "41") && shows(&trackers, "42"));
+    let model = trackers.model().ok_or("no model")?;
+    let row = |position: u32| model.item(position).and_downcast::<TreeListRow>().ok_or("no row");
+    // DHT, PeX and LSD stay on top, and the trackers sort by their URLs.
+    let run = |action: &str| trackers.activate_action(&format!("table.{action}"), None);
+    model.select_item(3, true);
+    run("remove")?;
+    assert_eq!(edits(), edit(Edit::RemoveTrackers(vec!["http://a/".to_owned()])));
+    assert!(texts(&trackers).iter().filter(|text| *text == "7").count() == 2);
+    row(3)?.set_expanded(true);
+    pause()?;
+    assert!(shows(&trackers, "10.0.0.1:6881"));
+    assert!(
+        texts(&trackers).iter().filter(|text| *text == "7").count() == 2,
+        "an open tracker leaves the counts below"
+    );
+
+    // Neither the selection nor the open row changes with new facts.
+    let mut changed = vec![tracker("http://b/", 0), tracker("http://a/", 1), tracker("http://c/", 1)];
+    changed[1].status.message = "news".to_owned();
+    main.update(&with_trackers(changed));
+    pause()?;
+    assert!(model.is_selected(3) && row(3)?.is_expanded() && shows(&trackers, "http://c/"));
+    let up = find::<Button>(main.window.upcast_ref(), &|button| {
+        let icon = button.child().and_downcast::<Image>().and_then(|image| image.icon_name());
+        button.is_mapped() && button.action_name().is_none() && icon.as_deref() == Some(icons::name("go-up").as_str())
+    });
+    let up = up.ok_or("no button")?;
+    up.emit_clicked();
+    let spec = |url: &str, tier| TrackerSpec { url: url.to_owned(), tier };
+    let raised = vec![spec("http://b/", 0), spec("http://a/", 0), spec("http://c/", 1)];
+    assert_eq!(edits(), edit(Edit::Trackers(raised)));
+
+    model.select_item(0, false);
+    run("reannounce")?;
+    assert_eq!(edits(), edit(Edit::Announce { urls: vec!["http://a/".to_owned()], dht: true }));
+    model.select_item(3, true);
+    run("edit")?;
+    let asking = dialog("Tracker editing").ok_or("no dialog")?;
+    type_in(&asking, "http://B/")?;
+    click(&asking, "OK")?;
+    pause()?;
+    dismiss("Tracker editing failed")?;
+    assert!(edits().is_empty());
+    type_in(&asking, " http://new/ ")?;
+    click(&asking, "OK")?;
+    let replaced = vec![spec("http://b/", 0), spec("http://new/", 1), spec("http://c/", 1)];
+    assert_eq!(edits(), edit(Edit::Trackers(replaced)));
+
+    run("add")?;
+    let asking = dialog("Add trackers").ok_or("no dialog")?;
+    let text = find::<TextView>(asking.upcast_ref(), &|_| true).ok_or("no text")?.buffer();
+    text.set_text("http://d/");
+    type_in(&asking, "http://list/")?;
+    let is_download = |button: &Button| button.tooltip_text().as_deref() == Some("Download trackers list");
+    find::<Button>(asking.upcast_ref(), &is_download).ok_or("no button")?.emit_clicked();
+    assert_eq!(edits(), [Asked::Ask(Question::TrackerList("http://list/".to_owned()))]);
+    main.answer(Answer::TrackerList(Ok("\nhttp://e/\n\n".to_owned())));
+    assert_eq!(text.text(&text.start_iter(), &text.end_iter(), false), "http://d/\nhttp://e/");
+    click(&asking, "Add")?;
+    assert_eq!(edits(), edit(Edit::AddTrackers(vec![spec("http://d/", 2), spec("http://e/", 2)])));
+    assert_eq!(settings.get("AddTrackersDialog/TrackersListURL", String::new()), "http://list/");
+
+    main.window.activate_action("win.tab-2", None)?;
+    let peer = |address: &str, port| {
+        let view = PeerView {
+            address: address.to_owned(),
+            is_i2p: false,
+            ip: address.parse().ok(),
+            port,
+            client: "Client".to_owned(),
+            peer_id_client: String::new(),
+            connection: "BT",
+            flags: "D".to_owned(),
+            flags_description: String::new(),
+            progress: 0.5,
+            down_speed: 0,
+            up_speed: 0,
+            downloaded: 0,
+            uploaded: 0,
+            relevance: 0.0,
+            contribution: 0.0,
+            files: Vec::new(),
+        };
+        Peer { view, country: "DE".to_owned(), host_name: String::new() }
+    };
+    let show = |peers| main.answer(Answer::Peers { torrent: id, peers, sources: [(0, 0); 3] });
+    show(vec![peer("10.0.0.2", 2), peer("9.0.0.1", 1)]);
+    pause()?;
+    let peers = table()?;
+    assert!(shows(&peers, "10.0.0.2") && shows(&peers, "9.0.0.1"));
+    let is_flag = |image: &Image| image.icon_name().as_deref() == Some("mr-flag-de");
+    assert!(find::<Image>(peers.upcast_ref(), &is_flag).is_some());
+    let model = peers.model().ok_or("no model")?;
+    model.select_item(0, true);
+    // The first by its value goes, and the other becomes the first.
+    show(vec![peer("10.0.0.2", 2)]);
+    pause()?;
+    assert!(!shows(&peers, "9.0.0.1") && !model.is_selected(0));
+    model.select_item(0, true);
+    edits();
+    peers.activate_action("table.ban", None)?;
+    pause()?;
+    click(&window_with("Ban peer permanently").ok_or("no question")?, "Yes")?;
+    pause()?;
+    assert_eq!(edits(), [Asked::Ban(vec!["10.0.0.2".parse()?])]);
+    peers.activate_action("table.add", None)?;
+    let asking = dialog("Add Peers").ok_or("no dialog")?;
+    let text = find::<TextView>(asking.upcast_ref(), &|_| true).ok_or("no text")?;
+    text.buffer().set_text("1.2.3.4:5");
+    click(&asking, "OK")?;
+    let added = PeerAddress::parse("1.2.3.4:5").ok_or("no address")?;
+    assert_eq!(edits(), [Asked::Ask(Question::AddPeers(id, vec![added]))]);
+    main.answer(Answer::AddedPeers { count: 0, asked: 1 });
+    pause()?;
+    dismiss("Adding peers")?;
+
+    main.window.activate_action("win.tab-3", None)?;
+    pause()?;
+    let seeds = table()?;
+    assert_eq!(texts(&seeds), ["http://seed/a b", "http://seed/c"]);
+    seeds.model().ok_or("no model")?.select_item(0, true);
+    seeds.activate_action("table.edit", None)?;
+    let asking = dialog("Web seed editing").ok_or("no dialog")?;
+    type_in(&asking, "HTTP://SEED/C")?;
+    click(&asking, "OK")?;
+    pause()?;
+    dismiss("Millrace")?;
+    type_in(&asking, "http://seed/d")?;
+    click(&asking, "OK")?;
+    let (remove, add) = (vec!["http://seed/a%20b".to_owned()], vec!["http://seed/d".to_owned()]);
+    assert_eq!(edits(), edit(Edit::WebSeeds { remove, add }));
     main.window.destroy();
     Ok(())
 }

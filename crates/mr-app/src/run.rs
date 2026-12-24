@@ -33,6 +33,7 @@ const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
 pub struct Running {
     pub core: CoreHandle,
     pub settings: Arc<SettingsStore>,
+    pub services: Arc<Services>,
     /// Torrents from the command line and from other instances.
     pub additions: mpsc::UnboundedReceiver<Addition>,
     /// For work that the main thread cannot do itself.
@@ -284,6 +285,7 @@ async fn serve(
         let running = Running {
             core: core.handle.clone(),
             settings: Arc::clone(&settings),
+            services: Arc::clone(&services),
             additions,
             runtime: tokio::runtime::Handle::current(),
             // Upstream has it off by default.

@@ -38,10 +38,21 @@ pub enum Edit {
     Sequential(bool),
     FirstLast(bool),
     Trackers(Vec<TrackerSpec>),
+    AddTrackers(Vec<TrackerSpec>),
+    RemoveTrackers(Vec<String>),
+    WebSeeds {
+        remove: Vec<String>,
+        add: Vec<String>,
+    },
     /// Old and new paths.
     Files(Vec<(Utf8PathBuf, Utf8PathBuf)>),
     Recheck,
+    /// To everything there is.
     Reannounce,
+    Announce {
+        urls: Vec<String>,
+        dht: bool,
+    },
     Options(Box<TorrentOptions>),
     /// Before another program reads the files.
     FlushCache,

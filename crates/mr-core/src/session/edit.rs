@@ -310,6 +310,10 @@ impl Session {
         true
     }
 
+    pub fn announce_to_dht(&mut self, id: TorrentId) -> bool {
+        self.slot(id).inspect(|slot| self.tell(*slot, |handle| handle.force_dht_announce())).is_some()
+    }
+
     /// Returns false if the engine refuses the address too.
     pub fn connect_peer(&mut self, id: TorrentId, peer: &Endpoint) -> bool {
         let Some(torrent) = self.slot(id).and_then(|slot| self.torrents.get_mut(&slot)) else { return false };

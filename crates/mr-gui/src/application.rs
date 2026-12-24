@@ -8,21 +8,31 @@ use gtk4::prelude::*;
 use gtk4::{AlertDialog, Window, gdk, glib};
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_core::{
-    Addition, CategoryOptions, CoreHandle, LogKind, Session, SessionView, TorrentId, tracker_host, valid_file_name,
+    Addition, CategoryOptions, CoreHandle, LogKind, PeerView, Session, SessionView, TorrentId, count_by_source,
+    tracker_host, valid_file_name,
 };
 use mr_engine::TorrentFlags;
-use mr_net::Downloaded;
+use mr_net::{Countries, Downloaded, Downloader, HostNames};
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
 use crate::favicons::{Favicons, Fetched};
-use crate::{Answer, Command, Edit, MainWindow, Question, TorrentOptions, icons, splash};
+use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
+use crate::{Answer, Command, Edit, MainWindow, Peer, Question, TorrentOptions, icons, splash};
 
 /// The least time between two updates of the window. The engine can report far more often.
 const PAUSE: Duration = Duration::from_millis(100);
 /// In bytes. Upstream has no limit, but any tracker can send what it likes.
 const LARGEST_ICON: u64 = 1 << 20;
+/// The same for a list of trackers.
+const LARGEST_LIST: u64 = 10 << 20;
+
+/// What the window asks about the addresses of peers.
+pub struct Lookups {
+    pub countries: Countries,
+    pub host_names: HostNames,
+}
 
 /// Connects to the display.
 pub fn open() -> Result<(), glib::Error> {
@@ -44,6 +54,7 @@ pub fn run(
     settings: Arc<SettingsStore>,
     mut additions: UnboundedReceiver<Addition>,
     runtime: Handle,
+    lookups: Lookups,
     shows_splash: bool,
     quit: impl Fn() + 'static,
 ) {
@@ -64,6 +75,8 @@ pub fn run(
     let adding = AddManager::new(core.clone(), Arc::clone(&settings), runtime);
     let manager = Rc::clone(&adding);
     let (ask, mut questions) = tokio::sync::mpsc::unbounded_channel();
+    let answers =
+        Rc::new(Answers { core: core.clone(), settings: Arc::clone(&settings), lookups, runtime: exporting.clone() });
     let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
         Command::Quit => quit(),
         // The receiver ends with the window.
@@ -78,6 +91,16 @@ pub fn run(
                     }
                 };
                 session.call(remove).await
+            });
+        }
+        Command::Ban(addresses) => {
+            let session = session.clone();
+            glib::spawn_future_local(async move {
+                let banned = addresses.clone();
+                session.call(move |session| banned.into_iter().for_each(|address| session.ban(address))).await;
+                for address in addresses {
+                    session.log().add(LogKind::Normal, format!("Peer \"{address}\" is manually banned"));
+                }
             });
         }
         Command::Export(ids, folder) => {
@@ -101,10 +124,12 @@ pub fn run(
     if shows_splash {
         splash::show(&main.window);
     }
-    let (asked, answered) = (core.clone(), main.clone());
+    let answered = main.clone();
     let answering = glib::spawn_future_local(async move {
         while let Some(question) = questions.recv().await {
-            answered.answer(answer(&asked, question).await);
+            let (answers, answered) = (Rc::clone(&answers), answered.clone());
+            // A download can take long, and must not hold up the others.
+            glib::spawn_future_local(async move { answered.answer(answers.find(question).await) });
         }
     });
     glib::spawn_future_local(async move {
@@ -128,13 +153,59 @@ pub fn run(
     main.window.destroy();
 }
 
-async fn answer(core: &CoreHandle, question: Question) -> Answer {
-    match question {
-        Question::Pieces(torrent, with_availability) => {
-            let downloading = core.downloading_pieces(torrent).await.unwrap_or_default();
-            let availability = if with_availability { core.piece_availability(torrent).await } else { None };
-            Answer::Pieces { torrent, downloading, availability: availability.unwrap_or_default() }
+struct Answers {
+    core: CoreHandle,
+    settings: Arc<SettingsStore>,
+    lookups: Lookups,
+    runtime: Handle,
+}
+
+impl Answers {
+    async fn find(&self, question: Question) -> Answer {
+        let core = &self.core;
+        match question {
+            Question::Pieces(torrent, with_availability) => {
+                let downloading = core.downloading_pieces(torrent).await.unwrap_or_default();
+                let availability = if with_availability { core.piece_availability(torrent).await } else { None };
+                Answer::Pieces { torrent, downloading, availability: availability.unwrap_or_default() }
+            }
+            Question::Peers(torrent) => {
+                let infos = core.peers(torrent).await.unwrap_or_default();
+                let view = core.view().torrents.get(&torrent).cloned();
+                let peers = view.iter().flat_map(|view| infos.iter().filter_map(|info| PeerView::new(info, view)));
+                Answer::Peers { torrent, peers: self.look_up(peers), sources: count_by_source(&infos) }
+            }
+            Question::AddPeers(id, peers) => {
+                let asked = peers.len();
+                let connect = move |session: &mut Session| {
+                    peers.iter().filter(|peer| session.connect_peer(id, &peer.endpoint())).count()
+                };
+                Answer::AddedPeers { count: core.call(connect).await.unwrap_or_default(), asked }
+            }
+            Question::TrackerList(url) => {
+                let download = self.runtime.spawn(tracker_list(core.downloader().clone(), url));
+                Answer::TrackerList(download.await.unwrap_or_else(|error| Err(error.to_string())))
+            }
         }
+    }
+
+    fn look_up(&self, peers: impl Iterator<Item = PeerView>) -> Vec<Peer> {
+        let with_country = self.settings.get(RESOLVES_COUNTRIES, false);
+        let with_host_name = self.settings.get(RESOLVES_HOST_NAMES, false);
+        let peers = peers.map(|view| {
+            let country = view.ip.filter(|_| with_country).map(|ip| self.lookups.countries.lookup(ip));
+            let host_name = view.ip.filter(|_| with_host_name).map(|ip| self.lookups.host_names.resolve(ip));
+            Peer { view, country: country.unwrap_or_default(), host_name: host_name.unwrap_or_default() }
+        });
+        peers.collect()
+    }
+}
+
+async fn tracker_list(downloader: Downloader, url: String) -> Result<String, String> {
+    match downloader.download(&url, LARGEST_LIST).await {
+        Ok(Downloaded::Data(data)) => Ok(String::from_utf8_lossy(&data).into_owned()),
+        Ok(Downloaded::Magnet(_)) => Err("Redirected to magnet URI".to_owned()),
+        Err(error) => Err(error.to_string()),
     }
 }
 
@@ -181,10 +252,14 @@ fn edit(session: &mut Session, id: TorrentId, change: &Edit) -> bool {
         Edit::Sequential(enabled) => session.set_sequential_download(id, *enabled),
         Edit::FirstLast(enabled) => session.set_first_last_piece_priority(id, *enabled),
         Edit::Trackers(trackers) => session.replace_trackers(id, trackers),
+        Edit::AddTrackers(trackers) => session.add_trackers(id, trackers),
+        Edit::RemoveTrackers(urls) => session.remove_trackers(id, urls),
+        Edit::WebSeeds { remove, add } => session.remove_url_seeds(id, remove) && session.add_url_seeds(id, add),
         // The dialog has checked the paths, and the session logs what fails later.
         Edit::Files(renames) => renames.iter().all(|(old, new)| session.rename_file(id, old, new).is_ok()),
         Edit::Recheck => session.recheck(id),
         Edit::Reannounce => session.reannounce(id, None),
+        Edit::Announce { urls, dht } => session.reannounce(id, Some(urls)) && (!dht || session.announce_to_dht(id)),
         Edit::Options(options) => set_options(session, id, options),
         Edit::FlushCache => session.flush_cache(id),
     }
@@ -284,7 +359,12 @@ fn apply(session: &mut Session, command: Command) {
             }
         }
         // These are not for the session itself.
-        Command::Add(_) | Command::Ask(_) | Command::Export(..) | Command::RemoveTracker(_) | Command::Quit => {}
+        Command::Add(_)
+        | Command::Ask(_)
+        | Command::Ban(_)
+        | Command::Export(..)
+        | Command::RemoveTracker(_)
+        | Command::Quit => {}
     }
 }
 
@@ -294,11 +374,14 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-    use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, ShareLimits, Tag, TorrentView};
+    use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, PeerAddress, ShareLimits, Tag, TorrentView};
     use mr_engine::{AddParams, TorrentFlags, TrackerSpec};
+    use mr_net::{Reporter, Services, Sites};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::runtime::Handle;
 
-    use super::{apply, export};
-    use crate::{ChosenLimits, Command, Edit, TorrentOptions};
+    use super::{Answers, Lookups, apply, export};
+    use crate::{Answer, ChosenLimits, Command, Edit, Question, TorrentOptions};
 
     const SETTINGS: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\n\
         Session\\InterfaceAddress=127.0.0.1\nSession\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n";
@@ -406,6 +489,47 @@ mod tests {
                 && torrent.has_first_last_piece_priority
         })
         .await;
+
+        let spec = |url: &str, tier| TrackerSpec { url: url.to_owned(), tier };
+        let seeds = |urls: &[&str]| urls.iter().map(|url| (*url).to_owned()).collect::<Vec<_>>();
+        for edit in [
+            Edit::AddTrackers(vec![spec("http://127.0.0.1:9/b", 1), spec("http://127.0.0.1:9/c", 2)]),
+            Edit::RemoveTrackers(vec!["http://127.0.0.1:9/announce".to_owned()]),
+            Edit::WebSeeds { remove: Vec::new(), add: seeds(&["http://127.0.0.1:9/x", "http://127.0.0.1:9/y"]) },
+            Edit::WebSeeds { remove: seeds(&["http://127.0.0.1:9/x"]), add: seeds(&["http://127.0.0.1:9/z"]) },
+            Edit::Announce { urls: seeds(&["http://127.0.0.1:9/b"]), dht: true },
+        ] {
+            handle.call(move |session| apply(session, Command::Edit(vec![id], edit))).await.unwrap();
+        }
+        wait_until(&handle, "sources", |torrent| {
+            let trackers: Vec<_> =
+                torrent.trackers.iter().map(|tracker| (tracker.url.as_str(), tracker.tier)).collect();
+            trackers == [("http://127.0.0.1:9/b", 1), ("http://127.0.0.1:9/c", 2)]
+                && torrent.url_seeds[..] == seeds(&["http://127.0.0.1:9/y", "http://127.0.0.1:9/z"])
+        })
+        .await;
+
+        let own = Arc::new(SettingsStore::open(root.join("own.conf")).unwrap());
+        let (downloader, reporter) = (handle.downloader().clone(), Reporter::new(|_, _| ()));
+        let services = Services::new(Arc::clone(&own), downloader, reporter, Sites::default(), root.join("data"));
+        let lookups = Lookups { countries: services.countries.clone(), host_names: services.host_names.clone() };
+        let answers = Answers { core: handle.clone(), settings: own, lookups, runtime: Handle::current() };
+        let none = Answer::Peers { torrent: id, peers: Vec::new(), sources: [(0, 0); 3] };
+        assert_eq!(answers.find(Question::Peers(id)).await, none);
+        let peer = PeerAddress::parse("127.0.0.1:9").unwrap();
+        let added = Answer::AddedPeers { count: 1, asked: 1 };
+        assert_eq!(answers.find(Question::AddPeers(id, vec![peer])).await, added);
+        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/list", server.local_addr().unwrap());
+        tokio::spawn(async move {
+            let (mut client, _) = server.accept().await.unwrap();
+            assert_ne!(client.read(&mut [0; 4096]).await.unwrap(), 0);
+            client.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nhttp://a/").await.unwrap();
+        });
+        let list = Answer::TrackerList(Ok("http://a/".to_owned()));
+        assert_eq!(answers.find(Question::TrackerList(url)).await, list);
+        let failed = answers.find(Question::TrackerList("http://127.0.0.1:9/".to_owned())).await;
+        assert!(matches!(failed, Answer::TrackerList(Err(_))), "{failed:?}");
 
         // The name is not one for a file, and the second export must not replace the first.
         for _ in 0..2 {

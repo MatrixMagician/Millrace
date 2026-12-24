@@ -271,7 +271,7 @@ pub fn ask_for_tag(parent: &Window, known: Vec<String>, on_accept: impl Fn(Tag) 
 }
 
 /// The dialog closes once `on_accept` returns true.
-fn ask_for_text(
+pub fn ask_for_text(
     parent: &Window,
     (title, label): (&str, &str),
     text: &str,

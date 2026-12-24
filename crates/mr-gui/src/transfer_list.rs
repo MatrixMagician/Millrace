@@ -9,15 +9,15 @@ use gtk4::glib::BoxedAnyObject;
 use gtk4::prelude::*;
 use gtk4::{
     ColumnView, ColumnViewColumn, CssProvider, CustomFilter, CustomSorter, FilterChange, FilterListModel, Label,
-    ListItem, MultiSelection, PickFlags, ProgressBar, STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow,
-    SignalListItemFactory, SortListModel, SortType, SorterChange, gdk, gio, pango,
-    style_context_add_provider_for_display,
+    ListItem, MultiSelection, ProgressBar, STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow, SignalListItemFactory,
+    SortListModel, SortType, SorterChange, gdk, gio, pango, style_context_add_provider_for_display,
 };
 use mr_config::SettingsStore;
 use mr_core::{SessionView, TorrentFilter, TorrentId, TorrentView};
 
 use crate::column_layout::ColumnLayout;
 use crate::columns::Column;
+use crate::context_menu::select_row_at;
 use crate::text_filter::TextFilter;
 
 /// A bar is at least 150 pixels wide by default, so a narrow column would cut it off and show too much progress.
@@ -209,15 +209,7 @@ impl TransferList {
 
     /// Selects the row at a point of the table, unless it is selected already. Returns false if there is none.
     pub fn select_at(&self, x: f64, y: f64) -> bool {
-        let Some(hit) = self.table.pick(x, y, PickFlags::DEFAULT) else { return false };
-        let row_of = |item: &ListItem| item.child()?.parent()?.parent();
-        let is_hit = |item: &&ListItem| row_of(item).is_some_and(|row| hit == row || hit.is_ancestor(&row));
-        let position = self.bound.borrow().iter().map(|(_, item)| item).find(is_hit).map(ListItem::position);
-        let (Some(position), Some(model)) = (position, self.table.model()) else { return false };
-        if !model.is_selected(position) {
-            model.select_item(position, true);
-        }
-        true
+        select_row_at(&self.table, self.bound.borrow().iter().map(|(_, item)| item), x, y)
     }
 
     /// Those that pass the filters, from top to bottom.

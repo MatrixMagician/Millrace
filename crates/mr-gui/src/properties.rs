@@ -7,30 +7,63 @@ use std::sync::Arc;
 use gtk4::prelude::*;
 use gtk4::{Image, Label, Orientation, Paned, Stack, ToggleButton};
 use mr_config::SettingsStore;
-use mr_core::{SessionView, TorrentId, TorrentView};
+use mr_core::{PeerAddress, SessionView, TorrentId, TorrentView};
 
 use crate::general_tab::{GeneralTab, has_availability};
 use crate::icons;
+use crate::main_window::Command;
+use crate::peer_rows::Peer;
+use crate::peers_tab::PeersTab;
+use crate::trackers_tab::TrackersTab;
+use crate::web_seeds_tab::WebSeedsTab;
 
 const CURRENT_TAB: &str = "TorrentProperties/CurrentTab";
 const IS_VISIBLE: &str = "TorrentProperties/Visible";
 const SPLITTER: &str = "TorrentProperties/SplitterSizes";
 
 /// The numbers are those in the settings.
-pub const GENERAL: i32 = 0;
+const GENERAL: i32 = 0;
+const TRACKERS: i32 = 1;
+const PEERS: i32 = 2;
+const WEB_SEEDS: i32 = 3;
 /// Number, title, icon and key.
-pub const TABS: [(i32, &str, &str, &str); 1] = [(GENERAL, "General", "help-about", "<Alt>g")];
+pub const TABS: [(i32, &str, &str, &str); 4] = [
+    (GENERAL, "General", "help-about", "<Alt>g"),
+    (TRACKERS, "Trackers", "trackers", "<Alt>c"),
+    (PEERS, "Peers", "peers", "<Alt>r"),
+    (WEB_SEEDS, "HTTP Sources", "network-server", "<Alt>b"),
+];
 
-/// What only the engine knows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What only the engine or the network knows.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Question {
     /// The second value tells whether to ask for the availability too.
     Pieces(TorrentId, bool),
+    Peers(TorrentId),
+    AddPeers(TorrentId, Vec<PeerAddress>),
+    /// The URL of a list of trackers.
+    TrackerList(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Answer {
-    Pieces { torrent: TorrentId, downloading: Vec<i32>, availability: Vec<i32> },
+    Pieces {
+        torrent: TorrentId,
+        downloading: Vec<i32>,
+        availability: Vec<i32>,
+    },
+    /// Also the seeds and the other peers from DHT, PeX and LSD.
+    Peers {
+        torrent: TorrentId,
+        peers: Vec<Peer>,
+        sources: [(usize, usize); 3],
+    },
+    AddedPeers {
+        count: usize,
+        asked: usize,
+    },
+    /// The list, or why there is none.
+    TrackerList(Result<String, String>),
 }
 
 pub struct Properties {
@@ -43,20 +76,25 @@ pub struct Properties {
     tab: Cell<Option<i32>>,
     torrent: RefCell<Option<Arc<TorrentView>>>,
     general: GeneralTab,
+    trackers: Rc<TrackersTab>,
+    peers: Rc<PeersTab>,
+    web_seeds: Rc<WebSeedsTab>,
     /// One question at a time, so that a slow engine does not get more and more of them.
     is_asking: Cell<bool>,
-    ask: Box<dyn Fn(Question)>,
+    send: Rc<dyn Fn(Command)>,
 }
 
 impl Properties {
-    pub fn new(
-        settings: Arc<SettingsStore>,
-        list: &impl IsA<gtk4::Widget>,
-        ask: impl Fn(Question) + 'static,
-    ) -> Rc<Self> {
+    pub fn new(settings: Arc<SettingsStore>, list: &impl IsA<gtk4::Widget>, send: Rc<dyn Fn(Command)>) -> Rc<Self> {
         let general = GeneralTab::new();
+        let trackers = TrackersTab::new(Arc::clone(&settings), Rc::clone(&send));
+        let peers = PeersTab::new(Arc::clone(&settings), Rc::clone(&send));
+        let web_seeds = WebSeedsTab::new(Rc::clone(&send));
         let pages = Stack::new();
         pages.add_named(&general.widget, Some(&GENERAL.to_string()));
+        pages.add_named(&trackers.widget, Some(&TRACKERS.to_string()));
+        pages.add_named(&peers.table.widget, Some(&PEERS.to_string()));
+        pages.add_named(&web_seeds.table.widget, Some(&WEB_SEEDS.to_string()));
         let sizes: String = settings.get(SPLITTER, String::new());
         let height = sizes.split_once(',').and_then(|(list, _)| list.trim().parse().ok());
         let paned = Paned::builder()
@@ -88,8 +126,11 @@ impl Properties {
             tab: Cell::default(),
             torrent: RefCell::default(),
             general,
+            trackers,
+            peers,
+            web_seeds,
             is_asking: Cell::default(),
-            ask: Box::new(ask),
+            send,
         });
         let tab = panel.settings.get(CURRENT_TAB, -1);
         let is_visible = panel.settings.get(IS_VISIBLE, false) && tab >= 0;
@@ -147,18 +188,38 @@ impl Properties {
 
     fn refresh(&self) {
         let torrent = self.torrent.borrow().clone();
-        if self.tab.get() == Some(GENERAL) {
-            self.general.show(torrent.as_ref());
-            if let Some(torrent) = torrent.filter(|torrent| torrent.metadata.is_some())
-                && !self.is_asking.replace(true)
-            {
-                (self.ask)(Question::Pieces(torrent.id, has_availability(&torrent)));
+        let question = match self.tab.get() {
+            Some(GENERAL) => {
+                self.general.show(torrent.as_ref());
+                let torrent = torrent.filter(|torrent| torrent.metadata.is_some());
+                torrent.map(|torrent| Question::Pieces(torrent.id, has_availability(&torrent)))
             }
+            Some(TRACKERS) => {
+                self.trackers.show(torrent.as_ref());
+                torrent.map(|torrent| Question::Peers(torrent.id))
+            }
+            Some(PEERS) => {
+                self.peers.show(torrent.as_ref());
+                torrent.map(|torrent| Question::Peers(torrent.id))
+            }
+            Some(WEB_SEEDS) => {
+                self.web_seeds.show(torrent.as_ref());
+                None
+            }
+            _ => None,
+        };
+        if let Some(question) = question.filter(|_| !self.is_asking.get()) {
+            self.is_asking.set(true);
+            (self.send)(Command::Ask(question));
         }
     }
 
     pub fn answer(&self, answer: Answer) {
-        self.is_asking.set(false);
+        match answer {
+            Answer::AddedPeers { count, asked } => return self.peers.added(count, asked),
+            Answer::TrackerList(list) => return self.trackers.downloaded(list),
+            Answer::Pieces { .. } | Answer::Peers { .. } => self.is_asking.set(false),
+        }
         let torrent = self.torrent.borrow().clone();
         let Some(torrent) = torrent else { return };
         match answer {
@@ -174,8 +235,12 @@ impl Properties {
                 self.general.progress.set_pieces(pieces, partial);
                 self.general.availability.set_pieces(availability, Vec::new());
             }
+            Answer::Peers { torrent: id, peers, sources } if id == torrent.id => {
+                self.trackers.set_sources(sources);
+                self.peers.set_peers(peers);
+            }
             // The user selected another torrent in the meantime.
-            Answer::Pieces { .. } => self.refresh(),
+            _ => self.refresh(),
         }
     }
 }

@@ -2,6 +2,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
+use std::net::IpAddr;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -61,6 +62,7 @@ pub enum Command {
     RemoveTags(Vec<Tag>),
     /// From every torrent, by its host.
     RemoveTracker(String),
+    Ban(Vec<IpAddr>),
     PauseSession,
     ResumeSession,
     UseAlternativeLimits(bool),
@@ -138,9 +140,7 @@ impl MainWindow {
         toolbar.append(&Label::builder().label("Filter by:").margin_start(6).margin_end(6).build());
         toolbar.append(&filter_column);
 
-        let send = Rc::clone(&on_command);
-        let properties =
-            Properties::new(Arc::clone(&settings), &list.widget, move |question| send(Command::Ask(question)));
+        let properties = Properties::new(Arc::clone(&settings), &list.widget, Rc::clone(&on_command));
         let (selected, panel) = (Rc::downgrade(&list), Rc::downgrade(&properties));
         if let Some(model) = list.table.model() {
             model.connect_selection_changed(move |_, _, _| {
@@ -579,7 +579,7 @@ const LIST_SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>m", "win.force-start"),
 ];
 
-fn shortcuts(keys: &[(&str, &str)], scope: ShortcutScope) -> ShortcutController {
+pub fn shortcuts(keys: &[(&str, &str)], scope: ShortcutScope) -> ShortcutController {
     let controller = ShortcutController::new();
     controller.set_scope(scope);
     for (keys, action) in keys {

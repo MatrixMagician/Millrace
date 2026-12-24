@@ -38,6 +38,11 @@ fn split_number(text: &str) -> (&str, &str) {
     (number.trim_start_matches('0'), rest)
 }
 
+/// As Qt compares texts that do not count as names.
+pub fn ignoring_case(left: &str, right: &str) -> Ordering {
+    left.chars().flat_map(char::to_lowercase).cmp(right.chars().flat_map(char::to_lowercase))
+}
+
 /// A negative value is unknown and comes last.
 pub fn known_first<T: PartialOrd + Default>(left: T, right: T) -> Ordering {
     let is_known = |value: &T| *value >= T::default();

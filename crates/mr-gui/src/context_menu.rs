@@ -1,8 +1,8 @@
-//! Menus that open where the user clicked.
+//! Menus that open where the user clicked, and the row that they are about.
 
 use gtk4::gio::Menu;
 use gtk4::prelude::*;
-use gtk4::{PopoverMenu, Widget, gdk, glib, graphene};
+use gtk4::{ColumnView, ListItem, PickFlags, PopoverMenu, Widget, gdk, glib, graphene};
 
 /// Opens a menu at a point of `source`. It belongs to `owner`, which has to outlive the click.
 pub fn pop_up(menu: &Menu, owner: &impl IsA<Widget>, source: &impl IsA<Widget>, x: f64, y: f64) {
@@ -18,4 +18,18 @@ pub fn pop_up(menu: &Menu, owner: &impl IsA<Widget>, source: &impl IsA<Widget>, 
         glib::idle_add_local_once(move || menu.unparent());
     });
     menu.popup();
+}
+
+/// Selects the row at a point of the table, unless it is selected already. Returns false if there is none. `cells` are
+/// those on the screen.
+pub fn select_row_at<'a>(table: &ColumnView, mut cells: impl Iterator<Item = &'a ListItem>, x: f64, y: f64) -> bool {
+    let Some(hit) = table.pick(x, y, PickFlags::DEFAULT) else { return false };
+    let row_of = |item: &ListItem| item.child()?.parent()?.parent();
+    let is_hit = |item: &&ListItem| row_of(item).is_some_and(|row| hit == row || hit.is_ancestor(&row));
+    let position = cells.find(is_hit).map(ListItem::position);
+    let (Some(position), Some(model)) = (position, table.model()) else { return false };
+    if !model.is_selected(position) {
+        model.select_item(position, true);
+    }
+    true
 }
