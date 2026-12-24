@@ -2,12 +2,16 @@
 
 use std::fs;
 use std::sync::Arc;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
 
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
-    AddOptions, Core, CoreConfig, Event, FolderRename, Identity, Log, Tag, TorrentView, TrackerAnswer, TrackerStatus,
+    AddOptions, AnnounceStatus, CategoryOptions, Core, CoreConfig, Event, FolderRename, Identity, Log, Session,
+    ShareLimitAction, ShareLimits, ShareLimitsMode, Tag, TorrentView, TrackerAnswer, TrackerEndpoint, TrackerState,
+    TrackerStatus,
 };
-use mr_engine::{AddParams, InfoHashes, TrackerSpec};
+use mr_engine::{AddParams, InfoHashes, TrackerSpec, clock_now};
 use mr_net::{Downloader, Sites};
 use tokio::runtime::Runtime;
 
@@ -112,6 +116,10 @@ impl Rig {
 
     /// Runs `body` with the torrent as `t` and `qBittorrent` as `q`, and returns what it passes to `say`.
     fn run(&self, body: &str) -> Vec<String> {
+        self.run_with(self.torrent(), body)
+    }
+
+    fn run_with(&self, torrent: Arc<TorrentView>, body: &str) -> Vec<String> {
         let source = format!(
             "{HEAD}function onTorrentStopped(t)\n local q, say = qBittorrent, qBittorrent.log\n\
              local function fails(f, ...) local ok, why = pcall(f, ...) assert(not ok) return why end\n{body}\nend"
@@ -120,7 +128,7 @@ impl Rig {
         let engine = self.engine(&[("test", &source)]);
         let mut start = 0;
         self.log(&mut start);
-        engine.handle(&Event::TorrentStopped(self.torrent()));
+        engine.handle(&Event::TorrentStopped(torrent));
         self.log(&mut start)
     }
 }
@@ -311,6 +319,70 @@ fn a_plugin_reads_a_torrent() {
     assert_eq!(texts, expected);
 }
 
+/// Every value differs, so that no property can stand in for another.
+#[test]
+fn every_property_shows_its_own_value() {
+    let rig = Rig::new();
+    let mut torrent = TorrentView::clone(&rig.torrent());
+    torrent.creator = "me".to_owned();
+    torrent.effective_share_limits = ShareLimits {
+        ratio: 1.5,
+        seeding_minutes: 11,
+        inactive_seeding_minutes: 12,
+        mode: ShareLimitsMode::MatchAll,
+        action: ShareLimitAction::RemoveWithContent,
+    };
+    let status = &mut torrent.status;
+    (status.added_time, status.last_seen_complete_time) = (21, 22);
+    (status.active_seconds, status.finished_seconds) = (23, 24);
+    (status.total_wanted, status.num_pieces, status.queue_position) = (25, 26, 27);
+    status.last_download = clock_now() - 1000;
+    let answer = |first| AnnounceStatus {
+        state: TrackerState::TrackerError,
+        is_updating: true,
+        message: format!("m{first}"),
+        num_peers: first + 1,
+        num_seeds: first + 2,
+        num_leeches: first + 3,
+        num_downloaded: first + 4,
+        next_announce: i64::from(first) + 5,
+        min_announce: i64::from(first) + 6,
+    };
+    let endpoint = TrackerEndpoint { name: "1.2.3.4:5".to_owned(), bt_version: 2, status: answer(40) };
+    torrent.trackers =
+        [TrackerStatus { url: "u".to_owned(), tier: 7, status: answer(30), endpoints: vec![endpoint] }].into();
+    let texts = rig.run_with(
+        Arc::new(torrent),
+        "local function all(o, names) local r = {} for i, k in ipairs(names) do r[i] = tostring(o[k]) end\n\
+         say(table.concat(r, ' ')) end\n\
+         all(t, {'creator','addedTime','lastSeenComplete','activeTime','finishedTime','wantedSize','piecesHave',\
+         'queuePosition'})\n\
+         say(tostring(t.timeSinceDownload >= 1000 and t.timeSinceDownload < 1100))\n\
+         all(t.effectiveShareLimits, {'ratioLimit','seedingTimeLimit','inactiveSeedingTimeLimit','mode','action'})\n\
+         local counts = {'updating','state','message','numPeers','numSeeds','numLeeches','numDownloaded'}\n\
+         local s = t.trackerStatuses[1] all(s, {'url','tier'}) all(s, counts)\n\
+         for key, e in pairs(s.endpoints) do say(key[1] .. ' ' .. key[2])\n\
+         all(e, {'name','btVersion','nextAnnounceTime','minAnnounceTime'}) all(e, counts) end\n\
+         all(q.TrackerEndpointState, {'NotContacted','Working','NotWorking','TrackerError','Unreachable'})\n\
+         all(q.ShareLimitAction, {'Default','Stop','Remove','RemoveWithContent','EnableSuperSeeding'})\n\
+         all(q.ShareLimitsMode, {'Default','MatchAny','MatchAll'})",
+    );
+    let expected = [
+        "me 21 22 23 24 25 26 27",
+        "true",
+        "1.5 11 12 1 3",
+        "u 7",
+        "true 5 m30 31 32 33 34",
+        "1.2.3.4:5 2",
+        "1.2.3.4:5 2 45 46",
+        "true 5 m40 41 42 43 44",
+        "1 2 4 5 6",
+        "-1 0 1 3 2",
+        "-1 0 1",
+    ];
+    assert_eq!(texts, expected);
+}
+
 #[test]
 fn a_plugin_changes_a_torrent() {
     let rig = Rig::new();
@@ -333,6 +405,27 @@ fn a_plugin_changes_a_torrent() {
     assert_eq!(texts[8], "-2.0");
     let torrent = rig.torrent();
     assert_eq!((torrent.name.as_str(), torrent.comment.as_str(), torrent.is_stopped), ("renamed", "c", true));
+}
+
+#[test]
+fn a_plugin_moves_a_torrent() {
+    let rig = Rig::new();
+    let add = |session: &mut Session| session.add_category("films", CategoryOptions::default());
+    assert_eq!(rig.runtime.block_on(rig.services.core.call(add)), Some(true));
+    let folder = |name: &str| rig.profile.directories.data.join(name);
+    let wait_for = |what: &str, reached: &dyn Fn(&TorrentView) -> bool| {
+        let end = Instant::now() + Duration::from_secs(20);
+        while !reached(&rig.torrent()) {
+            assert!(Instant::now() < end, "{what}: {:?}", rig.torrent());
+            sleep(Duration::from_millis(20));
+        }
+    };
+    let (saved, unfinished) = (folder("saved"), folder("unfinished"));
+    let texts = rig.run(&format!("t.category = 'films' say(t.category) t.savePath = '{saved}'"));
+    assert_eq!(texts[0], "films");
+    wait_for("save path", &|torrent| torrent.save_path == saved);
+    rig.run(&format!("t.downloadPath = '{unfinished}'"));
+    wait_for("download path", &|torrent| torrent.download_path == unfinished && torrent.save_path == saved);
 }
 
 #[test]

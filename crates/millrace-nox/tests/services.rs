@@ -271,6 +271,44 @@ fn plugins_hear_of_everything_that_happens() -> Result<()> {
 }
 
 #[test]
+fn a_plugin_sends_mail_and_runs_programs() -> Result<()> {
+    let seed = Seed::start("v1-multi", 0)?;
+    let (port, mails) = mail_server()?;
+    let mut rig = Rig::new()?;
+    let made = rig.path("made by a plugin");
+    let plugin = format!(
+        "NAME = 'Tools'\nVERSION = '0.1'\nfunction onTorrentAdded(torrent)\n\
+         qBittorrent.sendMail('From ' .. torrent.name, 'a plugin')\n\
+         qBittorrent.log('started ' .. tostring(qBittorrent.exec('mkdir \"{}\"')))\n\
+         qBittorrent.log('started ' .. tostring(qBittorrent.exec('/nowhere/program'))) end",
+        made.display()
+    );
+    fs::create_dir_all(rig.path("millrace/data/plugins"))?;
+    fs::write(rig.path("millrace/data/plugins/tools.lua"), plugin)?;
+    fs::write(rig.path("millrace/config/plugins.json"), json!({"tools": {"enabled": true}}).to_string())?;
+    rig.start("[Network]\nPortForwardingEnabled=false\n")?;
+    rig.set(&json!({
+        "mail_notification_enabled": true,
+        "mail_notification_sender": "me@example.org",
+        "mail_notification_email": "you@example.org",
+        "mail_notification_smtp": format!("127.0.0.1:{port}"),
+        "mail_notification_encryption_type": "None",
+    }))?;
+    rig.post("torrents/add", &format!("urls={}", seed.magnet()?.replace('&', "%26")))?;
+    let (recipient, subject, text) = read_mail(&mails)?;
+    assert_eq!((recipient.as_str(), text.trim_end()), ("<you@example.org>", "a plugin"));
+    assert!(subject.starts_with("From "), "{subject}");
+    rig.wait_for_log("started true")?;
+    rig.wait_for_log("started false")?;
+    let deadline = Instant::now() + PATIENCE;
+    while !made.is_dir() {
+        ensure!(Instant::now() < deadline, "the program did not run");
+        sleep(Duration::from_millis(10));
+    }
+    Ok(())
+}
+
+#[test]
 fn a_mail_tells_that_a_torrent_has_finished() -> Result<()> {
     let seed = Seed::start("v1-multi", 0)?;
     let (port, mails) = mail_server()?;
