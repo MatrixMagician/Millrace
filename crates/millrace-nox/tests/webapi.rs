@@ -256,6 +256,7 @@ scenarios! {
     rss_items: "rss-items",
     rss_matching: "rss-matching",
     rss_names: "rss-names",
+    rss_old_feeds: "rss-old-feeds",
     rss_old_rules: "rss-old-rules",
     rss_rules: "rss-rules",
     rss_settings: "rss-settings",

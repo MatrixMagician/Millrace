@@ -472,6 +472,24 @@ async fn an_http_proxy_gets_general_downloads_only_when_the_settings_say_so() {
 }
 
 #[tokio::test]
+async fn feeds_have_their_own_switch_for_the_proxy() {
+    let proxy = Server::start(|_| ok(b"proxied")).await;
+    let target = Server::start(|_| ok(b"direct")).await;
+    let profile = Profile::new();
+    let downloader = profile.downloader();
+    profile.proxy("HTTP", proxy.port);
+    let url = target.url("/");
+    for (misc, rss) in [("true", "false"), ("false", "true")] {
+        profile.set("Network/Proxy/Profiles/Misc", misc);
+        profile.set("Network/Proxy/Profiles/RSS", rss);
+        let expected = |is_on: &str| data(if is_on == "true" { &b"proxied"[..] } else { &b"direct"[..] });
+        assert_eq!(get(&downloader, &url).await, expected(misc));
+        let feed = downloader.download_for_rss(&url).await.map_err(|error| error.to_string());
+        assert_eq!(feed, expected(rss));
+    }
+}
+
+#[tokio::test]
 async fn reads_the_proxy_port_that_upstream_wrote() {
     let proxy = Server::start(|_| ok(b"proxied")).await;
     let bytes: String = proxy.port.to_be_bytes().iter().map(|byte| format!("\\x{byte:x}")).collect();

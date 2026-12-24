@@ -1,0 +1,14 @@
+{
+  "about": "The feed list from before 4.1 becomes folders and feeds.",
+  "settings": {
+    "Rss/streamList": "\\\\Folder\\\\Sub\\\\{world}/feeds/rss.xml, {world}/feeds/atom.xml, Folder\\\\{world}/feeds/image.xml, {world}/feeds/rss.xml",
+    "Rss/streamAlias": "Named, , Other, Twice"
+  },
+  "steps": [
+    {"do": "GET rss/items", "note": "from the old settings"},
+    {"do": "POST app/shutdown", "silent": true},
+    {"do": "restart"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "silent": true},
+    {"do": "GET rss/items", "note": "from the new file"}
+  ]
+}
