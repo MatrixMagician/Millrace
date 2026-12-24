@@ -19,11 +19,11 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use crate::add_manager::AddManager;
 use crate::favicons::{Favicons, Fetched};
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
-use crate::{Answer, Command, Edit, MainWindow, Peer, Question, TorrentOptions, icons, splash};
+use crate::{Answer, Command, Edit, MainWindow, Peer, Question, SearchEngine, TorrentOptions, icons, splash};
 
 /// The least time between two updates of the window. The engine can report far more often.
 const PAUSE: Duration = Duration::from_millis(100);
-/// The time between two looks at the log, which does not change with the session.
+/// The time between two looks at the log and the settings, which do not change with the session.
 const LOG_PAUSE: Duration = Duration::from_millis(250);
 /// In bytes. Upstream has no limit, but any tracker can send what it likes.
 const LARGEST_ICON: u64 = 1 << 20;
@@ -50,18 +50,19 @@ pub fn show_notice(title: &str, text: &str) {
     let _ = glib::MainContext::default().block_on(dialog.choose_future(None::<&Window>));
 }
 
-/// Shows the main window. Returns once the session has ended. `runtime` is that of the session.
+/// Shows the main window. Returns once the session has ended. The runtime of `search` is that of the session.
 pub fn run(
     core: &CoreHandle,
     settings: Arc<SettingsStore>,
     mut additions: UnboundedReceiver<Addition>,
-    runtime: Handle,
+    search: SearchEngine,
     lookups: Lookups,
     shows_splash: bool,
     quit: impl Fn() + 'static,
 ) {
     let context = glib::MainContext::default();
     let session = core.clone();
+    let runtime = search.runtime.clone();
     let (downloader, network) = (core.downloader().clone(), runtime.clone());
     let favicons = Favicons::new(Arc::clone(&settings), move |url| -> Fetched {
         let downloader = downloader.clone();
@@ -84,6 +85,9 @@ pub fn run(
         // The receiver ends with the window.
         Command::Ask(question) => drop(ask.send(question)),
         Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
+        Command::AddFound(source, skips_dialog) => {
+            manager.add(Addition { sources: vec![source], skips_dialog, ..Addition::default() });
+        }
         Command::RemoveTracker(host) => {
             let (session, found) = (session.clone(), trackers_of(&session.view(), &host));
             glib::spawn_future_local(async move {
@@ -121,6 +125,7 @@ pub fn run(
             glib::spawn_future_local(async move { session.call(move |session| apply(session, command)).await });
         }
     });
+    main.offer_search(search);
     adding.set_parent(&main.window);
     main.window.present();
     if shows_splash {
@@ -143,6 +148,7 @@ pub fn run(
     let logging = glib::spawn_future_local(async move {
         loop {
             logging.update_log(log.log());
+            logging.configure();
             glib::timeout_future(LOG_PAUSE).await;
         }
     });
@@ -372,6 +378,7 @@ fn apply(session: &mut Session, command: Command) {
         }
         // These are not for the session itself.
         Command::Add(_)
+        | Command::AddFound(..)
         | Command::Ask(_)
         | Command::Ban(_)
         | Command::Export(..)

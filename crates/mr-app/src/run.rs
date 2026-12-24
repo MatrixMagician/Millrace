@@ -10,7 +10,7 @@ use mr_core::{AddOptions, Addition, Core, CoreConfig, CoreHandle, Identity, Log,
 use mr_net::{Downloader, Services, Sites};
 use mr_plugins::Plugins;
 use mr_rss::Rss;
-use mr_search::{SearchJobs, SearchPlugins};
+use mr_search::{SearchJobs, SearchPlugins, TabStore};
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -34,6 +34,10 @@ pub struct Running {
     pub core: CoreHandle,
     pub settings: Arc<SettingsStore>,
     pub services: Arc<Services>,
+    pub search_plugins: Arc<SearchPlugins>,
+    /// The searches of the window.
+    pub search_tabs: Arc<TabStore>,
+    pub log: Arc<Log>,
     /// Torrents from the command line and from other instances.
     pub additions: mpsc::UnboundedReceiver<Addition>,
     /// For work that the main thread cannot do itself.
@@ -286,6 +290,9 @@ async fn serve(
             core: core.handle.clone(),
             settings: Arc::clone(&settings),
             services: Arc::clone(&services),
+            search_plugins: Arc::clone(&search_plugins),
+            search_tabs: Arc::new(TabStore::new(data, Arc::clone(&log))),
+            log: Arc::clone(&log),
             additions,
             runtime: tokio::runtime::Handle::current(),
             // Upstream has it off by default.

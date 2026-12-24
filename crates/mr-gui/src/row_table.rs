@@ -59,8 +59,13 @@ pub trait Row: PartialEq + 'static {
 
     fn compare(&self, other: &Self, column: Self::Column) -> Ordering;
 
-    /// Rows with a place come first in any order, and are gray.
+    /// Rows with a place come first in any order.
     fn place(&self) -> Option<u8> {
+        None
+    }
+
+    /// The class in the style sheet that colors the row.
+    fn class(&self) -> Option<&'static str> {
         None
     }
 }
@@ -259,10 +264,9 @@ fn show<R: Row>(column: R::Column, item: &ListItem) {
     if label.text() != text {
         label.set_text(&text);
     }
-    if entry.row.place().is_some() {
-        label.add_css_class("dim-label");
-    } else {
-        label.remove_css_class("dim-label");
+    let classes: Vec<_> = entry.row.class().into_iter().collect();
+    if label.css_classes() != classes {
+        label.set_css_classes(&classes);
     }
 }
 

@@ -23,8 +23,10 @@ use mr_core::{
 use mr_engine::{AddParams, FileEntry, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
 use mr_gui::{
     AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow,
-    PatternFormat, Peer, Priority, Question, Sidebar, TorrentOptions, TransferList, icons,
+    PatternFormat, Peer, Priority, Question, SearchEngine, Sidebar, TorrentOptions, TransferList, icons,
 };
+
+use mr_search::{SavedTab, SavedTabs, SearchPlugins, SearchResult, TabStore};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -69,7 +71,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 20] = [
+    let tests: [(&str, Test); 21] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -82,6 +84,7 @@ fn run_tests() -> Outcome {
         ("the_panel_edits_trackers_peers_and_web_seeds", the_panel_edits_trackers_peers_and_web_seeds),
         ("the_panel_shows_files_and_speeds", the_panel_shows_files_and_speeds),
         ("the_log_shows_messages_and_peers", the_log_shows_messages_and_peers),
+        ("searches_run_and_come_back", searches_run_and_come_back),
         ("options_change_only_what_was_touched", options_change_only_what_was_touched),
         ("a_file_can_be_previewed", a_file_can_be_previewed),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
@@ -1602,6 +1605,144 @@ fn the_log_shows_messages_and_peers() -> Outcome {
     run("show-transfers")?;
     wait_for("the first tab", || shows("Filter by:").then_some(()))?;
     main.window.destroy();
+    Ok(())
+}
+
+fn searches_run_and_come_back() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("Search/StoreSearchJobs", &true);
+    settings.set("Search/StoreSearchJobResults", &true);
+    let data = Utf8PathBuf::try_from(folder.path().join("data"))?;
+    let runtime = tokio::runtime::Runtime::new()?;
+    let log = Arc::new(Log::default());
+    let downloader = mr_net::Downloader::new(Arc::clone(&settings));
+    let plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader, &data);
+    let store = Arc::new(TabStore::new(&data, Arc::clone(&log)));
+    let magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
+    let found =
+        SearchResult { file_name: "an old film".to_owned(), file_url: magnet.to_owned(), ..SearchResult::default() };
+    let old = SavedTab { id: "7".to_owned(), pattern: "film".to_owned(), results: vec![found] };
+    store.save_results(&old.id, &old.results);
+    store.save(&SavedTabs { current: old.id.clone(), tabs: vec![old] });
+
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let engine = SearchEngine {
+        plugins: Arc::clone(&plugins),
+        store: Arc::clone(&store),
+        log: Arc::clone(&log),
+        runtime: runtime.handle().clone(),
+    };
+    main.offer_search(engine);
+    let shows = |text: &str| {
+        let is_wanted = |label: &Label| label.is_mapped() && label.text() == text;
+        find::<Label>(main.window.upcast_ref(), &is_wanted).is_some()
+    };
+    let wait = |text: &str| wait_for(text, || shows(text).then_some(()));
+    let run = |action: &str| main.window.activate_action(&format!("win.{action}"), None);
+    run("show-search")?;
+    wait(
+        "There aren't any search plugins installed.\nClick the \"Search plugins...\" button at the bottom right of \
+        the window to install some.",
+    )?;
+    let fixture = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/parity/fixtures/search/fixture.py");
+    runtime.block_on(plugins.install(fixture));
+
+    // The search of the last time is there, and a link goes to the session.
+    wait("Results (showing 1 out of 1):")?;
+    let table = || {
+        let is_wanted = |table: &ColumnView| table.is_mapped();
+        find::<ColumnView>(main.window.upcast_ref(), &is_wanted).ok_or("no table")
+    };
+    let results = table()?;
+    results.model().ok_or("no model")?.select_all();
+    for (action, skips_dialog) in [("download", None), ("open-download", Some(false)), ("skip-dialog", Some(true))] {
+        results.activate_action(&format!("table.{action}"), None)?;
+        assert_eq!(commands.take(), [Asked::AddFound(magnet.to_owned(), skips_dialog)]);
+    }
+    let name = |label: &Label| label.text() == "an old film";
+    let name = find::<Label>(results.upcast_ref(), &name).ok_or("no name")?;
+    assert!(name.has_css_class("dim-label"), "a result that was downloaded is gray");
+
+    let entry = |hint: Option<&str>| {
+        let is_wanted = |entry: &Entry| entry.is_mapped() && entry.placeholder_text().as_deref() == hint;
+        find::<Entry>(main.window.upcast_ref(), &is_wanted).ok_or("no entry")
+    };
+    let pattern = entry(None)?;
+    assert_eq!(pattern.text(), "film");
+    let search = |text: &str| {
+        pattern.set_text(text);
+        pattern.emit_activate();
+    };
+    let tab_with = |state: &str| {
+        let is_wanted = |title: &gtk4::Box| title.is_mapped() && title.tooltip_text().as_deref() == Some(state);
+        find::<gtk4::Box>(main.window.upcast_ref(), &is_wanted)
+    };
+    search("show");
+    wait("Results (showing 5 out of 5):")?;
+    wait_for("the end", || tab_with("Search has finished"))?;
+    wait("3: show in all")?;
+    wait("fixture")?;
+    let filter = entry(Some("Filter search results..."))?;
+    filter.set_text("3?*show");
+    wait("Results (showing 1 out of 5):")?;
+    filter.set_text("");
+    let seeds = |spin: &SpinButton| spin.tooltip_text().as_deref() == Some("Minimum number of seeds");
+    find::<SpinButton>(main.window.upcast_ref(), &|spin| spin.is_mapped() && seeds(spin))
+        .ok_or("no seeds")?
+        .set_value(40.0);
+    wait("Results (showing 2 out of 5):")?;
+
+    // The name has none of the words, so only the other mode shows it.
+    search("slow");
+    wait("Results (showing 0 out of 1):")?;
+    assert!(tab_with("Searching...").is_some());
+    let modes = |field: &DropDown| field.is_mapped() && field.tooltip_text().is_some();
+    find::<DropDown>(main.window.upcast_ref(), &modes).ok_or("no modes")?.set_selected(1);
+    wait("Results (showing 1 out of 1):")?;
+    assert_eq!(settings.get("Search/FilteringMode", String::new()), "Everywhere");
+    click(&main.window, "Stop")?;
+    wait_for("the stop", || tab_with("Search aborted"))?;
+    search("none");
+    wait_for("nothing", || tab_with("Search returned no results"))?;
+    search("fail");
+    pause()?;
+    pattern.activate_action("search.close", None)?;
+    search(" ");
+    dismiss("Empty search pattern")?;
+
+    let more = |label: &Label| label.is_mapped() && label.text() == "Search plugins...";
+    let more = find::<Label>(main.window.upcast_ref(), &more).ok_or("no button for plugins")?;
+    more.ancestor(Button::static_type()).and_downcast::<Button>().ok_or("no button")?.emit_clicked();
+    let dialog = wait_for("the plugins", || window_with("Installed search plugins:"))?;
+    let has = |text: &str| find::<Label>(dialog.upcast_ref(), &|label| label.text() == text).is_some();
+    wait_for("the plugin", || (has("Fixture Search") && has("1.2") && has("Yes")).then_some(()))?;
+    let list = find::<ColumnView>(dialog.upcast_ref(), &|_| true).ok_or("no list")?;
+    list.model().ok_or("no model")?.select_all();
+    list.activate_action("plugin.enabled", None)?;
+    wait_for("the disabled plugin", || has("No").then_some(()))?;
+    assert_eq!(settings.get("SearchEngines/disabledEngines", String::new()), "fixture");
+    runtime.block_on(plugins.install(fixture));
+    dismiss("Search plugin update")?;
+    list.model().ok_or("no model")?.select_all();
+    list.activate_action("table.uninstall", None)?;
+    dismiss("Uninstall success")?;
+    assert!(!has("Fixture Search"));
+    dialog.close();
+    assert!(!pattern.is_sensitive());
+
+    // Closing the tab waits until everything is written.
+    run("search")?;
+    let saved = store.load(true);
+    let kept: Vec<_> = saved.tabs.iter().map(|tab| (tab.pattern.as_str(), tab.results.len())).collect();
+    assert_eq!(kept, [("film", 1), ("show", 5), ("slow", 1), ("none", 0)]);
+    assert_eq!(store.load_history(), ["show", "slow", "none", "fail"]);
+    main.window.destroy();
+    runtime.block_on(plugins.stop());
     Ok(())
 }
 

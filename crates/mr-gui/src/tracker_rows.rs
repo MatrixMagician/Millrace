@@ -204,6 +204,10 @@ impl Row for TrackerRow {
     fn place(&self) -> Option<u8> {
         if let Kind::Source(place) = self.kind { Some(place) } else { None }
     }
+
+    fn class(&self) -> Option<&'static str> {
+        self.place().map(|_| "dim-label")
+    }
 }
 
 #[cfg(test)]

@@ -32,6 +32,7 @@ const STYLE: &str = "columnview progressbar > trough, columnview progressbar > t
     .log.dark > row:not(:selected) .warning { color: #db6d28; } \
     .log > row:not(:selected) .critical { color: #cf222e; } \
     .log.dark > row:not(:selected) .critical { color: #f85149; } \
+    .enabled-plugin { color: green; } .disabled-plugin { color: red; } \
     window.splash { background: #2f67ba; color: white; } \
     window.splash .title { font-size: 300%; font-weight: bold; }";
 

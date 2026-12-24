@@ -1,6 +1,6 @@
 //! The window with the menus, the toolbar and the list of torrents. Ported from upstream's `mainwindow.cpp`.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeSet;
 use std::net::IpAddr;
 use std::rc::Rc;
@@ -28,6 +28,8 @@ use crate::icons::titled;
 use crate::log_tab::LogTab;
 use crate::properties::{Answer, Properties, Question, TABS};
 use crate::saved_size::follow_size;
+use crate::search_page::SearchEngine;
+use crate::search_tab::SearchTab;
 use crate::sidebar_rows::Section;
 use crate::torrent_actions::{self, Edit};
 use crate::torrent_menu::torrent_menu;
@@ -43,6 +45,7 @@ const TOOLBAR: (&str, &str) = ("toolbar", "Preferences/General/ToolbarDisplayed"
 const STATUS_BAR: (&str, &str) = ("status-bar", "Preferences/General/StatusbarDisplayed");
 const SIDEBAR: (&str, &str) = ("sidebar", "GUI/MainWindow/FiltersSidebarVisible");
 const SPEED_IN_TITLE: (&str, &str) = ("speed-in-title", "Preferences/General/SpeedInTitleBar");
+const SEARCH: (&str, &str) = ("search", "Preferences/Search/SearchEnabled");
 const LOG: (&str, &str) = ("log", "GUI/Log/Enabled");
 /// The bits of the kinds of messages that the log shows. All are set at first.
 const LOG_KINDS: &str = "GUI/Log/Types";
@@ -66,6 +69,8 @@ pub enum Command {
     Remove(Vec<TorrentId>, bool),
     /// Paths and links.
     Add(Vec<String>),
+    /// A path or link that a search found, and whether to skip the dialog. `None` follows the settings.
+    AddFound(String, Option<bool>),
     AddCategory(String, CategoryOptions),
     EditCategory(String, CategoryOptions),
     RemoveCategories(Vec<String>),
@@ -101,6 +106,8 @@ pub struct Inner {
     tabs: Notebook,
     transfers_title: Label,
     log: RefCell<Option<LogTab>>,
+    search: RefCell<Option<Rc<SearchTab>>>,
+    search_engine: OnceCell<SearchEngine>,
     sidebar: Sidebar,
     properties: Rc<Properties>,
     status_bar: StatusBar,
@@ -205,6 +212,8 @@ impl MainWindow {
             tabs,
             transfers_title,
             log: RefCell::default(),
+            search: RefCell::default(),
+            search_engine: OnceCell::new(),
             sidebar,
             properties,
             status_bar,
@@ -220,6 +229,14 @@ impl MainWindow {
         inner.add_actions();
         torrent_actions::add_actions(&inner);
         inner.open_menu_on_click();
+        let weak = Rc::downgrade(&inner);
+        inner.tabs.connect_switch_page(move |_, page, _| {
+            let search = weak.upgrade().and_then(|inner| inner.search.borrow().clone());
+            if let Some(search) = search.filter(|search| search.widget == *page) {
+                // The page only shows after this signal.
+                glib::idle_add_local_once(move || search.focus_pattern());
+            }
+        });
         window.add_controller(shortcuts(SHORTCUTS, ShortcutScope::Global));
         // Elsewhere these keys delete text.
         inner.list.table.add_controller(shortcuts(LIST_SHORTCUTS, ShortcutScope::Local));
@@ -257,6 +274,18 @@ impl MainWindow {
         inner.enable("resume-session", view.status.is_paused);
         let shows_speed = inner.settings.get(SPEED_IN_TITLE.1, false);
         inner.window.set_title(Some(&title(&view.status, shows_speed)));
+    }
+
+    /// Makes the search tab possible, and shows it if the user had it open.
+    pub fn offer_search(&self, engine: SearchEngine) {
+        if self.inner.search_engine.set(engine).is_ok() {
+            self.inner.toggle(SEARCH, false, Inner::set_search_visible);
+        }
+    }
+
+    /// Follows settings that can change elsewhere.
+    pub fn configure(&self) {
+        self.inner.search.borrow().as_ref().inspect(|tab| tab.configure());
     }
 
     /// Takes over new messages, if the user wants to see the log.
@@ -354,6 +383,8 @@ impl Inner {
         });
         self.on("find", |inner| {
             if inner.tabs.current_page() != Some(0) {
+                let search = inner.search.borrow().clone();
+                search.filter(|search| search.widget.is_mapped()).inspect(|search| search.toggle_focus());
                 return;
             }
             let is_in_filter = inner.filter_text.focus_child().is_some();
@@ -362,6 +393,15 @@ impl Inner {
             }
         });
         self.on("show-transfers", |inner| inner.tabs.set_current_page(Some(0)));
+        self.on("show-search", |inner| {
+            if inner.search.borrow().is_none() {
+                inner.run(SEARCH.0);
+            }
+            let page = inner.search.borrow().as_ref().and_then(|tab| inner.tabs.page_num(&tab.widget));
+            if page.is_some() {
+                inner.tabs.set_current_page(page);
+            }
+        });
         self.on("show-log", |inner| {
             if inner.log.borrow().is_none() {
                 inner.run(LOG.0);
@@ -405,6 +445,19 @@ impl Inner {
         self.filter_column.connect_selected_notify(move |_| {
             weak.upgrade().inspect(|inner| inner.apply_text_filter());
         });
+    }
+
+    fn set_search_visible(&self, is_visible: bool) {
+        let Some(engine) = self.search_engine.get().filter(|_| is_visible) else {
+            // This stops its searches.
+            if let Some(old) = self.search.take() {
+                self.tabs.remove_page(self.tabs.page_num(&old.widget));
+            }
+            return;
+        };
+        let tab = SearchTab::new(Arc::clone(&self.settings), engine.clone(), Rc::clone(&self.on_command));
+        self.tabs.insert_page(&tab.widget, Some(&titled("edit-find", "Search").0), Some(1));
+        self.search.replace(Some(tab));
     }
 
     fn set_log_visible(&self, is_visible: bool) {
@@ -630,7 +683,7 @@ fn menus() -> Menu {
         kinds.append(Some(title), Some(&format!("win.{name}")));
     }
     log.append_section(None, &kinds);
-    let tabs = Menu::new();
+    let tabs = menu(&[&[("Search _Engine", SEARCH.0)]]);
     tabs.append_submenu(Some("_Log"), &log);
     view.append_section(None, &tabs);
     bar.append_submenu(Some("_View"), &view);
@@ -651,6 +704,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control><Shift>minus", "win.queue-bottom"),
     ("<Control>f|<Control>e", "win.find"),
     ("<Alt>1", "win.show-transfers"),
+    ("<Alt>2", "win.show-search"),
     ("<Alt>4", "win.show-log"),
 ];
 const LIST_SHORTCUTS: &[(&str, &str)] = &[
