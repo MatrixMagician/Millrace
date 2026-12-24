@@ -169,6 +169,7 @@ pub mod testing {
                 engine_index: 0,
             }]
             .into(),
+            error: None,
             metadata: Some(Arc::new(Metadata {
                 name: "single.bin".to_owned(),
                 info_hashes: hashes,

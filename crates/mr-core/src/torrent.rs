@@ -153,6 +153,8 @@ pub(crate) struct Torrent {
     pub ssl: SslParameters,
 
     pub missing_files: bool,
+    /// The reason of the last file error.
+    pub file_error: String,
     pub moving: bool,
     /// Data arrived since the last check.
     pub unchecked: bool,
@@ -208,6 +210,7 @@ impl Torrent {
             share_limits: params.share_limits,
             ssl: params.ssl,
             missing_files: false,
+            file_error: String::new(),
             moving: false,
             unchecked: false,
             maintenance: Maintenance::None,
@@ -409,6 +412,17 @@ impl Torrent {
 
     pub fn has_error(&self) -> bool {
         self.status.error.value != 0 || self.flags().contains(TorrentFlags::UPLOAD_MODE)
+    }
+
+    /// Ported from `TorrentImpl::error`.
+    pub fn error(&self) -> Option<String> {
+        if self.status.error.value != 0 {
+            return Some(self.status.error.message.clone());
+        }
+        self.has_error().then(|| {
+            let reason = &self.file_error;
+            format!("Couldn't write to file. Reason: \"{reason}\". Torrent is now in \"upload only\" mode.")
+        })
     }
 
     pub fn progress(&self) -> f64 {

@@ -38,7 +38,7 @@ pub use host_names::HostNames;
 pub use mail::Mailer;
 pub use report::{Reporter, Severity};
 pub use services::{Services, Sites};
-pub use size::friendly_unit;
+pub use size::{friendly_duration, friendly_unit, friendly_unit_with};
 
 use crate::dynamic_dns::DynamicDns;
 use crate::jar::Jar;

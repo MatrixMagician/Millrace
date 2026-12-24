@@ -61,6 +61,8 @@ pub struct TorrentView {
     pub files: Arc<[FileView]>,
     pub metadata: Option<Arc<Metadata>>,
     pub status: TorrentStatus,
+    /// Why the torrent has an error, if it has one.
+    pub error: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -123,6 +125,7 @@ impl TorrentView {
             has_first_last_piece_priority: torrent.first_last_piece_priority,
             files: torrent.file_views(),
             metadata: torrent.metadata.clone(),
+            error: torrent.error(),
             status,
         }
     }
@@ -269,6 +272,12 @@ pub enum Event {
         urls: Vec<String>,
     },
     TrackersReset(Arc<TorrentView>),
+    /// One tracker answered one announce, or failed to.
+    TrackerAnswered {
+        torrent: Arc<TorrentView>,
+        url: String,
+        answer: TrackerAnswer,
+    },
     TrackerStatusesUpdated {
         torrent: Arc<TorrentView>,
         updated: Vec<TrackerStatus>,
@@ -288,6 +297,13 @@ pub enum Event {
         torrent: Arc<TorrentView>,
         rename: FolderRename,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrackerAnswer {
+    Success,
+    Warning,
+    Error,
 }
 
 /// Indexes count in `TorrentView::files`.

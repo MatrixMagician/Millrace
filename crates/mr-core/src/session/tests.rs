@@ -135,12 +135,20 @@ fn changes_to_trackers_say_which() {
         Event::TrackersRemoved { urls, .. } => format!("removed {urls:?}"),
         Event::TrackersReset(torrent) => format!("reset to {}", torrent.trackers[0].url),
         Event::TrackerStatusesUpdated { updated, .. } => format!("{:?}", updated[0].status.state),
+        Event::TrackerAnswered { url, answer, .. } => format!("{answer:?} from {url}"),
         Event::TorrentStopped(_) => "stopped".to_owned(),
         other => format!("{other:?}"),
     });
     let events: Vec<_> = events.collect();
-    let expected =
-        ["added http://b/", r#"removed ["http://a/"]"#, "reset to http://a/", "Working", "NotContacted", "stopped"];
+    let expected = [
+        "added http://b/",
+        r#"removed ["http://a/"]"#,
+        "reset to http://a/",
+        "Success from http://a/",
+        "Working",
+        "NotContacted",
+        "stopped",
+    ];
     assert_eq!(events, expected);
 }
 

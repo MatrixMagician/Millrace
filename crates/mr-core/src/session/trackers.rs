@@ -7,7 +7,7 @@ use mr_engine::{TrackerEntry, TrackerEvent, TrackerSpec, clock_now};
 
 use super::{Job, JobResult, Session, Slot, unix_time};
 use crate::tracker::{Clocks, PeerCounts};
-use crate::view::Event;
+use crate::view::{Event, TrackerAnswer};
 use crate::{LogKind, TrackerStatus};
 
 /// What events said about the trackers of a torrent, by URL.
@@ -22,12 +22,16 @@ pub(super) struct TrackerUpdate {
 }
 
 impl Session {
-    /// `peers` is what a reply counted.
-    pub(super) fn tracker_event(&mut self, slot: Slot, event: TrackerEvent, is_reply: bool) {
+    /// Upstream declares signals for the answers but never emits them.
+    pub(super) fn tracker_event(&mut self, slot: Slot, event: TrackerEvent, answer: Option<TrackerAnswer>) {
+        if let Some(answer) = answer {
+            let url = event.url.clone();
+            self.emit(slot, |torrent| Event::TrackerAnswered { torrent, url, answer });
+        }
         let is_first = !self.tracker_updates.contains_key(&slot);
         let update = self.tracker_updates.entry(slot).or_default();
         let counts = update.waiting.entry(event.url).or_default();
-        if is_reply {
+        if answer == Some(TrackerAnswer::Success) {
             counts.insert((event.local, event.protocol_version), event.num_peers);
         }
         if is_first {

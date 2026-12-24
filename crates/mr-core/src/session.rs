@@ -22,7 +22,7 @@ use crate::resume::{ResumeError, ResumeStore};
 use crate::settings::SessionSettings;
 use crate::torrent::{IGNORED, Maintenance, NORMAL, Rename, Torrent, Trigger};
 use crate::tracker::endpoint_name;
-use crate::view::{Event, Inherited, SessionView, TorrentView};
+use crate::view::{Event, Inherited, SessionView, TorrentView, TrackerAnswer};
 use crate::{
     CategoryOptions, ContentLayout, Log, LogKind, OperatingMode, SessionStatus, ShareLimits, SslParameters,
     StopCondition, Tag, TorrentId, TorrentParams, TorrentState,
@@ -1272,10 +1272,10 @@ impl Session {
                 self.log.add(LogKind::Warning, text);
             }
             TorrentEvent::FilePrioritiesSet => self.request_save(slot),
-            TorrentEvent::TrackerReply(event) => self.tracker_event(slot, event, true),
-            TorrentEvent::TrackerAnnounce(event)
-            | TorrentEvent::TrackerWarning(event)
-            | TorrentEvent::TrackerError(event, _) => self.tracker_event(slot, event, false),
+            TorrentEvent::TrackerAnnounce(event) => self.tracker_event(slot, event, None),
+            TorrentEvent::TrackerReply(event) => self.tracker_event(slot, event, Some(TrackerAnswer::Success)),
+            TorrentEvent::TrackerWarning(event) => self.tracker_event(slot, event, Some(TrackerAnswer::Warning)),
+            TorrentEvent::TrackerError(event, _) => self.tracker_event(slot, event, Some(TrackerAnswer::Error)),
             TorrentEvent::UrlSeedError { url, message: answer, error } => {
                 let name = self.torrents[&slot].display_name();
                 let text = if error.value == 0 {
@@ -1295,7 +1295,10 @@ impl Session {
                     self.log.add(LogKind::Warning, text);
                 }
             }
-            TorrentEvent::FileError { path, .. } => {
+            TorrentEvent::FileError { path, error } => {
+                if let Some(torrent) = self.torrent_mut(slot) {
+                    torrent.file_error = error.message;
+                }
                 let name = self.torrents[&slot].display_name();
                 let text = format!("File error alert. Torrent: \"{name}\". File: \"{path}\". Reason: \"{message}\"");
                 self.log.add(LogKind::Warning, text);
