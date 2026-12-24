@@ -12,7 +12,7 @@ mod upgrade;
 mod web;
 
 pub use options::{Options, OptionsError, usage};
-pub use run::run;
+pub use run::{Interface, Running, run};
 
 /// The version of upstream whose behaviour this program has.
 pub const UPSTREAM_VERSION: &str = "5.3.1";

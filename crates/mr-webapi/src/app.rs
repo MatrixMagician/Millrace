@@ -217,7 +217,7 @@ impl App {
     fn plan(&self) -> Plan {
         let store = &self.context.config.settings;
         let settings = WebSettings(store);
-        if !settings.flag("Enabled", true) {
+        if !settings.flag("Enabled", self.context.config.is_enabled_by_default) {
             return Plan::Disabled;
         }
         let password_hash = self.password_hash(settings.get("Password_PBKDF2", Vec::new()));

@@ -118,6 +118,7 @@ impl Instance {
             SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), &profile.directories.data);
         let search = SearchJobs::load(search, Arc::clone(&settings), Arc::clone(&log), &profile.directories.data);
         let web = WebUi::start(WebConfig {
+            is_enabled_by_default: true,
             launch_time: 0,
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),

@@ -1360,6 +1360,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "millrace"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "mr-app",
+ "mr-gui",
+ "nix",
+ "tempfile",
+]
+
+[[package]]
 name = "millrace-nox"
 version = "0.1.0"
 dependencies = [

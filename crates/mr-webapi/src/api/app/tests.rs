@@ -422,6 +422,7 @@ impl Live {
             SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), &profile.directories.data);
         let search = SearchJobs::load(search, Arc::clone(&settings), Arc::clone(&log), &profile.directories.data);
         let config = WebConfig {
+            is_enabled_by_default: true,
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
             settings,

@@ -27,6 +27,8 @@ pub struct Parts {
     pub launch_time: u64,
     /// Gets a message when a client asks the program to end.
     pub quit: UnboundedSender<()>,
+    /// The WebUI is then off by default, and the user sets its password in the preferences.
+    pub is_graphical: bool,
 }
 
 /// Waits for the saved torrents first. Returns `None` if the session ended before.
@@ -44,12 +46,13 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
         log_file,
         launch_time,
         quit,
+        is_graphical,
     } = parts;
     if !core.restored().await {
         return None;
     }
     let has_password = !settings.get("WebUI/Password_PBKDF2", Vec::<u8>::new()).is_empty();
-    let temporary_password = (!has_password).then(|| generate_password(9));
+    let temporary_password = (!has_password && !is_graphical).then(|| generate_password(9));
     let user = settings.get("WebUI/Username", "admin".to_owned());
     let messages = Arc::clone(&log);
     let web = WebUi::start(WebConfig {
@@ -65,6 +68,7 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
         upstream_version: UPSTREAM_VERSION,
         upstream_api_version: UPSTREAM_API_VERSION,
         launch_time,
+        is_enabled_by_default: !is_graphical,
         apply_log_settings: Box::new(move || log_file.apply_settings(&messages)),
         // The program may be ending already.
         shut_down: Box::new(move || {
@@ -73,7 +77,9 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
         temporary_password: temporary_password.clone(),
     })
     .await;
-    announce(&web.status(), &user, temporary_password.as_deref());
+    if !is_graphical {
+        announce(&web.status(), &user, temporary_password.as_deref());
+    }
     Some(web)
 }
 

@@ -11,7 +11,7 @@ use mr_engine::{EngineError, LibtorrentEngine};
 use mr_net::Downloader;
 use nix::sys::statvfs::statvfs;
 use nix::time::{ClockId, clock_gettime};
-use tokio::sync::{Notify, mpsc, oneshot};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
 use tokio::task::{JoinHandle, spawn_blocking};
 use tokio::time::{Instant, Interval, MissedTickBehavior, interval_at, sleep_until};
 
@@ -58,6 +58,7 @@ pub struct CoreHandle {
     commands: mpsc::UnboundedSender<Command>,
     subscriptions: mpsc::UnboundedSender<mpsc::UnboundedSender<Event>>,
     view: Arc<ArcSwap<SessionView>>,
+    view_changes: watch::Receiver<()>,
     pub(crate) settings: SessionSettings,
     pub(crate) log: Arc<Log>,
     pub(crate) downloader: Downloader,
@@ -69,6 +70,11 @@ impl CoreHandle {
     /// The latest state. It shows the effect of every command that has answered.
     pub fn view(&self) -> Arc<SessionView> {
         self.view.load_full()
+    }
+
+    /// Reports each new view. It closes when the session has ended.
+    pub fn view_changes(&self) -> watch::Receiver<()> {
+        self.view_changes.clone()
     }
 
     /// Runs `command` on the session. Returns `None` once the session has shut down.
@@ -150,12 +156,14 @@ impl Core {
         let (commands, command_receiver) = mpsc::unbounded_channel();
         let (subscriptions, subscription_receiver) = mpsc::unbounded_channel();
         let view = Arc::new(ArcSwap::from_pointee(SessionView::default()));
+        let (view_changed, view_changes) = watch::channel(());
         let (stop, stopped) = oneshot::channel();
         let (results, job_results) = mpsc::unbounded_channel();
         let handle = CoreHandle {
             commands,
             subscriptions,
             view: Arc::clone(&view),
+            view_changes,
             settings: settings.clone(),
             log: Arc::clone(&log),
             downloader,
@@ -173,6 +181,7 @@ impl Core {
             subscriptions: subscription_receiver,
             subscribers: Vec::new(),
             view,
+            view_changed,
             results,
             job_results,
             questions,
@@ -268,6 +277,7 @@ struct Actor {
     subscriptions: mpsc::UnboundedReceiver<mpsc::UnboundedSender<Event>>,
     subscribers: Vec<mpsc::UnboundedSender<Event>>,
     view: Arc<ArcSwap<SessionView>>,
+    view_changed: watch::Sender<()>,
     results: mpsc::UnboundedSender<JobResult>,
     job_results: mpsc::UnboundedReceiver<JobResult>,
     questions: Questions,
@@ -359,6 +369,7 @@ impl Actor {
         self.session.flush();
         if let Some(view) = self.session.take_view() {
             self.view.store(Arc::new(view));
+            self.view_changed.send_replace(());
         }
         for event in self.session.events.drain(..) {
             self.subscribers.retain(|subscriber| subscriber.send(event.clone()).is_ok());

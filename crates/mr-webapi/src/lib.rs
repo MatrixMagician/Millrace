@@ -42,6 +42,8 @@ pub struct WebConfig {
     pub upstream_api_version: &'static str,
     /// Seconds since the Unix epoch.
     pub launch_time: u64,
+    /// Whether the WebUI runs when the settings do not say. Upstream's GUI program leaves it off.
+    pub is_enabled_by_default: bool,
     /// Makes the log file follow the settings.
     pub apply_log_settings: Box<dyn Fn() + Send + Sync>,
     /// Ends the program in an orderly way.

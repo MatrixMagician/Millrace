@@ -4,6 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk4::gio::{Menu, MenuItem, SimpleAction, SimpleActionGroup};
+use gtk4::glib::Propagation;
 use gtk4::prelude::*;
 use gtk4::{
     Button, DropDown, Entry, Image, Label, NamedAction, Orientation, Paned, PopoverMenuBar, Separator, Shortcut,
@@ -124,6 +125,12 @@ impl MainWindow {
         });
         inner.add_actions();
         window.add_controller(shortcuts());
+        let weak = Rc::downgrade(&inner);
+        window.connect_close_request(move |_| {
+            weak.upgrade().inspect(|inner| inner.send(Command::Quit));
+            // The window goes when the session has ended.
+            Propagation::Stop
+        });
         Self { window, inner }
     }
 

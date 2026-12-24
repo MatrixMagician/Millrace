@@ -1,6 +1,7 @@
 use std::io::{self, BufRead, IsTerminal, stdin, stdout};
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
@@ -28,10 +29,28 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const TEST_SITE: &str = "MILLRACE_TEST_SITE";
 const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
 
-/// Runs the program without a graphical interface.
-pub fn run(program: &str) -> ExitCode {
+/// What a graphical interface gets of the running program.
+pub struct Running {
+    pub core: CoreHandle,
+    pub settings: Arc<SettingsStore>,
+    /// Ends the program in an orderly way.
+    pub quit: mpsc::UnboundedSender<()>,
+}
+
+/// A graphical interface. Its functions run on the main thread, which GTK needs.
+pub trait Interface {
+    /// Connects to the display. Called once, before the other two.
+    fn open(&self) -> Result<()>;
+    /// Shows a text and returns once the user has closed it.
+    fn show_notice(&self, title: &str, text: &str);
+    /// Returns once the session has ended. The channel closes early if the session cannot start.
+    fn run(&self, running: Receiver<Running>);
+}
+
+/// Runs the program, without a graphical interface if there is none.
+pub fn run(program: &str, interface: Option<&dyn Interface>) -> ExitCode {
     let arguments = std::env::args_os().skip(1).map(|argument| argument.to_string_lossy().into_owned());
-    let options = match Options::parse(arguments, |name| std::env::var(name).ok()) {
+    let options = match Options::parse(arguments, |name| std::env::var(name).ok(), interface.is_some()) {
         Ok(options) => options,
         Err(error) => {
             eprintln!(
@@ -42,14 +61,14 @@ pub fn run(program: &str) -> ExitCode {
         }
     };
     if options.help {
-        println!("{}", usage(program));
+        println!("{}", usage(program, interface.is_some()));
         return ExitCode::SUCCESS;
     }
     if options.version {
         println!("{program} v{VERSION} (qBittorrent v{UPSTREAM_VERSION})");
         return ExitCode::SUCCESS;
     }
-    match start(program, &options) {
+    match start(program, &options, interface) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{program} has encountered an unrecoverable error.\n{error:#}");
@@ -58,7 +77,7 @@ pub fn run(program: &str) -> ExitCode {
     }
 }
 
-fn start(program: &str, options: &Options) -> Result<()> {
+fn start(program: &str, options: &Options, interface: Option<&dyn Interface>) -> Result<()> {
     let profile = Profile::open(
         APP_NAME,
         &ProfileOptions {
@@ -76,7 +95,7 @@ fn start(program: &str, options: &Options) -> Result<()> {
                 "cannot import into a profile while {program} runs on it"
             );
             anyhow::ensure!(!options.daemon, "You cannot use -d (or --daemon): {program} is already running.");
-            if std::env::args_os().len() == 1 {
+            if interface.is_none() && std::env::args_os().len() == 1 {
                 println!("Another {program} instance is already running.");
             }
             return instance::send(&profile.directories.config, &options.add)
@@ -90,13 +109,16 @@ fn start(program: &str, options: &Options) -> Result<()> {
         return Ok(());
     }
     check_finished(&profile)?;
+    if let Some(interface) = interface {
+        interface.open().context("cannot open the graphical interface")?;
+    }
 
     let settings = Arc::new(SettingsStore::open(profile.settings_path()).context("cannot read the settings")?);
     let notes = upgrade(&settings, &profile.directories.config);
     if let Some(port) = options.webui_port {
         settings.set("WebUI/Port", &port);
     }
-    legal_notice(options, &settings);
+    legal_notice(options, &settings, interface);
     settings.save().context("cannot save the settings")?;
 
     if options.daemon {
@@ -106,20 +128,32 @@ fn start(program: &str, options: &Options) -> Result<()> {
     raise_file_limit();
     let runtime =
         tokio::runtime::Builder::new_multi_thread().enable_all().build().context("cannot start the runtime")?;
-    let outcome = runtime.block_on(async {
-        let listener = instance.listen();
-        serve(options, profile, settings, notes, listener).await
-    });
+    let (ready, running) = std::sync::mpsc::channel();
+    let ready = interface.is_some().then_some(ready);
+    let session = || {
+        runtime.block_on(async {
+            let listener = instance.listen();
+            serve(options, profile, settings, notes, listener, ready).await
+        })
+    };
+    let outcome = match interface {
+        None => session(),
+        Some(interface) => std::thread::scope(|scope| {
+            let session = scope.spawn(session);
+            interface.run(running);
+            session.join().unwrap_or_else(|_| Err(anyhow::anyhow!("the session ended unexpectedly")))
+        }),
+    };
     // The lock goes last, after everything is on disk.
     drop(runtime);
     drop(instance);
     outcome
 }
 
-fn legal_notice(options: &Options, settings: &SettingsStore) {
-    const NOTICE: &str = "\n*** Legal Notice ***\n\
-        Millrace is a file sharing program. When you run a torrent, its data will be made available to others by means of upload. \
-        Any content you share is your sole responsibility.\n\nNo further notices will be issued.\n";
+fn legal_notice(options: &Options, settings: &SettingsStore, interface: Option<&dyn Interface>) {
+    const TITLE: &str = "Legal Notice";
+    const NOTICE: &str = "Millrace is a file sharing program. When you run a torrent, its data will be made available to others by means of upload. \
+        Any content you share is your sole responsibility.\n\nNo further notices will be issued.";
     const KEY: &str = "LegalNotice/Accepted";
     if options.confirm_legal_notice {
         settings.set(KEY, &true);
@@ -127,14 +161,19 @@ fn legal_notice(options: &Options, settings: &SettingsStore) {
     if settings.get(KEY, false) {
         return;
     }
+    if let Some(interface) = interface {
+        interface.show_notice(TITLE, NOTICE);
+        settings.set(KEY, &true);
+        return;
+    }
     // In the background nobody can answer, so the notice comes again on the next start.
     if !options.daemon && stdin().is_terminal() && stdout().is_terminal() {
-        println!("{NOTICE}\nPress 'Enter' key to continue...");
+        println!("\n*** {TITLE} ***\n{NOTICE}\n\nPress 'Enter' key to continue...");
         let _ = stdin().lock().read_line(&mut String::new());
         settings.set(KEY, &true);
     } else {
         println!(
-            "{NOTICE}\nIf you have read the legal notice, you can use command line option `--confirm-legal-notice` to suppress this message."
+            "\n*** {TITLE} ***\n{NOTICE}\n\nIf you have read the legal notice, you can use command line option `--confirm-legal-notice` to suppress this message."
         );
     }
 }
@@ -152,6 +191,7 @@ async fn serve(
     settings: Arc<SettingsStore>,
     notes: Vec<(LogKind, String)>,
     listener: io::Result<UnixListener>,
+    ready: Option<Sender<Running>>,
 ) -> Result<()> {
     let launch_time = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
     let mut terminate = signal(SignalKind::terminate())?;
@@ -225,6 +265,12 @@ async fn serve(
     let search = SearchJobs::load(Arc::clone(&search_plugins), Arc::clone(&settings), Arc::clone(&log), data);
 
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
+    let is_graphical = ready.is_some();
+    if let Some(ready) = ready {
+        let running = Running { core: core.handle.clone(), settings: Arc::clone(&settings), quit: quit.clone() };
+        // The interface may be gone already.
+        let _ = ready.send(running);
+    }
     let parts = web::Parts {
         core: core.handle.clone(),
         settings: Arc::clone(&settings),
@@ -238,6 +284,7 @@ async fn serve(
         search,
         launch_time,
         quit,
+        is_graphical,
     };
     let web = tokio::spawn(web::start(parts));
 

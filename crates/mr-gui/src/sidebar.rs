@@ -170,8 +170,11 @@ impl List {
         };
         if is_same_list {
             for (index, (old, new)) in self.rows.borrow().iter().zip(&rows).enumerate() {
-                if old.count != new.count {
-                    self.label(index).inspect(|label| label.set_text(&new.text()));
+                if old.count != new.count
+                    && let Some(label) = self.label(index)
+                {
+                    label.set_text(&new.text());
+                    label.set_tooltip_text(Some(&new.text()));
                 }
             }
             *self.rows.borrow_mut() = rows;
@@ -182,6 +185,7 @@ impl List {
             let indent = INDENT * i32::try_from(row.depth).unwrap_or(0);
             let label = Label::builder()
                 .label(row.text())
+                .tooltip_text(row.text())
                 .xalign(0.0)
                 .margin_start(indent)
                 .ellipsize(pango::EllipsizeMode::End)

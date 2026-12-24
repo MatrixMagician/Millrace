@@ -1,0 +1,20 @@
+[package]
+name = "millrace"
+description = "A BitTorrent client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+mr-app = { path = "../mr-app" }
+mr-gui = { path = "../mr-gui" }
+
+[dev-dependencies]
+nix = { version = "0.31", features = ["signal"] }
+tempfile = "3"
