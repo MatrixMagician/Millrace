@@ -73,6 +73,7 @@ impl Rss {
     ) -> io::Result<Self> {
         let config_folder = profile.directories.config.join("rss");
         let articles_folder = profile.directories.data.join("rss/articles");
+        let old_rules = profile.named_settings_path("-rss");
         let mut state = State::new(Config::read(&settings));
         let (state, is_old) = {
             let (settings, log) = (Arc::clone(&settings), Arc::clone(&log));
@@ -80,7 +81,7 @@ impl Rss {
             let load = move || {
                 let is_old = load::feeds(&mut state, &config_folder.join("feeds.json"), &settings, &log);
                 load::articles(&mut state, &articles_folder, &log);
-                load::rules(&mut state, &config_folder.join("download_rules.json"), &log);
+                load::rules(&mut state, &config_folder.join("download_rules.json"), &old_rules, &log);
                 (state, is_old)
             };
             spawn_blocking(load).await?
@@ -103,6 +104,7 @@ impl Rss {
             if is_old {
                 rss.save_feeds(&state);
             }
+            rss.save_dirty(&mut state);
             rss.pace(&state);
             if state.config.refreshes {
                 state.feeds_mut().for_each(|feed| rss.fetch_icon(feed));

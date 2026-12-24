@@ -1,12 +1,18 @@
 use std::collections::BTreeMap;
 
+use crate::store::Setting;
+use crate::{DateTime, Value};
+
+const BOOL: u32 = 1;
 const INT: u32 = 2;
 const UINT: u32 = 3;
 const LONG_LONG: u32 = 4;
 const ULONG_LONG: u32 = 5;
 const VARIANT_MAP: u32 = 8;
 const STRING: u32 = 10;
+const STRING_LIST: u32 = 11;
 const TIME: u32 = 15;
+const DATE_TIME: u32 = 16;
 const VARIANT_HASH: u32 = 28;
 const USHORT: u32 = 133;
 
@@ -75,6 +81,21 @@ impl Variant {
     }
 }
 
+/// A hash of hashes, which held the RSS rules before qBittorrent 4.1. `Setting` converts the items as `QVariant` does.
+pub struct NestedHash(pub BTreeMap<String, BTreeMap<String, Value>>);
+
+impl NestedHash {
+    pub fn from_value(value: &Value) -> Option<Self> {
+        let Value::Opaque(text) = value else { return None };
+        let payload = text.strip_prefix("@Variant(")?.strip_suffix(')')?;
+        let bytes: Vec<u8> = payload.chars().map(|c| u8::try_from(c).ok()).collect::<Option<_>>()?;
+        let mut input = Input(&bytes);
+        let hash = |input: &mut Input<'_>| (input.u32()? == VARIANT_HASH).then(|| input.hash(Input::value))?;
+        let hashes = (input.u32()? == VARIANT_HASH).then(|| input.hash(hash))??;
+        input.0.is_empty().then_some(Self(hashes))
+    }
+}
+
 fn encode_hash<T>(hash: &BTreeMap<String, T>, encode: impl Fn(&T) -> Vec<u8>) -> Vec<u8> {
     let mut out = length(hash.len()).to_vec();
     for (key, value) in hash {
@@ -129,6 +150,33 @@ impl<'a> Input<'a> {
         Some(match self.u32()? {
             INT => HashItem::Integer(i32::from_be_bytes(self.take(4)?.try_into().ok()?)),
             STRING => HashItem::Text(self.text()?.unwrap_or_default()),
+            _ => return None,
+        })
+    }
+
+    fn value(&mut self) -> Option<Value> {
+        Some(match self.u32()? {
+            BOOL => Value::String((self.take(1)? != [0]).to_string()),
+            INT => Value::String(i32::from_be_bytes(self.take(4)?.try_into().ok()?).to_string()),
+            STRING => Value::String(self.text()?.unwrap_or_default()),
+            STRING_LIST => {
+                let count = self.u32()?;
+                let texts = (0..count).map(|_| self.text().map(|text| Value::String(text.unwrap_or_default())));
+                Value::List(texts.collect::<Option<_>>()?)
+            }
+            DATE_TIME => {
+                let (day, milliseconds) = (self.u32()?, self.u32()?);
+                let is_utc = match self.take(1)? {
+                    // Standard time, summer time or not known which.
+                    [0 | 1 | 0xff] => false,
+                    [2] => true,
+                    _ => return None,
+                };
+                if day == 0 || milliseconds == u32::MAX {
+                    return Some(Value::Invalid);
+                }
+                DateTime { julian_day: day.into(), milliseconds, is_utc }.to_value()
+            }
             _ => return None,
         })
     }

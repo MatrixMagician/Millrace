@@ -3,7 +3,7 @@
 use std::fs;
 use std::io::ErrorKind;
 
-use mr_config::{SettingsStore, Utf8Path};
+use mr_config::{NestedHash, Settings, SettingsStore, Utf8Path};
 use mr_core::{Log, LogKind};
 use serde_json::{Map, Value};
 
@@ -206,9 +206,17 @@ fn file_name(url: &str) -> String {
     name
 }
 
-pub(crate) fn rules(state: &mut State, file: &Utf8Path, log: &Log) {
+/// `old_file` is the one of versions before 4.1.
+pub(crate) fn rules(state: &mut State, file: &Utf8Path, old_file: &Utf8Path, log: &Log) {
     match read(file) {
-        Ok(None) => {}
+        Ok(None) => {
+            let settings = fs::read(old_file).map(|data| Settings::parse(&data)).unwrap_or_default();
+            let rules = settings.0.get("download_rules").and_then(NestedHash::from_value);
+            for rule in rules.iter().flat_map(|rules| rules.0.values()).filter_map(Rule::from_old) {
+                state.put_rule(rule);
+                state.are_rules_dirty = true;
+            }
+        }
         Ok(Some(data)) => {
             let json = serde_json::from_slice(&data).map_err(|error| error.to_string());
             match json.and_then(|json| read_rules(&json)) {

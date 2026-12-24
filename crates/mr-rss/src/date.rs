@@ -153,6 +153,19 @@ impl Date {
         Some(date)
     }
 
+    pub fn from_stored(stored: mr_config::DateTime) -> Option<Self> {
+        /// 1970-01-01.
+        const EPOCH_JULIAN_DAY: i64 = 2_440_588;
+        let days = stored.julian_day.checked_sub(EPOCH_JULIAN_DAY)?;
+        let milliseconds = days.checked_mul(DAY_SECONDS * 1000)?.checked_add(stored.milliseconds.into())?;
+        let as_utc = Timestamp::from_millisecond(milliseconds).ok()?.to_zoned_datetime(TimeZone::UTC);
+        if stored.is_utc {
+            return Some(Self { unix_ms: milliseconds, offset_seconds: 0 });
+        }
+        let local = as_utc.datetime().to_zoned_datetime(TimeZone::system()).ok()?;
+        Some(Self { unix_ms: local.timestamp().as_millisecond(), offset_seconds: local.offset().seconds() })
+    }
+
     /// `Qt::RFC2822Date`. The day of the week has to be right.
     pub fn from_rfc2822(text: &str) -> Option<Self> {
         static USUAL: LazyLock<Regex> = LazyLock::new(|| {

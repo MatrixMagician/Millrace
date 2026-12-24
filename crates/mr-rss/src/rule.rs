@@ -1,5 +1,8 @@
 //! A rule of the auto-downloader. Ported from upstream's `rss_autodownloadrule.cpp`.
 
+use std::collections::BTreeMap;
+
+use mr_config::{DateTime, Setting, Value as Stored, clean_path};
 use mr_core::{AddOptions, ContentLayout};
 use pcre2::bytes::{Regex, RegexBuilder};
 use serde_json::{Map, Value, json};
@@ -152,6 +155,45 @@ impl Rule {
         }
     }
 
+    /// Of a rule from before qBittorrent 4.1. `None` if it has no name.
+    pub fn from_old(fields: &BTreeMap<String, Stored>) -> Option<Self> {
+        fn get<T: Setting + Default>(fields: &BTreeMap<String, Stored>, key: &str) -> T {
+            fields.get(key).and_then(T::from_value).unwrap_or_default()
+        }
+        let text = |key| get::<String>(fields, key);
+        let name = Some(text("name")).filter(|name| !name.is_empty())?;
+        let save_path = clean_path(&text("save_path"));
+        let last_match = fields.get("last_match");
+        Some(Self {
+            name,
+            is_enabled: get(fields, "enabled"),
+            priority: 0,
+            uses_regex: get(fields, "use_regex"),
+            must_contain: text("must_contain"),
+            must_not_contain: text("must_not_contain"),
+            episode_filter: text("episode_filter"),
+            feeds: get(fields, "affected_feeds"),
+            last_match: last_match
+                .and_then(DateTime::from_value)
+                .and_then(Date::from_stored)
+                .or_else(|| Date::from_iso(&text("last_match"))),
+            ignore_days: get(fields, "ignore_days"),
+            is_smart: false,
+            matched_episodes: Vec::new(),
+            add: AddOptions {
+                category: text("category_assigned"),
+                stopped: match get::<i32>(fields, "add_paused") {
+                    1 => Some(true),
+                    2 => Some(false),
+                    _ => None,
+                },
+                auto_tmm: (!save_path.as_str().is_empty()).then_some(false),
+                save_path,
+                ..AddOptions::default()
+            },
+        })
+    }
+
     pub fn to_json(&self) -> Value {
         json!({
             "enabled": self.is_enabled,
@@ -261,7 +303,7 @@ impl Rule {
 fn older_options(json: &Map<String, Value>) -> AddOptions {
     let text = |key: &str| json.get(key).and_then(Value::as_str).unwrap_or_default();
     let flag = |key: &str| json.get(key).and_then(Value::as_bool);
-    let save_path = mr_config::clean_path(text("savePath"));
+    let save_path = clean_path(text("savePath"));
     let content_layout = if json.contains_key("torrentContentLayout") {
         let name = Some(text("torrentContentLayout")).filter(|name| !name.is_empty());
         name.map(|name| ContentLayout::parse(name).unwrap_or_default())

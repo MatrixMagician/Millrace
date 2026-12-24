@@ -167,6 +167,9 @@ fn replay_once(name: &str) -> Result<Run> {
     let site = Site { application: "millrace", profile: profile.clone(), fixtures: parity()?.join("fixtures"), ports };
     fs::create_dir_all(profile.join("millrace/config"))?;
     fs::write(profile.join("millrace/config/millrace.conf"), mr_parity::settings(&scenario, &site)?)?;
+    for (suffix, fixture) in &scenario.named_settings {
+        fs::copy(site.fixtures.join(fixture), profile.join(format!("millrace/config/millrace{suffix}.conf")))?;
+    }
 
     let mut rig = Rig { root, ports, program: None, seeder: None };
     rig.start_program()?;
@@ -253,6 +256,7 @@ scenarios! {
     rss_items: "rss-items",
     rss_matching: "rss-matching",
     rss_names: "rss-names",
+    rss_old_rules: "rss-old-rules",
     rss_rules: "rss-rules",
     sync_categories_tags: "sync-categories-tags",
     sync_sessions: "sync-sessions",
