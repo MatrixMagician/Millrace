@@ -12,6 +12,8 @@ use gtk4::{Align, DrawingArea, DropDown, Label, MenuButton, Orientation, Stack, 
 use mr_config::SettingsStore;
 use mr_core::SessionStatus;
 
+use crate::context_menu::opens;
+
 const ENABLED: &str = "SpeedWidget/Enabled";
 const PERIOD: &str = "SpeedWidget/period";
 const GRAPH: &str = "graph";
@@ -175,11 +177,13 @@ impl SpeedTab {
         content.append(&line);
         content.append(&area);
 
-        let text = "<b>Speed graphs are disabled</b>\n\nYou can enable it in Advanced Options";
+        let text = "<b>Speed graphs are disabled</b>\n\nYou can enable it in <a href=\"options\">Advanced Options</a>";
         let notice = Label::builder().label(text).use_markup(true).justify(gtk4::Justification::Center);
+        let notice = notice.valign(Align::Center).build();
+        opens(&notice, "win.speed-options");
         let widget = Stack::new();
         widget.add_named(&content, Some(GRAPH));
-        widget.add_named(&notice.valign(Align::Center).build(), Some(NOTICE));
+        widget.add_named(&notice, Some(NOTICE));
         widget.insert_action_group("speed", Some(&actions));
         let interval = Cell::new(Duration::from_millis(1500));
         let tab = Rc::new(Self { widget, area, settings, plot, latest: Cell::default(), interval });

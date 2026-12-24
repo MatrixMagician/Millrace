@@ -17,6 +17,7 @@ mr-engine = { path = "../mr-engine" }
 mr-net = { path = "../mr-net" }
 mr-rss = { path = "../mr-rss" }
 mr-search = { path = "../mr-search" }
+mr-webapi = { path = "../mr-webapi" }
 pangocairo = "0.22"
 pcre2 = "0.2"
 serde_json = "1"

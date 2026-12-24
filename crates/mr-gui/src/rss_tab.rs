@@ -20,7 +20,7 @@ use mr_net::{Downloader, Url};
 use mr_rss::{ArticleView, ItemView, RssView, join_path};
 
 use crate::article_pane::ArticlePane;
-use crate::context_menu::{pop_up, select_in_list};
+use crate::context_menu::{opens, pop_up, select_in_list};
 use crate::dialogs::ask_for_text;
 use crate::feed_dialog::ask_for_feed;
 use crate::feed_list::{FeedList, Key};
@@ -114,11 +114,13 @@ impl RssTab {
         on_unread: impl Fn(usize) + 'static,
     ) -> Rc<Self> {
         let warning = Label::builder()
-            .label("Fetching of RSS feeds is disabled now! You can enable it in application settings.")
+            .label("<a href=\"options\">Fetching of RSS feeds is disabled now! You can enable it in application settings.</a>")
+            .use_markup(true)
             .css_classes(["error"])
             .wrap(true)
             .visible(false)
             .build();
+        opens(&warning, "win.rss-options");
         let filter = Entry::builder().placeholder_text("Filter feed items...").width_chars(24).build();
         let line = gtk4::Box::new(Orientation::Horizontal, 6);
         let button =

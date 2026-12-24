@@ -1,8 +1,8 @@
-//! Menus that open where the user clicked, and the row that they are about.
+//! Menus that open where the user clicked, the row that they are about, and links that run an action.
 
 use gtk4::gio::Menu;
 use gtk4::prelude::*;
-use gtk4::{ColumnView, ListBox, ListItem, PickFlags, PopoverMenu, Widget, gdk, glib, graphene};
+use gtk4::{ColumnView, Label, ListBox, ListItem, PickFlags, PopoverMenu, Widget, gdk, glib, graphene};
 
 /// Opens a menu at a point of `source`. It belongs to `owner`, which has to outlive the click.
 pub fn pop_up(menu: &Menu, owner: &impl IsA<Widget>, source: &impl IsA<Widget>, x: f64, y: f64) {
@@ -18,6 +18,15 @@ pub fn pop_up(menu: &Menu, owner: &impl IsA<Widget>, source: &impl IsA<Widget>, 
         glib::idle_add_local_once(move || menu.unparent());
     });
     menu.popup();
+}
+
+/// The link in `label` runs an action of the window, and not a program outside.
+pub fn opens(label: &Label, action: &'static str) {
+    label.connect_activate_link(move |label, _| {
+        // An action that is off does nothing.
+        let _ = label.activate_action(action, None);
+        glib::Propagation::Stop
+    });
 }
 
 /// Selects the row at a height, unless it is selected already. Below the last one, nothing stays selected.

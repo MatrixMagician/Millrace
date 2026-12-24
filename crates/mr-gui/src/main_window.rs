@@ -27,6 +27,7 @@ use crate::context_menu::pop_up;
 use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, confirm_tracker_removal};
 use crate::icons::titled;
 use crate::log_tab::LogTab;
+use crate::options_dialog::{Links, OptionsEngine, Target, open_options};
 use crate::properties::{Answer, Properties, Question, TABS};
 use crate::rss_engine::RssEngine;
 use crate::rss_tab::RssTab;
@@ -115,6 +116,9 @@ pub struct Inner {
     search_engine: OnceCell<SearchEngine>,
     rss: RefCell<Option<Rc<RssTab>>>,
     rss_engine: OnceCell<RssEngine>,
+    options_engine: OnceCell<OptionsEngine>,
+    /// The settings are read before the options show, and the user may ask again in the meantime.
+    is_opening_options: Cell<bool>,
     sidebar: Sidebar,
     properties: Rc<Properties>,
     status_bar: StatusBar,
@@ -158,6 +162,8 @@ impl MainWindow {
         toolbar.append(&button("win.start", "torrent-start", "Start"));
         toolbar.append(&button("win.stop", "torrent-stop", "Stop"));
         toolbar.append(&queue_buttons);
+        toolbar.append(&Separator::new(Orientation::Vertical));
+        toolbar.append(&button("win.options", "configure", "Preferences"));
         toolbar.append(&gtk4::Box::builder().hexpand(true).build());
         let regex_menu = Menu::new();
         regex_menu.append(Some("Use regular expressions"), Some("win.regex"));
@@ -223,6 +229,8 @@ impl MainWindow {
             search_engine: OnceCell::new(),
             rss: RefCell::default(),
             rss_engine: OnceCell::new(),
+            options_engine: OnceCell::new(),
+            is_opening_options: Cell::default(),
             sidebar,
             properties,
             status_bar,
@@ -297,6 +305,12 @@ impl MainWindow {
         if self.inner.rss_engine.set(engine).is_ok() {
             self.inner.toggle(RSS, false, Inner::set_rss_visible);
         }
+    }
+
+    /// The same for the options.
+    pub fn offer_options(&self, engine: OptionsEngine) {
+        // The first one stays.
+        let _ = self.inner.options_engine.set(engine);
     }
 
     /// Follows settings that can change elsewhere.
@@ -427,12 +441,11 @@ impl Inner {
                 inner.tabs.set_current_page(page);
             }
         });
-        self.on("rss-rules", |inner| {
-            let Some(engine) = inner.rss_engine.get() else { return };
-            let (categories, tags) = (inner.categories.borrow().clone(), inner.tags.borrow().clone());
-            let form = AddOptionsForm::new(Arc::clone(&inner.settings), inner.session.clone(), categories, tags);
-            open_rules(&inner.window, &inner.settings, engine.clone(), form);
-        });
+        self.on("rss-rules", |inner| inner.open_rules(&inner.window));
+        self.on("options", |inner| inner.open_options(None));
+        self.on("connection-options", |inner| inner.open_options(Some(Target::Connection)));
+        self.on("rss-options", |inner| inner.open_options(Some(Target::Rss)));
+        self.on("speed-options", |inner| inner.open_options(Some(Target::SpeedGraphs)));
         self.on("show-log", |inner| {
             if inner.log.borrow().is_none() {
                 inner.run(LOG.0);
@@ -489,6 +502,34 @@ impl Inner {
         let tab = SearchTab::new(Arc::clone(&self.settings), engine.clone(), Rc::clone(&self.on_command));
         self.tabs.insert_page(&tab.widget, Some(&titled("edit-find", "Search").0), Some(1));
         self.search.replace(Some(tab));
+    }
+
+    /// A form for the options of torrents that are added later.
+    fn new_form(&self) -> AddOptionsForm {
+        let (categories, tags) = (self.categories.borrow().clone(), self.tags.borrow().clone());
+        AddOptionsForm::new(Arc::clone(&self.settings), self.session.clone(), categories, tags)
+    }
+
+    fn open_rules(&self, parent: &Window) {
+        if let Some(engine) = self.rss_engine.get() {
+            open_rules(parent, &self.settings, engine.clone(), self.new_form());
+        }
+    }
+
+    fn open_options(self: &Rc<Self>, target: Option<Target>) {
+        let Some(engine) = self.options_engine.get().cloned() else { return };
+        if self.is_opening_options.replace(true) {
+            return;
+        }
+        let (form, rules, inner) = (Rc::clone(self), Rc::clone(self), Rc::clone(self));
+        let links = Links {
+            new_form: Rc::new(move || form.new_form()),
+            open_rules: Rc::new(move |parent| rules.open_rules(parent)),
+        };
+        glib::spawn_future_local(async move {
+            open_options(&inner.window, &inner.settings, engine, links, target).await;
+            inner.is_opening_options.set(false);
+        });
     }
 
     fn set_rss_visible(&self, is_visible: bool) {
@@ -733,6 +774,7 @@ fn menus() -> Menu {
     tabs.append_submenu(Some("_Log"), &log);
     view.append_section(None, &tabs);
     bar.append_submenu(Some("_View"), &view);
+    bar.append_submenu(Some("_Tools"), &menu(&[&[("Preferences", "options")]]));
     bar
 }
 
@@ -749,6 +791,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>minus", "win.queue-down"),
     ("<Control><Shift>minus", "win.queue-bottom"),
     ("<Control>f|<Control>e", "win.find"),
+    ("<Alt>o", "win.options"),
     ("<Alt>1", "win.show-transfers"),
     ("<Alt>2", "win.show-search"),
     ("<Alt>3", "win.show-rss"),

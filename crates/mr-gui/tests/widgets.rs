@@ -18,16 +18,17 @@ use mr_core::{
     AddOptions, Addition, AnnounceStatus, CategoryOptions, Core, CoreConfig, DownloadPathOption, FileView, Identity,
     Log, LogKind, OperatingMode, PeerAddress, PeerView, QueueStep, SessionSettings, SessionView, ShareLimitAction,
     ShareLimits, ShareLimitsMode, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState,
-    TorrentView, TrackerEndpoint, TrackerStatus,
+    TorrentView, TrackerEndpoint, TrackerStatus, WatchedFolders,
 };
 use mr_engine::{AddParams, FileEntry, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
 use mr_gui::{
     AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, Images,
-    MainWindow, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar, TorrentOptions,
-    TransferList, icons,
+    MainWindow, OptionsEngine, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar,
+    TorrentOptions, TransferList, icons,
 };
 use mr_rss::Rss;
-use mr_search::{SavedTab, SavedTabs, SearchPlugins, SearchResult, TabStore};
+use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
+use mr_webapi::{WebConfig, WebUi};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -72,7 +73,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 22] = [
+    let tests: [(&str, Test); 23] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -88,6 +89,7 @@ fn run_tests() -> Outcome {
         ("searches_run_and_come_back", searches_run_and_come_back),
         ("feeds_can_be_read_and_changed", feeds_can_be_read_and_changed),
         ("options_change_only_what_was_touched", options_change_only_what_was_touched),
+        ("the_options_reach_the_settings", the_options_reach_the_settings),
         ("a_file_can_be_previewed", a_file_can_be_previewed),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
         ("categories_can_be_added_and_edited", categories_can_be_added_and_edited),
@@ -2022,6 +2024,148 @@ fn window_with(text: &str) -> Option<Window> {
 fn dismiss(message: &str) -> Result<(), String> {
     click(&wait_for(message, || window_with(message))?, "_Close")?;
     while glib::MainContext::default().iteration(false) {}
+    Ok(())
+}
+
+fn the_options_reach_the_settings() -> Outcome {
+    const SETTINGS: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\nSession\\InterfaceAddress=127.0.0.1\n\
+        Session\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n";
+    let folder = tempfile::tempdir()?;
+    let root = Utf8PathBuf::try_from(folder.path().to_owned())?;
+    std::fs::create_dir_all(root.join("test/config"))?;
+    std::fs::write(root.join("test/config/test.conf"), SETTINGS)?;
+    let options = ProfileOptions { root: Some(root), ..ProfileOptions::default() };
+    let profile = Arc::new(Profile::open("test", &options)?);
+    let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
+    let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
+    let runtime = tokio::runtime::Runtime::new()?;
+    let _guard = runtime.enter();
+    let core = runtime.block_on(Core::start(CoreConfig {
+        profile: Arc::clone(&profile),
+        settings: Arc::clone(&settings),
+        log: Arc::clone(&log),
+        identity: Identity { fingerprint: "-MR0100-".to_owned(), user_agent: "Millrace/test".to_owned() },
+        downloader: downloader.clone(),
+        torrenting_port: None,
+    }))?;
+    let data = &profile.directories.data;
+    let start = Rss::start(core.handle.clone(), &profile, Arc::clone(&settings), downloader.clone(), Arc::clone(&log));
+    let rss = runtime.block_on(start)?;
+    let plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), data);
+    let web = WebUi::new(WebConfig {
+        core: core.handle.clone(),
+        settings: Arc::clone(&settings),
+        profile: Arc::clone(&profile),
+        log: Arc::clone(&log),
+        watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
+        downloader: downloader.clone(),
+        services: Arc::new(mr_net::Services::new(
+            Arc::clone(&settings),
+            downloader,
+            log.reporter(),
+            mr_net::Sites::at("http://127.0.0.1:1"),
+            data.clone(),
+        )),
+        rss: rss.clone(),
+        search: SearchJobs::load(plugins, Arc::clone(&settings), Arc::clone(&log), data),
+        upstream_version: "5.3.1",
+        upstream_api_version: "2.16.2",
+        launch_time: 0,
+        is_enabled_by_default: false,
+        apply_log_settings: Box::new(|| ()),
+        shut_down: Box::new(|| ()),
+        temporary_password: None,
+    });
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, |_| ());
+    main.window.present();
+    main.offer_options(OptionsEngine {
+        preferences: web.preferences(),
+        core: core.handle.clone(),
+        runtime: runtime.handle().clone(),
+    });
+    let open = |action: &str| -> Result<Window, Box<dyn std::error::Error>> {
+        main.window.activate_action(&format!("win.{action}"), None)?;
+        Ok(wait_for("the options", || dialog("Preferences"))?)
+    };
+    let close = |window: &Window, button: &str| -> Outcome {
+        click(window, button)?;
+        Ok(wait_for("the end of the dialog", || dialog("Preferences").is_none().then_some(()))?)
+    };
+
+    // Nothing is written unless the user changes it.
+    let before = settings.get("BitTorrent/Session/MaxConnections", -7);
+    close(&open("options")?, "OK")?;
+    assert_eq!(settings.get("BitTorrent/Session/MaxConnections", -7), before);
+
+    let window = open("options")?;
+    let pages = find::<ListBox>(window.upcast_ref(), &|_| true).ok_or("no list of pages")?;
+    let shown_page = || pages.selected_row().map(|row| row.index());
+    let check = |title: &str| {
+        let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(title);
+        find::<CheckButton>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no check button {title}"))
+    };
+    let is_apply = |button: &Button| button.label().as_deref() == Some("Apply");
+    let apply = find::<Button>(window.upcast_ref(), &is_apply).ok_or("no button")?;
+    assert_eq!(shown_page(), Some(0));
+    assert!(!apply.is_sensitive());
+    check("Append .!qB extension to incomplete files")?.set_active(true);
+    assert!(apply.is_sensitive());
+    check("Enable recursive download dialog")?.set_active(false);
+    check("Enable anonymous mode")?.set_active(true);
+    apply.emit_clicked();
+    let is_saved = || settings.get("BitTorrent/Session/AddExtensionToIncompleteFiles", false).then_some(());
+    wait_for("the change", is_saved)?;
+    assert!(settings.get("BitTorrent/Session/AnonymousModeEnabled", false));
+    assert!(settings.get("Preferences/Advanced/DisableRecursiveDownload", false));
+    assert!(!apply.is_sensitive());
+
+    // A login that is too short keeps the dialog open, on its page.
+    check("Web User Interface (Remote control)")?.set_active(true);
+    click(&window, "OK")?;
+    dismiss("The WebUI password must be at least 6 characters long.")?;
+    assert_eq!(shown_page(), Some(7));
+    check("Web User Interface (Remote control)")?.set_active(false);
+
+    // Addresses are banned as soon as the list is accepted.
+    window.activate_action("options.ban-list", None)?;
+    let bans = wait_for("the ban list", || dialog("List of banned IP addresses"))?;
+    let entry = find::<Entry>(bans.upcast_ref(), &|_| true).ok_or("no entry")?;
+    let is_add = |button: &Button| button.label().as_deref() == Some("Ban IP");
+    let add = find::<Button>(bans.upcast_ref(), &is_add).ok_or("no button")?;
+    entry.set_text("10.0.0");
+    assert!(!add.is_sensitive());
+    for text in ["10.0.0.1", "10.0.0.1 - 10.0.0.9"] {
+        entry.set_text(text);
+        assert!(add.is_sensitive());
+        add.emit_clicked();
+    }
+    entry.set_text("10.0.0.1");
+    add.emit_clicked();
+    dismiss("The entered IP is already banned.")?;
+    click(&bans, "OK")?;
+    let banned = || core.handle.settings().banned_addresses();
+    wait_for("the bans", || (banned() == ["10.0.0.1", "10.0.0.1 - 10.0.0.9"]).then_some(()))?;
+
+    window.activate_action("options.subnets", None)?;
+    let subnets = wait_for("the subnets", || dialog("List of whitelisted IP subnets"))?;
+    find::<Entry>(subnets.upcast_ref(), &|_| true).ok_or("no entry")?.set_text("172.17.32.9/24");
+    click(&subnets, "Add subnet")?;
+    click(&subnets, "OK")?;
+    assert_eq!(settings.get("WebUI/AuthSubnetWhitelist", Vec::<String>::new()), ["172.17.32.0/24"]);
+    close(&window, "OK")?;
+    assert_eq!(settings.get("OptionsDialog/LastViewedPage", -1), 7);
+
+    // The connection button of the status bar leads to its page.
+    let window = open("connection-options")?;
+    let pages = find::<ListBox>(window.upcast_ref(), &|_| true).ok_or("no list of pages")?;
+    assert_eq!(pages.selected_row().map(|row| row.index()), Some(2));
+    close(&window, "Cancel")?;
+
+    main.window.destroy();
+    runtime.block_on(web.stop());
+    runtime.block_on(rss.stop());
+    runtime.block_on(core.shut_down());
     Ok(())
 }
 

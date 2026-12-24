@@ -22,7 +22,7 @@ use serde_json::Value;
 
 use crate::WebConfig;
 
-pub use app::{change_preferences, read_preferences, set_api_key};
+pub use app::{change_preferences, interfaces, normal_subnet, read_preferences, set_api_key};
 pub use clientdata::ClientData;
 
 /// What every controller can reach. One per server.

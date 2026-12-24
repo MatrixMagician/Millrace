@@ -16,6 +16,7 @@ use mr_net::Cookie;
 use serde_json::{Map, Value, json};
 use tokio::task::spawn_blocking;
 
+pub use self::address::normal_subnet;
 use self::preferences::{API_KEY, Access};
 use super::{Answer, ApiError, Context, Request, Result, parse, unknown_action};
 use crate::WebConfig;
@@ -208,6 +209,12 @@ fn set_cookies(config: &WebConfig, request: &Request) -> Result {
 /// `2.0` is one as well.
 fn whole_number(value: &Value) -> Option<i64> {
     value.as_i64().or_else(|| value.as_f64().filter(|number| number.fract() == 0.0).map(|number| number as i64))
+}
+
+/// The names of the network interfaces with their addresses.
+pub fn interfaces() -> Vec<(String, Vec<String>)> {
+    let addresses = |interface: &network::Interface| interface.addresses.iter().map(ToString::to_string).collect();
+    network::interfaces().iter().map(|interface| (interface.name.clone(), addresses(interface))).collect()
 }
 
 fn interface_list() -> Value {

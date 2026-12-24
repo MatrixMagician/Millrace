@@ -4,7 +4,7 @@ use gtk4::prelude::*;
 use gtk4::{Entry, Grid, Label, SpinButton, Window};
 
 use crate::dialogs::{add_buttons, new_dialog};
-use crate::number_field::name_zero;
+use crate::number_field::name_least;
 
 /// `on_accept` gets the address and the time between two updates in seconds. The dialog closes once it returns true.
 pub fn ask_for_feed(
@@ -16,7 +16,7 @@ pub fn ask_for_feed(
     let (window, content) = new_dialog(parent, "RSS Feed Options");
     let entry = Entry::builder().hexpand(true).width_chars(50).activates_default(true).build();
     let interval = SpinButton::with_range(0.0, f64::from(i32::MAX), 1.0);
-    name_zero(&interval, "Default");
+    name_least(&interval, "Default");
     interval.set_value(refresh_interval as f64);
     let line = gtk4::Box::builder().spacing(6).build();
     line.append(&interval);

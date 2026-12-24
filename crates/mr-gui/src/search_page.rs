@@ -18,7 +18,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::columns::INFINITY;
 use crate::main_window::Command;
-use crate::number_field::name_zero;
+use crate::number_field::name_least;
 use crate::row_table::RowTable;
 use crate::search_results::{Column, ResultFilter, ResultRow, size_in_bytes};
 use crate::trackers_tab::warn;
@@ -137,8 +137,8 @@ impl SearchPage {
             units.set_selected(unit);
             units
         });
-        name_zero(&seeds[1], INFINITY);
-        name_zero(&sizes[1], INFINITY);
+        name_least(&seeds[1], INFINITY);
+        name_least(&sizes[1], INFINITY);
 
         // Upstream has all of this in one line, where GTK's wider fields leave no room for the text.
         let first = gtk4::Box::new(Orientation::Horizontal, 6);

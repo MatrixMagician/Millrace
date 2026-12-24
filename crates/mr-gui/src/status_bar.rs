@@ -16,7 +16,7 @@ pub struct StatusBar {
     free_space: Item<Label>,
     addresses: Item<Label>,
     dht: Item<Label>,
-    connection: Image,
+    connection: Button,
     alternative_limits: ToggleButton,
     download: Label,
     upload: Label,
@@ -52,7 +52,8 @@ impl StatusBar {
             Item { widget: label, separator: separator() }
         };
         let (free_space, addresses, dht) = (label(), label(), label());
-        let connection = Image::new();
+        let connection =
+            Button::builder().has_frame(false).focusable(false).action_name("win.connection-options").build();
         widget.append(&connection);
         separator();
         let alternative_limits = ToggleButton::builder().has_frame(false).focusable(false).build();
@@ -87,7 +88,7 @@ impl StatusBar {
         self.dht.widget.set_text(&format!("DHT: {} nodes", status.dht_nodes));
 
         let (icon, tooltip) = connection(status);
-        self.connection.set_icon_name(Some(&icons::name(icon)));
+        self.connection.set_icon_name(&icons::name(icon));
         self.connection.set_tooltip_markup(Some(&format!("<b>Connection Status:</b>\n{tooltip}")));
 
         let is_alternative = status.uses_alternative_limits;

@@ -37,6 +37,7 @@ mod wildcard;
 
 pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity, free_space};
 pub use backup::valid_file_name;
+pub use banned::parse_ban;
 pub use categories::{Categories, DefaultPaths};
 pub use category::{CategoryOptions, DownloadPathOption};
 pub use content::{

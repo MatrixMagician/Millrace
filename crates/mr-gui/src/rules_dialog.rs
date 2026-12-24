@@ -27,7 +27,7 @@ use crate::context_menu::{pop_up, select_in_list};
 use crate::dialogs::{ask_for_text, new_dialog};
 use crate::icons;
 use crate::main_window::shortcuts;
-use crate::number_field::name_zero;
+use crate::number_field::name_least;
 use crate::row_table::{Row, RowTable};
 use crate::rss_engine::RssEngine;
 use crate::rss_tab::splitter;
@@ -209,7 +209,7 @@ pub fn open_rules(parent: &Window, settings: &Arc<SettingsStore>, engine: RssEng
         Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also support - as a separator)",
     ));
     let ignore_days = SpinButton::with_range(0.0, 365.0, 1.0);
-    name_zero(&ignore_days, "Disabled");
+    name_least(&ignore_days, "Disabled");
     let ignore_title = Label::builder().label("Ignore Subsequent Matches for (0 to Disable)").wrap(true).build();
     let last_match = Label::builder().xalign(1.0).build();
     let definition = gtk4::Box::builder().orientation(Orientation::Vertical).spacing(6).margin_end(12).build();

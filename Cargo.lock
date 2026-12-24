@@ -1513,6 +1513,7 @@ dependencies = [
  "mr-net",
  "mr-rss",
  "mr-search",
+ "mr-webapi",
  "pangocairo",
  "pcre2",
  "serde_json",

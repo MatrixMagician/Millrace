@@ -20,7 +20,8 @@ use crate::add_manager::AddManager;
 use crate::favicons::{Favicons, Fetched};
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
 use crate::{
-    Answer, Command, Edit, MainWindow, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons, splash,
+    Answer, Command, Edit, MainWindow, OptionsEngine, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons,
+    splash,
 };
 
 /// The least time between two updates of the window. The engine can report far more often.
@@ -43,6 +44,7 @@ pub struct Engines {
     pub lookups: Lookups,
     pub search: SearchEngine,
     pub rss: RssEngine,
+    pub options: OptionsEngine,
 }
 
 /// Connects to the display.
@@ -69,7 +71,7 @@ pub fn run(
     quit: impl Fn() + 'static,
 ) {
     let context = glib::MainContext::default();
-    let Engines { lookups, search, rss } = engines;
+    let Engines { lookups, search, rss, options } = engines;
     let session = core.clone();
     let runtime = search.runtime.clone();
     let (downloader, network) = (core.downloader().clone(), runtime.clone());
@@ -136,6 +138,7 @@ pub fn run(
     });
     main.offer_search(search);
     main.offer_rss(rss);
+    main.offer_options(options);
     adding.set_parent(&main.window);
     main.window.present();
     if shows_splash {
