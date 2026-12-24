@@ -8,7 +8,6 @@ mod engine;
 mod plugin;
 #[cfg(test)]
 mod tests;
-mod time;
 
 use std::io;
 use std::sync::Arc;

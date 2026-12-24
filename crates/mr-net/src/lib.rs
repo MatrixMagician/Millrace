@@ -23,6 +23,7 @@ mod size;
 mod smtp;
 #[cfg(test)]
 mod tests;
+pub mod time;
 mod tls;
 mod turns;
 

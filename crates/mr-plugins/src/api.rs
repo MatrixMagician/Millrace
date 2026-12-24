@@ -12,10 +12,8 @@ use mr_core::{
     Tag, TorrentId, TorrentState, TorrentView, TrackerEndpoint, TrackerState, TrackerStatus,
 };
 use mr_engine::{TrackerSpec, clock_now};
-use mr_net::{Mailer, friendly_duration, friendly_unit_with};
+use mr_net::{Mailer, friendly_duration, friendly_unit_with, time};
 use tokio::runtime::Handle;
-
-use crate::time;
 
 /// What the functions of a plugin need. Cheap to clone.
 #[derive(Clone)]

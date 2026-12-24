@@ -75,6 +75,13 @@ container build --cpus 12 --memory 32g -t millrace-qsettings-oracle:1 \
 container run --rm -v "$PWD/crates/mr-config/tests/corpus:/corpus" millrace-qsettings-oracle:1
 ```
 
+The same image records the date formats of every locale for `mr-net`:
+
+```sh
+container run --rm -v "$PWD/crates/mr-net:/net" --entrypoint /build/date-formats \
+  millrace-qsettings-oracle:1 /net/src /net/testdata
+```
+
 ## Licence
 
 Source code is GPL-2.0-or-later. As upstream does, the copyright holders also permit linking it with OpenSSL and distributing the result. Binaries are GPL-3.0-or-later, because they include GPL-3.0-or-later icons. Files under `vendor/upstream` come from qBittorrent and keep their own licences.

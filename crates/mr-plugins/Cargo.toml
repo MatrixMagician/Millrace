@@ -10,7 +10,6 @@ publish = false
 workspace = true
 
 [dependencies]
-jiff = "1"
 mlua = { version = "0.12", features = ["lua55", "vendored"] }
 mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }

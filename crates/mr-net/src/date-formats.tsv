@@ -1,0 +1,940 @@
+C	d MMM yyyy HH:mm:ss	AM	PM	0
+aa	dd/MM/yy h:mm Ap	AM	PM	0
+aa_DJ	dd/MM/yy h:mm Ap	AM	PM	0
+aa_ER	dd/MM/yy h:mm Ap	AM	PM	0
+aa_ET	dd/MM/yy h:mm Ap	AM	PM	0
+ab	dd.MM.yyyy HH:mm	AM	PM	0
+ab_GE	dd.MM.yyyy HH:mm	AM	PM	0
+af	yyyy-MM-dd HH:mm	vm.	nm.	0
+af_NA	yyyy-MM-dd h:mm Ap	vm.	nm.	0
+af_ZA	yyyy-MM-dd HH:mm	vm.	nm.	0
+agq	d/M/yyyy HH:mm	a.g	a.k	0
+agq_CM	d/M/yyyy HH:mm	a.g	a.k	0
+ak	M/d/yy h:mm Ap	AN	EW	0
+ak_GH	M/d/yy h:mm Ap	AN	EW	0
+am	dd/MM/yyyy h:mm Ap	ጥዋት	ከሰዓት	0
+am_ET	dd/MM/yyyy h:mm Ap	ጥዋት	ከሰዓት	0
+an	d/M/yy H:mm	AM	PM	0
+an_ES	d/M/yy H:mm	AM	PM	0
+ann	yyyy-MM-dd HH:mm	AM	PM	0
+ann_NG	yyyy-MM-dd HH:mm	AM	PM	0
+ar	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_001	d‏/M‏/yyyy h:mm Ap	ص	م	0
+ar_AE	d‏/M‏/yyyy h:mm Ap	ص	م	0
+ar_BH	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_DJ	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_DZ	d‏/M‏/yyyy h:mm Ap	ص	م	0
+ar_EG	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_EH	d‏/M‏/yyyy h:mm Ap	ص	م	0
+ar_ER	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_IL	d‏/M‏/yyyy H:mm	ص	م	٠
+ar_IQ	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_JO	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_KM	d‏/M‏/yyyy HH:mm	ص	م	٠
+ar_KW	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_LB	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_LY	d‏/M‏/yyyy h:mm Ap	ص	م	0
+ar_MA	d‏/M‏/yyyy HH:mm	ص	م	0
+ar_MR	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_OM	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_PS	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_QA	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_SA	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_SD	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_SO	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_SS	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_SY	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_TD	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+ar_TN	d‏/M‏/yyyy h:mm Ap	ص	م	0
+ar_YE	d‏/M‏/yyyy h:mm Ap	ص	م	٠
+arn	yyyy-MM-dd HH:mm	AM	PM	0
+arn_CL	yyyy-MM-dd HH:mm	AM	PM	0
+as	d-M-yyyy Ap h.mm	AM	PM	০
+as_IN	d-M-yyyy Ap h.mm	AM	PM	০
+asa	dd/MM/yyyy HH:mm	icheheavo	ichamthi	0
+asa_TZ	dd/MM/yyyy HH:mm	icheheavo	ichamthi	0
+ast	d/M/yy HH:mm	de la mañana	de la tarde	0
+ast_ES	d/M/yy HH:mm	de la mañana	de la tarde	0
+az	dd.MM.yy HH:mm	AM	PM	0
+az_AZ	dd.MM.yy HH:mm	AM	PM	0
+az_IQ	yyyy-MM-dd HH:mm	AM	PM	۰
+az_IR	yyyy-MM-dd HH:mm	AM	PM	۰
+az_TR	yyyy-MM-dd HH:mm	AM	PM	۰
+ba	yyyy-MM-dd HH:mm	AM	PM	0
+ba_RU	yyyy-MM-dd HH:mm	AM	PM	0
+bal	d/M/yy hh:mm Ap	AM	PM	0
+bal_PK	d/M/yy hh:mm Ap	AM	PM	0
+bas	d/M/yyyy HH:mm	I bikɛ̂glà	I ɓugajɔp	0
+bas_CM	d/M/yyyy HH:mm	I bikɛ̂glà	I ɓugajɔp	0
+be	d.MM.yy HH:mm	AM	PM	0
+be_BY	d.MM.yy HH:mm	AM	PM	0
+bem	dd/MM/yyyy h:mm Ap	uluchelo	akasuba	0
+bem_ZM	dd/MM/yyyy h:mm Ap	uluchelo	akasuba	0
+bez	dd/MM/yyyy HH:mm	pamilau	pamunyi	0
+bez_TZ	dd/MM/yyyy HH:mm	pamilau	pamunyi	0
+bg	d.MM.yy 'г'. H:mm	пр.об.	сл.об.	0
+bg_BG	d.MM.yy 'г'. H:mm	пр.об.	сл.об.	0
+bgc	yyyy-MM-dd h:mm Ap	तडके	सांझ	०
+bgc_IN	yyyy-MM-dd h:mm Ap	तडके	सांझ	०
+bgn	yyyy-MM-dd HH:mm	AM	PM	۰
+bgn_AE	yyyy-MM-dd HH:mm	AM	PM	۰
+bgn_AF	yyyy-MM-dd HH:mm	AM	PM	۰
+bgn_IR	yyyy-MM-dd HH:mm	AM	PM	۰
+bgn_OM	yyyy-MM-dd HH:mm	AM	PM	۰
+bgn_PK	yyyy-MM-dd HH:mm	AM	PM	۰
+bho	yyyy-MM-dd h:mm Ap	भोर	सांझ	०
+bho_IN	yyyy-MM-dd h:mm Ap	भोर	सांझ	०
+blo	M/d/yyyy HH:mm	ʊshilè kʊboɖu	ʊshilè kʊsasʊ	0
+blo_BJ	M/d/yyyy HH:mm	ʊshilè kʊboɖu	ʊshilè kʊsasʊ	0
+blt	yyyy-MM-dd HH:mm	AM	PM	0
+blt_VN	yyyy-MM-dd HH:mm	AM	PM	0
+bm	d/M/yyyy HH:mm	AM	PM	0
+bm_ML	d/M/yyyy HH:mm	AM	PM	0
+bn	d/M/yy h:mm Ap	AM	PM	০
+bn_BD	d/M/yy h:mm Ap	AM	PM	০
+bn_IN	d/M/yy h:mm Ap	AM	PM	০
+bo	yyyy-MM-dd HH:mm	སྔ་དྲོ་	ཕྱི་དྲོ་	0
+bo_CN	yyyy-MM-dd HH:mm	སྔ་དྲོ་	ཕྱི་དྲོ་	0
+bo_IN	yyyy-MM-dd h:mm Ap	སྔ་དྲོ་	ཕྱི་དྲོ་	0
+br	dd/MM/yyyy HH:mm	A.M.	G.M.	0
+br_FR	dd/MM/yyyy HH:mm	A.M.	G.M.	0
+brx	dd-MM-yyyy Ap नि h:mm	फुं	बेलासे	0
+brx_IN	dd-MM-yyyy Ap नि h:mm	फुं	बेलासे	0
+bs	d. M. yyyy. HH:mm	prijepodne	popodne	0
+bs_BA	d. M. yyyy. HH:mm	prijepodne	popodne	0
+bss	yyyy-MM-dd HH:mm	AM	PM	0
+bss_CM	yyyy-MM-dd HH:mm	AM	PM	0
+byn	dd/MM/yy h:mm Ap	AM	PM	0
+byn_ER	dd/MM/yy h:mm Ap	AM	PM	0
+ca	d/M/yy H:mm	a. m.	p. m.	0
+ca_AD	d/M/yy H:mm	a. m.	p. m.	0
+ca_ES	d/M/yy H:mm	a. m.	p. m.	0
+ca_FR	d/M/yy H:mm	a. m.	p. m.	0
+ca_IT	d/M/yy H:mm	a. m.	p. m.	0
+cch	yy/MM/dd HH:mm	AM	PM	0
+cch_NG	yy/MM/dd HH:mm	AM	PM	0
+ccp	d/M/yy h:mm Ap	AM	PM	𑄶
+ccp_BD	d/M/yy h:mm Ap	AM	PM	𑄶
+ccp_IN	d/M/yy h:mm Ap	AM	PM	𑄶
+ce	yyyy-MM-dd HH:mm	AM	PM	0
+ce_RU	yyyy-MM-dd HH:mm	AM	PM	0
+ceb	M/d/yy h:mm Ap	AM	PM	0
+ceb_PH	M/d/yy h:mm Ap	AM	PM	0
+cgg	dd/MM/yyyy HH:mm	AM	PM	0
+cgg_UG	dd/MM/yyyy HH:mm	AM	PM	0
+chr	M/d/yy h:mm Ap	ᏌᎾᎴ	ᏒᎯᏱᎢᏗᏢ	0
+chr_US	M/d/yy h:mm Ap	ᏌᎾᎴ	ᏒᎯᏱᎢᏗᏢ	0
+cic	M/d/yy h:mm Ap	AM	PM	0
+cic_US	M/d/yy h:mm Ap	AM	PM	0
+ckb	yyyy-MM-dd h:mm Ap	ب.ن	د.ن	٠
+ckb_IQ	yyyy-MM-dd h:mm Ap	ب.ن	د.ن	٠
+ckb_IR	yyyy-MM-dd HH:mm	ب.ن	د.ن	٠
+co	dd/MM/yyyy HH:mm	AM	PM	0
+co_FR	dd/MM/yyyy HH:mm	AM	PM	0
+cs	dd.MM.yy H:mm	dop.	odp.	0
+cs_CZ	dd.MM.yy H:mm	dop.	odp.	0
+csw	yyyy-MM-dd h:mm Ap	ᐁᒼ	ᐲᒼ	0
+csw_CA	yyyy-MM-dd h:mm Ap	ᐁᒼ	ᐲᒼ	0
+cu	yyyy.MM.dd HH:mm	AM	PM	0
+cu_RU	yyyy.MM.dd HH:mm	AM	PM	0
+cv	dd.MM.yyyy HH:mm	AM	PM	0
+cv_RU	dd.MM.yyyy HH:mm	AM	PM	0
+cy	dd/MM/yy HH:mm	yb	yh	0
+cy_GB	dd/MM/yy HH:mm	yb	yh	0
+da	dd.MM.yyyy HH.mm	AM	PM	0
+da_DK	dd.MM.yyyy HH.mm	AM	PM	0
+da_GL	dd.MM.yyyy HH.mm	AM	PM	0
+dav	dd/MM/yyyy HH:mm	Luma lwa K	luma lwa p	0
+dav_KE	dd/MM/yyyy HH:mm	Luma lwa K	luma lwa p	0
+de	dd.MM.yy HH:mm	AM	PM	0
+de_AT	dd.MM.yy HH:mm	AM	PM	0
+de_BE	dd.MM.yy HH:mm	AM	PM	0
+de_CH	dd.MM.yy HH:mm	AM	PM	0
+de_DE	dd.MM.yy HH:mm	AM	PM	0
+de_IT	dd.MM.yy HH:mm	AM	PM	0
+de_LI	dd.MM.yy HH:mm	AM	PM	0
+de_LU	dd.MM.yy HH:mm	AM	PM	0
+dje	d/M/yyyy HH:mm	Subbaahi	Zaarikay b	0
+dje_NE	d/M/yyyy HH:mm	Subbaahi	Zaarikay b	0
+doi	d/M/yy h:mm Ap	सवेर	दपैहर बाद	0
+doi_IN	d/M/yy h:mm Ap	सवेर	दपैहर बाद	0
+dsb	d.M.yy H:mm	dopołdnja	wótpołdnja	0
+dsb_DE	d.M.yy H:mm	dopołdnja	wótpołdnja	0
+dua	d/M/yyyy HH:mm	idiɓa	ebyámu	0
+dua_CM	d/M/yyyy HH:mm	idiɓa	ebyámu	0
+dv	d-M-yy HH:mm	AM	PM	0
+dv_MV	d-M-yy HH:mm	AM	PM	0
+dyo	d/M/yyyy HH:mm	AM	PM	0
+dyo_SN	d/M/yyyy HH:mm	AM	PM	0
+dz	yyyy-MM-dd ཆུ་ཚོད་ h སྐར་མ་ mm Ap	སྔ་ཆ་	ཕྱི་ཆ་	༠
+dz_BT	yyyy-MM-dd ཆུ་ཚོད་ h སྐར་མ་ mm Ap	སྔ་ཆ་	ཕྱི་ཆ་	༠
+ebu	dd/MM/yyyy HH:mm	KI	UT	0
+ebu_KE	dd/MM/yyyy HH:mm	KI	UT	0
+ee	M/d/yy Ap 'ga' h:mm	ŋdi	ɣetrɔ	0
+ee_GH	M/d/yy Ap 'ga' h:mm	ŋdi	ɣetrɔ	0
+ee_TG	M/d/yy HH:mm	ŋdi	ɣetrɔ	0
+el	d/M/yy h:mm Ap	π.μ.	μ.μ.	0
+el_CY	d/M/yy h:mm Ap	π.μ.	μ.μ.	0
+el_GR	d/M/yy h:mm Ap	π.μ.	μ.μ.	0
+en	M/d/yy h:mm Ap	AM	PM	0
+en_001	dd/MM/yyyy h:mm Ap	am	pm	0
+en_150	dd/MM/yyyy HH:mm	am	pm	0
+en_AE	dd/MM/yyyy h:mm Ap	AM	PM	0
+en_AG	dd/MM/yyyy h:mm Ap	am	pm	0
+en_AI	dd/MM/yyyy HH:mm	am	pm	0
+en_AS	M/d/yy h:mm Ap	AM	PM	0
+en_AT	dd/MM/yyyy HH:mm	am	pm	0
+en_AU	d/M/yy h:mm Ap	am	pm	0
+en_BB	dd/MM/yyyy h:mm Ap	am	pm	0
+en_BE	dd/MM/yy HH:mm	am	pm	0
+en_BI	M/d/yy HH:mm	AM	PM	0
+en_BM	dd/MM/yyyy h:mm Ap	am	pm	0
+en_BS	dd/MM/yyyy h:mm Ap	am	pm	0
+en_BW	dd/MM/yy HH:mm	am	pm	0
+en_BZ	dd/MM/yy HH:mm	am	pm	0
+en_CA	yyyy-MM-dd h:mm Ap	a.m.	p.m.	0
+en_CC	dd/MM/yyyy HH:mm	am	pm	0
+en_CH	dd.MM.yyyy HH:mm	am	pm	0
+en_CK	dd/MM/yyyy HH:mm	am	pm	0
+en_CM	dd/MM/yyyy HH:mm	am	pm	0
+en_CX	dd/MM/yyyy HH:mm	am	pm	0
+en_CY	dd/MM/yyyy h:mm Ap	am	pm	0
+en_DE	dd/MM/yyyy HH:mm	am	pm	0
+en_DG	dd/MM/yyyy HH:mm	am	pm	0
+en_DK	dd/MM/yyyy HH.mm	am	pm	0
+en_DM	dd/MM/yyyy h:mm Ap	am	pm	0
+en_ER	dd/MM/yyyy h:mm Ap	am	pm	0
+en_FI	dd/MM/yyyy H.mm	am	pm	0
+en_FJ	dd/MM/yyyy h:mm Ap	am	pm	0
+en_FK	dd/MM/yyyy HH:mm	am	pm	0
+en_FM	dd/MM/yyyy h:mm Ap	am	pm	0
+en_GB	dd/MM/yyyy HH:mm	am	pm	0
+en_GD	dd/MM/yyyy h:mm Ap	am	pm	0
+en_GG	dd/MM/yyyy HH:mm	am	pm	0
+en_GH	dd/MM/yyyy h:mm Ap	am	pm	0
+en_GI	dd/MM/yyyy HH:mm	am	pm	0
+en_GM	dd/MM/yyyy h:mm Ap	am	pm	0
+en_GU	M/d/yy h:mm Ap	AM	PM	0
+en_GY	dd/MM/yyyy h:mm Ap	am	pm	0
+en_HK	d/M/yyyy h:mm Ap	am	pm	0
+en_ID	dd/MM/yyyy HH.mm	am	pm	0
+en_IE	dd/MM/yyyy HH:mm	a.m.	p.m.	0
+en_IL	dd/MM/yyyy H:mm	am	pm	0
+en_IM	dd/MM/yyyy HH:mm	am	pm	0
+en_IN	dd/MM/yy h:mm Ap	am	pm	0
+en_IO	dd/MM/yyyy HH:mm	am	pm	0
+en_JE	dd/MM/yyyy HH:mm	am	pm	0
+en_JM	d/M/yy h:mm Ap	am	pm	0
+en_KE	dd/MM/yyyy HH:mm	am	pm	0
+en_KI	dd/MM/yyyy h:mm Ap	am	pm	0
+en_KN	dd/MM/yyyy h:mm Ap	am	pm	0
+en_KY	dd/MM/yyyy h:mm Ap	am	pm	0
+en_LC	dd/MM/yyyy h:mm Ap	am	pm	0
+en_LR	dd/MM/yyyy h:mm Ap	am	pm	0
+en_LS	dd/MM/yyyy h:mm Ap	am	pm	0
+en_MG	dd/MM/yyyy HH:mm	am	pm	0
+en_MH	M/d/yy h:mm Ap	AM	PM	0
+en_MO	dd/MM/yyyy h:mm Ap	am	pm	0
+en_MP	M/d/yy h:mm Ap	AM	PM	0
+en_MS	dd/MM/yyyy HH:mm	am	pm	0
+en_MT	dd/MM/yyyy HH:mm	am	pm	0
+en_MU	dd/MM/yyyy HH:mm	am	pm	0
+en_MV	d-M-yy HH:mm	am	pm	0
+en_MW	dd/MM/yyyy h:mm Ap	am	pm	0
+en_MY	dd/MM/yyyy h:mm Ap	am	pm	0
+en_NA	dd/MM/yyyy h:mm Ap	am	pm	0
+en_NF	dd/MM/yyyy HH:mm	am	pm	0
+en_NG	dd/MM/yyyy HH:mm	am	pm	0
+en_NL	dd/MM/yyyy HH:mm	am	pm	0
+en_NR	dd/MM/yyyy HH:mm	am	pm	0
+en_NU	dd/MM/yyyy HH:mm	am	pm	0
+en_NZ	dd/MM/yyyy h:mm Ap	am	pm	0
+en_PG	dd/MM/yyyy h:mm Ap	am	pm	0
+en_PH	M/d/yy h:mm Ap	AM	PM	0
+en_PK	dd/MM/yyyy h:mm Ap	am	pm	0
+en_PN	dd/MM/yyyy HH:mm	am	pm	0
+en_PR	M/d/yy h:mm Ap	AM	PM	0
+en_PW	dd/MM/yyyy h:mm Ap	am	pm	0
+en_RW	dd/MM/yyyy HH:mm	am	pm	0
+en_SB	dd/MM/yyyy h:mm Ap	am	pm	0
+en_SC	dd/MM/yyyy HH:mm	am	pm	0
+en_SD	dd/MM/yyyy h:mm Ap	am	pm	0
+en_SE	yyyy-MM-dd HH:mm	am	pm	0
+en_SG	d/M/yy h:mm Ap	am	pm	0
+en_SH	dd/MM/yyyy HH:mm	am	pm	0
+en_SI	dd/MM/yyyy HH:mm	am	pm	0
+en_SL	dd/MM/yyyy h:mm Ap	am	pm	0
+en_SS	dd/MM/yyyy h:mm Ap	am	pm	0
+en_SX	dd/MM/yyyy HH:mm	am	pm	0
+en_SZ	dd/MM/yyyy h:mm Ap	am	pm	0
+en_TC	dd/MM/yyyy h:mm Ap	am	pm	0
+en_TK	dd/MM/yyyy HH:mm	am	pm	0
+en_TO	dd/MM/yyyy h:mm Ap	am	pm	0
+en_TT	dd/MM/yyyy h:mm Ap	am	pm	0
+en_TV	dd/MM/yyyy HH:mm	am	pm	0
+en_TZ	dd/MM/yyyy HH:mm	am	pm	0
+en_UG	dd/MM/yyyy HH:mm	am	pm	0
+en_UM	M/d/yy h:mm Ap	AM	PM	0
+en_US	M/d/yy h:mm Ap	AM	PM	0
+en_VC	dd/MM/yyyy h:mm Ap	am	pm	0
+en_VG	dd/MM/yyyy h:mm Ap	am	pm	0
+en_VI	M/d/yy h:mm Ap	AM	PM	0
+en_VU	dd/MM/yyyy h:mm Ap	am	pm	0
+en_WS	dd/MM/yyyy h:mm Ap	am	pm	0
+en_ZA	yyyy/MM/dd HH:mm	am	pm	0
+en_ZM	dd/MM/yyyy h:mm Ap	am	pm	0
+en_ZW	d/M/yyyy HH:mm	am	pm	0
+eo	yy-MM-dd HH:mm	atm	ptm	0
+eo_001	yy-MM-dd HH:mm	atm	ptm	0
+es	d/M/yy H:mm	a. m.	p. m.	0
+es_419	d/M/yy h:mm Ap	a.m.	p.m.	0
+es_AR	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_BO	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_BR	d/M/yy HH:mm	a.m.	p.m.	0
+es_BZ	d/M/yy HH:mm	a.m.	p.m.	0
+es_CL	dd-MM-yy h:mm Ap	a. m.	p. m.	0
+es_CO	d/MM/yy h:mm Ap	a. m.	p. m.	0
+es_CR	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_CU	d/M/yy h:mm Ap	a.m.	p.m.	0
+es_DO	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_EA	d/M/yy H:mm	a. m.	p. m.	0
+es_EC	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_ES	d/M/yy H:mm	a. m.	p. m.	0
+es_GQ	d/M/yy H:mm	a. m.	p. m.	0
+es_GT	d/MM/yy h:mm Ap	a. m.	p. m.	0
+es_HN	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_IC	d/M/yy H:mm	a. m.	p. m.	0
+es_MX	dd/MM/yy h:mm Ap	a.m.	p.m.	0
+es_NI	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_PA	MM/dd/yy h:mm Ap	a. m.	p. m.	0
+es_PE	d/MM/yy h:mm Ap	a. m.	p. m.	0
+es_PH	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_PR	MM/dd/yy h:mm Ap	a. m.	p. m.	0
+es_PY	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_SV	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_US	d/M/yyyy h:mm Ap	a.m.	p.m.	0
+es_UY	d/M/yy h:mm Ap	a. m.	p. m.	0
+es_VE	d/M/yy h:mm Ap	a. m.	p. m.	0
+et	dd.MM.yy HH:mm	AM	PM	0
+et_EE	dd.MM.yy HH:mm	AM	PM	0
+eu	yy/M/d HH:mm	AM	PM	0
+eu_ES	yy/M/d HH:mm	AM	PM	0
+ewo	d/M/yyyy HH:mm	kíkíríg	ngəgógəle	0
+ewo_CM	d/M/yyyy HH:mm	kíkíríg	ngəgógəle	0
+fa	yyyy/M/d H:mm	قبل‌ازظهر	بعدازظهر	۰
+fa_AF	yyyy/M/d H:mm	قبل‌ازظهر	بعدازظهر	۰
+fa_IR	yyyy/M/d H:mm	قبل‌ازظهر	بعدازظهر	۰
+ff	d/M/yyyy HH:mm	subaka	kikiiɗe	0
+ff_BF	d/M/yyyy HH:mm	subaka	kikiiɗe	0
+ff_CM	d/M/yyyy HH:mm	subaka	kikiiɗe	0
+ff_GH	d/M/yyyy h:mm Ap	subaka	kikiiɗe	0
+ff_GM	d/M/yyyy h:mm Ap	subaka	kikiiɗe	0
+ff_GN	d/M/yyyy HH:mm	subaka	kikiiɗe	0
+ff_GW	d/M/yyyy HH:mm	subaka	kikiiɗe	0
+ff_LR	d/M/yyyy h:mm Ap	subaka	kikiiɗe	0
+ff_MR	d/M/yyyy h:mm Ap	subaka	kikiiɗe	0
+ff_NE	d/M/yyyy HH:mm	subaka	kikiiɗe	0
+ff_NG	d/M/yyyy HH:mm	subaka	kikiiɗe	0
+ff_SL	d/M/yyyy h:mm Ap	subaka	kikiiɗe	0
+ff_SN	d/M/yyyy HH:mm	subaka	kikiiɗe	0
+fi	d.M.yyyy H.mm	ap.	ip.	0
+fi_FI	d.M.yyyy H.mm	ap.	ip.	0
+fil	M/d/yy h:mm Ap	AM	PM	0
+fil_PH	M/d/yy h:mm Ap	AM	PM	0
+fo	dd.MM.yy HH:mm	AM	PM	0
+fo_DK	dd.MM.yy HH:mm	AM	PM	0
+fo_FO	dd.MM.yy HH:mm	AM	PM	0
+fr	dd/MM/yyyy HH:mm	AM	PM	0
+fr_BE	d/MM/yy HH:mm	AM	PM	0
+fr_BF	dd/MM/yyyy HH:mm	AM	PM	0
+fr_BI	dd/MM/yyyy HH:mm	AM	PM	0
+fr_BJ	dd/MM/yyyy HH:mm	AM	PM	0
+fr_BL	dd/MM/yyyy HH:mm	AM	PM	0
+fr_CA	yyyy-MM-dd HH 'h' mm	a.m.	p.m.	0
+fr_CD	dd/MM/yyyy HH:mm	AM	PM	0
+fr_CF	dd/MM/yyyy HH:mm	AM	PM	0
+fr_CG	dd/MM/yyyy HH:mm	AM	PM	0
+fr_CH	dd.MM.yy HH:mm	AM	PM	0
+fr_CI	dd/MM/yyyy HH:mm	AM	PM	0
+fr_CM	dd/MM/yyyy HH:mm	matin	soir	0
+fr_DJ	dd/MM/yyyy h:mm Ap	AM	PM	0
+fr_DZ	dd/MM/yyyy h:mm Ap	AM	PM	0
+fr_FR	dd/MM/yyyy HH:mm	AM	PM	0
+fr_GA	dd/MM/yyyy HH:mm	AM	PM	0
+fr_GF	dd/MM/yyyy HH:mm	AM	PM	0
+fr_GN	dd/MM/yyyy HH:mm	AM	PM	0
+fr_GP	dd/MM/yyyy HH:mm	AM	PM	0
+fr_GQ	dd/MM/yyyy HH:mm	AM	PM	0
+fr_HT	dd/MM/yyyy HH:mm	AM	PM	0
+fr_KM	dd/MM/yyyy HH:mm	AM	PM	0
+fr_LU	dd/MM/yyyy HH:mm	AM	PM	0
+fr_MA	dd/MM/yyyy HH:mm	a.m.	p.m.	0
+fr_MC	dd/MM/yyyy HH:mm	AM	PM	0
+fr_MF	dd/MM/yyyy HH:mm	AM	PM	0
+fr_MG	dd/MM/yyyy HH:mm	AM	PM	0
+fr_ML	dd/MM/yyyy HH:mm	AM	PM	0
+fr_MQ	dd/MM/yyyy HH:mm	AM	PM	0
+fr_MR	dd/MM/yyyy h:mm Ap	AM	PM	0
+fr_MU	dd/MM/yyyy HH:mm	AM	PM	0
+fr_NC	dd/MM/yyyy HH:mm	AM	PM	0
+fr_NE	dd/MM/yyyy HH:mm	AM	PM	0
+fr_PF	dd/MM/yyyy HH:mm	AM	PM	0
+fr_PM	dd/MM/yyyy HH:mm	AM	PM	0
+fr_RE	dd/MM/yyyy HH:mm	AM	PM	0
+fr_RW	dd/MM/yyyy HH:mm	AM	PM	0
+fr_SC	dd/MM/yyyy HH:mm	AM	PM	0
+fr_SN	dd/MM/yyyy HH:mm	AM	PM	0
+fr_SY	dd/MM/yyyy h:mm Ap	AM	PM	0
+fr_TD	dd/MM/yyyy h:mm Ap	AM	PM	0
+fr_TG	dd/MM/yyyy HH:mm	AM	PM	0
+fr_TN	dd/MM/yyyy h:mm Ap	AM	PM	0
+fr_VU	dd/MM/yyyy h:mm Ap	AM	PM	0
+fr_WF	dd/MM/yyyy HH:mm	AM	PM	0
+fr_YT	dd/MM/yyyy HH:mm	AM	PM	0
+frr	dd/MM/yy HH:mm	AM	PM	0
+frr_DE	dd/MM/yy HH:mm	AM	PM	0
+fur	dd/MM/yy HH:mm	a.	p.	0
+fur_IT	dd/MM/yy HH:mm	a.	p.	0
+fy	dd-MM-yy HH:mm	AM	PM	0
+fy_NL	dd-MM-yy HH:mm	AM	PM	0
+ga	dd/MM/yyyy HH:mm	r.n.	i.n.	0
+ga_GB	dd/MM/yyyy HH:mm	r.n.	i.n.	0
+ga_IE	dd/MM/yyyy HH:mm	r.n.	i.n.	0
+gaa	M/d/yy h:mm Ap	LEEBI	SHWANE	0
+gaa_GH	M/d/yy h:mm Ap	LEEBI	SHWANE	0
+gd	dd/MM/yyyy HH:mm	m	f	0
+gd_GB	dd/MM/yyyy HH:mm	m	f	0
+gez	dd/MM/yy h:mm Ap	AM	PM	0
+gez_ER	dd/MM/yy h:mm Ap	AM	PM	0
+gez_ET	dd/MM/yy h:mm Ap	AM	PM	0
+gl	dd/MM/yy HH:mm	a.m.	p.m.	0
+gl_ES	dd/MM/yy HH:mm	a.m.	p.m.	0
+gn	yyyy-MM-dd HH:mm	AM	PM	0
+gn_PY	yyyy-MM-dd HH:mm	AM	PM	0
+gsw	dd.MM.yy HH:mm	am Vormittag	am Namittag	0
+gsw_CH	dd.MM.yy HH:mm	am Vormittag	am Namittag	0
+gsw_FR	dd.MM.yy HH:mm	am Vormittag	am Namittag	0
+gsw_LI	dd.MM.yy HH:mm	am Vormittag	am Namittag	0
+gu	d/M/yy hh:mm Ap	AM	PM	0
+gu_IN	d/M/yy hh:mm Ap	AM	PM	0
+guz	dd/MM/yyyy HH:mm	Mambia	Mog	0
+guz_KE	dd/MM/yyyy HH:mm	Mambia	Mog	0
+gv	dd/MM/yy HH:mm	a.m.	p.m.	0
+gv_IM	dd/MM/yy HH:mm	a.m.	p.m.	0
+ha	d/M/yy HH:mm	Safiya	Yamma	0
+ha_GH	d/M/yy h:mm Ap	Safiya	Yamma	0
+ha_NE	d/M/yy HH:mm	Safiya	Yamma	0
+ha_NG	d/M/yy HH:mm	Safiya	Yamma	0
+ha_SD	yyyy-MM-dd HH:mm	AM	PM	0
+haw	d/M/yy h:mm Ap	AM	PM	0
+haw_US	d/M/yy h:mm Ap	AM	PM	0
+he	d.M.yyyy H:mm	AM	PM	0
+he_IL	d.M.yyyy H:mm	AM	PM	0
+hi	d/M/yy h:mm Ap	am	pm	0
+hi_IN	d/M/yy h:mm Ap	am	pm	0
+hr	dd. MM. yyyy. HH:mm	AM	PM	0
+hr_BA	d. M. yy. HH:mm	AM	PM	0
+hr_HR	dd. MM. yyyy. HH:mm	AM	PM	0
+hsb	d.M.yy H:mm 'hodź'.	dopołdnja	popołdnju	0
+hsb_DE	d.M.yy H:mm 'hodź'.	dopołdnja	popołdnju	0
+hu	yyyy. MM. dd. H:mm	de.	du.	0
+hu_HU	yyyy. MM. dd. H:mm	de.	du.	0
+hy	dd.MM.yy HH:mm	AM	PM	0
+hy_AM	dd.MM.yy HH:mm	AM	PM	0
+ia	dd-MM-yyyy HH:mm	AM	PM	0
+ia_001	dd-MM-yyyy HH:mm	AM	PM	0
+id	dd/MM/yy HH.mm	AM	PM	0
+id_ID	dd/MM/yy HH.mm	AM	PM	0
+ie	d.M.yy HH:mm	ante midí	pos midí	0
+ie_EE	d.M.yy HH:mm	ante midí	pos midí	0
+ig	d/M/yy HH:mm	N’ụtụtụ	N’abali	0
+ig_NG	d/M/yy HH:mm	N’ụtụtụ	N’abali	0
+ii	yyyy-MM-dd HH:mm	ꎸꄑ	ꁯꋒ	0
+ii_CN	yyyy-MM-dd HH:mm	ꎸꄑ	ꁯꋒ	0
+in	dd/MM/yy HH.mm	AM	PM	0
+in_ID	dd/MM/yy HH.mm	AM	PM	0
+io	yyyy-MM-dd HH:mm	AM	PM	0
+io_001	yyyy-MM-dd HH:mm	AM	PM	0
+is	d.M.yyyy HH:mm	f.h.	e.h.	0
+is_IS	d.M.yyyy HH:mm	f.h.	e.h.	0
+it	dd/MM/yy HH:mm	AM	PM	0
+it_CH	dd.MM.yy HH:mm	AM	PM	0
+it_IT	dd/MM/yy HH:mm	AM	PM	0
+it_SM	dd/MM/yy HH:mm	AM	PM	0
+it_VA	dd/MM/yy HH:mm	AM	PM	0
+iu	MM/dd/yyyy h:mm Ap	AM	PM	0
+iu_CA	MM/dd/yyyy h:mm Ap	AM	PM	0
+iw	d.M.yyyy H:mm	AM	PM	0
+iw_IL	d.M.yyyy H:mm	AM	PM	0
+ja	yyyy/MM/dd H:mm	午前	午後	0
+ja_JP	yyyy/MM/dd H:mm	午前	午後	0
+jbo	yyyy-MM-dd HH:mm	AM	PM	0
+jbo_001	yyyy-MM-dd HH:mm	AM	PM	0
+jgo	yyyy-MM-dd HH:mm	mbaꞌmbaꞌ	ŋka mbɔ́t nji	0
+jgo_CM	yyyy-MM-dd HH:mm	mbaꞌmbaꞌ	ŋka mbɔ́t nji	0
+jmc	dd/MM/yyyy HH:mm	utuko	kyiukonyi	0
+jmc_TZ	dd/MM/yyyy HH:mm	utuko	kyiukonyi	0
+jv	dd-MM-yyyy HH:mm	Isuk	Wengi	0
+jv_ID	dd-MM-yyyy HH:mm	Isuk	Wengi	0
+ka	dd.MM.yy HH:mm	AM	PM	0
+ka_GE	dd.MM.yy HH:mm	AM	PM	0
+kaa	yyyy-MM-dd HH:mm	AM	PM	0
+kaa_UZ	yyyy-MM-dd HH:mm	AM	PM	0
+kab	d/M/yyyy h:mm Ap	n tufat	n tmeddit	0
+kab_DZ	d/M/yyyy h:mm Ap	n tufat	n tmeddit	0
+kaj	yy/MM/dd HH:mm	AM	PM	0
+kaj_NG	yy/MM/dd HH:mm	AM	PM	0
+kam	dd/MM/yyyy HH:mm	Ĩyakwakya	Ĩyawĩoo	0
+kam_KE	dd/MM/yyyy HH:mm	Ĩyakwakya	Ĩyawĩoo	0
+kcg	yy/MM/dd HH:mm	AM	PM	0
+kcg_NG	yy/MM/dd HH:mm	AM	PM	0
+kde	dd/MM/yyyy HH:mm	Muhi	Chilo	0
+kde_TZ	dd/MM/yyyy HH:mm	Muhi	Chilo	0
+kea	dd/MM/yyyy HH:mm	am	pm	0
+kea_CV	dd/MM/yyyy HH:mm	am	pm	0
+ken	yyyy-MM-dd HH:mm	AM	PM	0
+ken_CM	yyyy-MM-dd HH:mm	AM	PM	0
+kgp	dd/MM/yyyy HH:mm	AM	PM	0
+kgp_BR	dd/MM/yyyy HH:mm	AM	PM	0
+khq	d/M/yyyy HH:mm	Adduha	Aluula	0
+khq_ML	d/M/yyyy HH:mm	Adduha	Aluula	0
+ki	dd/MM/yyyy HH:mm	Kiroko	Hwaĩ-inĩ	0
+ki_KE	dd/MM/yyyy HH:mm	Kiroko	Hwaĩ-inĩ	0
+kk	dd.MM.yy HH:mm	AM	PM	0
+kk_CN	dd-MM-yyyy HH:mm	AM	PM	0
+kk_KZ	dd.MM.yy HH:mm	AM	PM	0
+kkj	dd/MM yyyy HH:mm	AM	PM	0
+kkj_CM	dd/MM yyyy HH:mm	AM	PM	0
+kl	yyyy-MM-dd HH.mm	AM	PM	0
+kl_GL	yyyy-MM-dd HH.mm	AM	PM	0
+kln	dd/MM/yyyy HH:mm	karoon	kooskoliny	0
+kln_KE	dd/MM/yyyy HH:mm	karoon	kooskoliny	0
+km	d/M/yy h:mm Ap	AM	PM	0
+km_KH	d/M/yy h:mm Ap	AM	PM	0
+kn	d/M/yy hh:mm Ap	AM	PM	0
+kn_IN	d/M/yy hh:mm Ap	AM	PM	0
+ko	yy. M. d. Ap h:mm	오전	오후	0
+ko_CN	yy. M. d. HH:mm	오전	오후	0
+ko_KP	yy. M. d. Ap h:mm	오전	오후	0
+ko_KR	yy. M. d. Ap h:mm	오전	오후	0
+kok	d-M-yy h:mm Ap	सकाळीं	सांजे	0
+kok_IN	d-M-yy h:mm Ap	सकाळीं	सांजे	0
+kpe	yyyy-MM-dd h:mm Ap	AM	PM	0
+kpe_GN	yyyy-MM-dd HH:mm	AM	PM	0
+kpe_LR	yyyy-MM-dd h:mm Ap	AM	PM	0
+ks	M/d/yy h:mm Ap	اے ایم	پی ایم	۰
+ks_IN	M/d/yy h:mm Ap	اے ایم	پی ایم	۰
+ksb	dd/MM/yyyy HH:mm	makeo	nyiaghuo	0
+ksb_TZ	dd/MM/yyyy HH:mm	makeo	nyiaghuo	0
+ksf	d/M/yyyy HH:mm	sárúwá	cɛɛ́nko	0
+ksf_CM	d/M/yyyy HH:mm	sárúwá	cɛɛ́nko	0
+ksh	d. M. yyyy HH:mm	Uhr vörmiddaachs	Uhr nommendaachs	0
+ksh_DE	d. M. yyyy HH:mm	Uhr vörmiddaachs	Uhr nommendaachs	0
+ku	dd.MM.yyyy HH:mm	BN	PN	0
+ku_TR	dd.MM.yyyy HH:mm	BN	PN	0
+kw	dd/MM/yyyy HH:mm	a.m.	p.m.	0
+kw_GB	dd/MM/yyyy HH:mm	a.m.	p.m.	0
+kxv	d/M/yy h:mm Ap	am	pm	0
+kxv_IN	d/M/yy h:mm Ap	am	pm	0
+ky	d/M/yy HH:mm	таңкы	түштөн кийинки	0
+ky_KG	d/M/yy HH:mm	таңкы	түштөн кийинки	0
+la	d M yyyy HH:mm	AM	PM	0
+la_VA	d M yyyy HH:mm	AM	PM	0
+lag	dd/MM/yyyy HH:mm	TOO	MUU	0
+lag_TZ	dd/MM/yyyy HH:mm	TOO	MUU	0
+lb	dd.MM.yy HH:mm	moies	nomëttes	0
+lb_LU	dd.MM.yy HH:mm	moies	nomëttes	0
+lg	dd/MM/yyyy HH:mm	AM	PM	0
+lg_UG	dd/MM/yyyy HH:mm	AM	PM	0
+lij	dd/MM/yy HH:mm	AM	PM	0
+lij_IT	dd/MM/yy HH:mm	AM	PM	0
+lkt	M/d/yy h:mm Ap	AM	PM	0
+lkt_US	M/d/yy h:mm Ap	AM	PM	0
+ln	d/M/yyyy HH:mm	ntɔ́ngɔ́	mpókwa	0
+ln_AO	d/M/yyyy HH:mm	ntɔ́ngɔ́	mpókwa	0
+ln_CD	d/M/yyyy HH:mm	ntɔ́ngɔ́	mpókwa	0
+ln_CF	d/M/yyyy HH:mm	ntɔ́ngɔ́	mpókwa	0
+ln_CG	d/M/yyyy HH:mm	ntɔ́ngɔ́	mpókwa	0
+lo	d/M/yyyy H:mm	ກ່ອນທ່ຽງ	ຫຼັງທ່ຽງ	0
+lo_LA	d/M/yyyy H:mm	ກ່ອນທ່ຽງ	ຫຼັງທ່ຽງ	0
+lrc	yyyy-MM-dd HH:mm	AM	PM	۰
+lrc_IQ	yyyy-MM-dd h:mm Ap	AM	PM	۰
+lrc_IR	yyyy-MM-dd HH:mm	AM	PM	۰
+lt	yyyy-MM-dd HH:mm	priešpiet	popiet	0
+lt_LT	yyyy-MM-dd HH:mm	priešpiet	popiet	0
+lu	d/M/yyyy HH:mm	Dinda	Dilolo	0
+lu_CD	d/M/yyyy HH:mm	Dinda	Dilolo	0
+luo	dd/MM/yyyy HH:mm	OD	OT	0
+luo_KE	dd/MM/yyyy HH:mm	OD	OT	0
+luy	dd/MM/yyyy HH:mm	a.m.	p.m.	0
+luy_KE	dd/MM/yyyy HH:mm	a.m.	p.m.	0
+lv	dd.MM.yy HH:mm	priekšpusdienā	pēcpusdienā	0
+lv_LV	dd.MM.yy HH:mm	priekšpusdienā	pēcpusdienā	0
+mai	d/M/yy h:mm Ap	भोर	सांझ	0
+mai_IN	d/M/yy h:mm Ap	भोर	सांझ	0
+mas	dd/MM/yyyy HH:mm	Ɛnkakɛnyá	Ɛndámâ	0
+mas_KE	dd/MM/yyyy HH:mm	Ɛnkakɛnyá	Ɛndámâ	0
+mas_TZ	dd/MM/yyyy HH:mm	Ɛnkakɛnyá	Ɛndámâ	0
+mdf	yyyy-MM-dd HH:mm	AM	PM	0
+mdf_RU	yyyy-MM-dd HH:mm	AM	PM	0
+mer	dd/MM/yyyy HH:mm	RŨ	ŨG	0
+mer_KE	dd/MM/yyyy HH:mm	RŨ	ŨG	0
+mfe	d/M/yyyy HH:mm	AM	PM	0
+mfe_MU	d/M/yyyy HH:mm	AM	PM	0
+mg	yyyy-MM-dd HH:mm	AM	PM	0
+mg_MG	yyyy-MM-dd HH:mm	AM	PM	0
+mgh	dd/MM/yyyy HH:mm	wichishu	mchochil’l	0
+mgh_MZ	dd/MM/yyyy HH:mm	wichishu	mchochil’l	0
+mgo	yyyy-MM-dd HH:mm	AM	PM	0
+mgo_CM	yyyy-MM-dd HH:mm	AM	PM	0
+mi	dd-MM-yyyy h:mm Ap	AM	PM	0
+mi_NZ	dd-MM-yyyy h:mm Ap	AM	PM	0
+mk	d.M.yy HH:mm	претпл.	попл.	0
+mk_MK	d.M.yy HH:mm	претпл.	попл.	0
+ml	d/M/yy h:mm Ap	AM	PM	0
+ml_IN	d/M/yy h:mm Ap	AM	PM	0
+mn	yyyy.MM.dd HH:mm	ү.ө.	ү.х.	0
+mn_CN	yyyy-MM-dd HH:mm	AM	PM	0
+mn_MN	yyyy.MM.dd HH:mm	ү.ө.	ү.х.	0
+mni	d/M/yy h:mm Ap	এ এম	পি এম	০
+mni_IN	d/M/yy h:mm Ap	এ এম	পি এম	০
+moh	yyyy-MM-dd h:mm Ap	AM	PM	0
+moh_CA	yyyy-MM-dd h:mm Ap	AM	PM	0
+mr	d/M/yy h:mm Ap	AM	PM	०
+mr_IN	d/M/yy h:mm Ap	AM	PM	०
+ms	d/MM/yy h:mm Ap	PG	PTG	0
+ms_BN	d/MM/yy h:mm Ap	PG	PTG	0
+ms_ID	dd/MM/yy HH.mm	PG	PTG	0
+ms_MY	d/MM/yy h:mm Ap	PG	PTG	0
+ms_SG	d/MM/yy h:mm Ap	PG	PTG	0
+mt	dd/MM/yyyy HH:mm	AM	PM	0
+mt_MT	dd/MM/yyyy HH:mm	AM	PM	0
+mua	d/M/yyyy HH:mm	comme	lilli	0
+mua_CM	d/M/yyyy HH:mm	comme	lilli	0
+mus	M/d/yy h:mm Ap	AM	PM	0
+mus_US	M/d/yy h:mm Ap	AM	PM	0
+my	d/M/yy H:mm	နံနက်	ညနေ	၀
+my_MM	d/M/yy H:mm	နံနက်	ညနေ	၀
+myv	yyyy-MM-dd HH:mm	AM	PM	0
+myv_RU	yyyy-MM-dd HH:mm	AM	PM	0
+mzn	yyyy-MM-dd HH:mm	AM	PM	۰
+mzn_IR	yyyy-MM-dd HH:mm	AM	PM	۰
+naq	dd/MM/yyyy h:mm Ap	ǁgoagas	ǃuias	0
+naq_NA	dd/MM/yyyy h:mm Ap	ǁgoagas	ǃuias	0
+nb	dd.MM.yyyy HH:mm	a.m.	p.m.	0
+nb_NO	dd.MM.yyyy HH:mm	a.m.	p.m.	0
+nb_SJ	dd.MM.yyyy HH:mm	a.m.	p.m.	0
+nd	dd/MM/yyyy HH:mm	AM	PM	0
+nd_ZW	dd/MM/yyyy HH:mm	AM	PM	0
+nds	d.MM.yy 'Kl'. H.mm	AM	PM	0
+nds_DE	d.MM.yy 'Kl'. H.mm	AM	PM	0
+nds_NL	d.MM.yy 'Kl'. H.mm	AM	PM	0
+ne	yy/M/d HH:mm	पूर्वाह्न	अपराह्न	०
+ne_IN	yy/M/d h:mm Ap	पूर्वाह्न	अपराह्न	०
+ne_NP	yy/M/d HH:mm	पूर्वाह्न	अपराह्न	०
+nl	dd-MM-yyyy HH:mm	a.m.	p.m.	0
+nl_AW	dd-MM-yyyy HH:mm	a.m.	p.m.	0
+nl_BE	d/MM/yyyy HH:mm	a.m.	p.m.	0
+nl_BQ	dd-MM-yyyy HH:mm	a.m.	p.m.	0
+nl_CW	dd-MM-yyyy HH:mm	a.m.	p.m.	0
+nl_NL	dd-MM-yyyy HH:mm	a.m.	p.m.	0
+nl_SR	dd-MM-yyyy HH:mm	a.m.	p.m.	0
+nl_SX	dd-MM-yyyy HH:mm	a.m.	p.m.	0
+nmg	d/M/yyyy HH:mm	maná	kugú	0
+nmg_CM	d/M/yyyy HH:mm	maná	kugú	0
+nn	dd.MM.yyyy HH:mm	f.m.	e.m.	0
+nn_NO	dd.MM.yyyy HH:mm	f.m.	e.m.	0
+nnh	dd/MM/yy HH:mm	mbaʼámbaʼ	ncwònzém	0
+nnh_CM	dd/MM/yy HH:mm	mbaʼámbaʼ	ncwònzém	0
+no	dd.MM.yyyy HH:mm	a.m.	p.m.	0
+no_NO	dd.MM.yyyy HH:mm	a.m.	p.m.	0
+nqo	yyyy-MM-dd HH:mm	ߛ	ߥ	߀
+nqo_GN	yyyy-MM-dd HH:mm	ߛ	ߥ	߀
+nr	yyyy-MM-dd HH:mm	AM	PM	0
+nr_ZA	yyyy-MM-dd HH:mm	AM	PM	0
+nso	yyyy-MM-dd HH:mm	AM	PM	0
+nso_ZA	yyyy-MM-dd HH:mm	AM	PM	0
+nus	d/MM/yyyy h:mm Ap	RW	TŊ	0
+nus_SS	d/MM/yyyy h:mm Ap	RW	TŊ	0
+nv	yyyy-MM-dd HH:mm	AM	PM	0
+nv_US	yyyy-MM-dd HH:mm	AM	PM	0
+ny	yyyy-MM-dd h:mm Ap	AM	PM	0
+ny_MW	yyyy-MM-dd h:mm Ap	AM	PM	0
+nyn	dd/MM/yyyy HH:mm	AM	PM	0
+nyn_UG	dd/MM/yyyy HH:mm	AM	PM	0
+oc	dd/MM/yy H'h'mm	AM	PM	0
+oc_ES	dd/MM/yy H:mm	AM	PM	0
+oc_FR	dd/MM/yy H'h'mm	AM	PM	0
+om	M/d/yy h:mm Ap	WD	WB	0
+om_ET	M/d/yy h:mm Ap	WD	WB	0
+om_KE	M/d/yy HH:mm	WD	WB	0
+or	M/d/yy h:mm Ap	AM	PM	0
+or_IN	M/d/yy h:mm Ap	AM	PM	0
+os	dd.MM.yy HH:mm	ӕмбисбоны размӕ	ӕмбисбоны фӕстӕ	0
+os_GE	dd.MM.yy HH:mm	ӕмбисбоны размӕ	ӕмбисбоны фӕстӕ	0
+os_RU	dd.MM.yy HH:mm	ӕмбисбоны размӕ	ӕмбисбоны фӕстӕ	0
+osa	M/d/yy h:mm Ap	AM	PM	0
+osa_US	M/d/yy h:mm Ap	AM	PM	0
+pa	d/M/yy h:mm Ap	ਪੂ.ਦੁ.	ਬਾ.ਦੁ.	0
+pa_IN	d/M/yy h:mm Ap	ਪੂ.ਦੁ.	ਬਾ.ਦੁ.	0
+pa_PK	dd/MM/yyyy h:mm Ap	AM	PM	۰
+pap	dd-MM-yyyy HH:mm	AM	PM	0
+pap_AW	dd-MM-yyyy HH:mm	AM	PM	0
+pap_CW	dd-MM-yyyy HH:mm	AM	PM	0
+pcm	dd/MM/yyyy HH:mm	Fọ mọ́nin	Fọ ívnin	0
+pcm_NG	dd/MM/yyyy HH:mm	Fọ mọ́nin	Fọ ívnin	0
+pis	yyyy-MM-dd HH:mm	AM	PM	0
+pis_SB	yyyy-MM-dd HH:mm	AM	PM	0
+pl	d.MM.yyyy HH:mm	AM	PM	0
+pl_PL	d.MM.yyyy HH:mm	AM	PM	0
+prg	dd.MM.yy HH:mm	ankstāinan	pa pussideinan	0
+prg_PL	dd.MM.yy HH:mm	ankstāinan	pa pussideinan	0
+ps	yyyy/M/d H:mm	غ.م.	غ.و.	۰
+ps_AF	yyyy/M/d H:mm	غ.م.	غ.و.	۰
+ps_PK	yyyy/M/d h:mm Ap	غ.م.	غ.و.	۰
+pt	dd/MM/yyyy HH:mm	AM	PM	0
+pt_AO	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_BR	dd/MM/yyyy HH:mm	AM	PM	0
+pt_CH	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_CV	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_GQ	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_GW	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_LU	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_MO	dd/MM/yy h:mm Ap	da manhã	da tarde	0
+pt_MZ	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_PT	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_ST	dd/MM/yy HH:mm	da manhã	da tarde	0
+pt_TL	dd/MM/yy HH:mm	da manhã	da tarde	0
+qu	d/M/yy h:mm Ap	a.m.	p.m.	0
+qu_BO	d/M/yy h:mm Ap	a.m.	p.m.	0
+qu_EC	d/M/yy h:mm Ap	a.m.	p.m.	0
+qu_PE	d/M/yy h:mm Ap	a.m.	p.m.	0
+quc	yyyy-MM-dd HH:mm	AM	PM	0
+quc_GT	yyyy-MM-dd HH:mm	AM	PM	0
+raj	yyyy-MM-dd h:mm Ap	सबेरे	सांम	०
+raj_IN	yyyy-MM-dd h:mm Ap	सबेरे	सांम	०
+rhg	yyyy-MM-dd H:mm	AM	PM	0
+rhg_BD	yyyy-MM-dd h:mm Ap	AM	PM	0
+rhg_MM	yyyy-MM-dd H:mm	AM	PM	0
+rm	dd-MM-yy HH:mm	AM	PM	0
+rm_CH	dd-MM-yy HH:mm	AM	PM	0
+rn	d/M/yyyy HH:mm	Z.MU.	Z.MW.	0
+rn_BI	d/M/yyyy HH:mm	Z.MU.	Z.MW.	0
+ro	dd.MM.yyyy HH:mm	a.m.	p.m.	0
+ro_MD	dd.MM.yyyy HH:mm	a.m.	p.m.	0
+ro_RO	dd.MM.yyyy HH:mm	a.m.	p.m.	0
+rof	dd/MM/yyyy HH:mm	kang’ama	kingoto	0
+rof_TZ	dd/MM/yyyy HH:mm	kang’ama	kingoto	0
+ru	dd.MM.yyyy HH:mm	AM	PM	0
+ru_BY	dd.MM.yyyy HH:mm	AM	PM	0
+ru_KG	dd.MM.yyyy HH:mm	AM	PM	0
+ru_KZ	dd.MM.yyyy HH:mm	AM	PM	0
+ru_MD	dd.MM.yyyy HH:mm	AM	PM	0
+ru_RU	dd.MM.yyyy HH:mm	AM	PM	0
+ru_UA	dd.MM.yyyy HH:mm	AM	PM	0
+rw	yyyy-MM-dd HH:mm	AM	PM	0
+rw_RW	yyyy-MM-dd HH:mm	AM	PM	0
+rwk	dd/MM/yyyy HH:mm	utuko	kyiukonyi	0
+rwk_TZ	dd/MM/yyyy HH:mm	utuko	kyiukonyi	0
+sa	d/M/yy h:mm Ap	पूर्वाह्न	अपराह्न	०
+sa_IN	d/M/yy h:mm Ap	पूर्वाह्न	अपराह्न	०
+sah	yy/M/d HH:mm	ЭИ	ЭК	0
+sah_RU	yy/M/d HH:mm	ЭИ	ЭК	0
+saq	dd/MM/yyyy HH:mm	Tesiran	Teipa	0
+saq_KE	dd/MM/yyyy HH:mm	Tesiran	Teipa	0
+sat	d/M/yy h:mm Ap	ᱥᱮᱛᱟᱜ	ᱧᱤᱫᱟᱹ	᱐
+sat_IN	d/M/yy h:mm Ap	ᱥᱮᱛᱟᱜ	ᱧᱤᱫᱟᱹ	᱐
+sbp	dd/MM/yyyy HH:mm	Lwamilawu	Pashamihe	0
+sbp_TZ	dd/MM/yyyy HH:mm	Lwamilawu	Pashamihe	0
+sc	dd/MM/yyyy HH:mm	AM	PM	0
+sc_IT	dd/MM/yyyy HH:mm	AM	PM	0
+scn	d/M/yy HH:mm	AM	PM	0
+scn_IT	d/M/yy HH:mm	AM	PM	0
+sd	yyyy-MM-dd h:mm Ap	صبح، منجهند	منجهند، شام	٠
+sd_IN	M/d/yy h:mm Ap	सुबुह जा	शाम जा	0
+sd_PK	yyyy-MM-dd h:mm Ap	صبح، منجهند	منجهند، شام	٠
+sdh	yyyy-MM-dd HH:mm	AM	PM	٠
+sdh_IQ	yyyy-MM-dd HH:mm	AM	PM	٠
+sdh_IR	yyyy-MM-dd HH:mm	AM	PM	٠
+se	yyyy-MM-dd HH:mm	iđitbeaivet	eahketbeaivet	0
+se_FI	dd.MM.yyyy HH:mm	ib	eb	0
+se_NO	yyyy-MM-dd HH:mm	iđitbeaivet	eahketbeaivet	0
+se_SE	yyyy-MM-dd HH:mm	iđitbeaivet	eahketbeaivet	0
+seh	d/M/yyyy HH:mm	AM	PM	0
+seh_MZ	d/M/yyyy HH:mm	AM	PM	0
+ses	d/M/yyyy HH:mm	Adduha	Aluula	0
+ses_ML	d/M/yyyy HH:mm	Adduha	Aluula	0
+sg	d/M/yyyy HH:mm	ND	LK	0
+sg_CF	d/M/yyyy HH:mm	ND	LK	0
+shi	d/M/yyyy HH:mm	ⵜⵉⴼⴰⵡⵜ	ⵜⴰⴷⴳⴳⵯⴰⵜ	0
+shi_MA	d/M/yyyy HH:mm	ⵜⵉⴼⴰⵡⵜ	ⵜⴰⴷⴳⴳⵯⴰⵜ	0
+si	yyyy-MM-dd HH.mm	පෙ.ව.	ප.ව.	0
+si_LK	yyyy-MM-dd HH.mm	පෙ.ව.	ප.ව.	0
+sid	dd/MM/yy h:mm Ap	AM	PM	0
+sid_ET	dd/MM/yy h:mm Ap	AM	PM	0
+sk	d. M. yyyy H:mm	AM	PM	0
+sk_SK	d. M. yyyy H:mm	AM	PM	0
+sl	d. M. yy HH:mm	dop.	pop.	0
+sl_SI	d. M. yy HH:mm	dop.	pop.	0
+sma	yyyy-MM-dd HH:mm	AM	PM	0
+sma_NO	yyyy-MM-dd HH:mm	AM	PM	0
+sma_SE	yyyy-MM-dd HH:mm	AM	PM	0
+smj	yyyy-MM-dd HH:mm	AM	PM	0
+smj_NO	yyyy-MM-dd HH:mm	AM	PM	0
+smj_SE	yyyy-MM-dd HH:mm	AM	PM	0
+smn	d.M.yyyy H.mm	ip.	ep.	0
+smn_FI	d.M.yyyy H.mm	ip.	ep.	0
+sms	yyyy-MM-dd HH:mm	AM	PM	0
+sms_FI	yyyy-MM-dd HH:mm	AM	PM	0
+sn	yyyy-MM-dd HH:mm	AM	PM	0
+sn_ZW	yyyy-MM-dd HH:mm	AM	PM	0
+so	dd/MM/yy h:mm Ap	GH	GD	0
+so_DJ	dd/MM/yy h:mm Ap	GH	GD	0
+so_ET	dd/MM/yy h:mm Ap	GH	GD	0
+so_KE	dd/MM/yy HH:mm	GH	GD	0
+so_SO	dd/MM/yy h:mm Ap	GH	GD	0
+sq	d.M.yy h:mm Ap	e paradites	e pasdites	0
+sq_AL	d.M.yy h:mm Ap	e paradites	e pasdites	0
+sq_MK	d.M.yy HH:mm	e paradites	e pasdites	0
+sq_XK	d.M.yy HH:mm	e paradites	e pasdites	0
+sr	d. M. yyyy. HH:mm	AM	PM	0
+sr_BA	d. M. yyyy. HH:mm	прије подне	по подне	0
+sr_ME	d. M. yyyy. HH:mm	prije podne	po podne	0
+sr_RS	d. M. yyyy. HH:mm	AM	PM	0
+sr_XK	d. M. yyyy. HH:mm	AM	PM	0
+ss	yyyy-MM-dd HH:mm	AM	PM	0
+ss_SZ	yyyy-MM-dd h:mm Ap	AM	PM	0
+ss_ZA	yyyy-MM-dd HH:mm	AM	PM	0
+ssy	dd/MM/yy h:mm Ap	AM	PM	0
+ssy_ER	dd/MM/yy h:mm Ap	AM	PM	0
+st	yyyy-MM-dd HH:mm	Hoseng	Thapama	0
+st_LS	yyyy-MM-dd h:mm Ap	Hoseng	Thapama	0
+st_ZA	yyyy-MM-dd HH:mm	Hoseng	Thapama	0
+su	d/M/yy H.mm	AM	PM	0
+su_ID	d/M/yy H.mm	AM	PM	0
+sv	yyyy-MM-dd HH:mm	fm	em	0
+sv_AX	yyyy-MM-dd HH:mm	fm	em	0
+sv_FI	yyyy-MM-dd HH:mm	fm	em	0
+sv_SE	yyyy-MM-dd HH:mm	fm	em	0
+sw	dd/MM/yyyy HH:mm	AM	PM	0
+sw_CD	dd/MM/yyyy HH:mm	AM	PM	0
+sw_KE	dd/MM/yyyy HH:mm	AM	PM	0
+sw_TZ	dd/MM/yyyy HH:mm	AM	PM	0
+sw_UG	dd/MM/yyyy HH:mm	AM	PM	0
+syr	d-MM-yyyy h:mm Ap	܏ܩܛ‌	܏ܒܛ‌	0
+syr_IQ	d-MM-yyyy h:mm Ap	܏ܩܛ‌	܏ܒܛ‌	0
+syr_SY	d-MM-yyyy h:mm Ap	܏ܩܛ‌	܏ܒܛ‌	0
+szl	dd.MM.yyyy HH:mm	do połedniŏ	po połedniu	0
+szl_PL	dd.MM.yyyy HH:mm	do połedniŏ	po połedniu	0
+ta	d/M/yy h:mm Ap	AM	PM	0
+ta_IN	d/M/yy h:mm Ap	AM	PM	0
+ta_LK	d/M/yy HH:mm	AM	PM	0
+ta_MY	d/M/yy h:mm Ap	AM	PM	0
+ta_SG	d/M/yy h:mm Ap	AM	PM	0
+te	dd-MM-yy h:mm Ap	AM	PM	0
+te_IN	dd-MM-yy h:mm Ap	AM	PM	0
+teo	dd/MM/yyyy HH:mm	Taparachu	Ebongi	0
+teo_KE	dd/MM/yyyy HH:mm	Taparachu	Ebongi	0
+teo_UG	dd/MM/yyyy HH:mm	Taparachu	Ebongi	0
+tg	dd/MM/yy HH:mm	AM	PM	0
+tg_TJ	dd/MM/yy HH:mm	AM	PM	0
+th	d/M/yy HH:mm	ก่อนเที่ยง	หลังเที่ยง	0
+th_TH	d/M/yy HH:mm	ก่อนเที่ยง	หลังเที่ยง	0
+ti	M/d/yy h:mm Ap	ቅ.ቀ.	ድ.ቀ.	0
+ti_ER	M/d/yy h:mm Ap	ቅ.ቀ.	ድ.ቀ.	0
+ti_ET	M/d/yy h:mm Ap	ቅ.ቀ.	ድ.ቀ.	0
+tig	dd/MM/yy h:mm Ap	AM	PM	0
+tig_ER	dd/MM/yy h:mm Ap	AM	PM	0
+tk	dd.MM.yyyy HH:mm	günortadan öň	günortadan soň	0
+tk_TM	dd.MM.yyyy HH:mm	günortadan öň	günortadan soň	0
+tl	M/d/yy h:mm Ap	AM	PM	0
+tl_PH	M/d/yy h:mm Ap	AM	PM	0
+tn	yyyy-MM-dd HH:mm	AM	PM	0
+tn_BW	yyyy-MM-dd HH:mm	AM	PM	0
+tn_ZA	yyyy-MM-dd HH:mm	AM	PM	0
+to	d/M/yy h:mm Ap	hengihengi	efiafi	0
+to_TO	d/M/yy h:mm Ap	hengihengi	efiafi	0
+tok	yyyy-MM-dd HH:mm	pi open suno	pi pini suno	0
+tok_001	yyyy-MM-dd HH:mm	pi open suno	pi pini suno	0
+tpi	dd/MM/yy hh:mm Ap	AM	PM	0
+tpi_PG	dd/MM/yy hh:mm Ap	AM	PM	0
+tr	d.MM.yyyy HH:mm	ÖÖ	ÖS	0
+tr_CY	d.MM.yyyy h:mm Ap	ÖÖ	ÖS	0
+tr_TR	d.MM.yyyy HH:mm	ÖÖ	ÖS	0
+trv	yyyy-MM-dd h:mm Ap	AM	PM	0
+trv_TW	yyyy-MM-dd h:mm Ap	AM	PM	0
+trw	d/M/yy h:mm Ap	AM	PM	0
+trw_PK	d/M/yy h:mm Ap	AM	PM	0
+ts	yyyy-MM-dd HH:mm	AM	PM	0
+ts_ZA	yyyy-MM-dd HH:mm	AM	PM	0
+tt	dd.MM.yyyy H:mm	AM	PM	0
+tt_RU	dd.MM.yyyy H:mm	AM	PM	0
+twq	d/M/yyyy HH:mm	Subbaahi	Zaarikay b	0
+twq_NE	d/M/yyyy HH:mm	Subbaahi	Zaarikay b	0
+tzm	dd/MM/yyyy HH:mm	Zdat azal	Ḍeffir aza	0
+tzm_MA	dd/MM/yyyy HH:mm	Zdat azal	Ḍeffir aza	0
+ug	yyyy-MM-dd HH:mm	چۈشتىن بۇرۇن	چۈشتىن كېيىن	0
+ug_CN	yyyy-MM-dd HH:mm	چۈشتىن بۇرۇن	چۈشتىن كېيىن	0
+uk	dd.MM.yy HH:mm	дп	пп	0
+uk_UA	dd.MM.yy HH:mm	дп	пп	0
+ur	d/M/yy h:mm Ap	AM	PM	0
+ur_IN	d/M/yy h:mm Ap	AM	PM	۰
+ur_PK	d/M/yy h:mm Ap	AM	PM	0
+uz	dd/MM/yy HH:mm	TO	TK	0
+uz_AF	yyyy/M/d H:mm	AM	PM	۰
+uz_UZ	dd/MM/yy HH:mm	TO	TK	0
+vai	dd/MM/yyyy h:mm Ap	AM	PM	0
+vai_LR	dd/MM/yyyy h:mm Ap	AM	PM	0
+ve	yyyy-MM-dd HH:mm	AM	PM	0
+ve_ZA	yyyy-MM-dd HH:mm	AM	PM	0
+vec	dd/MM/yy HH:mm	AM	PM	0
+vec_IT	dd/MM/yy HH:mm	AM	PM	0
+vi	d/M/yy HH:mm	SA	CH	0
+vi_VN	d/M/yy HH:mm	SA	CH	0
+vo	yyyy-MM-dd HH:mm	AM	PM	0
+vo_001	yyyy-MM-dd HH:mm	AM	PM	0
+vun	dd/MM/yyyy HH:mm	utuko	kyiukonyi	0
+vun_TZ	dd/MM/yyyy HH:mm	utuko	kyiukonyi	0
+wa	yyyy-MM-dd HH:mm	AM	PM	0
+wa_BE	yyyy-MM-dd HH:mm	AM	PM	0
+wae	yyyy-MM-dd HH:mm	AM	PM	0
+wae_CH	yyyy-MM-dd HH:mm	AM	PM	0
+wal	dd/MM/yy h:mm Ap	AM	PM	0
+wal_ET	dd/MM/yy h:mm Ap	AM	PM	0
+wbp	yyyy-MM-dd HH:mm	AM	PM	0
+wbp_AU	yyyy-MM-dd HH:mm	AM	PM	0
+wo	dd-MM-yyyy HH:mm	Sub	Ngo	0
+wo_SN	dd-MM-yyyy HH:mm	Sub	Ngo	0
+xh	M/d/yy HH:mm	AM	PM	0
+xh_ZA	M/d/yy HH:mm	AM	PM	0
+xnr	d/M/yy h:mm Ap	भ्यागा	दपेहरा/संजा	0
+xnr_IN	d/M/yy h:mm Ap	भ्यागा	दपेहरा/संजा	0
+xog	dd/MM/yyyy HH:mm	Munkyo	Eigulo	0
+xog_UG	dd/MM/yyyy HH:mm	Munkyo	Eigulo	0
+yav	d/M/yyyy HH:mm	kiɛmɛ́ɛm	kisɛ́ndɛ	0
+yav_CM	d/M/yyyy HH:mm	kiɛmɛ́ɛm	kisɛ́ndɛ	0
+yi	dd/MM/yy HH:mm	פֿאַרמיטאָג	נאָכמיטאָג	0
+yi_UA	dd/MM/yy HH:mm	פֿאַרמיטאָג	נאָכמיטאָג	0
+yo	d/M/yyyy H:m	Àárọ̀	Ọ̀sán	0
+yo_BJ	d/M/yyyy H:m	Àárɔ̀	Ɔ̀sán	0
+yo_NG	d/M/yyyy H:m	Àárọ̀	Ọ̀sán	0
+yrl	dd/MM/yyyy HH:mm	AM	PM	0
+yrl_BR	dd/MM/yyyy HH:mm	AM	PM	0
+yrl_CO	dd/MM/yyyy h:mm Ap	a. m.	p. m.	0
+yrl_VE	dd/MM/yyyy h:mm Ap	a. m.	p. m.	0
+yue	yyyy/M/d Aph:mm	上午	下午	0
+yue_CN	yyyy/M/d HH:mm	上午	下午	0
+yue_HK	yyyy/M/d Aph:mm	上午	下午	0
+za	yyyy-MM-dd HH:mm	banhaet	banringzgvaq	0
+za_CN	yyyy-MM-dd HH:mm	banhaet	banringzgvaq	0
+zgh	d/M/yyyy HH:mm	ⵜⵉⴼⴰⵡⵜ	ⵜⴰⴷⴳⴳⵯⴰⵜ	0
+zgh_MA	d/M/yyyy HH:mm	ⵜⵉⴼⴰⵡⵜ	ⵜⴰⴷⴳⴳⵯⴰⵜ	0
+zh	yyyy/M/d HH:mm	上午	下午	0
+zh_CN	yyyy/M/d HH:mm	上午	下午	0
+zh_HK	d/M/yyyy Aph:mm	上午	下午	0
+zh_MO	d/M/yyyy Aph:mm	上午	下午	0
+zh_MY	yyyy/M/d Aph:mm	上午	下午	0
+zh_SG	dd/MM/yy Aph:mm	上午	下午	0
+zh_TW	yyyy/M/d Aph:mm	上午	下午	0
+zu	M/d/yy HH:mm	AM	PM	0
+zu_ZA	M/d/yy HH:mm	AM	PM	0

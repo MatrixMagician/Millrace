@@ -3,9 +3,8 @@
 
 use std::cmp::Ordering;
 
-use jiff::Timestamp;
-use jiff::tz::TimeZone;
 use mr_core::{MAX_ETA, Tag, TorrentState, TorrentView};
+use mr_net::time::short_date;
 use mr_net::{friendly_duration, friendly_unit};
 
 use crate::compare::{known_first, natural};
@@ -359,11 +358,7 @@ pub fn hash(is_known: bool, hash: &[u8]) -> String {
 
 /// Empty if the time is unknown.
 pub fn date(seconds: i64) -> String {
-    if seconds <= 0 {
-        return String::new();
-    }
-    let time = Timestamp::from_second(seconds).map(|time| time.to_zoned_datetime(TimeZone::system()));
-    time.map(|time| time.strftime("%-m/%-d/%y %-I:%M %p").to_string()).unwrap_or_default()
+    if seconds > 0 { short_date(seconds) } else { String::new() }
 }
 
 fn total_seeds(torrent: &TorrentView) -> i32 {

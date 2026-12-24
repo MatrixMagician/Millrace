@@ -11,7 +11,6 @@ workspace = true
 
 [dependencies]
 gtk4 = { version = "0.11", features = ["v4_12"] }
-jiff = "1"
 mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }
 mr-engine = { path = "../mr-engine" }

@@ -1507,7 +1507,6 @@ name = "mr-gui"
 version = "0.1.0"
 dependencies = [
  "gtk4",
- "jiff",
  "mr-config",
  "mr-core",
  "mr-engine",
@@ -1584,7 +1583,6 @@ name = "mr-plugins"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "jiff",
  "mlua",
  "mr-config",
  "mr-core",
