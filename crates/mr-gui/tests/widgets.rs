@@ -1,6 +1,6 @@
 //! Drives the widgets on a display of their own. GTK works on one thread only, so this has no harness.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::io::{BufRead, BufReader};
 use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
@@ -67,12 +67,13 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 11] = [
+    let tests: [(&str, Test); 12] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("trackers_get_the_icons_of_their_sites", trackers_get_the_icons_of_their_sites),
         ("the_window_sends_commands", the_window_sends_commands),
+        ("the_window_asks_before_it_quits", the_window_asks_before_it_quits),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
         ("categories_can_be_added_and_edited", categories_can_be_added_and_edited),
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
@@ -351,6 +352,56 @@ fn the_window_sends_commands() -> Outcome {
     assert!(!settings.get("Preferences/General/ToolbarDisplayed", true));
     assert!(settings.get("TransferList/UseRegexAsFilteringPattern", false));
     main.window.destroy();
+    Ok(())
+}
+
+fn the_window_asks_before_it_quits() -> Outcome {
+    const QUESTION: &str = "Exiting Millrace";
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let quits = Rc::new(Cell::new(0));
+    let new_window = || {
+        let (counted, session_settings) = (Rc::clone(&quits), SessionSettings::new(Arc::clone(&settings), "/d".into()));
+        MainWindow::new(Arc::clone(&settings), session_settings, move |command| {
+            assert_eq!(command, Asked::Quit);
+            counted.set(counted.get() + 1);
+        })
+    };
+    let main = new_window();
+    main.window.present();
+    main.update(&view(vec![torrent(1, |_| ())]));
+    main.window.close();
+    assert_eq!((quits.take(), window_with(QUESTION).is_none()), (1, true));
+
+    main.update(&view(vec![torrent(1, |_| ()), torrent(2, |torrent| torrent.status.upload_payload_rate = 1)]));
+    let answer = |answer: &str| -> Outcome {
+        click(&wait_for(QUESTION, || window_with(QUESTION))?, answer)?;
+        while glib::MainContext::default().iteration(false) {}
+        Ok(())
+    };
+    main.window.close();
+    // A second request does not ask twice.
+    main.window.activate_action("win.quit", None)?;
+    answer("No")?;
+    assert_eq!((quits.take(), window_with(QUESTION).is_none()), (0, true));
+    main.window.activate_action("win.quit", None)?;
+    answer("Yes")?;
+    assert_eq!((quits.take(), settings.get("Preferences/General/ExitConfirm", true)), (1, true));
+    main.window.close();
+    answer("Always Yes")?;
+    assert_eq!((quits.take(), settings.get("Preferences/General/ExitConfirm", true)), (1, false));
+    main.window.close();
+    assert_eq!((quits.take(), window_with(QUESTION).is_none()), (1, true));
+
+    main.window.set_default_size(900, 640);
+    main.window.destroy();
+    let next = new_window();
+    assert_eq!((next.window.default_size(), next.window.is_maximized()), ((900, 640), false));
+    settings.set("GUI/Layout/MainWindow", &r#"{"width":800,"height":600,"maximized":true}"#.to_owned());
+    let maximized = new_window();
+    assert_eq!((maximized.window.default_size(), maximized.window.is_maximized()), ((800, 600), true));
+    next.window.destroy();
+    maximized.window.destroy();
     Ok(())
 }
 

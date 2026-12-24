@@ -19,6 +19,7 @@ mod saved_size;
 mod share_limits;
 mod sidebar;
 mod sidebar_rows;
+mod splash;
 mod status_bar;
 #[cfg(test)]
 mod testing;

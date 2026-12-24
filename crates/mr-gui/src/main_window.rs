@@ -1,6 +1,6 @@
 //! The window with the menus, the toolbar and the list of torrents. Ported from upstream's `mainwindow.cpp`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -14,11 +14,13 @@ use gtk4::{
 use mr_config::SettingsStore;
 use mr_core::{
     Categories, CategoryOptions, OperatingMode, QueueStep, SessionSettings, SessionStatus, SessionView, Tag, TorrentId,
+    TorrentView,
 };
 use mr_net::friendly_unit;
 
 use crate::category_dialog::{create_category, edit_category};
-use crate::dialogs::{ask_for_links, ask_for_tag, confirm_removal, confirm_tracker_removal};
+use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, confirm_tracker_removal};
+use crate::saved_size::follow_size;
 use crate::sidebar_rows::Section;
 use crate::{FILTER_COLUMNS, Sidebar, StatusBar, TextFilter, TransferList, icons};
 
@@ -65,6 +67,8 @@ struct Inner {
     settings: Arc<SettingsStore>,
     session: SessionSettings,
     categories: RefCell<Arc<Categories>>,
+    is_transferring: Cell<bool>,
+    is_asking_to_quit: Cell<bool>,
     list: Rc<TransferList>,
     sidebar: Sidebar,
     status_bar: StatusBar,
@@ -128,7 +132,8 @@ impl MainWindow {
         column.append(&toolbar);
         column.append(&content);
         column.append(&status_bar.widget);
-        let window = Window::builder().title(TITLE).default_width(1100).default_height(700).child(&column).build();
+        let window = Window::builder().title(TITLE).child(&column).build();
+        follow_size(&window, &settings, "MainWindow", (1100, 700));
 
         let widths = Arc::clone(&settings);
         content.connect_position_notify(move |content| widths.set(SIDEBAR_WIDTH, &content.position()));
@@ -140,6 +145,8 @@ impl MainWindow {
             settings,
             session,
             categories: RefCell::default(),
+            is_transferring: Cell::default(),
+            is_asking_to_quit: Cell::default(),
             list,
             sidebar,
             status_bar,
@@ -156,7 +163,7 @@ impl MainWindow {
         inner.list.table.add_controller(shortcuts(LIST_SHORTCUTS, ShortcutScope::Local));
         let weak = Rc::downgrade(&inner);
         window.connect_close_request(move |_| {
-            weak.upgrade().inspect(|inner| inner.send(Command::Quit));
+            weak.upgrade().inspect(Inner::quit);
             // The window goes when the session has ended.
             Propagation::Stop
         });
@@ -167,6 +174,10 @@ impl MainWindow {
     pub fn update(&self, view: &SessionView) {
         let inner = &self.inner;
         *inner.categories.borrow_mut() = Arc::clone(&view.categories);
+        let is_active = |torrent: &Arc<TorrentView>| {
+            torrent.status.upload_payload_rate > 0 || torrent.status.download_payload_rate > 0
+        };
+        inner.is_transferring.set(view.torrents.values().any(is_active));
         inner.list.update(view);
         inner.sidebar.update(view);
         inner.status_bar.update(&view.status);
@@ -199,7 +210,7 @@ impl Inner {
         self.on("queue-bottom", |inner| inner.send(Command::MoveInQueue(inner.list.selected(), QueueStep::Bottom)));
         self.on("pause-session", |inner| inner.send(Command::PauseSession));
         self.on("resume-session", |inner| inner.send(Command::ResumeSession));
-        self.on("quit", |inner| inner.send(Command::Quit));
+        self.on("quit", Self::quit);
         self.on("remove", |inner| inner.remove(inner.list.selected(), false));
         self.on("remove-with-content", |inner| inner.remove(inner.list.selected(), true));
         self.on("start-shown", |inner| inner.send(Command::Start(inner.list.shown(), OperatingMode::AutoManaged)));
@@ -277,6 +288,23 @@ impl Inner {
         let weak = Rc::downgrade(self);
         self.filter_column.connect_selected_notify(move |_| {
             weak.upgrade().inspect(|inner| inner.apply_text_filter());
+        });
+    }
+
+    fn quit(self: &Rc<Self>) {
+        if !self.is_transferring.get() {
+            return self.send(Command::Quit);
+        }
+        if self.is_asking_to_quit.replace(true) {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        confirm_exit(&self.window, &self.settings, move |quits| {
+            let Some(inner) = weak.upgrade() else { return };
+            inner.is_asking_to_quit.set(false);
+            if quits {
+                inner.send(Command::Quit);
+            }
         });
     }
 

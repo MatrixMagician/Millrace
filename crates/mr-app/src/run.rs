@@ -37,6 +37,7 @@ pub struct Running {
     pub additions: mpsc::UnboundedReceiver<Addition>,
     /// For work that the main thread cannot do itself.
     pub runtime: tokio::runtime::Handle,
+    pub shows_splash: bool,
     /// Ends the program in an orderly way.
     pub quit: mpsc::UnboundedSender<()>,
 }
@@ -285,6 +286,8 @@ async fn serve(
             settings: Arc::clone(&settings),
             additions,
             runtime: tokio::runtime::Handle::current(),
+            // Upstream has it off by default.
+            shows_splash: !options.no_splash && !settings.get("Preferences/General/NoSplashScreen", true),
             quit: quit.clone(),
         };
         // The interface may be gone already.

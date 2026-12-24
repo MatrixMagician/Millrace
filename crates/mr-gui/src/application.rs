@@ -14,7 +14,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
 use crate::favicons::{Favicons, Fetched};
-use crate::{Command, MainWindow, icons};
+use crate::{Command, MainWindow, icons, splash};
 
 /// The least time between two updates of the window. The engine can report far more often.
 const PAUSE: Duration = Duration::from_millis(100);
@@ -41,6 +41,7 @@ pub fn run(
     settings: Arc<SettingsStore>,
     mut additions: UnboundedReceiver<Addition>,
     runtime: Handle,
+    shows_splash: bool,
     quit: impl Fn() + 'static,
 ) {
     let context = glib::MainContext::default();
@@ -80,6 +81,9 @@ pub fn run(
     });
     adding.set_parent(&main.window);
     main.window.present();
+    if shows_splash {
+        splash::show(&main.window);
+    }
     glib::spawn_future_local(async move {
         while let Some(addition) = additions.recv().await {
             adding.add(addition);

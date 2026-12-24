@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use gtk4::gio::Cancellable;
 use gtk4::prelude::*;
 use gtk4::{
     AlertDialog, Align, Button, CallbackAction, CheckButton, Entry, Image, Label, NamedAction, Orientation,
@@ -19,6 +20,7 @@ use crate::saved_size::keep_size;
 
 const REMOVES_CONTENT: &str = "Preferences/General/DeleteTorrentsFilesAsDefault";
 const CONFIRMS_TRACKER_REMOVAL: &str = "GUI/ConfirmActions/RemoveTrackerFromAllTorrents";
+const CONFIRMS_EXIT: &str = "Preferences/General/ExitConfirm";
 
 pub fn new_dialog(parent: &Window, title: &str) -> (Window, gtk4::Box) {
     let content = gtk4::Box::new(Orientation::Vertical, 12);
@@ -256,6 +258,28 @@ pub fn confirm_tracker_removal(
     });
     gtk4::prelude::GtkWindowExt::set_focus(&window, Some(&cancel));
     window.present();
+}
+
+/// Asks before the program ends while torrents transfer. Ported from `MainWindow::closeEvent`.
+pub fn confirm_exit(parent: &Window, settings: &Arc<SettingsStore>, on_answer: impl Fn(bool) + 'static) {
+    if !settings.get(CONFIRMS_EXIT, true) {
+        return on_answer(true);
+    }
+    let question = AlertDialog::builder()
+        .message("Exiting Millrace")
+        .detail("Some files are currently transferring.\nAre you sure you want to quit Millrace?")
+        .buttons(["No", "Yes", "Always Yes"])
+        .cancel_button(0)
+        .default_button(0)
+        .modal(true)
+        .build();
+    let settings = Arc::clone(settings);
+    question.choose(Some(parent), None::<&Cancellable>, move |answer| {
+        if answer == Ok(2) {
+            settings.set(CONFIRMS_EXIT, &false);
+        }
+        on_answer(matches!(answer, Ok(1 | 2)));
+    });
 }
 
 /// Asks for links to add. Those in the clipboard are filled in.

@@ -21,7 +21,9 @@ use crate::text_filter::TextFilter;
 /// The rows of the sidebar are made for few entries, and leave no room for the counts.
 const STYLE: &str = "columnview progressbar > trough, columnview progressbar > trough > progress { min-width: 0; } \
     .navigation-sidebar > row { min-height: 0; margin: 0; padding: 2px 6px; } \
-    editablelabel.changed { font-style: italic; }";
+    editablelabel.changed { font-style: italic; } \
+    window.splash { background: #2f67ba; color: white; } \
+    window.splash .title { font-size: 300%; font-weight: bold; }";
 
 /// The cells on the screen. Only these are compared with a new view of the session.
 type Bound = Rc<RefCell<Vec<(Column, ListItem)>>>;
