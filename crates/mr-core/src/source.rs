@@ -144,6 +144,13 @@ pub enum AddOutcome {
     Refused,
 }
 
+/// A torrent that was read and can be added.
+pub struct LoadedTorrent {
+    pub params: AddParams,
+    source: String,
+    original: Original,
+}
+
 impl CoreHandle {
     /// What the settings allow a torrent file to hold.
     pub fn load_limits(&self) -> LoadLimits {
@@ -157,15 +164,43 @@ impl CoreHandle {
                 self.start_download(source, options);
                 AddOutcome::Pending
             }
-            Source::Magnet(uri) => self.add_loaded(source, read_magnet(&uri), options, Original::Magnet(uri)).await,
+            _ => match self.load_source(source).await {
+                Some(loaded) => self.add_loaded(loaded, options).await,
+                None => AddOutcome::Refused,
+            },
+        }
+    }
+
+    /// Reads a source without adding it, and waits for a download. Logs a failure. Also returns `None` if a
+    /// download of the same URL is under way.
+    pub async fn load_source(&self, source: &str) -> Option<LoadedTorrent> {
+        let (loaded, original) = match Source::from(source) {
+            Source::Url if self.begin_download(source) => return self.load_download(source).await,
+            Source::Url => return None,
+            Source::Magnet(uri) => (read_magnet(&uri), Original::Magnet(uri)),
             Source::File(path) => {
                 let limits = self.settings.load_limits();
                 let file = path.clone();
                 let read = spawn_blocking(move || read_torrent(&path, limits)).await;
-                let loaded = read.unwrap_or_else(|error| Err(error.to_string()));
-                self.add_loaded(source, loaded, options, Original::File(file)).await
+                (read.unwrap_or_else(|error| Err(error.to_string())), Original::File(file))
+            }
+        };
+        self.loaded(source, loaded, original)
+    }
+
+    fn loaded(&self, source: &str, result: Result<AddParams, String>, original: Original) -> Option<LoadedTorrent> {
+        match result {
+            Ok(params) => Some(LoadedTorrent { params, source: source.to_owned(), original }),
+            Err(reason) => {
+                self.log_refusal(source, &reason);
+                None
             }
         }
+    }
+
+    fn log_refusal(&self, source: &str, reason: &str) {
+        let text = format!("Failed to add torrent. Source: \"{source}\". Reason: \"{reason}\"");
+        self.log.add(LogKind::Warning, text);
     }
 
     /// As `add_source`, but waits for a download. The answer is `Pending` if one of the same URL is under way.
@@ -197,8 +232,15 @@ impl CoreHandle {
         is_new
     }
 
-    /// Ported from `AddTorrentManager::addTorrent` and `onDownloadFinished`.
     async fn download(&self, url: &str, options: &AddOptions) -> AddOutcome {
+        match self.load_download(url).await {
+            Some(loaded) => self.add_loaded(loaded, options).await,
+            None => AddOutcome::Refused,
+        }
+    }
+
+    /// Ported from `AddTorrentManager::addTorrent` and `onDownloadFinished`.
+    async fn load_download(&self, url: &str) -> Option<LoadedTorrent> {
         let limits = self.settings.load_limits();
         let limit = u64::try_from(self.settings.torrent_size_limit()).unwrap_or(0);
         let answer = self.downloader.download(url, limit).await;
@@ -207,24 +249,14 @@ impl CoreHandle {
             Ok(Downloaded::Magnet(uri)) => Original::Magnet(uri.clone()),
             _ => Original::Data,
         };
-        self.add_loaded(url, read_download(answer, limits), options, original).await
+        self.loaded(url, read_download(answer, limits), original)
     }
 
-    async fn add_loaded(
-        &self,
-        source: &str,
-        loaded: Result<AddParams, String>,
-        options: &AddOptions,
-        original: Original,
-    ) -> AddOutcome {
+    pub async fn add_loaded(&self, torrent: LoadedTorrent, options: &AddOptions) -> AddOutcome {
+        let LoadedTorrent { params, source, original } = torrent;
         let fail = |reason: &str| {
-            let text = format!("Failed to add torrent. Source: \"{source}\". Reason: \"{reason}\"");
-            self.log.add(LogKind::Warning, text);
+            self.log_refusal(&source, reason);
             AddOutcome::Refused
-        };
-        let params = match loaded {
-            Ok(params) => params,
-            Err(reason) => return fail(&reason),
         };
         let hashes = params.info().info_hashes;
         let mode = self.settings.auto_delete();
@@ -234,7 +266,7 @@ impl CoreHandle {
         };
         // Before the command, so that the answer cannot be missed.
         let events = file.map(|file| (file, self.subscribe()));
-        let (options, origin) = (options.clone(), source.to_owned());
+        let (options, origin) = (options.clone(), source.clone());
         match self.call(move |session| session.add_torrent_from(params, &options, Some(&origin), original)).await {
             Some(Ok(())) => {
                 if let Some((file, events)) = events {
