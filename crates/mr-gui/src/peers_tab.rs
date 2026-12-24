@@ -20,9 +20,9 @@ use crate::trackers_tab::warn;
 
 pub const RESOLVES_COUNTRIES: &str = "Preferences/Connection/ResolvePeerCountries";
 pub const RESOLVES_HOST_NAMES: &str = "Preferences/Connection/ResolvePeerHostNames";
-const HIDES_ZEROS: &str = "Preferences/General/HideZeroValues";
+pub const HIDES_ZEROS: &str = "Preferences/General/HideZeroValues";
 /// 0 hides them always, and 1 only for stopped torrents.
-const HIDES_ZEROS_OF: &str = "Preferences/General/HideZeroComboValues";
+pub const HIDES_ZEROS_OF: &str = "Preferences/General/HideZeroComboValues";
 
 pub struct PeersTab {
     pub table: RowTable<PeerRow>,

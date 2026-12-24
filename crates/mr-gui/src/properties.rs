@@ -15,6 +15,7 @@ use crate::icons::titled;
 use crate::main_window::Command;
 use crate::peer_rows::Peer;
 use crate::peers_tab::PeersTab;
+use crate::row_style::configure_stripes;
 use crate::speed_tab::SpeedTab;
 use crate::trackers_tab::TrackersTab;
 use crate::web_seeds_tab::WebSeedsTab;
@@ -194,6 +195,13 @@ impl Properties {
         let same = selected.iter().find(|torrent| Some(torrent.id) == shown);
         *self.torrent.borrow_mut() = same.or(selected.first()).cloned();
         self.refresh();
+    }
+
+    /// Follows the setting for stripes. The table of web seeds has none in upstream.
+    pub fn configure(&self) {
+        for table in [&self.trackers.table.table, &self.peers.table.table, &self.content.files.table] {
+            configure_stripes(table, &self.settings);
+        }
     }
 
     pub fn update(&self, view: &SessionView) {

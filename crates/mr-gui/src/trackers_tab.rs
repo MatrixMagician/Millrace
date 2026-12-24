@@ -29,7 +29,7 @@ const LIST_URL: &str = "AddTrackersDialog/TrackersListURL";
 
 pub struct TrackersTab {
     pub widget: gtk4::Box,
-    table: RowTable<TrackerRow>,
+    pub table: RowTable<TrackerRow>,
     settings: Arc<SettingsStore>,
     torrent: RefCell<Option<Arc<TorrentView>>>,
     /// The seeds and the other peers from DHT, PeX and LSD, once the engine has told.

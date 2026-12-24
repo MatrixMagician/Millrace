@@ -40,6 +40,7 @@ mod pieces_bar;
 mod plugin_dialog;
 mod preview;
 mod properties;
+mod row_style;
 mod row_table;
 mod rss_engine;
 mod rss_tab;

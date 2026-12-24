@@ -315,6 +315,8 @@ impl MainWindow {
 
     /// Follows settings that can change elsewhere.
     pub fn configure(&self) {
+        self.inner.list.configure();
+        self.inner.properties.configure();
         self.inner.search.borrow().as_ref().inspect(|tab| tab.configure());
     }
 

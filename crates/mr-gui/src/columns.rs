@@ -251,6 +251,53 @@ impl Column {
         }
     }
 
+    /// Whether the value is one that the user can hide. Ported from `TransferListModel::displayValue`.
+    pub fn is_empty_value(self, torrent: &TorrentView) -> bool {
+        let status = &torrent.status;
+        match self {
+            Self::Seeds => status.num_seeds == 0 && total_seeds(torrent) == 0,
+            Self::Peers => status.num_peers == status.num_seeds && total_leechers(torrent) == 0,
+            Self::DownSpeed => status.download_payload_rate == 0,
+            Self::UpSpeed => status.upload_payload_rate == 0,
+            Self::Eta => torrent.eta >= MAX_ETA,
+            Self::Ratio => torrent.ratio() <= 0.0,
+            Self::Popularity => torrent.popularity() <= 0.0,
+            Self::RatioLimit => torrent.effective_share_limits.ratio <= 0.0,
+            Self::DownLimit => torrent.download_limit <= 0,
+            Self::UpLimit => torrent.upload_limit <= 0,
+            Self::TimeActive => status.finished_seconds <= 0 && status.active_seconds == 0,
+            Self::LastActivity => {
+                torrent.seconds_since_activity().is_none_or(|seconds| !(0..MAX_ETA).contains(&seconds))
+            }
+            Self::Availability => status.distributed_copies == 0.0,
+            Self::InfoHashV1 => !torrent.hashes.has_v1,
+            Self::InfoHashV2 => !torrent.hashes.has_v2,
+            Self::ReannounceIn => status.next_announce_seconds == 0,
+            Self::Private => !torrent.metadata.as_deref().is_some_and(|metadata| metadata.is_private),
+            Self::Size
+            | Self::TotalSize
+            | Self::Downloaded
+            | Self::Uploaded
+            | Self::SessionDownloaded
+            | Self::SessionUploaded
+            | Self::Remaining
+            | Self::Completed => self.bytes(torrent) == 0,
+            Self::QueuePosition
+            | Self::Name
+            | Self::Progress
+            | Self::Status
+            | Self::Category
+            | Self::Tags
+            | Self::AddedOn
+            | Self::CompletedOn
+            | Self::Tracker
+            | Self::SavePath
+            | Self::LastSeenComplete
+            | Self::IncompleteSavePath
+            | Self::CreatedOn => false,
+        }
+    }
+
     pub fn compare(self, left: &TorrentView, right: &TorrentView) -> Ordering {
         let numbers = |value: fn(&TorrentView) -> i64| known_first(value(left), value(right));
         let fractions = |value: fn(&TorrentView) -> f64| known_first(value(left), value(right));
@@ -453,6 +500,37 @@ mod tests {
         ];
         for (column, change, expected) in rows {
             assert_eq!(text(*column, change), *expected, "{column:?}");
+        }
+    }
+
+    #[test]
+    fn values_that_can_be_hidden() {
+        use Column as C;
+        type Change = fn(&mut TorrentView);
+        let rows: &[(Column, Change, bool)] = &[
+            (C::Name, |t| t.name.clear(), false),
+            (C::Progress, |_| (), false),
+            (C::Seeds, |t| (t.status.num_complete, t.status.list_seeds) = (-1, 0), true),
+            (C::Seeds, |t| t.status.num_complete = 5, false),
+            (C::Eta, |t| t.eta = MAX_ETA, true),
+            (C::Eta, |t| t.eta = 0, false),
+            (C::Ratio, |t| (t.status.all_time_upload, t.status.all_time_download) = (5, 0), false),
+            (C::RatioLimit, |t| t.effective_share_limits.ratio = -1.0, true),
+            (C::DownLimit, |_| (), true),
+            (C::LastActivity, |_| (), true),
+            (C::Availability, |t| t.status.distributed_copies = -1.0, false),
+            (C::Availability, |t| t.status.distributed_copies = 0.0, true),
+            (C::TotalSize, |_| (), false),
+            (C::Size, |t| t.status.total_wanted = 0, true),
+            (C::InfoHashV1, |_| (), false),
+            (C::InfoHashV2, |_| (), true),
+            (C::Private, |_| (), true),
+            (C::TimeActive, |t| (t.status.active_seconds, t.status.finished_seconds) = (0, 60), false),
+        ];
+        for (index, (column, change, expected)) in rows.iter().enumerate() {
+            let mut torrent = torrent();
+            change(&mut torrent);
+            assert_eq!(column.is_empty_value(&torrent), *expected, "{index}: {column:?}");
         }
     }
 

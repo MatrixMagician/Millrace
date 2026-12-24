@@ -18,6 +18,7 @@ use crate::column_layout::ColumnLayout;
 use crate::columns::percent;
 use crate::compare::natural;
 use crate::dialogs::{add_buttons, new_dialog};
+use crate::row_style::{configure_stripes, stripe};
 use crate::saved_size::keep_size;
 
 /// Those that count even if the system does not know their type. Ported from `Utils::Misc::isPreviewable`.
@@ -69,6 +70,7 @@ pub fn preview(parent: &Window, settings: &Arc<SettingsStore>, torrent: &Torrent
         format!("The following files from torrent \"{}\" support previewing, please select one of them:", torrent.name);
     content.append(&Label::builder().label(text).wrap(true).xalign(0.0).build());
     let table = ColumnView::builder().reorderable(true).show_column_separators(true).build();
+    configure_stripes(&table, settings);
     for column in columns() {
         table.append_column(&column);
     }
@@ -147,7 +149,10 @@ fn cells<W: IsA<gtk4::Widget>>(
 ) -> SignalListItemFactory {
     let factory = SignalListItemFactory::new();
     factory.connect_setup(move |_, item| {
-        item.downcast_ref::<ListItem>().inspect(|item| item.set_child(Some(&build())));
+        item.downcast_ref::<ListItem>().inspect(|item| {
+            item.set_child(Some(&build()));
+            stripe(item);
+        });
     });
     factory.connect_bind(move |_, item| {
         let Some(item) = item.downcast_ref::<ListItem>() else { return };

@@ -73,7 +73,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 23] = [
+    let tests: [(&str, Test); 24] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -82,6 +82,7 @@ fn run_tests() -> Outcome {
         ("the_window_asks_before_it_quits", the_window_asks_before_it_quits),
         ("the_menu_changes_the_selected_torrents", the_menu_changes_the_selected_torrents),
         ("the_columns_keep_their_layout", the_columns_keep_their_layout),
+        ("the_rows_follow_the_options", the_rows_follow_the_options),
         ("the_panel_follows_the_selection", the_panel_follows_the_selection),
         ("the_panel_edits_trackers_peers_and_web_seeds", the_panel_edits_trackers_peers_and_web_seeds),
         ("the_panel_shows_files_and_speeds", the_panel_shows_files_and_speeds),
@@ -2166,6 +2167,81 @@ fn the_options_reach_the_settings() -> Outcome {
     runtime.block_on(web.stop());
     runtime.block_on(rss.stop());
     runtime.block_on(core.shut_down());
+    Ok(())
+}
+
+fn the_rows_follow_the_options() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let list = TransferList::new(&settings);
+    let window = Window::builder().default_width(1200).default_height(400).child(&list.widget).build();
+    window.present();
+    let in_state = |number, state| torrent(number, |torrent| (torrent.state, torrent.progress) = (state, 0.5));
+    list.update(&view(vec![
+        in_state(1, TorrentState::Downloading),
+        in_state(2, TorrentState::StoppedDownloading),
+        in_state(3, TorrentState::Error),
+    ]));
+    let cell = |text: &str| {
+        let is_wanted = |label: &Label| label.is_mapped() && label.text() == text;
+        find::<Label>(list.table.upcast_ref(), &is_wanted)
+    };
+    let color = |text: &str| {
+        let color = cell(text)?.color();
+        Some([color.red(), color.green(), color.blue()].map(|part| (part * 255.0).round() as u8))
+    };
+    let wait_for_color = |text: &str, wanted: [u8; 3]| {
+        wait_for(&format!("{text} in {wanted:?}"), || (color(text) == Some(wanted)).then_some(()))
+    };
+    wait_for_color("torrent 1", [0x1a, 0x7f, 0x37])?;
+    wait_for_color("torrent 2", [0x57, 0x60, 0x6a])?;
+    wait_for_color("torrent 3", [0xcf, 0x22, 0x2e])?;
+
+    // Equal places in the queue leave the order to the names. The second row is marked.
+    let is_odd = |text: &str| cell(text)?.parent()?.parent().map(|row| row.has_css_class("odd"));
+    assert_eq!(["torrent 1", "torrent 2", "torrent 3"].map(is_odd), [Some(false), Some(true), Some(false)]);
+    assert!(list.table.has_css_class("striped"));
+
+    // A new first row moves the others down, which changes their look.
+    list.update(&view(vec![
+        in_state(0, TorrentState::Downloading),
+        in_state(1, TorrentState::Downloading),
+        in_state(2, TorrentState::StoppedDownloading),
+        in_state(3, TorrentState::Error),
+    ]));
+    wait_for("the new row", || cell("torrent 0"))?;
+    let marks = || ["torrent 0", "torrent 1", "torrent 2", "torrent 3"].map(is_odd);
+    let expected = [Some(false), Some(true), Some(false), Some(true)];
+    wait_for("the moved stripes", || (marks() == expected).then_some(()))?;
+
+    // A new state brings a new color.
+    list.update(&view(vec![
+        in_state(1, TorrentState::StoppedUploading),
+        in_state(2, TorrentState::StoppedDownloading),
+        in_state(3, TorrentState::Error),
+    ]));
+    wait_for_color("torrent 1", [0x82, 0x50, 0xdf])?;
+
+    let empty_speeds = || {
+        let mut labels = Vec::new();
+        all::<Label>(list.table.upcast_ref(), &mut labels);
+        labels.iter().filter(|label| label.text().starts_with("0") && label.text().ends_with("B/s")).count()
+    };
+    assert_eq!(empty_speeds(), 6);
+    settings.set("Preferences/General/HideZeroValues", &true);
+    settings.set("Preferences/General/HideZeroComboValues", &1);
+    list.configure();
+    assert_eq!(empty_speeds(), 4);
+    settings.set("Preferences/General/HideZeroComboValues", &0);
+    list.configure();
+    assert_eq!(empty_speeds(), 0);
+
+    settings.set("GUI/TransferList/UseTorrentStatesColors", &false);
+    settings.set("Preferences/General/AlternatingRowColors", &false);
+    list.configure();
+    assert!(!list.table.has_css_class("striped"));
+    wait_for("one color for all", || (color("torrent 1") == color("torrent 3")).then_some(()))?;
+    window.destroy();
     Ok(())
 }
 

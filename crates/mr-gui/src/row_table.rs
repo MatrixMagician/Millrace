@@ -20,6 +20,7 @@ use mr_config::SettingsStore;
 use crate::column_layout::ColumnLayout;
 use crate::context_menu::{pop_up, select_row_at};
 use crate::main_window::shortcuts;
+use crate::row_style::stripe;
 
 pub trait Row: PartialEq + 'static {
     type Column: Copy + Debug + 'static;
@@ -86,7 +87,7 @@ pub struct RowTable<R: Row> {
     /// Its actions are in the group `table`.
     pub widget: ScrolledWindow,
     pub layout: Option<ColumnLayout>,
-    table: ColumnView,
+    pub table: ColumnView,
     store: ListStore,
     bound: Bound<R>,
     actions: SimpleActionGroup,
@@ -293,7 +294,8 @@ fn new_column<R: Row>(column: R::Column, bound: &Bound<R>, fills_table: bool) ->
     let is_first = R::COLUMNS.first().is_some_and(|first| format!("{first:?}") == id);
     factory.connect_setup(move |_, item| {
         if R::has_icons(column) {
-            return as_item(item).set_child(Some(&Image::new()));
+            as_item(item).set_child(Some(&Image::new()));
+            return stripe(&as_item(item));
         }
         let alignment = if R::is_number(column) { 1.0 } else { 0.0 };
         let label = Label::builder().xalign(alignment).ellipsize(pango::EllipsizeMode::End).single_line_mode(true);
@@ -303,6 +305,7 @@ fn new_column<R: Row>(column: R::Column, bound: &Bound<R>, fills_table: bool) ->
         } else {
             as_item(item).set_child(Some(&label));
         }
+        stripe(&as_item(item));
     });
     let cells = Rc::clone(bound);
     factory.connect_bind(move |_, item| {

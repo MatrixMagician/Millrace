@@ -25,6 +25,7 @@ use crate::columns::{NOT_AVAILABLE, percent};
 use crate::context_menu::pop_up;
 use crate::dialogs::ask_for_name;
 use crate::file_tree::{Check, Contents, Node, Priority, Progress};
+use crate::row_style::stripe;
 use crate::text_filter::{PatternFormat, compile};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -470,6 +471,7 @@ fn new_column(column: Column, inner: &Rc<Inner>, table: &ColumnView) -> ColumnVi
             label.set_xalign(if column.is_number() { 1.0 } else { 0.0 });
             item.set_child(Some(&label));
         }
+        stripe(&item);
         if let Some(cell) = item.child() {
             add_menu(&cell, &item, &weak, &menu_table);
         }

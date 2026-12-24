@@ -16,6 +16,7 @@ use crate::columns::date;
 use crate::context_menu::pop_up;
 use crate::icons::titled;
 use crate::main_window::shortcuts;
+use crate::row_style::follow_darkness;
 
 /// As many as the log itself keeps.
 const MOST_LINES: u32 = 20_000;
@@ -119,14 +120,7 @@ impl Lines {
         let model = MultiSelection::new(Some(FilterListModel::new(Some(store.clone()), filter)));
         let list = ListView::new(Some(model), Some(factory()));
         list.add_css_class("log");
-        list.connect_map(|list| {
-            let text = list.color();
-            if text.red() + text.green() + text.blue() < 1.5 {
-                list.remove_css_class("dark");
-            } else {
-                list.add_css_class("dark");
-            }
-        });
+        follow_darkness(&list);
         let widget = ScrolledWindow::builder().child(&list).hexpand(true).vexpand(true).build();
         let lines = Rc::new(Self { widget, list, store });
 
