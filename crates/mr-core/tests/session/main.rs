@@ -5,6 +5,7 @@ mod control;
 mod edit;
 mod embedded_tracker;
 mod metadata;
+mod source;
 mod states;
 mod tracker_list;
 mod url;

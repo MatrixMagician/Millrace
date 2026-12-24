@@ -72,6 +72,10 @@ impl CoreHandle {
         self.view.load_full()
     }
 
+    pub fn settings(&self) -> &SessionSettings {
+        &self.settings
+    }
+
     /// Reports each new view. It closes when the session has ended.
     pub fn view_changes(&self) -> watch::Receiver<()> {
         self.view_changes.clone()
@@ -470,7 +474,7 @@ async fn next_loaded(restoring: &mut Option<mpsc::Receiver<Loaded>>) -> Option<L
 }
 
 /// Ported from `Utils::Fs::freeDiskSpaceOnPath`. -1 if no folder above the path tells.
-fn free_space(path: &Utf8Path) -> i64 {
+pub fn free_space(path: &Utf8Path) -> i64 {
     // The folder itself may not exist yet.
     let space = path.ancestors().find_map(|folder| statvfs(folder.as_std_path()).ok());
     let bytes = space.map(|space| u128::from(space.blocks_available()) * u128::from(space.fragment_size()));

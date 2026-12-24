@@ -147,6 +147,8 @@ pub enum AddOutcome {
 /// A torrent that was read and can be added.
 pub struct LoadedTorrent {
     pub params: AddParams,
+    /// Keeps the torrent file, whatever the settings say about deleting it.
+    pub keeps_file: bool,
     source: String,
     original: Original,
 }
@@ -190,7 +192,7 @@ impl CoreHandle {
 
     fn loaded(&self, source: &str, result: Result<AddParams, String>, original: Original) -> Option<LoadedTorrent> {
         match result {
-            Ok(params) => Some(LoadedTorrent { params, source: source.to_owned(), original }),
+            Ok(params) => Some(LoadedTorrent { params, keeps_file: false, source: source.to_owned(), original }),
             Err(reason) => {
                 self.log_refusal(source, &reason);
                 None
@@ -252,8 +254,19 @@ impl CoreHandle {
         self.loaded(url, read_download(answer, limits), original)
     }
 
+    /// For a torrent that the user does not want after all. Deletes its file if the settings say so.
+    pub fn discard(&self, torrent: LoadedTorrent) {
+        if let Original::File(file) = torrent.original
+            && !torrent.keeps_file
+            && self.settings.auto_delete() == AutoDelete::Always
+        {
+            // As in upstream, a file that cannot be deleted stays.
+            let _ = fs::remove_file(file);
+        }
+    }
+
     pub async fn add_loaded(&self, torrent: LoadedTorrent, options: &AddOptions) -> AddOutcome {
-        let LoadedTorrent { params, source, original } = torrent;
+        let LoadedTorrent { params, keeps_file, source, original } = torrent;
         let fail = |reason: &str| {
             self.log_refusal(&source, reason);
             AddOutcome::Refused
@@ -261,7 +274,7 @@ impl CoreHandle {
         let hashes = params.info().info_hashes;
         let mode = self.settings.auto_delete();
         let file = match &original {
-            Original::File(file) if mode != AutoDelete::Never => Some(file.clone()),
+            Original::File(file) if mode != AutoDelete::Never && !keeps_file => Some(file.clone()),
             _ => None,
         };
         // Before the command, so that the answer cannot be missed.

@@ -34,7 +34,7 @@ mod view;
 mod watcher;
 mod wildcard;
 
-pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity};
+pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity, free_space};
 pub use categories::{Categories, DefaultPaths};
 pub use category::{CategoryOptions, DownloadPathOption};
 pub use content::{
