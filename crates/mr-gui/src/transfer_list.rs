@@ -8,11 +8,11 @@ use std::sync::Arc;
 use gtk4::glib::BoxedAnyObject;
 use gtk4::prelude::*;
 use gtk4::{
-    ColumnView, ColumnViewColumn, CssProvider, CustomSorter, Label, ListItem, MultiSelection, ProgressBar,
-    STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow, SignalListItemFactory, SortListModel, Sorter, SorterChange,
-    gdk, gio, pango, style_context_add_provider_for_display,
+    ColumnView, ColumnViewColumn, CssProvider, CustomFilter, CustomSorter, FilterChange, FilterListModel, Label,
+    ListItem, MultiSelection, ProgressBar, STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow, SignalListItemFactory,
+    SortListModel, Sorter, SorterChange, gdk, gio, pango, style_context_add_provider_for_display,
 };
-use mr_core::{SessionView, TorrentId, TorrentView};
+use mr_core::{SessionView, TorrentFilter, TorrentId, TorrentView};
 
 use crate::columns::Column;
 
@@ -28,6 +28,8 @@ pub struct TransferList {
     store: gio::ListStore,
     rows: RefCell<HashMap<TorrentId, BoxedAnyObject>>,
     bound: Bound,
+    filter: Rc<RefCell<TorrentFilter>>,
+    row_filter: CustomFilter,
 }
 
 fn torrent(row: &gtk4::glib::Object) -> Arc<TorrentView> {
@@ -100,10 +102,19 @@ impl TransferList {
         for column in Column::ALL {
             table.append_column(&new_column(column, &bound));
         }
-        let sorted = SortListModel::new(Some(store.clone()), table.sorter());
+        let filter: Rc<RefCell<TorrentFilter>> = Rc::default();
+        let shown = Rc::clone(&filter);
+        let row_filter = CustomFilter::new(move |row| shown.borrow().matches(&torrent(row)));
+        let filtered = FilterListModel::new(Some(store.clone()), Some(row_filter.clone()));
+        let sorted = SortListModel::new(Some(filtered), table.sorter());
         table.set_model(Some(&MultiSelection::new(Some(sorted))));
         let widget = ScrolledWindow::builder().child(&table).hexpand(true).vexpand(true).build();
-        Self { widget, table, store, rows: RefCell::default(), bound }
+        Self { widget, table, store, rows: RefCell::default(), bound, filter, row_filter }
+    }
+
+    pub fn set_filter(&self, filter: TorrentFilter) {
+        *self.filter.borrow_mut() = filter;
+        self.row_filter.changed(FilterChange::Different);
     }
 
     /// Takes over a new view of the session.
@@ -135,6 +146,9 @@ impl TransferList {
             self.store.extend_from_slice(&new);
         }
         if has_changed {
+            if *self.filter.borrow() != TorrentFilter::default() {
+                self.row_filter.changed(FilterChange::Different);
+            }
             if let Some(sorter) = self.table.sorter() {
                 sorter.emit_by_name::<()>("changed", &[&SorterChange::Different]);
             }

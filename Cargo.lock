@@ -1497,9 +1497,11 @@ version = "0.1.0"
 dependencies = [
  "gtk4",
  "jiff",
+ "mr-config",
  "mr-core",
  "mr-engine",
  "mr-net",
+ "tempfile",
 ]
 
 [[package]]

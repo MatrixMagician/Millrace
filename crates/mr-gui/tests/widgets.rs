@@ -1,0 +1,231 @@
+//! Drives the widgets on a display of their own. GTK works on one thread only, so this has no harness.
+
+use std::cell::RefCell;
+use std::io::{BufRead, BufReader};
+use std::process::{Command, ExitCode, Stdio};
+use std::rc::Rc;
+use std::sync::Arc;
+
+use gtk4::prelude::*;
+use gtk4::{Expander, Label, ListBox, Widget, Window, glib};
+use mr_config::{SettingsStore, Utf8PathBuf};
+use mr_core::{
+    SessionView, ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView,
+};
+use mr_engine::{InfoHashes, TorrentStatus};
+use mr_gui::{Sidebar, TransferList};
+
+type Outcome = Result<(), Box<dyn std::error::Error>>;
+type Test = fn() -> Outcome;
+
+const INSIDE: &str = "MILLRACE_TEST_DISPLAY";
+
+fn main() -> ExitCode {
+    let outcome = if std::env::var_os(INSIDE).is_some() { run_tests() } else { run_on_new_display() };
+    match outcome {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Runs this program again, because a process cannot safely change its own environment.
+fn run_on_new_display() -> Outcome {
+    let mut server = Command::new("Xvfb")
+        .args(["-displayfd", "1", "-screen", "0", "1280x800x24"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let mut number = String::new();
+    BufReader::new(server.stdout.take().ok_or("no output")?).read_line(&mut number)?;
+    let status = Command::new(std::env::current_exe()?)
+        .env(INSIDE, "1")
+        .env("DISPLAY", format!(":{}", number.trim()))
+        .envs([
+            ("GDK_BACKEND", "x11"),
+            ("GSK_RENDERER", "cairo"),
+            ("GTK_A11Y", "none"),
+            ("GSETTINGS_BACKEND", "memory"),
+        ])
+        .status();
+    server.kill()?;
+    server.wait()?;
+    if status?.success() { Ok(()) } else { Err("the widget tests failed".into()) }
+}
+
+fn run_tests() -> Outcome {
+    gtk4::init()?;
+    let tests: [(&str, Test); 2] = [
+        ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
+        ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
+    ];
+    for (name, test) in tests {
+        test().map_err(|error| format!("{name}: {error}"))?;
+        println!("test {name} ... ok");
+    }
+    println!("test result: ok. {} passed", tests.len());
+    Ok(())
+}
+
+fn torrent(number: u8, change: impl FnOnce(&mut TorrentView)) -> TorrentView {
+    let hashes = InfoHashes { has_v1: true, v1: [number; 20], ..InfoHashes::default() };
+    let mut torrent = TorrentView {
+        id: TorrentId::new(&hashes),
+        hashes,
+        name: format!("torrent {number}"),
+        state: TorrentState::Downloading,
+        progress: 0.0,
+        category: String::new(),
+        tags: Default::default(),
+        save_path: "/downloads".into(),
+        download_path: "".into(),
+        location: "".into(),
+        comment: String::new(),
+        is_auto_tmm: false,
+        is_stopped: false,
+        is_forced: false,
+        was_finished: false,
+        stop_condition: StopCondition::None,
+        share_limits: ShareLimits::default(),
+        effective_share_limits: ShareLimits::default(),
+        download_limit: 0,
+        upload_limit: 0,
+        eta: 0,
+        creator: String::new(),
+        creation_date: 0,
+        trackers: Arc::default(),
+        url_seeds: Arc::default(),
+        has_first_last_piece_priority: false,
+        files: Arc::default(),
+        metadata: None,
+        error: None,
+        status: TorrentStatus::default(),
+    };
+    change(&mut torrent);
+    torrent
+}
+
+fn view(torrents: Vec<TorrentView>) -> SessionView {
+    let tags = torrents.iter().flat_map(|torrent| torrent.tags.clone()).collect();
+    let torrents = torrents.into_iter().map(|torrent| (torrent.id, Arc::new(torrent))).collect();
+    SessionView { torrents, tags: Arc::new(tags), ..SessionView::default() }
+}
+
+fn find<T: IsA<Widget>>(parent: &Widget, wanted: &dyn Fn(&T) -> bool) -> Option<T> {
+    if let Some(found) = parent.downcast_ref::<T>().filter(|widget| wanted(widget)) {
+        return Some(found.clone());
+    }
+    std::iter::successors(parent.first_child(), |child| child.next_sibling()).find_map(|child| find(&child, wanted))
+}
+
+fn section(sidebar: &Sidebar, title: &str) -> Result<(Expander, ListBox), String> {
+    let is_wanted = |expander: &Expander| expander.label().as_deref() == Some(title);
+    let expander = find::<Expander>(sidebar.widget.upcast_ref(), &is_wanted).ok_or("no such section")?;
+    let list = expander.child().and_then(|child| child.downcast::<ListBox>().ok()).ok_or("no list")?;
+    Ok((expander, list))
+}
+
+fn texts(list: &ListBox) -> Vec<String> {
+    let rows = (0..).map_while(|index| list.row_at_index(index));
+    rows.filter_map(|row| Some(row.child()?.downcast::<Label>().ok()?.text().to_string())).collect()
+}
+
+fn choose(sidebar: &Sidebar, title: &str, text: &str) -> Result<(), String> {
+    let (_, list) = section(sidebar, title)?;
+    let index = texts(&list).iter().position(|shown| shown == text).ok_or_else(|| format!("no row {text}"))?;
+    list.select_row(list.row_at_index(i32::try_from(index).map_err(|error| error.to_string())?).as_ref());
+    Ok(())
+}
+
+fn settings(folder: &tempfile::TempDir) -> Result<Arc<SettingsStore>, Box<dyn std::error::Error>> {
+    let path = Utf8PathBuf::try_from(folder.path().join("Millrace.conf"))?;
+    Ok(Arc::new(SettingsStore::open(path)?))
+}
+
+fn the_sidebar_filters_the_list() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let list = Rc::new(TransferList::new());
+    let shown = Rc::clone(&list);
+    let sidebar = Sidebar::new(settings(&folder)?, move |filter| shown.set_filter(filter.clone()));
+    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    content.append(&sidebar.widget);
+    content.append(&list.widget);
+    let window = Window::builder().default_width(1000).default_height(600).child(&content).build();
+    window.present();
+
+    let stopped = |torrent: &mut TorrentView| torrent.is_stopped = true;
+    let tagged = |torrent: &mut TorrentView| torrent.tags.extend(Tag::new("linux"));
+    let first = view(vec![torrent(1, |_| ()), torrent(2, stopped), torrent(3, tagged)]);
+    let update = |view: &SessionView| {
+        list.update(view);
+        sidebar.update(view);
+        while glib::MainContext::default().iteration(false) {}
+    };
+    let count = || list.table.model().map_or(0, |model| model.n_items());
+    update(&first);
+    assert_eq!(count(), 3);
+    assert_eq!(texts(&section(&sidebar, "Tags")?.1), ["All (3)", "Untagged (2)", "linux (1)"]);
+
+    choose(&sidebar, "Status", "Running (2)")?;
+    assert_eq!(count(), 2);
+    choose(&sidebar, "Tags", "linux (1)")?;
+    assert_eq!(count(), 1);
+
+    // A torrent that no longer matches leaves the list, and the counts follow.
+    update(&view(vec![
+        torrent(1, |_| ()),
+        torrent(2, stopped),
+        torrent(3, |torrent| {
+            tagged(torrent);
+            stopped(torrent);
+        }),
+    ]));
+    assert_eq!(count(), 0);
+    assert!(texts(&section(&sidebar, "Status")?.1).contains(&"Running (1)".to_owned()));
+
+    // Without its tag the selection has nowhere to go but the first row.
+    update(&view(vec![torrent(1, |_| ()), torrent(2, stopped)]));
+    assert_eq!(sidebar.filter(), TorrentFilter { status: StatusFilter::Running, ..TorrentFilter::default() });
+    assert_eq!(count(), 1);
+
+    section(&sidebar, "Status")?.0.set_expanded(false);
+    assert_eq!(count(), 2);
+    window.destroy();
+    Ok(())
+}
+
+fn the_sidebar_keeps_its_state() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let session = view(vec![torrent(1, |torrent| torrent.tags.extend(Tag::new("linux")))]);
+    let filters: Rc<RefCell<Vec<TorrentFilter>>> = Rc::default();
+    let seen = Rc::clone(&filters);
+    let sidebar = Sidebar::new(Arc::clone(&settings), move |filter| seen.borrow_mut().push(filter.clone()));
+    sidebar.update(&session);
+    assert!(filters.borrow().is_empty());
+    assert!(!section(&sidebar, "Tracker status")?.0.get_visible());
+    choose(&sidebar, "Status", "Completed (0)")?;
+    choose(&sidebar, "Tags", "linux (1)")?;
+    section(&sidebar, "Categories")?.0.set_expanded(false);
+    assert_eq!(settings.get("TransferListFilters/selectedFilterIndex", 0), 3);
+    assert_eq!(filters.borrow().len(), 2);
+
+    let completed = TorrentFilter { status: StatusFilter::Completed, ..TorrentFilter::default() };
+    sidebar.set_visible(false);
+    assert_eq!(sidebar.filter(), completed);
+    sidebar.set_visible(true);
+    assert_eq!(sidebar.filter().tag.as_deref(), Some("linux"));
+
+    settings.set("TransferListFilters/SeparateTrackerStatusFilter", &true);
+    let next = Sidebar::new(settings, |_| ());
+    assert_eq!(next.filter(), completed);
+    next.update(&session);
+    assert_eq!(next.filter(), completed);
+    assert!(!section(&next, "Categories")?.0.is_expanded());
+    assert!(section(&next, "Tracker status")?.0.get_visible());
+    let trackers = texts(&section(&next, "Trackers")?.1);
+    assert_eq!(trackers, ["All (1)", "Trackerless (1)"]);
+    Ok(())
+}
