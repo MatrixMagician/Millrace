@@ -1,0 +1,397 @@
+//! The columns of the transfer list. Ported from upstream's `transferlistmodel.cpp` and
+//! `transferlistsortmodel.cpp`.
+
+use std::cmp::Ordering;
+
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
+use mr_core::{MAX_ETA, Tag, TorrentState, TorrentView};
+use mr_net::{friendly_duration, friendly_unit};
+
+use crate::compare::{known_first, natural};
+
+const NOT_AVAILABLE: &str = "N/A";
+const INFINITY: &str = "∞";
+
+/// In upstream's order, which is that of the saved layout too.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Column {
+    QueuePosition,
+    Name,
+    Size,
+    TotalSize,
+    Progress,
+    Status,
+    Seeds,
+    Peers,
+    DownSpeed,
+    UpSpeed,
+    Eta,
+    Ratio,
+    Popularity,
+    Category,
+    Tags,
+    AddedOn,
+    CompletedOn,
+    Tracker,
+    DownLimit,
+    UpLimit,
+    Downloaded,
+    Uploaded,
+    SessionDownloaded,
+    SessionUploaded,
+    Remaining,
+    TimeActive,
+    SavePath,
+    Completed,
+    RatioLimit,
+    LastSeenComplete,
+    LastActivity,
+    Availability,
+    IncompleteSavePath,
+    InfoHashV1,
+    InfoHashV2,
+    ReannounceIn,
+    Private,
+    CreatedOn,
+}
+
+impl Column {
+    pub const ALL: [Self; 38] = [
+        Self::QueuePosition,
+        Self::Name,
+        Self::Size,
+        Self::TotalSize,
+        Self::Progress,
+        Self::Status,
+        Self::Seeds,
+        Self::Peers,
+        Self::DownSpeed,
+        Self::UpSpeed,
+        Self::Eta,
+        Self::Ratio,
+        Self::Popularity,
+        Self::Category,
+        Self::Tags,
+        Self::AddedOn,
+        Self::CompletedOn,
+        Self::Tracker,
+        Self::DownLimit,
+        Self::UpLimit,
+        Self::Downloaded,
+        Self::Uploaded,
+        Self::SessionDownloaded,
+        Self::SessionUploaded,
+        Self::Remaining,
+        Self::TimeActive,
+        Self::SavePath,
+        Self::Completed,
+        Self::RatioLimit,
+        Self::LastSeenComplete,
+        Self::LastActivity,
+        Self::Availability,
+        Self::IncompleteSavePath,
+        Self::InfoHashV1,
+        Self::InfoHashV2,
+        Self::ReannounceIn,
+        Self::Private,
+        Self::CreatedOn,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::QueuePosition => "#",
+            Self::Name => "Name",
+            Self::Size => "Size",
+            Self::TotalSize => "Total Size",
+            Self::Progress => "Progress",
+            Self::Status => "Status",
+            Self::Seeds => "Seeds",
+            Self::Peers => "Peers",
+            Self::DownSpeed => "Down Speed",
+            Self::UpSpeed => "Up Speed",
+            Self::Eta => "ETA",
+            Self::Ratio => "Ratio",
+            Self::Popularity => "Popularity",
+            Self::Category => "Category",
+            Self::Tags => "Tags",
+            Self::AddedOn => "Added On",
+            Self::CompletedOn => "Completed On",
+            Self::Tracker => "Tracker",
+            Self::DownLimit => "Down Limit",
+            Self::UpLimit => "Up Limit",
+            Self::Downloaded => "Downloaded",
+            Self::Uploaded => "Uploaded",
+            Self::SessionDownloaded => "Session Downloaded",
+            Self::SessionUploaded => "Session Uploaded",
+            Self::Remaining => "Remaining",
+            Self::TimeActive => "Time Active",
+            Self::SavePath => "Save Path",
+            Self::Completed => "Completed",
+            Self::RatioLimit => "Ratio Limit",
+            Self::LastSeenComplete => "Last Seen Complete",
+            Self::LastActivity => "Last Activity",
+            Self::Availability => "Availability",
+            Self::IncompleteSavePath => "Incomplete Save Path",
+            Self::InfoHashV1 => "Info Hash v1",
+            Self::InfoHashV2 => "Info Hash v2",
+            Self::ReannounceIn => "Reannounce In",
+            Self::Private => "Private",
+            Self::CreatedOn => "Created On",
+        }
+    }
+
+    /// Whether a new profile shows the column.
+    pub fn is_shown_at_first(self) -> bool {
+        matches!(
+            self,
+            Self::QueuePosition
+                | Self::Name
+                | Self::Size
+                | Self::Progress
+                | Self::Status
+                | Self::Seeds
+                | Self::Peers
+                | Self::DownSpeed
+                | Self::UpSpeed
+                | Self::Eta
+                | Self::Ratio
+                | Self::Category
+                | Self::Tags
+                | Self::Availability
+        )
+    }
+
+    /// Numbers stand on the right.
+    pub fn is_number(self) -> bool {
+        !matches!(
+            self,
+            Self::Name
+                | Self::Progress
+                | Self::Status
+                | Self::Category
+                | Self::Tags
+                | Self::AddedOn
+                | Self::CompletedOn
+                | Self::Tracker
+                | Self::TimeActive
+                | Self::SavePath
+                | Self::LastSeenComplete
+                | Self::IncompleteSavePath
+                | Self::InfoHashV1
+                | Self::InfoHashV2
+                | Self::Private
+                | Self::CreatedOn
+        )
+    }
+
+    pub fn text(self, torrent: &TorrentView) -> String {
+        let status = &torrent.status;
+        match self {
+            Self::QueuePosition if status.queue_position < 0 => "*".to_owned(),
+            Self::QueuePosition => (status.queue_position + 1).to_string(),
+            Self::Name => torrent.name.clone(),
+            Self::Progress if torrent.progress >= 1.0 => "100%".to_owned(),
+            Self::Progress => format!("{}%", cut(torrent.progress * 100.0, 1)),
+            Self::Status => status_text(torrent),
+            Self::Seeds => format!("{} ({})", status.num_seeds, total_seeds(torrent)),
+            Self::Peers => format!("{} ({})", status.num_peers - status.num_seeds, total_leechers(torrent)),
+            Self::DownSpeed => speed(status.download_payload_rate),
+            Self::UpSpeed => speed(status.upload_payload_rate),
+            Self::Eta if torrent.eta >= MAX_ETA => INFINITY.to_owned(),
+            Self::Eta => friendly_duration(torrent.eta),
+            Self::Ratio => ratio(torrent.ratio()),
+            Self::Popularity => ratio(torrent.popularity()),
+            Self::RatioLimit => ratio(torrent.effective_share_limits.ratio),
+            Self::Category => torrent.category.clone(),
+            Self::Tags => torrent.tags.iter().map(Tag::as_str).collect::<Vec<_>>().join(", "),
+            Self::AddedOn | Self::CompletedOn | Self::LastSeenComplete | Self::CreatedOn => date(self.time(torrent)),
+            Self::Tracker => torrent.current_tracker().to_owned(),
+            Self::DownLimit => limit(torrent.download_limit),
+            Self::UpLimit => limit(torrent.upload_limit),
+            Self::TimeActive if status.finished_seconds <= 0 => friendly_duration(status.active_seconds),
+            Self::TimeActive => format!(
+                "{} (seeded for {})",
+                friendly_duration(status.active_seconds),
+                friendly_duration(status.finished_seconds)
+            ),
+            Self::SavePath => torrent.save_path.to_string(),
+            Self::IncompleteSavePath => torrent.download_path.to_string(),
+            Self::LastActivity => match torrent.seconds_since_activity() {
+                // `< 1m` and not `0`.
+                Some(seconds) => format!("{} ago", friendly_duration(seconds.max(1))),
+                None => friendly_duration(-1),
+            },
+            Self::Availability if status.distributed_copies < 0.0 => NOT_AVAILABLE.to_owned(),
+            Self::Availability => cut(f64::from(status.distributed_copies), 3),
+            Self::InfoHashV1 => hash(torrent.hashes.has_v1, &torrent.hashes.v1),
+            Self::InfoHashV2 => hash(torrent.hashes.has_v2, &torrent.hashes.v2),
+            Self::ReannounceIn => friendly_duration(status.next_announce_seconds),
+            Self::Private => match torrent.metadata.as_deref() {
+                Some(metadata) if metadata.is_private => "Yes".to_owned(),
+                Some(_) => "No".to_owned(),
+                None => NOT_AVAILABLE.to_owned(),
+            },
+            Self::Size
+            | Self::TotalSize
+            | Self::Downloaded
+            | Self::Uploaded
+            | Self::SessionDownloaded
+            | Self::SessionUploaded
+            | Self::Remaining
+            | Self::Completed => friendly_unit(self.bytes(torrent).try_into().ok()),
+        }
+    }
+
+    pub fn compare(self, left: &TorrentView, right: &TorrentView) -> Ordering {
+        let numbers = |value: fn(&TorrentView) -> i64| known_first(value(left), value(right));
+        let fractions = |value: fn(&TorrentView) -> f64| known_first(value(left), value(right));
+        match self {
+            Self::Name => natural(&left.name, &right.name),
+            Self::Category => natural(&left.category, &right.category),
+            Self::SavePath => natural(left.save_path.as_str(), right.save_path.as_str()),
+            Self::IncompleteSavePath => natural(left.download_path.as_str(), right.download_path.as_str()),
+            Self::Tracker => natural(left.current_tracker(), right.current_tracker()),
+            Self::Tags => {
+                let pairs = left.tags.iter().zip(&right.tags);
+                let first =
+                    pairs.map(|(left, right)| natural(left.as_str(), right.as_str())).find(|order| order.is_ne());
+                first.unwrap_or_else(|| left.tags.len().cmp(&right.tags.len()))
+            }
+            Self::InfoHashV1 => left.hashes.v1.cmp(&right.hashes.v1),
+            Self::InfoHashV2 => left.hashes.v2.cmp(&right.hashes.v2),
+            Self::Status => (left.state as i32).cmp(&(right.state as i32)),
+            Self::Seeds => {
+                let key = |torrent: &TorrentView| (torrent.status.num_seeds, total_seeds(torrent));
+                key(left).cmp(&key(right))
+            }
+            Self::Peers => {
+                let key = |torrent: &TorrentView| {
+                    (torrent.status.num_peers - torrent.status.num_seeds, total_leechers(torrent))
+                };
+                key(left).cmp(&key(right))
+            }
+            Self::Private => {
+                let key = |torrent: &TorrentView| torrent.metadata.as_deref().map(|metadata| metadata.is_private);
+                match (key(left), key(right)) {
+                    (Some(left), Some(right)) => left.cmp(&right),
+                    (left, right) => right.is_some().cmp(&left.is_some()),
+                }
+            }
+            Self::AddedOn | Self::CompletedOn | Self::LastSeenComplete | Self::CreatedOn => {
+                let key = |torrent| Some(self.time(torrent)).filter(|time| *time > 0).unwrap_or(-1);
+                known_first(key(left), key(right))
+            }
+            Self::Progress => fractions(|torrent| torrent.progress),
+            Self::Ratio => fractions(TorrentView::ratio),
+            Self::Popularity => fractions(TorrentView::popularity),
+            Self::RatioLimit => fractions(|torrent| torrent.effective_share_limits.ratio),
+            Self::Availability => fractions(|torrent| torrent.status.distributed_copies.into()),
+            Self::QueuePosition => numbers(|torrent| torrent.status.queue_position.into()),
+            Self::DownSpeed => numbers(|torrent| torrent.status.download_payload_rate.into()),
+            Self::UpSpeed => numbers(|torrent| torrent.status.upload_payload_rate.into()),
+            Self::DownLimit => numbers(|torrent| torrent.download_limit.into()),
+            Self::UpLimit => numbers(|torrent| torrent.upload_limit.into()),
+            Self::Eta => numbers(|torrent| torrent.eta),
+            Self::TimeActive => numbers(|torrent| torrent.status.active_seconds),
+            Self::LastActivity => numbers(|torrent| torrent.seconds_since_activity().unwrap_or(-1)),
+            Self::ReannounceIn => numbers(|torrent| torrent.status.next_announce_seconds),
+            Self::Size
+            | Self::TotalSize
+            | Self::Downloaded
+            | Self::Uploaded
+            | Self::SessionDownloaded
+            | Self::SessionUploaded
+            | Self::Remaining
+            | Self::Completed => known_first(self.bytes(left), self.bytes(right)),
+        }
+    }
+
+    /// The value of a column that shows an amount of data, and -1 if it is unknown.
+    fn bytes(self, torrent: &TorrentView) -> i64 {
+        let status = &torrent.status;
+        match self {
+            Self::Size => status.total_wanted,
+            Self::TotalSize => torrent.metadata.as_deref().map_or(-1, |metadata| metadata.total_size),
+            Self::Downloaded => status.all_time_download,
+            Self::Uploaded => status.all_time_upload,
+            Self::SessionDownloaded => status.total_payload_download,
+            Self::SessionUploaded => status.total_payload_upload,
+            Self::Remaining => status.total_wanted - status.total_wanted_done,
+            Self::Completed => status.total_wanted_done,
+            _ => -1,
+        }
+    }
+
+    /// The value of a column that shows a date, and 0 if it is unknown.
+    fn time(self, torrent: &TorrentView) -> i64 {
+        match self {
+            Self::AddedOn => torrent.status.added_time,
+            Self::CompletedOn => torrent.status.completed_time,
+            Self::LastSeenComplete => torrent.status.last_seen_complete_time,
+            Self::CreatedOn => torrent.creation_date,
+            _ => 0,
+        }
+    }
+}
+
+/// Further decimals are cut off, as in upstream.
+fn cut(value: f64, decimals: usize) -> String {
+    let scale = 10_f64.powi(i32::try_from(decimals).unwrap_or_default());
+    format!("{:.decimals$}", (value * scale).floor() / scale)
+}
+
+fn speed(rate: i32) -> String {
+    friendly_unit(rate.try_into().ok()) + "/s"
+}
+
+fn limit(rate: i32) -> String {
+    if rate > 0 { speed(rate) } else { INFINITY.to_owned() }
+}
+
+fn ratio(value: f64) -> String {
+    if value as i32 == -1 || value == f64::INFINITY { INFINITY.to_owned() } else { cut(value, 2) }
+}
+
+fn hash(is_known: bool, hash: &[u8]) -> String {
+    if is_known { hash.iter().map(|byte| format!("{byte:02x}")).collect() } else { NOT_AVAILABLE.to_owned() }
+}
+
+fn date(seconds: i64) -> String {
+    if seconds <= 0 {
+        return String::new();
+    }
+    let time = Timestamp::from_second(seconds).map(|time| time.to_zoned_datetime(TimeZone::system()));
+    time.map(|time| time.strftime("%-m/%-d/%y %-I:%M %p").to_string()).unwrap_or_default()
+}
+
+fn total_seeds(torrent: &TorrentView) -> i32 {
+    let status = &torrent.status;
+    if status.num_complete > -1 { status.num_complete } else { status.list_seeds }
+}
+
+fn total_leechers(torrent: &TorrentView) -> i32 {
+    let status = &torrent.status;
+    if status.num_incomplete > -1 { status.num_incomplete } else { status.list_peers - status.list_seeds }
+}
+
+fn status_text(torrent: &TorrentView) -> String {
+    let text = match torrent.state {
+        TorrentState::Downloading => "Downloading",
+        TorrentState::StalledDownloading => "Stalled",
+        TorrentState::DownloadingMetadata => "Downloading metadata",
+        TorrentState::ForcedDownloadingMetadata => "[F] Downloading metadata",
+        TorrentState::ForcedDownloading => "[F] Downloading",
+        TorrentState::Uploading | TorrentState::StalledUploading => "Seeding",
+        TorrentState::ForcedUploading => "[F] Seeding",
+        TorrentState::QueuedDownloading | TorrentState::QueuedUploading => "Queued",
+        TorrentState::CheckingDownloading | TorrentState::CheckingUploading => "Checking",
+        TorrentState::CheckingResumeData => "Checking resume data",
+        TorrentState::StoppedDownloading => "Stopped",
+        TorrentState::StoppedUploading => "Completed",
+        TorrentState::Moving => "Moving",
+        TorrentState::MissingFiles => "Missing Files",
+        TorrentState::Error => return format!("Errored: {}", torrent.error.as_deref().unwrap_or_default()),
+    };
+    text.to_owned()
+}

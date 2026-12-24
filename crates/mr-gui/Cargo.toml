@@ -1,0 +1,19 @@
+[package]
+name = "mr-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+gtk4 = { version = "0.11", features = ["v4_12"] }
+jiff = "1"
+mr-core = { path = "../mr-core" }
+mr-net = { path = "../mr-net" }
+
+[dev-dependencies]
+mr-engine = { path = "../mr-engine" }
