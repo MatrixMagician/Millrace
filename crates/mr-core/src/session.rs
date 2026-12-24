@@ -433,6 +433,14 @@ impl Session {
         }
     }
 
+    /// Does nothing if the torrent has metadata already.
+    pub fn offer_metadata(&mut self, id: TorrentId, metadata: TorrentInfo) {
+        let torrent = self.slot(id).map(|slot| &self.torrents[&slot]).filter(|torrent| torrent.metadata.is_none());
+        if let Some(handle) = torrent.and_then(|torrent| torrent.handle.clone()) {
+            self.set_engine_metadata(handle, metadata);
+        }
+    }
+
     fn set_engine_metadata(&mut self, handle: Arc<dyn TorrentHandle>, metadata: TorrentInfo) {
         let log = Arc::clone(&self.log);
         self.jobs.push(Job::Engine(Box::new(move || {
@@ -912,10 +920,8 @@ impl Session {
             params.metadata().and_then(|metadata| metadata.describe().ok()).is_some_and(|metadata| metadata.is_private)
         };
         let is_private = torrent.metadata.as_ref().is_some_and(|metadata| metadata.is_private) || private(source);
-        if torrent.metadata.is_none()
-            && let (Some(handle), Some(metadata)) = (torrent.handle.clone(), source.metadata())
-        {
-            self.set_engine_metadata(handle, metadata);
+        if let Some(metadata) = source.metadata() {
+            self.offer_metadata(id, metadata);
         }
         let message = if !self.settings.merge_trackers() {
             "Merging of trackers is disabled"

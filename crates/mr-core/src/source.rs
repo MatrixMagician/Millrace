@@ -153,6 +153,13 @@ pub struct LoadedTorrent {
     original: Original,
 }
 
+/// One that came neither from a file nor from a link.
+impl From<AddParams> for LoadedTorrent {
+    fn from(params: AddParams) -> Self {
+        Self { params, keeps_file: false, source: String::new(), original: Original::Data }
+    }
+}
+
 impl CoreHandle {
     /// What the settings allow a torrent file to hold.
     pub fn load_limits(&self) -> LoadLimits {

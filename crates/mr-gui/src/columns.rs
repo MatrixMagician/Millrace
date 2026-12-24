@@ -353,11 +353,12 @@ fn ratio(value: f64) -> String {
     if value as i32 == -1 || value == f64::INFINITY { INFINITY.to_owned() } else { cut(value, 2) }
 }
 
-fn hash(is_known: bool, hash: &[u8]) -> String {
+pub fn hash(is_known: bool, hash: &[u8]) -> String {
     if is_known { hash.iter().map(|byte| format!("{byte:02x}")).collect() } else { NOT_AVAILABLE.to_owned() }
 }
 
-fn date(seconds: i64) -> String {
+/// Empty if the time is unknown.
+pub fn date(seconds: i64) -> String {
     if seconds <= 0 {
         return String::new();
     }

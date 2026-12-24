@@ -1,6 +1,8 @@
 //! The small dialogs of the main window. Ported from upstream's `deletionconfirmationdialog.cpp` and
 //! `downloadfromurldialog.cpp`.
 
+use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -10,7 +12,7 @@ use gtk4::{
     ScrolledWindow, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, TextView, Window, glib,
 };
 use mr_config::SettingsStore;
-use mr_core::is_link;
+use mr_core::{Tag, is_link};
 
 use crate::icons;
 
@@ -34,7 +36,7 @@ fn new_dialog(parent: &Window, title: &str) -> (Window, gtk4::Box) {
     (window, content)
 }
 
-fn add_shortcut(window: &Window, shortcut: Shortcut) {
+pub fn add_shortcut(window: &Window, shortcut: Shortcut) {
     let controller = ShortcutController::new();
     controller.set_scope(ShortcutScope::Global);
     controller.add_shortcut(shortcut);
@@ -104,6 +106,61 @@ pub fn confirm_removal(
         closed.upgrade().inspect(Window::close);
     });
     gtk4::prelude::GtkWindowExt::set_focus(&window, Some(&cancel));
+    window.present();
+}
+
+/// Lets the user choose among the tags that are `known` and add new ones. Ported from `torrenttagsdialog.cpp`.
+pub fn choose_tags(
+    parent: &Window,
+    known: &BTreeSet<Tag>,
+    chosen: &BTreeSet<Tag>,
+    on_accept: impl Fn(BTreeSet<Tag>) + 'static,
+) {
+    let (window, content) = new_dialog(parent, "Torrent Tags");
+    window.set_default_size(300, 360);
+    let list = gtk4::Box::new(Orientation::Vertical, 4);
+    let checks: Rc<RefCell<Vec<(Tag, CheckButton)>>> = Rc::default();
+    let (shown, all) = (list.clone(), Rc::clone(&checks));
+    let add = move |tag: &Tag, is_chosen| {
+        let check = CheckButton::builder().label(tag.as_str()).active(is_chosen).build();
+        shown.append(&check);
+        all.borrow_mut().push((tag.clone(), check));
+    };
+    for tag in known.union(chosen) {
+        add(tag, chosen.contains(tag));
+    }
+    content.append(&ScrolledWindow::builder().child(&list).vexpand(true).has_frame(true).build());
+    let new_tag = Entry::builder().placeholder_text("Add tag").hexpand(true).build();
+    let plus = Button::with_label("+");
+    let line = gtk4::Box::new(Orientation::Horizontal, 6);
+    line.append(&new_tag);
+    line.append(&plus);
+    content.append(&line);
+
+    let (typed, existing, closed) = (new_tag.clone(), Rc::clone(&checks), window.downgrade());
+    plus.connect_clicked(move |_| {
+        let text = typed.text();
+        let problem = match Tag::new(&text) {
+            None => ("Invalid tag name", format!("Tag name '{text}' is invalid.")),
+            Some(tag) if existing.borrow().iter().any(|(known, _)| *known == tag) => {
+                ("Tag exists", "Tag name already exists.".to_owned())
+            }
+            Some(tag) => {
+                add(&tag, true);
+                return typed.set_text("");
+            }
+        };
+        let alert = AlertDialog::builder().message(problem.0).detail(problem.1).modal(true).build();
+        alert.show(closed.upgrade().as_ref());
+    });
+    new_tag.connect_activate(move |_| plus.emit_clicked());
+    let (_, accept) = add_buttons(&window, &content, "OK");
+    let closed = window.downgrade();
+    accept.connect_clicked(move |_| {
+        let checks = checks.borrow();
+        on_accept(checks.iter().filter(|(_, check)| check.is_active()).map(|(tag, _)| tag.clone()).collect());
+        closed.upgrade().inspect(Window::close);
+    });
     window.present();
 }
 

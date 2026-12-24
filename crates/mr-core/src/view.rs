@@ -21,6 +21,20 @@ pub struct SessionView {
     pub status: SessionStatus,
 }
 
+impl SessionView {
+    /// Ported from `SessionImpl::findTorrent`. A hybrid torrent is known by its v1 hash too.
+    pub fn find(&self, hashes: &InfoHashes) -> Option<&Arc<TorrentView>> {
+        let by_id = |id: TorrentId| self.torrents.get(&id);
+        by_id(TorrentId::new(hashes)).or_else(|| {
+            if !hashes.has_v1 {
+                return None;
+            }
+            let same = |torrent: &&Arc<TorrentView>| torrent.hashes.has_v1 && torrent.hashes.v1 == hashes.v1;
+            by_id(TorrentId::from_v1(hashes.v1)).or_else(|| self.torrents.values().find(same))
+        })
+    }
+}
+
 /// One torrent at one moment.
 #[derive(Clone, Debug)]
 pub struct TorrentView {

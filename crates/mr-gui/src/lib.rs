@@ -1,5 +1,7 @@
 //! The GTK 4 application. Ported from upstream's `src/gui`.
 
+mod add_dialog;
+mod add_manager;
 mod application;
 mod columns;
 mod compare;
@@ -16,6 +18,7 @@ mod testing;
 mod text_filter;
 mod transfer_list;
 
+pub use add_dialog::AddDialog;
 pub use application::{open, run, show_notice};
 pub use columns::Column;
 pub use file_list::FileList;

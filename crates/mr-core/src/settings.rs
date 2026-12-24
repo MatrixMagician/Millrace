@@ -193,6 +193,11 @@ impl SessionSettings {
         self.store.set(key!("Tags"), tags);
     }
 
+    /// Whether a torrent file may go once its torrent was added.
+    pub fn deletes_torrent_files(&self) -> bool {
+        self.auto_delete() != AutoDelete::Never
+    }
+
     pub(crate) fn auto_delete(&self) -> AutoDelete {
         self.store.get("Core/AutoDeleteAddedTorrentFile", AutoDelete::Never)
     }

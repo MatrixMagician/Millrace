@@ -1,14 +1,16 @@
 //! Connects the window to the running session.
 
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use gtk4::prelude::*;
 use gtk4::{AlertDialog, Window, gdk, glib};
 use mr_config::SettingsStore;
-use mr_core::{AddOptions, CoreHandle, Session};
+use mr_core::{CoreHandle, Session};
 use tokio::runtime::Handle;
 
+use crate::add_manager::AddManager;
 use crate::{Command, MainWindow, icons};
 
 /// The least time between two updates of the window. The engine can report far more often.
@@ -32,23 +34,18 @@ pub fn show_notice(title: &str, text: &str) {
 pub fn run(core: &CoreHandle, settings: Arc<SettingsStore>, runtime: Handle, quit: impl Fn() + 'static) {
     let context = glib::MainContext::default();
     let session = core.clone();
+    let adding = AddManager::new(core.clone(), Arc::clone(&settings), runtime);
+    let manager = Rc::clone(&adding);
     let main = MainWindow::new(settings, move |command| match command {
         Command::Quit => quit(),
-        Command::Add(sources) => {
-            let session = session.clone();
-            // Reading files and downloading need the runtime, which this thread is not part of.
-            runtime.spawn(async move {
-                for source in sources {
-                    session.add_source(&source, &AddOptions::default()).await;
-                }
-            });
-        }
+        Command::Add(sources) => manager.add(sources),
         command => {
             let session = session.clone();
             // The new view shows the effect.
             glib::spawn_future_local(async move { session.call(move |session| apply(session, command)).await });
         }
     });
+    adding.set_parent(&main.window);
     main.window.present();
     context.block_on(async {
         let mut changes = core.view_changes();

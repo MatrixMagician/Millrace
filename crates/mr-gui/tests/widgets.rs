@@ -10,11 +10,13 @@ use gtk4::prelude::*;
 use gtk4::{Button, CheckButton, Entry, Expander, IconTheme, Label, ListBox, TextView, Widget, Window, gdk, gio, glib};
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{
-    OperatingMode, QueueStep, SessionView, ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId,
-    TorrentState, TorrentView,
+    AddOptions, OperatingMode, QueueStep, SessionSettings, SessionView, ShareLimits, StatusFilter, StopCondition, Tag,
+    TorrentFilter, TorrentId, TorrentState, TorrentView,
 };
-use mr_engine::{InfoHashes, TorrentStatus};
-use mr_gui::{Command as Asked, Contents, FileList, MainWindow, PatternFormat, Priority, Sidebar, TransferList, icons};
+use mr_engine::{AddParams, InfoHashes, LoadLimits, TorrentStatus};
+use mr_gui::{
+    AddDialog, Command as Asked, Contents, FileList, MainWindow, PatternFormat, Priority, Sidebar, TransferList, icons,
+};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -58,13 +60,14 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 6] = [
+    let tests: [(&str, Test); 7] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("the_window_sends_commands", the_window_sends_commands),
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
         ("files_can_be_chosen_and_renamed", files_can_be_chosen_and_renamed),
+        ("the_add_dialog_collects_options", the_add_dialog_collects_options),
     ];
     for (name, test) in tests {
         test().map_err(|error| format!("{name}: {error}"))?;
@@ -371,6 +374,64 @@ fn files_can_be_chosen_and_renamed() -> Outcome {
     list.set_all(Priority::Ignored);
     assert_eq!(list.contents().priorities(), [0, 0, 0]);
     window.destroy();
+    Ok(())
+}
+
+fn the_add_dialog_collects_options() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let limits =
+        LoadLimits { max_buffer_size: 1 << 20, max_pieces: 1 << 16, max_decode_depth: 100, max_decode_tokens: 1 << 20 };
+    let mut data = b"d4:infod5:filesld6:lengthi5e4:pathl5:a.txteed6:lengthi7e4:pathl3:sub5:b.txteee".to_vec();
+    data.extend(b"4:name1:t12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee");
+    let whole = AddParams::from_torrent(&data, limits)?;
+    let hash: String = whole.info().info_hashes.v1.iter().map(|byte| format!("{byte:02x}")).collect();
+    let magnet = AddParams::from_magnet(&format!("magnet:?xt=urn:btih:{hash}&dn=linked"))?;
+
+    let answers: Rc<RefCell<Vec<Option<AddOptions>>>> = Rc::default();
+    let open = |params: AddParams| {
+        let answers = Rc::clone(&answers);
+        let (settings, session) = (Arc::clone(&settings), session.clone());
+        let on_done = move |_, options| answers.borrow_mut().push(options);
+        let dialog = AddDialog::new(None, settings, session, Arc::default(), params.into(), on_done);
+        dialog.window.present();
+        dialog
+    };
+    let check = |dialog: &AddDialog, label: &str| {
+        let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(label);
+        find::<CheckButton>(dialog.window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no check {label}"))
+    };
+
+    let dialog = open(whole.clone());
+    assert_eq!(dialog.window.title().as_deref(), Some("t"));
+    assert_eq!(dialog.files().shown(), ["t", "t/sub", "t/a.txt"]);
+    click(&dialog.window, "Cancel")?;
+    assert_eq!(answers.take(), [None]);
+
+    // The metadata arrives while the dialog is open.
+    settings.set("BitTorrent/Session/TorrentStopCondition", &StopCondition::MetadataReceived);
+    let dialog = open(magnet);
+    assert_eq!(dialog.window.title().as_deref(), Some("linked"));
+    assert!(dialog.files().shown().is_empty() && check(&dialog, "Start torrent")?.is_active());
+    dialog.set_metadata(&whole.metadata().ok_or("no metadata")?);
+    assert_eq!((dialog.window.title().as_deref(), dialog.files().shown().len()), (Some("t"), 3));
+    // It has nothing to wait for any more.
+    assert!(!check(&dialog, "Start torrent")?.is_active());
+    let is_path = |entry: &Entry| entry.text() == "/downloads";
+    find::<Entry>(dialog.window.upcast_ref(), &is_path).ok_or("no save path")?.set_text("/films");
+    check(&dialog, "Download in sequential order")?.set_active(true);
+    check(&dialog, "Never show again")?.set_active(true);
+    click(&dialog.window, "Select None")?;
+    click(&dialog.window, "OK")?;
+    let answers = answers.take();
+    let [Some(options)] = &answers[..] else { return Err("one answer expected".into()) };
+    assert_eq!((options.save_path.as_str(), options.auto_tmm), ("/films", Some(false)));
+    assert_eq!((options.stopped, options.stop_condition), (Some(true), Some(StopCondition::None)));
+    assert_eq!((options.sequential, &options.file_priorities[..]), (true, &[0, 0][..]));
+    assert_eq!(options.file_paths, ["t/a.txt", "t/sub/b.txt"]);
+    assert_eq!(settings.get("AddNewTorrentDialog/SavePathHistory", Vec::<String>::new()), ["/films"]);
+    assert!(!settings.get("AddNewTorrentDialog/Enabled", true));
     Ok(())
 }
 
