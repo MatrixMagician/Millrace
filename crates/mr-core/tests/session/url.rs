@@ -84,7 +84,7 @@ async fn failures_go_to_the_log() -> Result<()> {
     let running = rig.start().await?;
     let reasons = [
         ("missing", "The remote content was not found at the server (404)"),
-        ("large", "The file size (1.9\u{a0}KiB) exceeds the download limit (1000\u{a0}B)"),
+        ("large", "The file size (1.9\u{a0}KiB) exceeds the download limit (1,000\u{a0}B)"),
         ("page", ""),
     ];
     for (name, reason) in reasons {
