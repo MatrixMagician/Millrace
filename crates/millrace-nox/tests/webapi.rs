@@ -252,6 +252,7 @@ scenarios! {
     rss_auto_download: "rss-auto-download",
     rss_damaged: "rss-damaged",
     rss_dates: "rss-dates",
+    rss_episodes: "rss-episodes",
     rss_feeds: "rss-feeds",
     rss_items: "rss-items",
     rss_matching: "rss-matching",
