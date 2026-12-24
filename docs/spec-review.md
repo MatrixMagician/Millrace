@@ -67,13 +67,10 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C15 | 8 | `multer` parses forms and `cookie_store` keeps cookies. | Both are our own code. Upstream's form parser and cookie format differ from what these crates do. |
 | C16 | 6.10 | The code that finds the changes for `sync/maindata` is ported exactly. | The answers are upstream's, but the changes come from comparing two snapshots and not from signals. |
 
-## Open after M3
+## Open after M4
 
 These features have settings that Millrace reads, corrects and returns as upstream does, but that have no effect yet:
 
-- watched folders, programs that run when a torrent is added or finished (M4)
-- dynamic DNS, countries and host names of peers (M4)
-- the torrent creator (M4)
 - RSS (M5), search (M6) and plugins (M7)
 
 A change to the settings of the log file takes effect with the next start. Upstream applies it at once. Upstream also announces again after the computer wakes up, which Millrace does not do yet.

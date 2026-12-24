@@ -138,6 +138,14 @@ items = "7.1/torrents/*"
 by = "`tests/parity/scenarios/api`"
 
 [[covered]]
+items = "7.1/torrentcreator/*"
+by = "`tests/parity/scenarios/api/torrentcreator*.json`"
+
+[[covered]]
+items = "7.1/app/sendTestEmail"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
 items = "7.1/transfer/*"
 by = "`tests/parity/scenarios/api`"
 
