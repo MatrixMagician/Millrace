@@ -93,6 +93,11 @@ impl SessionSettings {
         self.text(key!("ResumeDataStorageType")) == "SQLite"
     }
 
+    /// Whether the files of a removed torrent go to the trash. Otherwise they are deleted.
+    pub(crate) fn trashes_content(&self) -> bool {
+        self.text(key!("TorrentContentRemoveOption")) == "MoveToTrash"
+    }
+
     pub fn append_extension(&self) -> bool {
         self.flag(key!("AddExtensionToIncompleteFiles"), false)
     }
