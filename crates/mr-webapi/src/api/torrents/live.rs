@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-use mr_core::{Core, CoreConfig, Identity, Log, LogKind};
+use mr_core::{Core, CoreConfig, Identity, Log, LogKind, WatchedFolders};
 use mr_engine::AddParams;
 use mr_net::{Downloader, Services, Sites};
 use mr_swarm::{FileServer, Seed};
@@ -68,6 +68,7 @@ impl Rig {
         ));
         let config = WebConfig {
             core: core.handle.clone(),
+            watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
             settings,
             profile,
             log,

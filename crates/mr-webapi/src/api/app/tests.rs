@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-use mr_core::{Core, CoreConfig, Identity, Log, SessionSettings};
+use mr_core::{Core, CoreConfig, Identity, Log, SessionSettings, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
 use serde_json::{Map, Value, json};
 
@@ -87,7 +87,8 @@ struct Rig {
     _directory: tempfile::TempDir,
     profile: Profile,
     store: Arc<SettingsStore>,
-    log: Log,
+    log: Arc<Log>,
+    watched_folders: WatchedFolders,
     download_path: Utf8PathBuf,
 }
 
@@ -100,8 +101,10 @@ impl Rig {
         profile.directories.downloads = "/profile/qBittorrent/downloads".into();
         fs::write(profile.settings_path(), settings).unwrap();
         let store = Arc::new(SettingsStore::open(profile.settings_path()).unwrap());
+        let log = Arc::new(Log::default());
+        let watched_folders = WatchedFolders::load(&profile, &store, Arc::clone(&log));
         let mut rig =
-            Self { _directory: directory, profile, store, log: Log::default(), download_path: Utf8PathBuf::default() };
+            Self { _directory: directory, profile, store, log, watched_folders, download_path: Utf8PathBuf::default() };
         rig.reopen();
         rig
     }
@@ -119,6 +122,7 @@ impl Rig {
     fn reopen(&mut self) {
         self.store = Arc::new(SettingsStore::open(self.profile.settings_path()).unwrap());
         self.download_path = self.session_settings().default_paths().download;
+        self.watched_folders = WatchedFolders::load(&self.profile, &self.store, Arc::clone(&self.log));
     }
 
     fn session_settings(&self) -> SessionSettings {
@@ -126,8 +130,8 @@ impl Rig {
     }
 
     fn access(&self) -> Access<'_> {
-        let Self { store, profile, log, download_path, .. } = self;
-        Access { store, profile, log, download_path: download_path.clone() }
+        let Self { store, profile, watched_folders, download_path, .. } = self;
+        Access { store, profile, watched_folders, download_path: download_path.clone() }
     }
 
     fn write(&mut self, request: &Object) -> Result<(), ApiError> {
@@ -245,6 +249,7 @@ fn requests_do_what_they_do_upstream() {
             apply(&mut settings, &restarted["settings"]);
             rig = Rig::from_entries(&settings);
             fs::write(rig.profile.directories.config.join("watched_folders.json"), watched.to_string()).unwrap();
+            rig.reopen();
             assert_same(&format!("{about} After a restart."), rig.read(), lasting(&shown, &settings), &[]);
         }
     }
@@ -405,6 +410,7 @@ impl Live {
         ));
         let config = WebConfig {
             core: core.handle.clone(),
+            watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
             settings,
             profile,
             log,

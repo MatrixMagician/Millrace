@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind};
+use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
@@ -18,7 +18,7 @@ use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
 use crate::upgrade::upgrade;
-use crate::{mail, web};
+use crate::{events, web};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The environment variable with a server that stands in for all that the network services ask.
@@ -213,7 +213,8 @@ async fn serve(
         sites,
         profile.directories.data.clone(),
     ));
-    tokio::spawn(mail::report_finished(core.handle.clone(), Arc::clone(&services), Arc::clone(&log)));
+    let (torrents, own_settings) = (core.handle.clone(), Arc::clone(&settings));
+    tokio::spawn(events::follow(torrents, own_settings, Arc::clone(&services), Arc::clone(&log)));
     let handle = core.handle.clone();
     tokio::spawn(async move {
         // Torrents that arrive earlier wait in the channel.
@@ -224,12 +225,16 @@ async fn serve(
         }
     });
 
+    let watched_folders = WatchedFolders::load(&profile, &settings, Arc::clone(&log));
+    tokio::spawn(watched_folders.clone().watch(core.handle.clone()));
+
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let parts = web::Parts {
         core: core.handle.clone(),
         settings: Arc::clone(&settings),
         profile,
         log: Arc::clone(&log),
+        watched_folders,
         downloader,
         services: Arc::clone(&services),
         launch_time,

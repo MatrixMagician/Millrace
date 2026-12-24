@@ -1,26 +1,13 @@
 //! Tells the user by mail that a torrent has finished. Ported from upstream's `application.cpp`.
 
-use std::sync::Arc;
-
-use mr_core::{CoreHandle, Event, Log, LogKind, TorrentView};
+use mr_core::{Log, LogKind, TorrentView};
 use mr_net::{Services, friendly_unit};
 
-/// Runs until the session ends. Torrents that finish while the saved ones return cause no mail.
-pub async fn report_finished(core: CoreHandle, services: Arc<Services>, log: Arc<Log>) {
-    let mut events = core.subscribe();
-    // The answer shows that the subscription is in place, so `Restored` is in the view or still to come.
-    core.call(|_| ()).await;
-    let mut is_restored = core.view().is_restored;
-    while let Some(event) = events.recv().await {
-        match event {
-            Event::Restored => is_restored = true,
-            Event::TorrentFinished(torrent) if is_restored && services.mailer.is_enabled() => {
-                log.add(LogKind::Normal, format!("Torrent: {}, sending mail notification", torrent.name));
-                let subject = format!("Torrent \"{}\" has finished downloading", torrent.name);
-                services.mailer.send(&subject, &content(&torrent));
-            }
-            _ => {}
-        }
+pub fn torrent_finished(services: &Services, log: &Log, torrent: &TorrentView) {
+    if services.mailer.is_enabled() {
+        log.add(LogKind::Normal, format!("Torrent: {}, sending mail notification", torrent.name));
+        let subject = format!("Torrent \"{}\" has finished downloading", torrent.name);
+        services.mailer.send(&subject, &content(torrent));
     }
 }
 

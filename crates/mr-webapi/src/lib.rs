@@ -18,7 +18,7 @@ mod translation;
 use std::sync::Arc;
 
 use mr_config::{Profile, SettingsStore};
-use mr_core::{CoreHandle, Log};
+use mr_core::{CoreHandle, Log, WatchedFolders};
 use mr_net::{Downloader, Services};
 
 pub use app::{WebUi, WebUiStatus};
@@ -30,6 +30,7 @@ pub struct WebConfig {
     pub settings: Arc<SettingsStore>,
     pub profile: Arc<Profile>,
     pub log: Arc<Log>,
+    pub watched_folders: WatchedFolders,
     pub downloader: Downloader,
     pub services: Arc<Services>,
     /// `app/version` and `app/webapiVersion`, such as `5.3.1` and `2.16.2`.

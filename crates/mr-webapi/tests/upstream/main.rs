@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8Path, Utf8PathBuf};
-use mr_core::{Core, CoreConfig, Identity, Log, LogKind};
+use mr_core::{Core, CoreConfig, Identity, Log, LogKind, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
 use mr_webapi::{WebConfig, WebUi, WebUiStatus};
 use regex::Regex;
@@ -108,6 +108,7 @@ impl Instance {
         let web = WebUi::start(WebConfig {
             launch_time: 0,
             core: core.handle.clone(),
+            watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
             settings: Arc::clone(&settings),
             profile,
             log: Arc::clone(&log),

@@ -31,7 +31,8 @@ fn describe(value: &Value) -> Json {
             json!({"type": "hash", "entries": entries})
         }
         // The recording names only the type of these.
-        Value::Opaque(_) | Value::Variant(Variant::UShort(_) | Variant::Time(_) | Variant::TextMap(_)) => {
+        Value::Opaque(_)
+        | Value::Variant(Variant::UShort(_) | Variant::Time(_) | Variant::TextMap(_) | Variant::MixedHash(_)) => {
             json!({"type": "opaque"})
         }
     }
