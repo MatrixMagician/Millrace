@@ -1,0 +1,160 @@
+//! The bar at the bottom of the window. Ported from upstream's `statusbar.cpp`.
+
+use std::sync::Arc;
+
+use gtk4::prelude::*;
+use gtk4::{Button, Image, Label, Orientation, Separator, ToggleButton};
+use mr_config::SettingsStore;
+use mr_core::SessionStatus;
+use mr_net::friendly_unit;
+
+pub struct StatusBar {
+    pub widget: gtk4::Box,
+    settings: Arc<SettingsStore>,
+    free_space: Item<Label>,
+    addresses: Item<Label>,
+    dht: Item<Label>,
+    connection: Image,
+    alternative_limits: ToggleButton,
+    download: Button,
+    upload: Button,
+}
+
+/// A part of the bar that comes and goes with the line behind it.
+struct Item<T> {
+    widget: T,
+    separator: Separator,
+}
+
+impl<T: IsA<gtk4::Widget>> Item<T> {
+    fn set_visible(&self, is_visible: bool) {
+        self.widget.set_visible(is_visible);
+        self.separator.set_visible(is_visible);
+    }
+}
+
+impl StatusBar {
+    /// Calls `on_alternative_limits` when the user switches between the two pairs of speed limits.
+    pub fn new(settings: Arc<SettingsStore>, on_alternative_limits: impl Fn(bool) + 'static) -> Self {
+        let widget = gtk4::Box::builder().orientation(Orientation::Horizontal).spacing(6).build();
+        // Upstream keeps everything at the right end.
+        widget.append(&gtk4::Box::builder().hexpand(true).build());
+        let separator = || {
+            let separator = Separator::new(Orientation::Vertical);
+            widget.append(&separator);
+            separator
+        };
+        let label = || {
+            let label = Label::new(None);
+            widget.append(&label);
+            Item { widget: label, separator: separator() }
+        };
+        let (free_space, addresses, dht) = (label(), label(), label());
+        let connection = Image::new();
+        widget.append(&connection);
+        separator();
+        let alternative_limits = ToggleButton::builder().has_frame(false).focusable(false).build();
+        alternative_limits.connect_clicked(move |button| on_alternative_limits(button.is_active()));
+        widget.append(&alternative_limits);
+        separator();
+        let speed = || Button::builder().has_frame(false).focusable(false).label("").build();
+        let (download, upload) = (speed(), speed());
+        widget.append(&download);
+        separator();
+        widget.append(&upload);
+        let bar =
+            Self { widget, settings, free_space, addresses, dht, connection, alternative_limits, download, upload };
+        bar.update(&SessionStatus { free_disk_space: -1, ..SessionStatus::default() });
+        bar
+    }
+
+    /// Takes over new figures of the session, and settings that changed.
+    pub fn update(&self, status: &SessionStatus) {
+        let is_on = |key, default| self.settings.get(key, default);
+        self.free_space.set_visible(is_on("Preferences/General/StatusbarFreeDiskSpaceDisplayed", false));
+        self.free_space.widget.set_text(&format!("Free space: {}", size(status.free_disk_space)));
+        self.addresses.set_visible(is_on("Preferences/General/StatusbarExternalIPDisplayed", false));
+        self.addresses.widget.set_text(&addresses(&status.external_ipv4, &status.external_ipv6));
+        self.dht.set_visible(is_on("BitTorrent/Session/DHTEnabled", true));
+        self.dht.widget.set_text(&format!("DHT: {} nodes", status.dht_nodes));
+
+        let (icon, tooltip) = connection(status);
+        self.connection.set_icon_name(Some(icon));
+        self.connection.set_tooltip_markup(Some(&format!("<b>Connection Status:</b>\n{tooltip}")));
+
+        let is_alternative = status.uses_alternative_limits;
+        self.alternative_limits.set_active(is_alternative);
+        self.alternative_limits.set_icon_name(if is_alternative { "slow" } else { "slow_off" });
+        let other = if is_alternative { "regular" } else { "alternative" };
+        self.alternative_limits.set_tooltip_text(Some(&format!("Click to switch to {other} speed limits")));
+
+        let download = (status.payload_download_rate, status.download_limit, status.total_payload_download);
+        self.download.set_label(&format!("↓ {}", speed(download)));
+        let upload = (status.payload_upload_rate, status.upload_limit, status.total_payload_upload);
+        self.upload.set_label(&format!("↑ {}", speed(upload)));
+    }
+}
+
+fn size(bytes: i64) -> String {
+    friendly_unit(bytes.try_into().ok())
+}
+
+/// The rate, the limit if there is one, and the bytes since the start.
+fn speed((rate, limit, total): (i64, i32, i64)) -> String {
+    let limit = if limit > 0 { format!(" [{}/s]", size(limit.into())) } else { String::new() };
+    format!("{}/s{limit} ({})", size(rate), size(total))
+}
+
+fn addresses(ipv4: &str, ipv6: &str) -> String {
+    match (ipv4, ipv6) {
+        ("", "") => "External IP: N/A".to_owned(),
+        (one, "") | ("", one) => format!("External IP: {one}"),
+        (ipv4, ipv6) => format!("External IPs: {ipv4}, {ipv6}"),
+    }
+}
+
+/// The name of the icon and the explanation.
+fn connection(status: &SessionStatus) -> (&'static str, &'static str) {
+    if !status.is_listening {
+        let text =
+            "Offline. This usually means that Millrace failed to listen on the selected port for incoming connections.";
+        ("disconnected", text)
+    } else if status.has_incoming_connections {
+        ("connected", "Online")
+    } else {
+        ("firewalled", "<i>No direct connections. This may indicate network configuration problems.</i>")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use mr_core::SessionStatus;
+
+    use super::{addresses, connection, speed};
+
+    #[test]
+    fn speeds() {
+        let text = |figures| speed(figures).replace('\u{a0}', " ");
+        assert_eq!(text((1536, 0, 0)), "1.5 KiB/s (0 B)");
+        assert_eq!(text((0, 10_240, 1_048_576)), "0 B/s [10.0 KiB/s] (1.0 MiB)");
+    }
+
+    #[test]
+    fn external_addresses() {
+        assert_eq!(addresses("", ""), "External IP: N/A");
+        assert_eq!(addresses("192.0.2.1", ""), "External IP: 192.0.2.1");
+        assert_eq!(addresses("", "2001:db8::1"), "External IP: 2001:db8::1");
+        assert_eq!(addresses("192.0.2.1", "2001:db8::1"), "External IPs: 192.0.2.1, 2001:db8::1");
+    }
+
+    #[test]
+    fn connections() {
+        let icon = |is_listening, has_incoming_connections| {
+            connection(&SessionStatus { is_listening, has_incoming_connections, ..SessionStatus::default() }).0
+        };
+        assert_eq!(
+            [icon(false, true), icon(true, true), icon(true, false)],
+            ["disconnected", "connected", "firewalled"]
+        );
+    }
+}

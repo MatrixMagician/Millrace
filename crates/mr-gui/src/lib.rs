@@ -4,10 +4,12 @@ mod columns;
 mod compare;
 mod sidebar;
 mod sidebar_rows;
+mod status_bar;
 #[cfg(test)]
 mod testing;
 mod transfer_list;
 
 pub use columns::Column;
 pub use sidebar::Sidebar;
+pub use status_bar::StatusBar;
 pub use transfer_list::TransferList;
