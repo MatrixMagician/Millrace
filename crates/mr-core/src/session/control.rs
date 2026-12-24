@@ -2,11 +2,12 @@
 
 use std::net::IpAddr;
 
-use mr_config::Utf8Path;
-use mr_engine::{EngineSettings, PortProtocol};
+use mr_config::{Utf8Path, Utf8PathBuf};
+use mr_engine::{EngineSettings, IpFilter, PortProtocol};
 
 use super::{Job, Session, Slot};
 use crate::banned::{clean_list, ip_filter};
+use crate::schedule::Schedule;
 use crate::settings::{Network, SessionSettings, Switches, port_forwarding};
 use crate::view::Event;
 use crate::{CategoryOptions, DefaultPaths, DownloadPathOption, LogKind, SessionStatus, ShareLimits, Tag};
@@ -25,6 +26,8 @@ pub(super) struct Applied {
     max_connections: i32,
     max_uploads: i32,
     banned: Vec<String>,
+    pub filter_file: Option<Utf8PathBuf>,
+    has_schedule: bool,
     network: Network,
     switches: Switches,
     pub forwards_ports: bool,
@@ -43,6 +46,8 @@ impl Applied {
             max_connections: settings.max_connections_per_torrent(),
             max_uploads: settings.max_uploads_per_torrent(),
             banned: settings.banned_addresses(),
+            filter_file: settings.ip_filter_file(),
+            has_schedule: settings.has_schedule(),
             network: settings.network(),
             switches: settings.switches(),
             forwards_ports: settings.forwards_ports(),
@@ -68,6 +73,12 @@ impl Session {
         self.apply_queueing(new.queueing);
         self.apply_torrent_limits(new.max_connections, new.max_uploads);
         self.apply_banned(new.banned);
+        self.apply_filter_file(new.filter_file);
+        if new.has_schedule && !self.applied.has_schedule {
+            self.scheduled = Some(Schedule::read(&self.settings).is_alternative_now());
+            self.settings.use_alternative_limits(self.scheduled == Some(true));
+        }
+        self.applied.has_schedule = new.has_schedule;
         self.applied.share_limits = new.share_limits;
         self.apply_tracker_list_url(new.tracker_list_url);
         self.apply_port_forwarding(new.forwards_ports);
@@ -239,8 +250,56 @@ impl Session {
         }
     }
 
+    /// Refuses the addresses of the filter file and those that the user banned.
     pub(super) fn block_banned(&self) {
-        self.report(self.engine.set_ip_filter(&ip_filter(&self.applied.banned)));
+        let mut filter = ip_filter(&self.applied.banned);
+        filter.v4.extend_from_slice(&self.file_filter.v4);
+        filter.v6.extend_from_slice(&self.file_filter.v6);
+        self.report(self.engine.set_ip_filter(&filter));
+    }
+
+    /// The old filter stays until the new file is read.
+    fn apply_filter_file(&mut self, file: Option<Utf8PathBuf>) {
+        if file == self.applied.filter_file {
+            return;
+        }
+        self.applied.filter_file = file;
+        self.read_filter_file();
+        if self.applied.filter_file.is_none() {
+            self.file_filter = IpFilter::default();
+            self.block_banned();
+        }
+    }
+
+    pub(super) fn read_filter_file(&mut self) {
+        if let Some(path) = self.applied.filter_file.clone() {
+            self.jobs.push(Job::ReadFilter(path));
+        }
+    }
+
+    pub(super) fn filter_read(&mut self, path: &Utf8Path, filter: IpFilter) {
+        // The settings may name another file by now.
+        if self.applied.filter_file.as_deref() != Some(path) {
+            return;
+        }
+        let count = filter.v4.len() + filter.v6.len();
+        self.file_filter = filter;
+        self.block_banned();
+        let text = format!("Successfully parsed the IP filter file. Number of rules applied: {count}");
+        self.log.add(LogKind::Normal, text);
+    }
+
+    /// Changes the limits only when the schedule does, so that the user can switch in between.
+    pub(crate) fn follow_schedule(&mut self) {
+        if !self.applied.has_schedule {
+            return;
+        }
+        let is_alternative = Schedule::read(&self.settings).is_alternative_now();
+        if self.scheduled.replace(is_alternative) != Some(is_alternative)
+            && self.settings.uses_alternative_limits() != is_alternative
+        {
+            self.use_alternative_limits(is_alternative);
+        }
     }
 
     pub(super) fn reannounce_all(&mut self) {

@@ -525,6 +525,19 @@ pub(crate) fn seconds_since_activity(status: &TorrentStatus) -> Option<i64> {
     times.into_iter().filter(|time| *time != 0).max().map(|time| clock_now() - time)
 }
 
+/// Uploaded over downloaded. Infinite if nothing was downloaded. Ported from `TorrentImpl::realRatio`.
+pub(crate) fn ratio(status: &TorrentStatus) -> f64 {
+    let TorrentStatus { all_time_upload, all_time_download, total_done, .. } = *status;
+    // A seeder that lost its statistics counts what it has as downloaded.
+    let is_lost = (all_time_download as f64) < total_done as f64 * 0.01;
+    let downloaded = if is_lost { total_done } else { all_time_download };
+    match (all_time_upload, downloaded) {
+        (0, 0) => 0.0,
+        (_, 0) => f64::INFINITY,
+        _ => all_time_upload as f64 / downloaded as f64,
+    }
+}
+
 pub(crate) const IGNORED: u8 = 0;
 /// Upstream's normal priority. libtorrent's own default is 4.
 pub(crate) const NORMAL: u8 = 1;

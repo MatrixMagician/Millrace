@@ -354,7 +354,7 @@ fn the_session_has_the_same_defaults() {
             ("excluded names", format!("{:?}", settings.excluded_names().is_some())),
             ("trackers", format!("{:?}", settings.additional_trackers().len())),
             ("reannounce", format!("{:?}", settings.reannounces_on_address_change())),
-            ("IP filter", format!("{:?}", settings.is_ip_filter_enabled())),
+            ("IP filter", format!("{:?}", settings.ip_filter_file())),
             ("LAN", format!("{:?}", settings.ignores_limits_on_lan())),
             ("uTP", format!("{:?}", settings.limits_utp())),
         ] {

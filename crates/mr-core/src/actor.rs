@@ -17,7 +17,7 @@ use tokio::time::{Instant, Interval, MissedTickBehavior, interval_at, sleep_unti
 use crate::resume::{ResumeError, ResumeStore};
 use crate::session::{Job, JobResult, Session, fetch_tracker_list};
 use crate::view::{Event, SessionView};
-use crate::{Log, LogKind, SessionSettings, TorrentId, TorrentParams};
+use crate::{Log, LogKind, SessionSettings, TorrentId, TorrentParams, filter_file};
 
 /// What the program calls itself to peers and trackers.
 #[derive(Clone, Debug)]
@@ -242,6 +242,9 @@ impl Questions {
 
 const SPACE_INTERVAL: Duration = Duration::from_secs(30);
 const TRACKER_LIST_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+const SHARE_LIMITS_INTERVAL: Duration = Duration::from_secs(10);
+/// Short, because somebody may set the clock.
+const SCHEDULE_INTERVAL: Duration = Duration::from_secs(30);
 
 /// The first tick comes after one period.
 fn every(period: Duration) -> Interval {
@@ -278,6 +281,8 @@ impl Actor {
         self.session.measure_space();
         let mut tracker_list = every(TRACKER_LIST_INTERVAL);
         let mut has_tracker_list = self.session.has_tracker_list();
+        let mut share_limits = every(SHARE_LIMITS_INTERVAL);
+        let mut schedule = every(SCHEDULE_INTERVAL);
         loop {
             tokio::select! {
                 // In this order, so that a stop is not kept waiting and events keep theirs.
@@ -319,6 +324,8 @@ impl Actor {
                 _ = save.tick(), if save_minutes.is_some() => self.session.save_changed(),
                 _ = measure.tick() => self.session.measure_space(),
                 _ = tracker_list.tick() => self.session.update_tracker_list(),
+                _ = share_limits.tick() => self.session.check_share_limits(),
+                _ = schedule.tick() => self.session.follow_schedule(),
             }
             if self.restoring.is_none() && !self.view.load().is_restored && !self.session.has_pending_adds() {
                 self.session.finish_restoring();
@@ -361,6 +368,13 @@ impl Actor {
                     tokio::spawn(async move {
                         let answer = fetch_tracker_list(&downloader, &url, file).await;
                         drop(results.send(JobResult::TrackerList(answer)));
+                    });
+                }
+                Job::ReadFilter(path) => {
+                    let log = Arc::clone(&self.log);
+                    spawn_blocking(move || {
+                        let filter = filter_file::read(&path, &log);
+                        drop(results.send(JobResult::Filter { path, filter }));
                     });
                 }
                 Job::DeleteTrackerList(file) => {

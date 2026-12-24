@@ -9,9 +9,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use mr_config::{Profile, Utf8Path, Utf8PathBuf, write_atomic};
 use mr_engine::{
-    AddFailure, AddParams, Added, Alert, AlertBody, BlockReason, Endpoint, Engine, InfoHashes, MoveMode, PortmapEvent,
-    RemoveMode, RenamedFile, ResumeFlags, SessionEvent, TorrentEvent, TorrentFlags, TorrentHandle, TorrentInfo,
-    TorrentKey, TrackerEntry, TrackerSpec, versions,
+    AddFailure, AddParams, Added, Alert, AlertBody, BlockReason, Endpoint, Engine, InfoHashes, IpFilter, MoveMode,
+    PortmapEvent, RemoveMode, RenamedFile, ResumeFlags, SessionEvent, TorrentEvent, TorrentFlags, TorrentHandle,
+    TorrentInfo, TorrentKey, TrackerEntry, TrackerSpec, versions,
 };
 use tokio::sync::oneshot;
 
@@ -30,6 +30,7 @@ use crate::{
 mod control;
 mod edit;
 mod metadata;
+mod share_limits;
 mod statistics;
 #[cfg(test)]
 mod tests;
@@ -98,6 +99,8 @@ pub(crate) enum Job {
         file: Utf8PathBuf,
     },
     DeleteTrackerList(Utf8PathBuf),
+    /// Reads the addresses to refuse.
+    ReadFilter(Utf8PathBuf),
     /// A question to the engine. They run one after the other, and none is left when the engine ends.
     Engine(Box<dyn FnOnce() -> Option<JobResult> + Send>),
 }
@@ -127,6 +130,10 @@ pub(crate) enum JobResult {
     },
     /// The list, or why there is none.
     TrackerList(Result<String, String>),
+    Filter {
+        path: Utf8PathBuf,
+        filter: IpFilter,
+    },
 }
 
 /// A torrent's place in the session. It outlives the engine key, which changes when the torrent is
@@ -202,6 +209,10 @@ pub struct Session {
     tracker_updates: HashMap<Slot, TrackerUpdate>,
     /// Trackers from the downloaded list.
     listed_trackers: Vec<TrackerSpec>,
+    /// Addresses from the filter file.
+    file_filter: IpFilter,
+    /// Whether the schedule last asked for the alternative speed limits.
+    scheduled: Option<bool>,
     /// The port of the WebUI, if it is to be forwarded.
     web_port: Option<u16>,
     web_mappings: Vec<i32>,
@@ -259,6 +270,8 @@ impl Session {
             successors: Vec::new(),
             tracker_updates: HashMap::new(),
             listed_trackers: Vec::new(),
+            file_filter: IpFilter::default(),
+            scheduled: None,
             web_port: None,
             web_mappings: Vec::new(),
             moves: VecDeque::new(),
@@ -281,16 +294,14 @@ impl Session {
         session.status.is_paused = session.settings.start_paused();
         session.show_settings();
         session.block_banned();
+        session.read_filter_file();
         session.load_categories();
         if session.applied.forwards_ports {
             session.log_port_forwarding();
         }
         session.start_tracker_list();
         session.tags = Arc::new(session.settings.tags().iter().filter_map(|tag| Tag::new(tag)).collect());
-        if session.settings.is_ip_filter_enabled() {
-            let text = "The IP filter is enabled in the settings, but this version does not apply it yet";
-            session.log.add(LogKind::Critical, text);
-        }
+        session.follow_schedule();
         session
     }
 
@@ -401,6 +412,7 @@ impl Session {
             }
             JobResult::Metadata { key, metadata } => self.metadata_read(key, metadata),
             JobResult::TrackerList(answer) => self.tracker_list_fetched(answer),
+            JobResult::Filter { path, filter } => self.filter_read(&path, filter),
         }
     }
 
@@ -1320,11 +1332,12 @@ impl Session {
         if finished.is_empty() {
             return;
         }
-        for slot in finished {
+        for &slot in &finished {
             if let Some(torrent) = self.torrents.get(&slot) {
                 let text = format!("Torrent download finished. Torrent: \"{}\"", torrent.display_name());
                 self.log.add(LogKind::Normal, text);
                 self.emit(slot, Event::TorrentFinished);
+                self.check_share_limits_of(slot);
             }
         }
         if self.torrents.values().all(|torrent| torrent.is_complete() || torrent.stopped || torrent.has_error()) {

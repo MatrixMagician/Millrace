@@ -1,12 +1,13 @@
 //! What the session tells the engine, and what it makes of events that a real engine sends rarely.
 
+use mr_config::{Value, Variant};
 use mr_engine::{
     AddFailure, AddParams, AlertBody, BlockReason, Endpoint, ErrorInfo, SessionEvent, TorrentEvent, TorrentKey,
     TrackerEvent, TrackerSpec,
 };
 use tokio::sync::oneshot::error::TryRecvError;
 
-use super::JobResult;
+use super::{Job, JobResult};
 use crate::testing::{Rig, magnet_params, take};
 use crate::view::Event;
 use crate::{AddOptions, TrackerState};
@@ -265,4 +266,69 @@ fn the_port_of_the_webui_is_forwarded_while_forwarding_is_on() {
     assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8082"]);
     rig.session.forward_web_port(None);
     assert_eq!(mapped(&rig), ["delete_port_mapping 8082"]);
+}
+
+#[test]
+fn the_filter_file_adds_to_the_banned_addresses() {
+    let mut rig = Rig::new();
+    let read = |rig: &mut Rig, path: &str, address: &str| {
+        let address: std::net::Ipv4Addr = address.parse().unwrap();
+        let filter = mr_engine::IpFilter { v4: std::iter::once(address..=address).collect(), v6: Vec::new() };
+        rig.session.job_done(JobResult::Filter { path: path.into(), filter });
+    };
+    let filters = |rig: &Rig| {
+        let mut calls = take(&rig.calls);
+        calls.retain(|call| call.starts_with("set_ip_filter"));
+        calls
+    };
+    rig.settings.set("State/BannedIPs", &"10.0.0.1".to_owned());
+    rig.settings.set("BitTorrent/Session/IPFilter", &"/a.dat".to_owned());
+    rig.settings.set("BitTorrent/Session/IPFilteringEnabled", &true);
+    rig.session.apply_settings();
+    assert_eq!(filters(&rig), ["set_ip_filter [10.0.0.1..=10.0.0.1] []"]);
+    assert!(rig.session.jobs.iter().any(|job| matches!(job, Job::ReadFilter(path) if path == "/a.dat")));
+    read(&mut rig, "/a.dat", "1.1.1.1");
+    assert_eq!(filters(&rig), ["set_ip_filter [10.0.0.1..=10.0.0.1, 1.1.1.1..=1.1.1.1] []"]);
+
+    // The old addresses stay until the new file is read, and a late answer for the old file is ignored.
+    rig.settings.set("BitTorrent/Session/IPFilter", &"/b.dat".to_owned());
+    rig.session.apply_settings();
+    read(&mut rig, "/a.dat", "3.3.3.3");
+    assert_eq!(filters(&rig), Vec::<String>::new());
+    read(&mut rig, "/b.dat", "2.2.2.2");
+    rig.session.ban("10.0.0.2".parse().unwrap());
+    let both = "set_ip_filter [10.0.0.1..=10.0.0.1, 10.0.0.2..=10.0.0.2, 2.2.2.2..=2.2.2.2] []";
+    assert_eq!(filters(&rig).last().unwrap(), both);
+
+    rig.settings.set("BitTorrent/Session/IPFilteringEnabled", &false);
+    rig.session.apply_settings();
+    assert_eq!(filters(&rig), ["set_ip_filter [10.0.0.1..=10.0.0.1, 10.0.0.2..=10.0.0.2] []"]);
+}
+
+#[test]
+fn the_schedule_switches_the_limits_only_when_it_changes() {
+    const LAST: i32 = 24 * 60 * 60 * 1000 - 1;
+    let mut rig = Rig::new();
+    let hours = |rig: &Rig, start: i32, end: i32| {
+        for (name, time) in [("start_time", start), ("end_time", end)] {
+            rig.settings.set(&format!("Preferences/Scheduler/{name}"), &Value::Variant(Variant::Time(time)));
+        }
+    };
+    let is_alternative = |rig: &Rig| rig.session.status.uses_alternative_limits;
+    // All day, whatever the time is now.
+    hours(&rig, 0, LAST);
+    rig.session.follow_schedule();
+    assert!(!is_alternative(&rig));
+    rig.settings.set("BitTorrent/Session/BandwidthSchedulerEnabled", &true);
+    rig.session.apply_settings();
+    assert!(is_alternative(&rig));
+    // The user has the last word until the schedule changes.
+    rig.session.use_alternative_limits(false);
+    rig.session.follow_schedule();
+    assert!(!is_alternative(&rig));
+    // The other way round, the normal limits hold all day.
+    hours(&rig, LAST, 0);
+    rig.session.use_alternative_limits(true);
+    rig.session.follow_schedule();
+    assert!(!is_alternative(&rig));
 }
