@@ -1,0 +1,28 @@
+{
+  "about": "Feeds that are not well-formed, and where reading them stops.",
+  "settings": {"RSS/Session/FetchDelay": "0"},
+  "steps": [
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/prefix.xml", "path": "prefix"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/prefix/isLoading": false}, "silent": true},
+    {"do": "POST rss/refreshItem", "form": {"itemPath": "prefix"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/prefix/isLoading": false}, "silent": true},
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/markup.xml", "path": "markup"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/markup/isLoading": false}, "silent": true},
+    {"do": "POST rss/refreshItem", "form": {"itemPath": "markup"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/markup/isLoading": false}, "silent": true},
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/entity.xml", "path": "entity"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/entity/isLoading": false}, "silent": true},
+    {"do": "POST rss/refreshItem", "form": {"itemPath": "entity"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/entity/isLoading": false}, "silent": true},
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/mismatch.xml", "path": "mismatch"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/mismatch/isLoading": false}, "silent": true},
+    {"do": "POST rss/refreshItem", "form": {"itemPath": "mismatch"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/mismatch/isLoading": false}, "silent": true},
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/image.xml", "path": "image"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/image/isLoading": false}, "silent": true},
+    {"do": "POST rss/refreshItem", "form": {"itemPath": "image"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/image/isLoading": false}, "silent": true},
+    {"do": "POST rss/setRule", "form": {"ruleName": "all", "ruleDef": {"affectedFeeds": ["{world}/feeds/prefix.xml", "{world}/feeds/markup.xml", "{world}/feeds/entity.xml", "{world}/feeds/mismatch.xml", "{world}/feeds/image.xml"]}}},
+    {"do": "GET rss/matchingArticles", "note": "the articles before the damage", "query": {"ruleName": "all"}}
+  ]
+}

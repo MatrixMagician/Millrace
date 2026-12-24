@@ -1,0 +1,5 @@
+<rss><channel><title>Mismatch</title>
+<item><title>Before</title><guid>before</guid><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>Middle</title><guid>middle</guid></itme>
+<item><title>After</title><guid>after</guid><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate></item>
+</channel></rss>

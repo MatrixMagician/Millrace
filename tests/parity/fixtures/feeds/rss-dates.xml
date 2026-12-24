@@ -1,0 +1,22 @@
+<rss><channel><title>Dates</title>
+<item><title>Sat, 01 Dec 2001 10:00:00 GMT</title><guid>Sat, 01 Dec 2001 10:00:00 GMT</guid><pubDate>Sat, 01 Dec 2001 10:00:00 GMT</pubDate></item>
+<item><title>Mon, 01 Dec 2001 10:00:00 GMT</title><guid>Mon, 01 Dec 2001 10:00:00 GMT</guid><pubDate>Mon, 01 Dec 2001 10:00:00 GMT</pubDate></item>
+<item><title>Foo, 01 Dec 2001 10:00:00 GMT</title><guid>Foo, 01 Dec 2001 10:00:00 GMT</guid><pubDate>Foo, 01 Dec 2001 10:00:00 GMT</pubDate></item>
+<item><title>1 Dec 2001 10:00:00 GMT</title><guid>1 Dec 2001 10:00:00 GMT</guid><pubDate>1 Dec 2001 10:00:00 GMT</pubDate></item>
+<item><title>01 Dec 2001 10:00 GMT</title><guid>01 Dec 2001 10:00 GMT</guid><pubDate>01 Dec 2001 10:00 GMT</pubDate></item>
+<item><title>01 Dec 01 10:00:00 GMT</title><guid>01 Dec 01 10:00:00 GMT</guid><pubDate>01 Dec 01 10:00:00 GMT</pubDate></item>
+<item><title>01 Dec 101 10:00:00 GMT</title><guid>01 Dec 101 10:00:00 GMT</guid><pubDate>01 Dec 101 10:00:00 GMT</pubDate></item>
+<item><title>01-Dec-2001 10:00:00 GMT</title><guid>01-Dec-2001 10:00:00 GMT</guid><pubDate>01-Dec-2001 10:00:00 GMT</pubDate></item>
+<item><title>01 Dec 2001 25:00:00 GMT</title><guid>01 Dec 2001 25:00:00 GMT</guid><pubDate>01 Dec 2001 25:00:00 GMT</pubDate></item>
+<item><title>01 Dec 2001 10:61:00 GMT</title><guid>01 Dec 2001 10:61:00 GMT</guid><pubDate>01 Dec 2001 10:61:00 GMT</pubDate></item>
+<item><title>01 Dec 2001 23:59:60 GMT</title><guid>01 Dec 2001 23:59:60 GMT</guid><pubDate>01 Dec 2001 23:59:60 GMT</pubDate></item>
+<item><title>01 Dec 2001 18:59:60 EST</title><guid>01 Dec 2001 18:59:60 EST</guid><pubDate>01 Dec 2001 18:59:60 EST</pubDate></item>
+<item><title>01 Dec 2001 10:00:00 EDT</title><guid>01 Dec 2001 10:00:00 EDT</guid><pubDate>01 Dec 2001 10:00:00 EDT</pubDate></item>
+<item><title>01 Dec 2001 10:00:00 CST</title><guid>01 Dec 2001 10:00:00 CST</guid><pubDate>01 Dec 2001 10:00:00 CST</pubDate></item>
+<item><title>01 Dec 2001 10:00:00 PDT</title><guid>01 Dec 2001 10:00:00 PDT</guid><pubDate>01 Dec 2001 10:00:00 PDT</pubDate></item>
+<item><title>01 Dec 2001 10:00:00 A</title><guid>01 Dec 2001 10:00:00 A</guid><pubDate>01 Dec 2001 10:00:00 A</pubDate></item>
+<item><title>01 Dec 2001 10:00:00 J</title><guid>01 Dec 2001 10:00:00 J</guid><pubDate>01 Dec 2001 10:00:00 J</pubDate></item>
+<item><title>01 Dec 2001 10:00:00 CEST</title><guid>01 Dec 2001 10:00:00 CEST</guid><pubDate>01 Dec 2001 10:00:00 CEST</pubDate></item>
+<item><title>01 Dec 2001 10:00:00 -0330</title><guid>01 Dec 2001 10:00:00 -0330</guid><pubDate>01 Dec 2001 10:00:00 -0330</pubDate></item>
+<item><title>Sat Dec 01 10:00:00 2001</title><guid>Sat Dec 01 10:00:00 2001</guid><pubDate>Sat Dec 01 10:00:00 2001</pubDate></item>
+</channel></rss>
