@@ -386,7 +386,8 @@ fn torrent_creation_can_be_cancelled_and_reports_missing_files() -> Result<()> {
     let metadata = AddParams::from_torrent(&created.data, LIMITS)?.metadata().expect("metadata").describe()?;
     assert_eq!((metadata.num_pieces, metadata.total_size), (7, 100_000));
     let refusal = |request: &CreateRequest| create_torrent(request, |_, _| true).unwrap_err().to_string();
-    for size in [-1, -16384, 1000, 1 << 28] {
+    // libtorrent 2.0.10 has no upper limit, so none is checked here.
+    for size in [-1, -16384, 1000] {
         request.piece_size = size;
         assert_eq!(refusal(&request), "invalid piece size [libtorrent:48]", "{size}");
     }
