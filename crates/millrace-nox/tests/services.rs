@@ -1,0 +1,185 @@
+//! The network services of the running program. Every server is on the loopback interface.
+
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
+use std::thread::{sleep, spawn};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result, ensure};
+use mr_swarm::{Seed, free_port};
+use serde_json::{Value, json};
+use tempfile::TempDir;
+
+const PATIENCE: Duration = Duration::from_secs(30);
+
+/// A program that only talks to this machine and lets it in without a login.
+struct Rig {
+    root: TempDir,
+    web_port: u16,
+    program: Option<Child>,
+}
+
+impl Drop for Rig {
+    fn drop(&mut self) {
+        if let Some(program) = &mut self.program {
+            let _ = program.kill();
+            let _ = program.wait();
+        }
+    }
+}
+
+impl Rig {
+    fn new() -> Result<Self> {
+        let rig = Self { root: tempfile::tempdir()?, web_port: free_port()?, program: None };
+        fs::create_dir_all(rig.path("millrace/config"))?;
+        Ok(rig)
+    }
+
+    fn path(&self, name: &str) -> PathBuf {
+        self.root.path().join(name)
+    }
+
+    /// `settings` are further sections of the settings file.
+    fn start(&mut self, settings: &str) -> Result<()> {
+        let text = format!(
+            "[BitTorrent]\nSession\\InterfaceAddress=127.0.0.1\nSession\\Port=0\nSession\\DHTEnabled=false\n\
+             Session\\LSDEnabled=false\nSession\\MultiConnectionsPerIp=true\nSession\\RefreshInterval=100\n\
+             [Meta]\nMigrationVersion=12\n[WebUI]\nLocalHostAuth=false\n{settings}\n"
+        );
+        fs::write(self.path("millrace/config/millrace.conf"), text)?;
+        let program = Command::new(env!("CARGO_BIN_EXE_millrace-nox"))
+            .arg(format!("--profile={}", self.root.path().display()))
+            .arg(format!("--webui-port={}", self.web_port))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .spawn()?;
+        self.program = Some(program);
+        self.wait_for_log("WebUI: Now listening")
+    }
+
+    fn log(&self) -> String {
+        fs::read_to_string(self.path("millrace/data/logs/millrace.log")).unwrap_or_default()
+    }
+
+    fn wait_for_log(&self, text: &str) -> Result<()> {
+        let deadline = Instant::now() + PATIENCE;
+        while !self.log().contains(text) {
+            ensure!(Instant::now() < deadline, "no {text:?} in the log:\n{}", self.log());
+            sleep(Duration::from_millis(10));
+        }
+        Ok(())
+    }
+
+    fn request(&self, head: &str, body: &str) -> Result<String> {
+        let mut stream = TcpStream::connect(("127.0.0.1", self.web_port))?;
+        write!(
+            stream,
+            "{head} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\
+             Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n\r\n{body}",
+            self.web_port,
+            body.len()
+        )?;
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer)?;
+        ensure!(answer.starts_with("HTTP/1.1 2"), "{answer}");
+        Ok(answer.split_once("\r\n\r\n").context("an answer has a body")?.1.to_owned())
+    }
+
+    fn post(&self, action: &str, form: &str) -> Result<()> {
+        self.request(&format!("POST /api/v2/{action}"), form).map(drop)
+    }
+
+    /// The texts must not need an escape in a form.
+    fn set(&self, preferences: &Value) -> Result<()> {
+        self.post("app/setPreferences", &format!("json={preferences}"))
+    }
+}
+
+/// Takes every mail and gives its commands back, with the message as one of them.
+fn mail_server() -> Result<(u16, Receiver<Vec<String>>)> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let port = listener.local_addr()?.port();
+    let (sender, mails) = channel();
+    let serve = move |stream: TcpStream| -> Result<Vec<String>> {
+        let mut input = BufReader::new(stream.try_clone()?);
+        let mut output = stream;
+        output.write_all(b"220 hello\r\n")?;
+        let mut commands = Vec::new();
+        loop {
+            let mut line = String::new();
+            if input.read_line(&mut line)? == 0 {
+                return Ok(commands);
+            }
+            if line == "data\r\n" {
+                output.write_all(b"354 go\r\n")?;
+                line.clear();
+                while !line.ends_with("\r\n.\r\n") {
+                    ensure!(input.read_line(&mut line)? > 0, "half a message");
+                }
+            }
+            commands.push(line);
+            output.write_all(b"250 ok\r\n")?;
+        }
+    };
+    spawn(move || {
+        for stream in listener.incoming().flatten() {
+            if serve(stream).is_ok_and(|commands| sender.send(commands).is_ok()) {
+                continue;
+            }
+        }
+    });
+    Ok((port, mails))
+}
+
+/// The recipient, the subject and the text of a mail.
+fn read_mail(mails: &Receiver<Vec<String>>) -> Result<(String, String, String)> {
+    let commands = mails.recv_timeout(PATIENCE).context("no mail")?;
+    let recipient = commands.iter().find_map(|command| command.strip_prefix("rcpt to:")).context("no recipient")?;
+    let message = commands.iter().find(|command| command.starts_with("Date: ")).context("no message")?;
+    let (head, body) = message.split_once("\r\n\r\n").context("no body")?;
+    let subject = head.lines().find_map(|line| line.strip_prefix("Subject: ")).context("no subject")?;
+    let mut decoder = Command::new("base64").arg("-di").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    decoder.stdin.take().context("piped")?.write_all(body.trim_end_matches("\r\n.\r\n").as_bytes())?;
+    let text = String::from_utf8(decoder.wait_with_output()?.stdout)?;
+    Ok((recipient.trim().to_owned(), subject.to_owned(), text.replace("\r\n", "\n")))
+}
+
+#[test]
+fn a_mail_tells_that_a_torrent_has_finished() -> Result<()> {
+    let seed = Seed::start("v1-multi", 0)?;
+    let (port, mails) = mail_server()?;
+    let mut rig = Rig::new()?;
+    rig.start("[Network]\nPortForwardingEnabled=false\n")?;
+    // Off by default, and then on without a restart.
+    rig.post("app/sendTestEmail", "")?;
+    rig.set(&json!({
+        "mail_notification_enabled": true,
+        "mail_notification_sender": "me@example.org",
+        "mail_notification_email": "you@example.org",
+        "mail_notification_smtp": format!("127.0.0.1:{port}"),
+        "mail_notification_encryption_type": "None",
+    }))?;
+    rig.post("app/sendTestEmail", "")?;
+    let test = "This is a test email.\nThank you for using Millrace.\n";
+    assert_eq!(read_mail(&mails)?, ("<you@example.org>".to_owned(), "Test email".to_owned(), test.to_owned()));
+
+    rig.post("torrents/add", &format!("urls={}", seed.magnet()?.replace('&', "%26")))?;
+    let (_, subject, text) = read_mail(&mails)?;
+    assert_eq!(subject, "Torrent \"multi\" has finished downloading");
+    let size = seed.fixture.files().map(|(_, bytes)| bytes.len()).sum::<usize>() as f64 / 1024.0;
+    let size = format!("{:.1}\u{a0}KiB", (size * 10.0).floor() / 10.0);
+    let folder = rig.path("millrace/downloads");
+    let start = format!(
+        "Torrent name: multi\nTorrent size: {size}\nSave path: {}\n\nThe torrent was downloaded in ",
+        folder.display()
+    );
+    assert!(text.starts_with(&start) && text.ends_with(".\n\n\nThank you for using Millrace.\n"), "{text}");
+    rig.wait_for_log("Torrent: multi, sending mail notification")?;
+    assert!(mails.try_recv().is_err());
+    assert!(!rig.log().contains("Email Notification Error"), "{}", rig.log());
+    Ok(())
+}

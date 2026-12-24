@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use mr_config::{Profile, SettingsStore};
 use mr_core::{CoreHandle, Log};
-use mr_net::Downloader;
+use mr_net::{Downloader, Services};
 
 pub use app::{WebUi, WebUiStatus};
 pub use password::{generate_password, hash_password};
@@ -31,6 +31,7 @@ pub struct WebConfig {
     pub profile: Arc<Profile>,
     pub log: Arc<Log>,
     pub downloader: Downloader,
+    pub services: Arc<Services>,
     /// `app/version` and `app/webapiVersion`, such as `5.3.1` and `2.16.2`.
     pub upstream_version: &'static str,
     pub upstream_api_version: &'static str,

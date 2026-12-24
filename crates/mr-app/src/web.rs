@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use mr_config::{Profile, SettingsStore};
 use mr_core::{CoreHandle, Log};
-use mr_net::Downloader;
+use mr_net::{Downloader, Services};
 use mr_webapi::{WebConfig, WebUi, WebUiStatus, generate_password};
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -16,6 +16,7 @@ pub struct Parts {
     pub profile: Arc<Profile>,
     pub log: Arc<Log>,
     pub downloader: Downloader,
+    pub services: Arc<Services>,
     pub launch_time: u64,
     /// Gets a message when a client asks the program to end.
     pub quit: UnboundedSender<()>,
@@ -23,7 +24,7 @@ pub struct Parts {
 
 /// Waits for the saved torrents first. Returns `None` if the session ended before.
 pub async fn start(parts: Parts) -> Option<WebUi> {
-    let Parts { core, settings, profile, log, downloader, launch_time, quit } = parts;
+    let Parts { core, settings, profile, log, downloader, services, launch_time, quit } = parts;
     if !core.restored().await {
         return None;
     }
@@ -36,6 +37,7 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
         profile,
         log,
         downloader,
+        services,
         upstream_version: UPSTREAM_VERSION,
         upstream_api_version: UPSTREAM_API_VERSION,
         launch_time,

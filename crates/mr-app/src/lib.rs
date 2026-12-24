@@ -3,6 +3,7 @@
 mod file_log;
 mod import;
 mod instance;
+mod mail;
 mod options;
 mod run;
 mod upgrade;

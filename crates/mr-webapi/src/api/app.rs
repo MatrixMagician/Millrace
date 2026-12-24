@@ -12,7 +12,6 @@ mod watched;
 use std::sync::Arc;
 use std::time::Duration;
 
-use mr_core::LogKind;
 use mr_net::Cookie;
 use serde_json::{Map, Value, json};
 use tokio::task::spawn_blocking;
@@ -146,7 +145,7 @@ fn shut_down(config: &Arc<WebConfig>) -> Answer {
 }
 
 fn send_test_email(config: &WebConfig) -> Answer {
-    config.log.add(LogKind::Warning, "Cannot send a test email. Millrace does not support email notifications yet.");
+    config.services.mailer.send_test();
     String::new().into()
 }
 

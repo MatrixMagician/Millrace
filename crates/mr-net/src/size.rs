@@ -1,9 +1,10 @@
-//! `Utils::Misc::friendlyUnit` from upstream's `src/base/utils/misc.cpp`, for the size limit's message.
+//! `Utils::Misc::friendlyUnit` from upstream's `src/base/utils/misc.cpp`, for messages.
 
 /// Units with the number of decimals upstream shows for each.
 const UNITS: [(&str, usize); 7] = [("B", 0), ("KiB", 1), ("MiB", 1), ("GiB", 2), ("TiB", 3), ("PiB", 3), ("EiB", 3)];
 
-pub(crate) fn friendly_unit(bytes: Option<u64>) -> String {
+/// `None` gives `Unknown`.
+pub fn friendly_unit(bytes: Option<u64>) -> String {
     let Some(bytes) = bytes else {
         return "Unknown".to_owned();
     };
