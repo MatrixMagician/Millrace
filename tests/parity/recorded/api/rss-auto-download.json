@@ -1,0 +1,230 @@
+{
+  "steps": [
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/refreshItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "rss",
+          "hash": "2222222222222222222222222222222222222222",
+          "name": "two",
+          "state": "stoppedDL"
+        },
+        {
+          "category": "rss",
+          "hash": "651cdc181aea54a17a9647615711404cc1f7ad82",
+          "name": "single.bin",
+          "state": "stoppedDL"
+        },
+        {
+          "category": "rss",
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "name": "single.bin",
+          "state": "stoppedDL"
+        },
+        {
+          "category": "rss",
+          "hash": "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0",
+          "name": "single.bin",
+          "state": "stoppedDL"
+        }
+      ]
+    },
+    {
+      "do": "GET rss/items",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Shows": {
+          "articles": [
+            {
+              "author": "Someone",
+              "date": "01 Dec 2026 10:00:00 +0000",
+              "description": "Text with markup & an entity",
+              "id": "one",
+              "isRead": true,
+              "link": "http://example.com/1",
+              "title": "Show S01E01 720p",
+              "torrentURL": "http://127.0.0.1:{world_port}/v1.torrent"
+            },
+            {
+              "category": "b",
+              "date": "01 Dec 2026 18:00:00 +0000",
+              "id": "cdata",
+              "title": "Café <2026.12.01>",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2026 09:00:00 +0000",
+              "id": "two",
+              "isRead": true,
+              "title": "Show s1e2 1080p",
+              "torrentURL": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=two"
+            },
+            {
+              "date": "01 Dec 2026 13:30:00 +0000",
+              "id": "three",
+              "infoHash": "abc",
+              "isRead": true,
+              "title": "Show 01x03",
+              "torrentURL": "http://127.0.0.1:{world_port}/v2.torrent"
+            },
+            {
+              "date": "01 Dec 2026 17:00:00 +0000",
+              "id": "Only a title",
+              "title": "Only a title",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2026 23:00:00 +0000",
+              "id": "four",
+              "isRead": true,
+              "link": "http://127.0.0.1:{world_port}/hybrid.torrent",
+              "title": "Show S01E01 REPACK",
+              "torrentURL": "http://127.0.0.1:{world_port}/hybrid.torrent"
+            }
+          ],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "Tue, 01 Dec 2026 12:00:00 GMT",
+          "title": "Shows & more",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+        }
+      }
+    },
+    {
+      "do": "GET rss/rules",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "first": {
+          "addPaused": true,
+          "affectedFeeds": [
+            "http://127.0.0.1:{world_port}/feeds/rss.xml"
+          ],
+          "assignedCategory": "rss",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2026 23:00:00 +0000",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [
+            "1x2",
+            "1x1",
+            "1x3",
+            "1x1-REPACK"
+          ],
+          "priority": 1,
+          "savePath": "",
+          "smartFilter": true,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "rss",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stopped": true,
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "off": {
+          "addPaused": null,
+          "affectedFeeds": [
+            "http://127.0.0.1:{world_port}/feeds/rss.xml"
+          ],
+          "assignedCategory": "",
+          "enabled": false,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        }
+      }
+    }
+  ]
+}

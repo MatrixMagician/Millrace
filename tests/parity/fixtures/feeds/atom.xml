@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="http://example.com">
+  <title>Atom feed</title><updated>2026-12-01T12:00:00Z</updated>
+  <entry><title>First</title><id>urn:1</id><updated>2026-12-01T10:00:00Z</updated><link href="/first"/>
+    <author><name>Ann</name><uri>http://a</uri></author><summary>Short</summary><content>Long</content></entry>
+  <entry><title>Second</title><id>urn:2</id><updated>2026-12-01T11:00:00+02:00</updated>
+    <link href="magnet:?xt=urn:btih:3333333333333333333333333333333333333333"/><content type="xhtml"><div>In <i>tags</i></div></content></entry>
+</feed>

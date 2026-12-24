@@ -1,0 +1,1259 @@
+{
+  "steps": [
+    {
+      "do": "GET rss/rules",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "note": "not JSON",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/rules",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "broken": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "empty": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "full": {
+          "addPaused": true,
+          "affectedFeeds": [
+            "http://a/"
+          ],
+          "assignedCategory": "c",
+          "enabled": false,
+          "episodeFilter": "1x1;",
+          "ignoreDays": 2,
+          "lastMatch": "01 Dec 2026 10:00:00 +0200",
+          "mustContain": "a|b",
+          "mustNotContain": "c",
+          "previouslyMatchedEpisodes": [
+            "1x1"
+          ],
+          "priority": 3,
+          "savePath": "/s",
+          "smartFilter": true,
+          "torrentContentLayout": "Subfolder",
+          "torrentParams": {
+            "category": "c",
+            "content_layout": "Subfolder",
+            "download_limit": -1,
+            "download_path": "/d",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "Forced",
+            "ratio_limit": 1.5,
+            "save_path": "/s",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stop_condition": "MetadataReceived",
+            "stopped": true,
+            "tags": [
+              "t"
+            ],
+            "upload_limit": 5,
+            "use_auto_tmm": false,
+            "use_download_path": true
+          },
+          "useRegex": true
+        },
+        "older": {
+          "addPaused": true,
+          "affectedFeeds": [],
+          "assignedCategory": "cat",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "/old",
+          "smartFilter": false,
+          "torrentContentLayout": "NoSubfolder",
+          "torrentParams": {
+            "category": "cat",
+            "content_layout": "NoSubfolder",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "/old",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stopped": true,
+            "tags": [],
+            "upload_limit": -1,
+            "use_auto_tmm": false
+          },
+          "useRegex": false
+        },
+        "oldest": {
+          "addPaused": null,
+          "affectedFeeds": [
+            "http://b/"
+          ],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [
+            "2x2"
+          ],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": "NoSubfolder",
+          "torrentParams": {
+            "category": "",
+            "content_layout": "NoSubfolder",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "wrong types": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        }
+      }
+    },
+    {
+      "do": "POST rss/renameRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/renameRule",
+      "note": "taken",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/cloneRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/cloneRule",
+      "note": "unknown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/removeRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/removeRule",
+      "note": "unknown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/exportRules",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"rss-downloader-rules.json\"",
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "broken": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "clone": {
+          "addPaused": true,
+          "affectedFeeds": [
+            "http://a/"
+          ],
+          "assignedCategory": "c",
+          "enabled": false,
+          "episodeFilter": "1x1;",
+          "ignoreDays": 2,
+          "lastMatch": "",
+          "mustContain": "a|b",
+          "mustNotContain": "c",
+          "previouslyMatchedEpisodes": [],
+          "priority": 3,
+          "savePath": "/s",
+          "smartFilter": true,
+          "torrentContentLayout": "Subfolder",
+          "torrentParams": {
+            "category": "c",
+            "content_layout": "Subfolder",
+            "download_limit": -1,
+            "download_path": "/d",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "Forced",
+            "ratio_limit": 1.5,
+            "save_path": "/s",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stop_condition": "MetadataReceived",
+            "stopped": true,
+            "tags": [
+              "t"
+            ],
+            "upload_limit": 5,
+            "use_auto_tmm": false,
+            "use_download_path": true
+          },
+          "useRegex": true
+        },
+        "older": {
+          "addPaused": true,
+          "affectedFeeds": [],
+          "assignedCategory": "cat",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "/old",
+          "smartFilter": false,
+          "torrentContentLayout": "NoSubfolder",
+          "torrentParams": {
+            "category": "cat",
+            "content_layout": "NoSubfolder",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "/old",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stopped": true,
+            "tags": [],
+            "upload_limit": -1,
+            "use_auto_tmm": false
+          },
+          "useRegex": false
+        },
+        "oldest": {
+          "addPaused": null,
+          "affectedFeeds": [
+            "http://b/"
+          ],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [
+            "2x2"
+          ],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": "NoSubfolder",
+          "torrentParams": {
+            "category": "",
+            "content_layout": "NoSubfolder",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "renamed": {
+          "addPaused": true,
+          "affectedFeeds": [
+            "http://a/"
+          ],
+          "assignedCategory": "c",
+          "enabled": false,
+          "episodeFilter": "1x1;",
+          "ignoreDays": 2,
+          "lastMatch": "01 Dec 2026 10:00:00 +0200",
+          "mustContain": "a|b",
+          "mustNotContain": "c",
+          "previouslyMatchedEpisodes": [
+            "1x1"
+          ],
+          "priority": 3,
+          "savePath": "/s",
+          "smartFilter": true,
+          "torrentContentLayout": "Subfolder",
+          "torrentParams": {
+            "category": "c",
+            "content_layout": "Subfolder",
+            "download_limit": -1,
+            "download_path": "/d",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "Forced",
+            "ratio_limit": 1.5,
+            "save_path": "/s",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stop_condition": "MetadataReceived",
+            "stopped": true,
+            "tags": [
+              "t"
+            ],
+            "upload_limit": 5,
+            "use_auto_tmm": false,
+            "use_download_path": true
+          },
+          "useRegex": true
+        },
+        "wrong types": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        }
+      }
+    },
+    {
+      "do": "POST rss/importRules",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/importRules",
+      "note": "not JSON",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "illegal value"
+    },
+    {
+      "do": "POST rss/importRules",
+      "note": "a list",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid data format."
+    },
+    {
+      "do": "POST rss/importRules",
+      "note": "a rule that is none",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid data format."
+    },
+    {
+      "do": "POST rss/importRules",
+      "note": "no file",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Exactly one rules file is required"
+    },
+    {
+      "do": "POST rss/setRule",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: ruleName, ruleDef"
+    },
+    {
+      "do": "POST rss/renameRule",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: ruleName, newRuleName"
+    },
+    {
+      "do": "POST rss/cloneRule",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: sourceName, cloneName"
+    },
+    {
+      "do": "POST rss/removeRule",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: ruleName"
+    },
+    {
+      "do": "GET rss/rules",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "broken": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "clone": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 9,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "imported": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "x",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "older": {
+          "addPaused": true,
+          "affectedFeeds": [],
+          "assignedCategory": "cat",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "/old",
+          "smartFilter": false,
+          "torrentContentLayout": "NoSubfolder",
+          "torrentParams": {
+            "category": "cat",
+            "content_layout": "NoSubfolder",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "/old",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stopped": true,
+            "tags": [],
+            "upload_limit": -1,
+            "use_auto_tmm": false
+          },
+          "useRegex": false
+        },
+        "oldest": {
+          "addPaused": null,
+          "affectedFeeds": [
+            "http://b/"
+          ],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [
+            "2x2"
+          ],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": "NoSubfolder",
+          "torrentParams": {
+            "category": "",
+            "content_layout": "NoSubfolder",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "renamed": {
+          "addPaused": true,
+          "affectedFeeds": [
+            "http://a/"
+          ],
+          "assignedCategory": "c",
+          "enabled": false,
+          "episodeFilter": "1x1;",
+          "ignoreDays": 2,
+          "lastMatch": "01 Dec 2026 10:00:00 +0200",
+          "mustContain": "a|b",
+          "mustNotContain": "c",
+          "previouslyMatchedEpisodes": [
+            "1x1"
+          ],
+          "priority": 3,
+          "savePath": "/s",
+          "smartFilter": true,
+          "torrentContentLayout": "Subfolder",
+          "torrentParams": {
+            "category": "c",
+            "content_layout": "Subfolder",
+            "download_limit": -1,
+            "download_path": "/d",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "Forced",
+            "ratio_limit": 1.5,
+            "save_path": "/s",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stop_condition": "MetadataReceived",
+            "stopped": true,
+            "tags": [
+              "t"
+            ],
+            "upload_limit": 5,
+            "use_auto_tmm": false,
+            "use_download_path": true
+          },
+          "useRegex": true
+        },
+        "wrong types": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        }
+      }
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/rules",
+      "note": "after a restart",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "broken": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "clone": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 9,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "imported": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "x",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "older": {
+          "addPaused": true,
+          "affectedFeeds": [],
+          "assignedCategory": "cat",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "/old",
+          "smartFilter": false,
+          "torrentContentLayout": "NoSubfolder",
+          "torrentParams": {
+            "category": "cat",
+            "content_layout": "NoSubfolder",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "/old",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stopped": true,
+            "tags": [],
+            "upload_limit": -1,
+            "use_auto_tmm": false
+          },
+          "useRegex": false
+        },
+        "oldest": {
+          "addPaused": null,
+          "affectedFeeds": [
+            "http://b/"
+          ],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [
+            "2x2"
+          ],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": "NoSubfolder",
+          "torrentParams": {
+            "category": "",
+            "content_layout": "NoSubfolder",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "renamed": {
+          "addPaused": true,
+          "affectedFeeds": [
+            "http://a/"
+          ],
+          "assignedCategory": "c",
+          "enabled": false,
+          "episodeFilter": "1x1;",
+          "ignoreDays": 2,
+          "lastMatch": "01 Dec 2026 10:00:00 +0200",
+          "mustContain": "a|b",
+          "mustNotContain": "c",
+          "previouslyMatchedEpisodes": [
+            "1x1"
+          ],
+          "priority": 3,
+          "savePath": "/s",
+          "smartFilter": true,
+          "torrentContentLayout": "Subfolder",
+          "torrentParams": {
+            "category": "c",
+            "content_layout": "Subfolder",
+            "download_limit": -1,
+            "download_path": "/d",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "Forced",
+            "ratio_limit": 1.5,
+            "save_path": "/s",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stop_condition": "MetadataReceived",
+            "stopped": true,
+            "tags": [
+              "t"
+            ],
+            "upload_limit": 5,
+            "use_auto_tmm": false,
+            "use_download_path": true
+          },
+          "useRegex": true
+        },
+        "wrong types": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        }
+      }
+    }
+  ]
+}
