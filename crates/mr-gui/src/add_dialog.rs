@@ -10,8 +10,8 @@ use gtk4::gio::{File, Menu, SimpleAction, SimpleActionGroup};
 use gtk4::glib::{self, Propagation, VariantTy};
 use gtk4::prelude::*;
 use gtk4::{
-    AlertDialog, Align, Button, CheckButton, DropDown, Entry, FileDialog, Frame, Grid, Label, MenuButton, Orientation,
-    Paned, PolicyType, ScrolledWindow, Spinner, StringList, Window, pango,
+    AlertDialog, Align, Button, CheckButton, DropDown, Entry, FileDialog, Frame, Grid, Label, Orientation, Paned,
+    PolicyType, ScrolledWindow, Spinner, StringList, Window, pango,
 };
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_core::{AddOptions, ContentLayout, LoadedTorrent, SessionSettings, SessionView, StopCondition, Tag, free_space};
@@ -23,6 +23,7 @@ use crate::compare::natural;
 use crate::dialogs::{choose_tags, close_on_escape};
 use crate::file_list::FileList;
 use crate::file_tree::{Contents, Priority};
+use crate::path_field::PathField;
 use crate::saved_size::keep_size;
 use crate::text_filter::PatternFormat;
 
@@ -38,65 +39,6 @@ const AUTOMATIC: u32 = 1;
 
 /// Gets the torrent back, with the options unless the user rejected it.
 type OnDone = Box<dyn Fn(LoadedTorrent, Option<AddOptions>)>;
-
-/// A folder with the ones used before.
-struct PathField {
-    widget: gtk4::Box,
-    entry: Entry,
-    history: Menu,
-}
-
-impl PathField {
-    fn new() -> Self {
-        let entry = Entry::builder().hexpand(true).build();
-        let history = Menu::new();
-        let widget = gtk4::Box::new(Orientation::Horizontal, 4);
-        widget.append(&entry);
-        widget.append(&MenuButton::builder().menu_model(&history).build());
-        let browse = Button::with_label("...");
-        widget.append(&browse);
-
-        let actions = SimpleActionGroup::new();
-        let pick = SimpleAction::new("pick", Some(VariantTy::STRING));
-        let picked = entry.downgrade();
-        pick.connect_activate(move |_, path| {
-            if let (Some(entry), Some(path)) = (picked.upgrade(), path.and_then(glib::Variant::str)) {
-                entry.set_text(path);
-            }
-        });
-        actions.add_action(&pick);
-        widget.insert_action_group("path", Some(&actions));
-
-        let chosen = entry.downgrade();
-        browse.connect_clicked(move |button| {
-            let Some(entry) = chosen.upgrade() else { return };
-            let dialog = FileDialog::builder().title("Choose save path").build();
-            dialog.set_initial_folder(Some(&File::for_path(entry.text())));
-            let window = button.root().and_downcast::<Window>();
-            glib::spawn_future_local(async move {
-                // An error means that the user chose nothing.
-                let Ok(folder) = dialog.select_folder_future(window.as_ref()).await else { return };
-                if let Some(path) = folder.path().as_deref().and_then(|path| path.to_str()) {
-                    entry.set_text(path);
-                }
-            });
-        });
-        Self { widget, entry, history }
-    }
-
-    fn path(&self) -> Utf8PathBuf {
-        self.entry.text().trim().into()
-    }
-
-    fn set_history(&self, paths: &[String]) {
-        self.history.remove_all();
-        for path in paths {
-            let item = gtk4::gio::MenuItem::new(Some(&path.replace('_', "__")), None);
-            item.set_action_and_target_value(Some("path.pick"), Some(&path.to_variant()));
-            self.history.append_item(&item);
-        }
-    }
-}
 
 /// What the user chose while the paths did not follow the category.
 #[derive(Clone)]
@@ -230,7 +172,7 @@ impl AddDialog {
         mode.set_tooltip_text(Some(
             "Automatic mode means that various torrent properties(eg save path) will be decided by the associated category",
         ));
-        let (save_path, download_path) = (PathField::new(), PathField::new());
+        let (save_path, download_path) = (PathField::new("Choose save path"), PathField::new("Choose save path"));
         let uses_download_path = check("Use another path for incomplete torrent", false);
         let remembers_path = check("Remember last used save path", settings.get(REMEMBERS_PATH, false));
         let paths = gtk4::Box::new(Orientation::Vertical, 6);

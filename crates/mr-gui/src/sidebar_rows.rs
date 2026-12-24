@@ -72,6 +72,9 @@ impl Section {
         let entries: &[(&str, &str, bool)] = match self {
             Self::Status | Self::TrackerStatus => &[],
             Self::Categories => &[
+                ("Add category...", "win.add-category", false),
+                ("Add subcategory...", "win.add-subcategory", true),
+                ("Edit category...", "win.edit-category", true),
                 ("Remove category", "win.remove-category", true),
                 ("Remove unused categories", "win.remove-unused-categories", false),
             ],

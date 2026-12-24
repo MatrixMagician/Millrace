@@ -53,7 +53,7 @@ fn add_shortcut(window: &Window, shortcut: Shortcut) {
 }
 
 /// Appends the buttons to cancel and to accept, and returns them.
-fn add_buttons(window: &Window, content: &gtk4::Box, accept: &str) -> (Button, Button) {
+pub fn add_buttons(window: &Window, content: &gtk4::Box, accept: &str) -> (Button, Button) {
     let buttons = gtk4::Box::builder().spacing(6).halign(Align::End).build();
     let (cancel, accept) = (Button::with_label("Cancel"), Button::with_label(accept));
     let closed = window.downgrade();

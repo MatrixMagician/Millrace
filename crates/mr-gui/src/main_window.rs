@@ -1,5 +1,6 @@
 //! The window with the menus, the toolbar and the list of torrents. Ported from upstream's `mainwindow.cpp`.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -11,9 +12,12 @@ use gtk4::{
     Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, Window,
 };
 use mr_config::SettingsStore;
-use mr_core::{OperatingMode, QueueStep, SessionStatus, SessionView, Tag, TorrentId};
+use mr_core::{
+    Categories, CategoryOptions, OperatingMode, QueueStep, SessionSettings, SessionStatus, SessionView, Tag, TorrentId,
+};
 use mr_net::friendly_unit;
 
+use crate::category_dialog::{create_category, edit_category};
 use crate::dialogs::{ask_for_links, ask_for_tag, confirm_removal, confirm_tracker_removal};
 use crate::sidebar_rows::Section;
 use crate::{FILTER_COLUMNS, Sidebar, StatusBar, TextFilter, TransferList, icons};
@@ -29,7 +33,7 @@ const SIDEBAR: (&str, &str) = ("sidebar", "GUI/MainWindow/FiltersSidebarVisible"
 const SPEED_IN_TITLE: (&str, &str) = ("speed-in-title", "Preferences/General/SpeedInTitleBar");
 
 /// What the user asks of the session.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Command {
     Start(Vec<TorrentId>, OperatingMode),
     Stop(Vec<TorrentId>),
@@ -38,6 +42,8 @@ pub enum Command {
     Remove(Vec<TorrentId>, bool),
     /// Paths and links.
     Add(Vec<String>),
+    AddCategory(String, CategoryOptions),
+    EditCategory(String, CategoryOptions),
     RemoveCategories(Vec<String>),
     AddTag(Tag),
     RemoveTags(Vec<Tag>),
@@ -57,6 +63,8 @@ pub struct MainWindow {
 struct Inner {
     window: Window,
     settings: Arc<SettingsStore>,
+    session: SessionSettings,
+    categories: RefCell<Arc<Categories>>,
     list: Rc<TransferList>,
     sidebar: Sidebar,
     status_bar: StatusBar,
@@ -70,7 +78,7 @@ struct Inner {
 }
 
 impl MainWindow {
-    pub fn new(settings: Arc<SettingsStore>, on_command: impl Fn(Command) + 'static) -> Self {
+    pub fn new(settings: Arc<SettingsStore>, session: SessionSettings, on_command: impl Fn(Command) + 'static) -> Self {
         let on_command: Rc<dyn Fn(Command)> = Rc::new(on_command);
         let list = Rc::new(TransferList::new());
         let filtered = Rc::clone(&list);
@@ -130,6 +138,8 @@ impl MainWindow {
         let inner = Rc::new(Inner {
             window: window.clone(),
             settings,
+            session,
+            categories: RefCell::default(),
             list,
             sidebar,
             status_bar,
@@ -156,6 +166,7 @@ impl MainWindow {
     /// Takes over a new view of the session, and settings that changed.
     pub fn update(&self, view: &SessionView) {
         let inner = &self.inner;
+        *inner.categories.borrow_mut() = Arc::clone(&view.categories);
         inner.list.update(view);
         inner.sidebar.update(view);
         inner.status_bar.update(&view.status);
@@ -195,6 +206,17 @@ impl Inner {
         self.on("force-start-shown", |inner| inner.send(Command::Start(inner.list.shown(), OperatingMode::Forced)));
         self.on("stop-shown", |inner| inner.send(Command::Stop(inner.list.shown())));
         self.on("remove-shown", |inner| inner.remove(inner.list.shown(), false));
+        self.on("add-category", |inner| inner.add_category(""));
+        self.on("add-subcategory", |inner| {
+            inner.sidebar.selected(Section::Categories).inspect(|parent| inner.add_category(parent));
+        });
+        self.on("edit-category", |inner| {
+            let Some(name) = inner.sidebar.selected(Section::Categories) else { return };
+            let (categories, weak) = (inner.categories.borrow().clone(), Rc::downgrade(inner));
+            edit_category(&inner.window, inner.session.clone(), categories, &name, move |name, options| {
+                weak.upgrade().inspect(|inner| inner.send(Command::EditCategory(name, options)));
+            });
+        });
         self.on("remove-category", |inner| {
             let category = inner.sidebar.selected(Section::Categories);
             inner.send(Command::RemoveCategories(category.into_iter().collect()));
@@ -255,6 +277,13 @@ impl Inner {
         let weak = Rc::downgrade(self);
         self.filter_column.connect_selected_notify(move |_| {
             weak.upgrade().inspect(|inner| inner.apply_text_filter());
+        });
+    }
+
+    fn add_category(self: &Rc<Self>, parent: &str) {
+        let (categories, weak) = (self.categories.borrow().clone(), Rc::downgrade(self));
+        create_category(&self.window, self.session.clone(), categories, parent, move |name, options| {
+            weak.upgrade().inspect(|inner| inner.send(Command::AddCategory(name, options)));
         });
     }
 

@@ -1,0 +1,188 @@
+//! The fields for share limits. Ported from upstream's `torrentsharelimitswidget.cpp`.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gtk4::prelude::*;
+use gtk4::{DropDown, Grid, Label, SpinButton, StringList};
+use mr_core::{ShareLimitAction, ShareLimits, ShareLimitsMode};
+
+const DEFAULT: u32 = 0;
+const UNLIMITED: u32 = 1;
+const ASSIGNED: u32 = 2;
+const MODES: [ShareLimitsMode; 3] = [ShareLimitsMode::Default, ShareLimitsMode::MatchAny, ShareLimitsMode::MatchAll];
+const ACTIONS: [ShareLimitAction; 5] = [
+    ShareLimitAction::Default,
+    ShareLimitAction::Stop,
+    ShareLimitAction::Remove,
+    ShareLimitAction::RemoveWithContent,
+    ShareLimitAction::EnableSuperSeeding,
+];
+
+fn mode_name(mode: ShareLimitsMode) -> &'static str {
+    match mode {
+        ShareLimitsMode::Default => "Default",
+        ShareLimitsMode::MatchAny => "Match any limit",
+        ShareLimitsMode::MatchAll => "Match all the limits",
+    }
+}
+
+fn action_name(action: ShareLimitAction) -> &'static str {
+    match action {
+        ShareLimitAction::Default => "Default",
+        ShareLimitAction::Stop => "Stop torrent",
+        ShareLimitAction::Remove => "Remove torrent",
+        ShareLimitAction::RemoveWithContent => "Remove torrent and its content",
+        ShareLimitAction::EnableSuperSeeding => "Enable super seeding for torrent",
+    }
+}
+
+/// One limit. The number is hidden while there is none to show.
+struct Limit {
+    choice: DropDown,
+    number: SpinButton,
+    /// What the user assigned, kept while another choice is selected.
+    assigned: Cell<f64>,
+    default: Cell<f64>,
+}
+
+impl Limit {
+    fn new(grid: &Grid, row: i32, label: &str, unit: &str, number: SpinButton, assigned: f64) -> Rc<Self> {
+        let choice = DropDown::from_strings(&["Default", "Unlimited", "Set to"]);
+        let value = gtk4::Box::builder().spacing(4).build();
+        value.append(&number);
+        value.append(&Label::new(Some(unit)));
+        grid.attach(&Label::builder().label(label).xalign(0.0).build(), 0, row, 1, 1);
+        grid.attach(&choice, 1, row, 1, 1);
+        grid.attach(&value, 2, row, 1, 1);
+        number.bind_property("visible", &value, "visible").build();
+        let limit = Rc::new(Self { choice, number, assigned: Cell::new(assigned), default: Cell::new(-1.0) });
+        let weak = Rc::downgrade(&limit);
+        limit.choice.connect_selected_notify(move |_| {
+            weak.upgrade().inspect(|limit| limit.show());
+        });
+        let weak = Rc::downgrade(&limit);
+        limit.number.connect_value_changed(move |number| {
+            if let Some(limit) = weak.upgrade().filter(|limit| limit.choice.selected() == ASSIGNED) {
+                limit.assigned.set(number.value());
+            }
+        });
+        limit.show();
+        limit
+    }
+
+    fn show(&self) {
+        let is_assigned = self.choice.selected() == ASSIGNED;
+        let value = match self.choice.selected() {
+            ASSIGNED => self.assigned.get(),
+            DEFAULT => self.default.get(),
+            _ => -1.0,
+        };
+        self.number.set_sensitive(is_assigned);
+        self.number.set_visible(value >= 0.0);
+        if value >= 0.0 {
+            self.number.set_value(value);
+        }
+    }
+
+    fn set(&self, value: f64) {
+        if value >= 0.0 {
+            self.assigned.set(value);
+        }
+        let choice = match value {
+            value if value == f64::from(ShareLimits::INHERIT) => DEFAULT,
+            value if value == f64::from(ShareLimits::UNLIMITED) => UNLIMITED,
+            _ => ASSIGNED,
+        };
+        self.choice.set_selected(choice);
+        self.show();
+    }
+
+    fn get(&self) -> f64 {
+        match self.choice.selected() {
+            ASSIGNED => {
+                // Takes over a number that is still being typed.
+                self.number.update();
+                self.number.value()
+            }
+            UNLIMITED => f64::from(ShareLimits::UNLIMITED),
+            _ => f64::from(ShareLimits::INHERIT),
+        }
+    }
+}
+
+pub struct ShareLimitFields {
+    pub widget: Grid,
+    ratio: Rc<Limit>,
+    seeding: Rc<Limit>,
+    inactive: Rc<Limit>,
+    mode: DropDown,
+    action: DropDown,
+}
+
+impl ShareLimitFields {
+    pub fn new() -> Self {
+        let grid = Grid::builder().row_spacing(6).column_spacing(6).build();
+        let minutes = || SpinButton::with_range(0.0, 9_999_999.0, 1.0);
+        let ratio = SpinButton::with_range(0.0, f64::from(i32::MAX), 0.05);
+        ratio.set_digits(2);
+        let ratio = Limit::new(&grid, 0, "Ratio:", "", ratio, 1.0);
+        let seeding = Limit::new(&grid, 1, "Seeding time:", "min", minutes(), 1440.0);
+        let inactive = Limit::new(&grid, 2, "Inactive seeding time:", "min", minutes(), 1440.0);
+        let mode = DropDown::from_strings(&MODES.map(mode_name));
+        let action = DropDown::from_strings(&ACTIONS.map(action_name));
+        for (row, label, choice) in [(3, "Mode:", &mode), (4, "Action when the limit is reached:", &action)] {
+            grid.attach(&Label::builder().label(label).xalign(0.0).build(), 0, row, 1, 1);
+            grid.attach(choice, 1, row, 2, 1);
+        }
+        Self { widget: grid, ratio, seeding, inactive, mode, action }
+    }
+
+    /// What applies where nothing is chosen, either from a category or from the session.
+    pub fn set_defaults(&self, defaults: ShareLimits, are_from_category: bool) {
+        let name = if are_from_category { "From category" } else { "Default" };
+        for (limit, value) in [
+            (&self.ratio, defaults.ratio),
+            (&self.seeding, defaults.seeding_minutes.into()),
+            (&self.inactive, defaults.inactive_seeding_minutes.into()),
+        ] {
+            limit.default.set(value);
+            rename_first(&limit.choice, name);
+            limit.show();
+        }
+        let with =
+            |is_default: bool, value: &str| if is_default { name.to_owned() } else { format!("{name} ({value})") };
+        let is_default = defaults.mode == ShareLimitsMode::Default;
+        rename_first(&self.mode, &with(is_default, mode_name(defaults.mode)));
+        let is_default = defaults.action == ShareLimitAction::Default;
+        rename_first(&self.action, &with(is_default, action_name(defaults.action)));
+    }
+
+    pub fn set(&self, limits: ShareLimits) {
+        self.ratio.set(limits.ratio);
+        self.seeding.set(limits.seeding_minutes.into());
+        self.inactive.set(limits.inactive_seeding_minutes.into());
+        self.mode.set_selected(MODES.iter().zip(0..).find(|(mode, _)| **mode == limits.mode).map_or(0, |(_, at)| at));
+        let action = ACTIONS.iter().zip(0..).find(|(action, _)| **action == limits.action);
+        self.action.set_selected(action.map_or(0, |(_, at)| at));
+    }
+
+    pub fn get(&self) -> ShareLimits {
+        ShareLimits {
+            ratio: self.ratio.get(),
+            // The fields allow whole numbers up to 9999999 only.
+            seeding_minutes: self.seeding.get() as i32,
+            inactive_seeding_minutes: self.inactive.get() as i32,
+            mode: MODES.get(self.mode.selected() as usize).copied().unwrap_or_default(),
+            action: ACTIONS.get(self.action.selected() as usize).copied().unwrap_or_default(),
+        }
+    }
+}
+
+fn rename_first(choice: &DropDown, name: &str) {
+    let Some(names) = choice.model().and_downcast::<StringList>() else { return };
+    let selected = choice.selected();
+    names.splice(0, 1, &[name]);
+    // The new entry would lose the selection of the old one.
+    choice.set_selected(selected);
+}

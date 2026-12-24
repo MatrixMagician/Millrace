@@ -9,13 +9,14 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, CheckButton, Entry, Expander, IconTheme, Label, ListBox, ListBoxRow, TextView, Widget, Window, gdk, gio,
-    glib,
+    Button, CheckButton, DropDown, Entry, Expander, IconTheme, Label, ListBox, ListBoxRow, SpinButton, TextView,
+    Widget, Window, gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
-    AddOptions, Addition, Core, CoreConfig, Identity, OperatingMode, QueueStep, SessionSettings, SessionView,
-    ShareLimits, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView, TrackerStatus,
+    AddOptions, Addition, CategoryOptions, Core, CoreConfig, DownloadPathOption, Identity, OperatingMode, QueueStep,
+    SessionSettings, SessionView, ShareLimitAction, ShareLimits, ShareLimitsMode, StatusFilter, StopCondition, Tag,
+    TorrentFilter, TorrentId, TorrentState, TorrentView, TrackerStatus,
 };
 use mr_engine::{AddParams, InfoHashes, LoadLimits, TorrentStatus};
 use mr_gui::{
@@ -66,12 +67,13 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 9] = [
+    let tests: [(&str, Test); 10] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("the_window_sends_commands", the_window_sends_commands),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
+        ("categories_can_be_added_and_edited", categories_can_be_added_and_edited),
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
         ("files_can_be_chosen_and_renamed", files_can_be_chosen_and_renamed),
         ("the_add_dialog_collects_options", the_add_dialog_collects_options),
@@ -236,7 +238,8 @@ fn the_window_sends_commands() -> Outcome {
     let settings = settings(&folder)?;
     let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
     let sent = Rc::clone(&commands);
-    let main = MainWindow::new(Arc::clone(&settings), move |command| sent.borrow_mut().push(command));
+    let session_settings = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session_settings, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let mut session = view(vec![torrent(1, |_| ()), torrent(2, |_| ())]);
     let ids: Vec<TorrentId> = session.torrents.keys().copied().collect();
@@ -283,7 +286,8 @@ fn the_sidebar_acts_on_what_it_shows() -> Outcome {
     let settings = settings(&folder)?;
     let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
     let sent = Rc::clone(&commands);
-    let main = MainWindow::new(Arc::clone(&settings), move |command| sent.borrow_mut().push(command));
+    let session_settings = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session_settings, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let tag = |name: &str| Tag::new(name).ok_or("a bad tag");
     let (used, unused) = (tag("used")?, tag("unused")?);
@@ -354,6 +358,97 @@ fn the_sidebar_acts_on_what_it_shows() -> Outcome {
     Ok(())
 }
 
+fn categories_can_be_added_and_edited() -> Outcome {
+    const TITLE: &str = "Torrent Category Properties";
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session_settings = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session_settings, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let limits = ShareLimits { ratio: 2.5, action: ShareLimitAction::Remove, ..ShareLimits::default() };
+    let films = CategoryOptions {
+        save_path: "/films".into(),
+        download_path: Some(DownloadPathOption::Enabled("/incomplete".into())),
+        share_limits: limits,
+    };
+    let mut session = SessionView::default();
+    Arc::make_mut(&mut session.categories).add("films", films.clone());
+    main.update(&session);
+    let run = |action: &str| main.window.activate_action(&format!("win.{action}"), None);
+    let entry = |window: &Window, text: &str| {
+        let is_wanted = |entry: &Entry| entry.text() == text;
+        find::<Entry>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no entry with {text:?}"))
+    };
+    let shows = |window: &Window, placeholder: &str| {
+        let is_wanted = |entry: &Entry| entry.placeholder_text().as_deref() == Some(placeholder);
+        find::<Entry>(window.upcast_ref(), &is_wanted).is_some()
+    };
+
+    run("add-category")?;
+    let adding = dialog(TITLE).ok_or("no dialog")?;
+    let name = entry(&adding, "New Category")?;
+    assert!(shows(&adding, "/downloads/New Category"));
+    for (text, title) in [("a//b", "Invalid category name"), ("films", "Category creation error")] {
+        name.set_text(text);
+        click(&adding, "OK")?;
+        dismiss(title)?;
+    }
+    assert!(commands.borrow().is_empty());
+    name.set_text("music");
+    click(&adding, "OK")?;
+    assert!(dialog(TITLE).is_none());
+    assert_eq!(commands.take(), [Asked::AddCategory("music".to_owned(), CategoryOptions::default())]);
+
+    // Nothing changes unless the user changes it.
+    choose(main.sidebar(), "Categories", "films (0)")?;
+    run("edit-category")?;
+    let editing = dialog(TITLE).ok_or("no dialog")?;
+    assert!(!entry(&editing, "films")?.is_sensitive());
+    click(&editing, "OK")?;
+    assert_eq!(commands.take(), [Asked::EditCategory("films".to_owned(), films)]);
+
+    // A subcategory shows what it gets from its parent.
+    run("add-subcategory")?;
+    let adding = dialog(TITLE).ok_or("no dialog")?;
+    entry(&adding, "films/New Category")?.set_text("films/old");
+    // As in upstream, the path for incomplete torrents is the parent's own until the subcategory asks for one.
+    assert!(shows(&adding, "/films/old") && shows(&adding, "/incomplete"));
+    let number = find::<SpinButton>(adding.upcast_ref(), &|_| true).ok_or("no ratio")?;
+    assert_eq!((number.value(), number.is_sensitive()), (2.5, false));
+    let has_text = |text: &str| find::<Label>(adding.upcast_ref(), &|label: &Label| label.text() == text).is_some();
+    assert!(has_text("From category (Remove torrent)") && has_text("From category (Match any limit)"));
+    let choices = |count: u32| {
+        let is_wanted = move |choice: &DropDown| choice.model().is_some_and(|model| model.n_items() == count);
+        find::<DropDown>(adding.upcast_ref(), &is_wanted).ok_or("no choice")
+    };
+    // The first with three entries is that for the download path.
+    choices(3)?.set_selected(1);
+    assert!(shows(&adding, "/incomplete/old"));
+    choices(3)?.set_selected(2);
+    choices(5)?.set_selected(1);
+    let ratio = number.parent().and_then(|value| value.prev_sibling()).and_downcast::<DropDown>();
+    ratio.ok_or("no choice for the ratio")?.set_selected(2);
+    assert_eq!((number.value(), number.is_sensitive()), (1.0, true));
+    number.set_value(3.0);
+    click(&adding, "OK")?;
+    let limits = ShareLimits {
+        ratio: 3.0,
+        mode: ShareLimitsMode::Default,
+        action: ShareLimitAction::Stop,
+        ..ShareLimits::default()
+    };
+    let options = CategoryOptions {
+        download_path: Some(DownloadPathOption::Disabled),
+        share_limits: limits,
+        ..CategoryOptions::default()
+    };
+    assert_eq!(commands.take(), [Asked::AddCategory("films/old".to_owned(), options)]);
+    main.window.destroy();
+    Ok(())
+}
+
 fn dialog(title: &str) -> Option<Window> {
     let windows = Window::list_toplevels().into_iter().filter_map(|window| window.downcast::<Window>().ok());
     windows.filter(|window| window.is_visible()).find(|window| window.title().as_deref() == Some(title))
@@ -373,7 +468,8 @@ fn dialogs_ask_before_they_act() -> Outcome {
     let settings = settings(&folder)?;
     let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
     let sent = Rc::clone(&commands);
-    let main = MainWindow::new(Arc::clone(&settings), move |command| sent.borrow_mut().push(command));
+    let session_settings = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session_settings, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let session = view(vec![torrent(1, |_| ()), torrent(2, |_| ())]);
     let ids: Vec<TorrentId> = session.torrents.keys().copied().collect();

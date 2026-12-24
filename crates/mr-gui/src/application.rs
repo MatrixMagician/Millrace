@@ -43,7 +43,7 @@ pub fn run(
     let session = core.clone();
     let adding = AddManager::new(core.clone(), Arc::clone(&settings), runtime);
     let manager = Rc::clone(&adding);
-    let main = MainWindow::new(settings, move |command| match command {
+    let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
         Command::Quit => quit(),
         Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
         Command::RemoveTracker(host) => {
@@ -115,6 +115,12 @@ fn apply(session: &mut Session, command: Command) {
         Command::PauseSession => session.pause(),
         Command::ResumeSession => session.resume(),
         Command::UseAlternativeLimits(enabled) => session.use_alternative_limits(enabled),
+        Command::AddCategory(name, options) => {
+            session.add_category(&name, options);
+        }
+        Command::EditCategory(name, options) => {
+            session.edit_category(&name, options);
+        }
         Command::RemoveCategories(names) => {
             // One may be gone already, together with the category above it.
             for name in names {
