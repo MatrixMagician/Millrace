@@ -97,7 +97,7 @@ pub struct Inner {
 impl MainWindow {
     pub fn new(settings: Arc<SettingsStore>, session: SessionSettings, on_command: impl Fn(Command) + 'static) -> Self {
         let on_command: Rc<dyn Fn(Command)> = Rc::new(on_command);
-        let list = Rc::new(TransferList::new());
+        let list = Rc::new(TransferList::new(&settings));
         let filtered = Rc::clone(&list);
         let sidebar = Sidebar::new(Arc::clone(&settings), move |filter| filtered.set_filter(filter.clone()));
         list.set_filter(sidebar.filter());
@@ -199,6 +199,8 @@ impl MainWindow {
             torrent.status.upload_payload_rate > 0 || torrent.status.download_payload_rate > 0
         };
         inner.is_transferring.set(view.torrents.values().any(is_active));
+        // The first view comes before the session has started, and does not know of the queue.
+        inner.list.set_queueing(inner.session.queueing());
         inner.list.update(view);
         inner.sidebar.update(view);
         inner.status_bar.update(&view.status);

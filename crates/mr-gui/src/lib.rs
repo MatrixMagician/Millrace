@@ -5,6 +5,7 @@ mod add_manager;
 mod application;
 mod batch_rename;
 mod category_dialog;
+mod column_layout;
 mod columns;
 mod compare;
 mod context_menu;

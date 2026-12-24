@@ -10,11 +10,12 @@ use gtk4::prelude::*;
 use gtk4::{
     ColumnView, ColumnViewColumn, CssProvider, CustomFilter, CustomSorter, FilterChange, FilterListModel, Label,
     ListItem, MultiSelection, PickFlags, ProgressBar, STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow,
-    SignalListItemFactory, SortListModel, Sorter, SorterChange, gdk, gio, pango,
-    style_context_add_provider_for_display,
+    SignalListItemFactory, SortListModel, SorterChange, gdk, gio, pango, style_context_add_provider_for_display,
 };
+use mr_config::SettingsStore;
 use mr_core::{SessionView, TorrentFilter, TorrentId, TorrentView};
 
+use crate::column_layout::ColumnLayout;
 use crate::columns::Column;
 use crate::text_filter::TextFilter;
 
@@ -38,6 +39,7 @@ pub struct TransferList {
     filter: Rc<RefCell<TorrentFilter>>,
     text_filter: Rc<RefCell<Option<TextFilter>>>,
     row_filter: CustomFilter,
+    layout: ColumnLayout,
 }
 
 fn as_row(row: &gtk4::glib::Object) -> &BoxedAnyObject {
@@ -94,6 +96,7 @@ fn new_column(column: Column, bound: &Bound) -> ColumnViewColumn {
         column.compare(&left, &right).into()
     });
     ColumnViewColumn::builder()
+        .id(column.id())
         .title(column.title())
         .factory(&factory)
         .sorter(&sorter)
@@ -104,7 +107,7 @@ fn new_column(column: Column, bound: &Bound) -> ColumnViewColumn {
 }
 
 impl TransferList {
-    pub fn new() -> Self {
+    pub fn new(settings: &Arc<SettingsStore>) -> Self {
         if let Some(display) = gdk::Display::default() {
             let style = CssProvider::new();
             style.load_from_string(STYLE);
@@ -116,6 +119,7 @@ impl TransferList {
         for column in Column::ALL {
             table.append_column(&new_column(column, &bound));
         }
+        let layout = ColumnLayout::new(&table, settings, "TransferList", &Column::Name.id());
         let filter: Rc<RefCell<TorrentFilter>> = Rc::default();
         let text_filter: Rc<RefCell<Option<TextFilter>>> = Rc::default();
         let (shown, text) = (Rc::clone(&filter), Rc::clone(&text_filter));
@@ -124,10 +128,10 @@ impl TransferList {
             shown.borrow().matches(&torrent) && text.borrow().as_ref().is_none_or(|text| text.matches(&torrent))
         });
         let filtered = FilterListModel::new(Some(store.clone()), Some(row_filter.clone()));
-        let sorted = SortListModel::new(Some(filtered), table.sorter());
+        let sorted = SortListModel::new(Some(filtered), Some(layout.sorter()));
         table.set_model(Some(&MultiSelection::new(Some(sorted))));
         let widget = ScrolledWindow::builder().child(&table).hexpand(true).vexpand(true).build();
-        Self { widget, table, store, rows: RefCell::default(), bound, filter, text_filter, row_filter }
+        Self { widget, table, store, rows: RefCell::default(), bound, filter, text_filter, row_filter, layout }
     }
 
     pub fn set_filter(&self, filter: TorrentFilter) {
@@ -182,6 +186,11 @@ impl TransferList {
         }
     }
 
+    /// Without a queue there is no column for the place in it.
+    pub fn set_queueing(&self, is_queueing: bool) {
+        self.layout.set_available(&Column::QueuePosition.id(), is_queueing);
+    }
+
     /// The selected torrents, in the order of the list.
     pub fn selected(&self) -> Vec<TorrentId> {
         let Some(model) = self.table.model() else { return Vec::new() };
@@ -217,15 +226,5 @@ impl TransferList {
 
     pub fn name(&self, id: TorrentId) -> Option<String> {
         self.rows.borrow().get(&id).map(|row| row.borrow::<Arc<TorrentView>>().name.clone())
-    }
-
-    pub fn sorter(&self) -> Option<Sorter> {
-        self.table.sorter()
-    }
-}
-
-impl Default for TransferList {
-    fn default() -> Self {
-        Self::new()
     }
 }

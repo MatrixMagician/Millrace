@@ -12,7 +12,7 @@ use crate::compare::{known_first, natural};
 const NOT_AVAILABLE: &str = "N/A";
 const INFINITY: &str = "∞";
 
-/// In upstream's order, which is that of the saved layout too.
+/// In upstream's order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Column {
     QueuePosition,
@@ -96,6 +96,11 @@ impl Column {
         Self::Private,
         Self::CreatedOn,
     ];
+
+    /// Names the column in the saved layout, so a variant must keep its name.
+    pub fn id(self) -> String {
+        format!("{self:?}")
+    }
 
     pub fn title(self) -> &'static str {
         match self {

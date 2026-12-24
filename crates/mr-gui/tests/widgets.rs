@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, CheckButton, DropDown, Entry, Expander, GestureClick, IconTheme, Image, Label, ListBox, ListBoxRow,
-    PopoverMenu, SpinButton, TextView, Widget, Window, gdk, gio, glib,
+    Button, CheckButton, ColumnViewColumn, DropDown, Entry, Expander, GestureClick, IconTheme, Image, Label, ListBox,
+    ListBoxRow, PopoverMenu, SortType, SpinButton, TextView, Widget, Window, gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
@@ -67,7 +67,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 13] = [
+    let tests: [(&str, Test); 14] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -75,6 +75,7 @@ fn run_tests() -> Outcome {
         ("the_window_sends_commands", the_window_sends_commands),
         ("the_window_asks_before_it_quits", the_window_asks_before_it_quits),
         ("the_menu_changes_the_selected_torrents", the_menu_changes_the_selected_torrents),
+        ("the_columns_keep_their_layout", the_columns_keep_their_layout),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
         ("categories_can_be_added_and_edited", categories_can_be_added_and_edited),
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
@@ -186,9 +187,10 @@ fn every_icon_can_be_drawn() -> Outcome {
 
 fn the_sidebar_filters_the_list() -> Outcome {
     let folder = tempfile::tempdir()?;
-    let list = Rc::new(TransferList::new());
+    let settings = settings(&folder)?;
+    let list = Rc::new(TransferList::new(&settings));
     let shown = Rc::clone(&list);
-    let sidebar = Sidebar::new(settings(&folder)?, move |filter| shown.set_filter(filter.clone()));
+    let sidebar = Sidebar::new(settings, move |filter| shown.set_filter(filter.clone()));
     let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     content.append(&sidebar.widget);
     content.append(&list.widget);
@@ -538,6 +540,96 @@ fn the_menu_changes_the_selected_torrents() -> Outcome {
     // The enter key and a double click stop a torrent that is not finished.
     main.list().table.emit_by_name::<()>("activate", &[&0_u32]);
     assert_eq!(commands.take(), [Asked::Stop(vec![ids[0]])]);
+    main.window.destroy();
+    Ok(())
+}
+
+fn the_columns_keep_their_layout() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let open = || {
+        let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+        let main = MainWindow::new(Arc::clone(&settings), session, |_| ());
+        main.window.present();
+        main.update(&view(vec![
+            torrent(1, |torrent| (torrent.name, torrent.category) = ("b".to_owned(), "x".to_owned())),
+            torrent(2, |torrent| (torrent.name, torrent.category) = ("a".to_owned(), "x".to_owned())),
+            torrent(3, |torrent| (torrent.name, torrent.category) = ("c".to_owned(), "w".to_owned())),
+        ]));
+        main
+    };
+    let columns = |main: &MainWindow| -> Vec<ColumnViewColumn> {
+        main.list().table.columns().iter::<ColumnViewColumn>().flatten().collect()
+    };
+    let column = |main: &MainWindow, id: &str| {
+        columns(main).into_iter().find(|column| column.id().as_deref() == Some(id)).ok_or("no such column")
+    };
+    let layout = |main: &MainWindow| -> Vec<_> {
+        columns(main).iter().map(|column| (column.id(), column.is_visible(), column.fixed_width())).collect()
+    };
+    let names = |main: &MainWindow| -> String {
+        main.list().shown().into_iter().filter_map(|id| main.list().name(id)).collect()
+    };
+    let sort_by = |main: &MainWindow, id: &str, order: SortType| -> Outcome {
+        main.list().table.sort_by_column(Some(&column(main, id)?), order);
+        Ok(())
+    };
+
+    let main = open();
+    // Nobody has a place in the queue, so the names decide.
+    assert_eq!(names(&main), "abc");
+    let table = &main.list().table;
+    assert!(!column(&main, "QueuePosition")?.is_visible());
+    table.activate_action("columns.Size", None)?;
+    table.activate_action("columns.SavePath", None)?;
+    let status = column(&main, "Status")?;
+    table.remove_column(&status);
+    table.insert_column(0, &status);
+    status.set_fixed_width(77);
+    sort_by(&main, "Name", SortType::Descending)?;
+    assert_eq!(names(&main), "cba");
+    // Where the categories are the same, the names decide.
+    sort_by(&main, "Category", SortType::Ascending)?;
+    assert_eq!(names(&main), "cab");
+    let expected = layout(&main);
+    pause()?;
+    main.window.destroy();
+
+    // GTK notes the header that was clicked before, but nothing here can click like a user.
+    const LAYOUT: &str = "GUI/Layout/TransferList";
+    let mut saved: serde_json::Value = serde_json::from_str(&settings.get(LAYOUT, String::new()))?;
+    assert_eq!(saved["sort"][0], serde_json::json!({ "id": "Category", "descending": false }));
+    assert_eq!(saved["sort"][1], serde_json::json!({ "id": "Name", "descending": false }));
+    saved["sort"][1]["descending"] = true.into();
+    settings.set(LAYOUT, &saved.to_string());
+    let main = open();
+    assert_eq!(layout(&main), expected);
+    assert_eq!(expected[0], (Some("Status".into()), true, 77));
+    assert!(!column(&main, "Size")?.is_visible() && column(&main, "SavePath")?.is_visible());
+    assert_eq!(names(&main), "cba");
+    sort_by(&main, "Category", SortType::Descending)?;
+    assert_eq!(names(&main), "bac");
+
+    // The columns fit what they show.
+    pause()?;
+    main.list().table.activate_action("columns.resize", None)?;
+    pause()?;
+    let cut = |label: &Label| label.is_mapped() && label.width() < label.measure(gtk4::Orientation::Horizontal, -1).1;
+    let cut = find::<Label>(main.list().table.upcast_ref(), &cut);
+    assert_eq!(cut.map(|label| label.text()), None);
+    assert!(column(&main, "SavePath")?.fixed_width() > column(&main, "Eta")?.fixed_width());
+    assert!(columns(&main).iter().filter(|column| column.is_visible()).all(|column| column.fixed_width() < 150));
+
+    // One column stays.
+    for id in columns(&main).iter().filter(|column| column.is_visible()).filter_map(ColumnViewColumn::id) {
+        main.list().table.activate_action(&format!("columns.{id}"), None)?;
+    }
+    assert_eq!(columns(&main).iter().filter(|column| column.is_visible()).count(), 1);
+
+    // A queue brings its column, and takes it away again.
+    settings.set("BitTorrent/Session/QueueingSystemEnabled", &true);
+    main.update(&SessionView::default());
+    assert!(column(&main, "QueuePosition")?.is_visible());
     main.window.destroy();
     Ok(())
 }

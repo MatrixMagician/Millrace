@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{SortType, Window, glib};
+use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{SessionView, ShareLimits, StopCondition, TorrentId, TorrentState, TorrentView};
 use mr_engine::{InfoHashes, TorrentStatus};
 use mr_gui::{Column, TransferList};
@@ -95,7 +96,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     gtk4::init()?;
     let mut torrents: BTreeMap<TorrentId, Arc<TorrentView>> =
         (0..count).map(torrent).map(|torrent| (torrent.id, Arc::new(torrent))).collect();
-    let list = TransferList::new();
+    let folder = tempfile::tempdir()?;
+    let path = Utf8PathBuf::try_from(folder.path().join("Millrace.conf"))?;
+    let list = TransferList::new(&Arc::new(SettingsStore::open(path)?));
     let all_columns = std::env::args().any(|argument| argument == "all");
     for column in list.table.columns().iter::<gtk4::ColumnViewColumn>().flatten().filter(|_| all_columns) {
         column.set_visible(true);
@@ -137,7 +140,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let columns: Vec<_> = list.table.columns().iter::<gtk4::ColumnViewColumn>().flatten().collect();
     let sorted_by = |column: Column| &columns[Column::ALL.iter().position(|known| *known == column).unwrap_or(0)];
-    for column in [Column::Name, Column::DownSpeed, Column::AddedOn] {
+    for column in [Column::DownSpeed, Column::Name, Column::AddedOn] {
         for order in [SortType::Ascending, SortType::Descending] {
             let start = Instant::now();
             list.table.sort_by_column(Some(sorted_by(column)), order);
