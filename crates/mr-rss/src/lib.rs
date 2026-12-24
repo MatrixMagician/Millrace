@@ -453,7 +453,9 @@ impl Rss {
             Ok(Downloaded::Data(data)) => {
                 let text = format!("RSS feed at '{url}' is successfully downloaded. Starting to parse it.");
                 self.0.log.add(LogKind::Normal, text);
-                let parsed = spawn_blocking(move || parser::parse(&data, known, Date::now())).await;
+                // An unreadable date has to count as older than a missing one, which gets the time of the update.
+                let now = Date::now().just_before();
+                let parsed = spawn_blocking(move || parser::parse(&data, known, now)).await;
                 parsed.map_err(|error| error.to_string())
             }
             Ok(Downloaded::Magnet(_)) => Err("Redirected to magnet URI".to_owned()),
