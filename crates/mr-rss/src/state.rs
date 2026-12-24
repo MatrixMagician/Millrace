@@ -97,7 +97,7 @@ pub(crate) fn split(path: &str) -> (&str, &str) {
     path.rsplit_once(SEPARATOR).unwrap_or(("", path))
 }
 
-fn is_below(path: &str, folder: &str) -> bool {
+pub(crate) fn is_below(path: &str, folder: &str) -> bool {
     folder.is_empty() || path.strip_prefix(folder).is_some_and(|rest| rest.starts_with(SEPARATOR))
 }
 
@@ -257,16 +257,17 @@ impl State {
 
     /// The titles of the articles that a rule takes, by the name of the feed.
     pub fn matching(&self, name: &str) -> Value {
-        let mut found = Map::new();
-        for (path, feed) in self.feeds() {
-            let Some(rule) = self.rule(name).filter(|rule| rule.feeds.contains(&feed.url)) else { continue };
+        let taken = self.rule(name).into_iter().flat_map(|rule| self.taken_by(rule));
+        taken.map(|(path, _, titles)| (split(path).1.to_owned(), titles.into())).collect::<Map<_, Value>>().into()
+    }
+
+    /// The feeds with articles that the rule takes, by path, and the titles of these.
+    pub fn taken_by<'a>(&'a self, rule: &'a Rule) -> impl Iterator<Item = (&'a str, &'a Feed, Vec<&'a str>)> {
+        self.feeds().filter(|(_, feed)| rule.feeds.contains(&feed.url)).filter_map(|(path, feed)| {
             let articles = feed.articles.iter().filter(|article| rule.matches(article, &self.smart).is_some());
-            let titles: Vec<&str> = articles.map(|article| article.text(key::TITLE)).collect();
-            if !titles.is_empty() {
-                found.insert(split(path).1.to_owned(), titles.into());
-            }
-        }
-        found.into()
+            let titles: Vec<_> = articles.map(|article| article.text(key::TITLE)).collect();
+            (!titles.is_empty()).then_some((path, feed, titles))
+        })
     }
 
     const fn downloads(&self) -> bool {

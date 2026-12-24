@@ -60,6 +60,16 @@ impl Date {
         Self { unix_ms: now.timestamp().as_millisecond(), offset_seconds: now.offset().seconds() }
     }
 
+    pub fn unix_ms(self) -> i64 {
+        self.unix_ms
+    }
+
+    /// Counts midnights, each date in its own time zone, as `QDateTime::daysTo` does.
+    pub fn days_until(self, later: Self) -> i64 {
+        let day = |date: Self| (date.unix_ms.div_euclid(1000) + i64::from(date.offset_seconds)).div_euclid(DAY_SECONDS);
+        day(later) - day(self)
+    }
+
     pub fn just_before(self) -> Self {
         Self { unix_ms: self.unix_ms - 1, ..self }
     }

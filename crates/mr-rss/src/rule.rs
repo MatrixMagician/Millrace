@@ -11,7 +11,7 @@ use crate::article::{Article, key};
 use crate::date::Date;
 
 #[derive(Clone, Debug)]
-pub(crate) struct Rule {
+pub struct Rule {
     pub name: String,
     pub is_enabled: bool,
     pub priority: i32,
@@ -21,10 +21,10 @@ pub(crate) struct Rule {
     pub must_not_contain: String,
     pub episode_filter: String,
     pub feeds: Vec<String>,
-    pub last_match: Option<Date>,
+    pub(crate) last_match: Option<Date>,
     pub ignore_days: i32,
     pub is_smart: bool,
-    pub matched_episodes: Vec<String>,
+    pub(crate) matched_episodes: Vec<String>,
     pub add: AddOptions,
 }
 
@@ -186,7 +186,7 @@ impl Rule {
     }
 
     /// `None` if the rule does not take the article, or else the episodes that it has seen then.
-    pub fn matches(&self, article: &Article, smart: &SmartFilter) -> Option<Vec<String>> {
+    pub(crate) fn matches(&self, article: &Article, smart: &SmartFilter) -> Option<Vec<String>> {
         if self.ignore_days > 0
             && let Some(last) = self.last_match
             && article.date < Some(last.plus_days(self.ignore_days))
@@ -202,8 +202,13 @@ impl Rule {
         self.new_episodes(title, smart)
     }
 
+    /// How many days ago the rule took an article.
+    pub fn days_since_match(&self) -> Option<i64> {
+        self.last_match.map(|date| date.days_until(Date::now()))
+    }
+
     /// Remembers what `matches` found.
-    pub fn accept(&mut self, article: &Article, episodes: Vec<String>) {
+    pub(crate) fn accept(&mut self, article: &Article, episodes: Vec<String>) {
         self.last_match = article.date;
         self.matched_episodes.extend(episodes);
     }
