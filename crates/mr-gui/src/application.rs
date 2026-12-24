@@ -17,6 +17,7 @@ use tokio::runtime::Handle;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
+use crate::after_download::follow_downloads;
 use crate::favicons::{Favicons, Fetched};
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
 use crate::{
@@ -91,6 +92,8 @@ pub fn run(
     let (ask, mut questions) = tokio::sync::mpsc::unbounded_channel();
     let answers =
         Rc::new(Answers { core: core.clone(), settings: Arc::clone(&settings), lookups, runtime: exporting.clone() });
+    let quit: Rc<dyn Fn()> = Rc::new(quit);
+    let (exit, own_settings) = (Rc::clone(&quit), Arc::clone(&settings));
     let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
         Command::Quit => quit(),
         // The receiver ends with the window.
@@ -144,6 +147,9 @@ pub fn run(
     if shows_splash {
         splash::show(&main.window);
     }
+    let parent = main.window.clone().upcast();
+    let finishing =
+        glib::spawn_future_local(follow_downloads(core.clone(), own_settings, Rc::clone(&adding), parent, exit));
     let answered = main.clone();
     let answering = glib::spawn_future_local(async move {
         while let Some(question) = questions.recv().await {
@@ -177,6 +183,7 @@ pub fn run(
             }
         }
     });
+    finishing.abort();
     answering.abort();
     logging.abort();
     main.window.destroy();

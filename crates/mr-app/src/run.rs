@@ -252,7 +252,9 @@ async fn serve(
         profile.directories.data.clone(),
     ));
     let (torrents, own_settings) = (core.handle.clone(), Arc::clone(&settings));
-    tokio::spawn(events::follow(torrents, own_settings, Arc::clone(&services), Arc::clone(&log)));
+    let (quit, mut quit_requested) = mpsc::unbounded_channel();
+    let own_quit = ready.is_none().then(|| quit.clone());
+    tokio::spawn(events::follow(torrents, own_settings, Arc::clone(&services), Arc::clone(&log), own_quit));
     let plugin_services = mr_plugins::Services {
         core: core.handle.clone(),
         log: Arc::clone(&log),
@@ -289,7 +291,6 @@ async fn serve(
     let search_plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), data);
     let search = SearchJobs::load(Arc::clone(&search_plugins), Arc::clone(&settings), Arc::clone(&log), data);
 
-    let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let parts = web::Parts {
         core: core.handle.clone(),
         settings: Arc::clone(&settings),

@@ -4,6 +4,7 @@ mod add_dialog;
 mod add_manager;
 mod add_options_form;
 mod advanced_options;
+mod after_download;
 mod application;
 mod article_html;
 mod article_pane;
@@ -71,6 +72,7 @@ mod web_seeds_tab;
 
 pub use add_dialog::AddDialog;
 pub use add_manager::AddManager;
+pub use after_download::follow_downloads;
 pub use application::{Engines, Lookups, open, run, show_notice};
 pub use columns::Column;
 pub use favicons::Favicons;

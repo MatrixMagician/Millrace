@@ -540,6 +540,23 @@ fn a_watched_folder_takes_effect_at_once_and_stays() -> Result<()> {
 }
 
 #[test]
+fn it_ends_after_the_downloads_if_the_settings_say_so() -> Result<()> {
+    let rig = Rig::new("\n[Preferences]\nDownloads\\AutoShutDownqBTOnCompletion=true\n")?;
+    let torrent = rig.write_torrent("v1")?;
+    let mut program = rig.start(&[&format!("--save-path={}", text(&rig.path("content"))?), text(&torrent)?])?;
+    wait("the end of the program", || matches!(program.0.try_wait(), Ok(Some(_)))).with_context(|| rig.log())?;
+    ensure!(program.0.wait()?.success(), "the program failed");
+    rig.wait_for_log("Torrent download finished. Torrent: \"single.bin\"", 1)?;
+
+    // The saved torrents come back finished, which is no reason to end.
+    let mut program = rig.start(&[])?;
+    rig.wait_for_log("Restored torrent. Torrent: \"single.bin\"", 1)?;
+    sleep(Duration::from_millis(500));
+    ensure!(program.0.try_wait()?.is_none(), "the program ended");
+    program.stop(Signal::SIGTERM)
+}
+
+#[test]
 fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     let rig = Rig::new("\n[WebUI]\nLocalHostAuth=false\n")?;
     let script = rig.path("a script");

@@ -21,6 +21,7 @@ use mr_core::{
 use mr_net::friendly_unit;
 
 use crate::add_options_form::AddOptionsForm;
+use crate::after_download::EXITS;
 use crate::category_dialog::{create_category, edit_category};
 use crate::compare::natural;
 use crate::context_menu::pop_up;
@@ -448,6 +449,7 @@ impl Inner {
         self.on("connection-options", |inner| inner.open_options(Some(Target::Connection)));
         self.on("rss-options", |inner| inner.open_options(Some(Target::Rss)));
         self.on("speed-options", |inner| inner.open_options(Some(Target::SpeedGraphs)));
+        self.add_exit_choice();
         self.on("show-log", |inner| {
             if inner.log.borrow().is_none() {
                 inner.run(LOG.0);
@@ -674,6 +676,19 @@ impl Inner {
         self.actions.add_action(&action);
     }
 
+    /// What to do once every download has finished.
+    fn add_exit_choice(&self) {
+        let state = if self.settings.get(EXITS, false) { EXIT } else { NOTHING };
+        let action = SimpleAction::new_stateful(WHEN_DONE, Some(glib::VariantTy::STRING), &state.to_variant());
+        let settings = Arc::clone(&self.settings);
+        action.connect_activate(move |action, choice| {
+            let Some(choice) = choice else { return };
+            action.set_state(choice);
+            settings.set(EXITS, &(choice.str() == Some(EXIT)));
+        });
+        self.actions.add_action(&action);
+    }
+
     /// An entry with a check mark that a setting remembers. Applies the saved state at once.
     fn toggle(self: &Rc<Self>, (name, key): (&str, &'static str), default: bool, apply: fn(&Self, bool)) {
         let is_on = self.settings.get(key, default);
@@ -776,9 +791,19 @@ fn menus() -> Menu {
     tabs.append_submenu(Some("_Log"), &log);
     view.append_section(None, &tabs);
     bar.append_submenu(Some("_View"), &view);
-    bar.append_submenu(Some("_Tools"), &menu(&[&[("Preferences", "options")]]));
+    let (tools, when_done) = (Menu::new(), Menu::new());
+    for (title, choice) in [("_Do nothing", NOTHING), ("_Exit Millrace", EXIT)] {
+        when_done.append(Some(title), Some(&format!("win.{WHEN_DONE}::{choice}")));
+    }
+    tools.append_submenu(Some("On Downloads _Done"), &when_done);
+    tools.append_section(None, &menu(&[&[("Preferences", "options")]]));
+    bar.append_submenu(Some("_Tools"), &tools);
     bar
 }
+
+const WHEN_DONE: &str = "when-done";
+const NOTHING: &str = "nothing";
+const EXIT: &str = "exit";
 
 const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>o", "win.open"),

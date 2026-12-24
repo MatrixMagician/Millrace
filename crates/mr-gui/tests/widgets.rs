@@ -20,11 +20,14 @@ use mr_core::{
     ShareLimits, ShareLimitsMode, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState,
     TorrentView, TrackerEndpoint, TrackerStatus, WatchedFolders,
 };
-use mr_engine::{AddParams, FileEntry, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
+use mr_engine::{
+    AddParams, CreateRequest, FileEntry, InfoHashes, LoadLimits, Metadata, NewFile, TorrentFormat, TorrentStatus,
+    TrackerSpec, create_torrent,
+};
 use mr_gui::{
     AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, Images,
     MainWindow, OptionsEngine, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar,
-    TorrentOptions, TransferList, icons,
+    TorrentOptions, TransferList, follow_downloads, icons,
 };
 use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
@@ -73,7 +76,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 24] = [
+    let tests: [(&str, Test); 25] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -98,6 +101,7 @@ fn run_tests() -> Outcome {
         ("files_can_be_chosen_and_renamed", files_can_be_chosen_and_renamed),
         ("the_add_dialog_collects_options", the_add_dialog_collects_options),
         ("the_manager_looks_after_its_dialogs", the_manager_looks_after_its_dialogs),
+        ("the_window_acts_when_downloads_finish", the_window_acts_when_downloads_finish),
     ];
     for (name, test) in tests {
         test().map_err(|error| format!("{name}: {error}"))?;
@@ -2243,6 +2247,117 @@ fn the_rows_follow_the_options() -> Outcome {
     wait_for("one color for all", || (color("torrent 1") == color("torrent 3")).then_some(()))?;
     window.destroy();
     Ok(())
+}
+
+fn the_window_acts_when_downloads_finish() -> Outcome {
+    const SETTINGS: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\nSession\\InterfaceAddress=127.0.0.1\n\
+        Session\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\nSession\\RefreshInterval=100\n";
+    const EXITS: &str = "Preferences/Downloads/AutoShutDownqBTOnCompletion";
+    let folder = tempfile::tempdir()?;
+    let root = Utf8PathBuf::try_from(folder.path().to_owned())?;
+    std::fs::create_dir_all(root.join("test/config"))?;
+    std::fs::write(root.join("test/config/test.conf"), SETTINGS)?;
+    let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
+    let profile = Arc::new(Profile::open("test", &options)?);
+    let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
+    let runtime = tokio::runtime::Runtime::new()?;
+    let core = runtime.block_on(Core::start(CoreConfig {
+        profile,
+        settings: Arc::clone(&settings),
+        log: Arc::default(),
+        identity: Identity { fingerprint: "-MR0100-".to_owned(), user_agent: "Millrace/test".to_owned() },
+        downloader: mr_net::Downloader::new(Arc::clone(&settings)),
+        torrenting_port: None,
+    }))?;
+    let handle = core.handle.clone();
+    let manager = AddManager::new(handle.clone(), Arc::clone(&settings), runtime.handle().clone());
+    let window = Window::new();
+    window.present();
+    let exits = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&exits);
+    let quit = Rc::new(move || counted.set(counted.get() + 1));
+    let (own_settings, adding) = (Arc::clone(&settings), Rc::clone(&manager));
+    let following =
+        glib::spawn_future_local(follow_downloads(handle.clone(), own_settings, adding, window.clone(), quit));
+    wait_for("the session", || handle.view().is_restored.then_some(()))?;
+    // The window has to see that as well before the first torrent finishes.
+    pause()?;
+
+    // The content is there already, so a torrent finishes once it is checked.
+    let content = root.join("content");
+    let create = |path: &str, data: &[u8]| -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+        let file = content.join(path);
+        std::fs::create_dir_all(file.parent().ok_or("no folder")?)?;
+        std::fs::write(file, data)?;
+        let request = CreateRequest {
+            parent_path: content.to_string(),
+            files: vec![NewFile { path: path.to_owned(), size: data.len().try_into()?, is_executable: false }],
+            piece_size: 65536,
+            format: TorrentFormat::V1,
+            trackers: Vec::new(),
+            url_seeds: Vec::new(),
+            creator: String::new(),
+            comment: String::new(),
+            source: String::new(),
+            is_private: false,
+        };
+        Ok(create_torrent(&request, |_, _| true)?.data)
+    };
+    let add = |name: &str, torrent: Vec<u8>| -> Outcome {
+        let file = root.join(name);
+        std::fs::write(&file, torrent)?;
+        let options = AddOptions { save_path: content.clone(), ..AddOptions::default() };
+        manager.add(Addition { sources: vec![file.into_string()], options, skips_dialog: Some(true) });
+        Ok(())
+    };
+    let question = |name: &str| {
+        format!("The torrent '{name}' contains .torrent files, do you want to proceed with their downloads?")
+    };
+    let inner = create("inner.bin", b"inner")?;
+    add("outer.torrent", create("outer/inner.torrent", &inner)?)?;
+    let asking = wait_for("the question", || window_with(&question("outer")))?;
+    pause()?;
+    assert!(dialog("Exit confirmation").is_none());
+    settings.set(EXITS, &true);
+    click(&asking, "Yes")?;
+    let find = |name: &str| handle.view().torrents.values().find(|torrent| torrent.name == name).cloned();
+    assert_eq!(wait_for("the inner torrent", || find("inner.bin"))?.save_path, content);
+
+    // The inner torrent was the last one to finish.
+    let first = wait_for("the countdown", || dialog("Exit confirmation"))?;
+    let seconds = |seconds: u32| {
+        window_with(&format!("Millrace will now exit.\nYou can cancel the action within {seconds} seconds."))
+    };
+    wait_for("the next second", || seconds(14))?;
+    click(&first, "Cancel")?;
+    pause()?;
+    assert!(dialog("Exit confirmation").is_none());
+    assert_eq!(exits.get(), 0);
+
+    // Nobody answers this time.
+    add("other.torrent", create("other/inner.torrent", &inner)?)?;
+    click(&wait_for("the question", || window_with(&question("other")))?, "Never")?;
+    let is_off = || settings.get("Preferences/Advanced/DisableRecursiveDownload", false).then_some(());
+    wait_for("the setting", is_off)?;
+    let second = wait_for("the countdown", || dialog("Exit confirmation"))?;
+    find_check(&second, "Don't show again")?.set_active(true);
+    wait_for("the end of the countdown", || (exits.get() == 1).then_some(()))?;
+    assert!(dialog("Exit confirmation").is_none());
+
+    // The user wants neither of the questions any more.
+    add("last.torrent", create("last/inner.torrent", &inner)?)?;
+    wait_for("the exit", || (exits.get() == 2).then_some(()))?;
+    assert!(window_with(&question("last")).is_none() && dialog("Exit confirmation").is_none());
+
+    following.abort();
+    window.destroy();
+    runtime.block_on(core.shut_down());
+    Ok(())
+}
+
+fn find_check(window: &Window, title: &str) -> Result<CheckButton, String> {
+    let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(title);
+    find::<CheckButton>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no check button {title}"))
 }
 
 fn the_manager_looks_after_its_dialogs() -> Outcome {
