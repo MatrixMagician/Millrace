@@ -9,8 +9,15 @@ use walkdir::WalkDir;
 
 use crate::upstream::repo_root;
 
-/// Upstream directories the build consumes. `src/lang` (38 MB) joins when `mr-i18n` needs it.
-const ASSETS: &[&str] = &["src/icons", "src/webui/www", "src/searchengine/nova3", "test/testdata"];
+/// Upstream directories and files the build consumes. `src/lang` (38 MB) joins when `mr-i18n` needs it.
+const ASSETS: &[&str] = &[
+    "src/icons",
+    "src/webui/www",
+    "src/searchengine/nova3",
+    "test/testdata",
+    "src/gui/thanks.html",
+    "src/gui/translators.html",
+];
 
 type Files = BTreeMap<PathBuf, Vec<u8>>;
 
@@ -29,11 +36,12 @@ pub fn run(upstream: &Path, check: bool) -> Result<()> {
             ensure!(differing.is_empty(), "{asset} differs from upstream: {differing:?}");
             continue;
         }
-        if target.exists() {
+        if target.is_dir() {
             fs::remove_dir_all(&target)?;
         }
         for (path, bytes) in wanted {
-            let path = target.join(path);
+            // The path of a single file is empty, and joining that would add a slash.
+            let path = if path.as_os_str().is_empty() { target.clone() } else { target.join(path) };
             fs::create_dir_all(path.parent().expect("vendored files have a parent"))?;
             fs::write(path, bytes)?;
         }

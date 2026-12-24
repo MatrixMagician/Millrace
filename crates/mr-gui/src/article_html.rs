@@ -311,6 +311,8 @@ impl Reader {
             "a" => style.link = attribute(attributes, "href").and_then(|link| self.absolute(&link)),
             _ => return None,
         }
+        // A space before the tag does not belong to it.
+        self.space();
         self.open.push((name.to_owned(), std::mem::replace(&mut self.style, style)));
         None
     }
@@ -468,6 +470,9 @@ mod tests {
         assert_eq!(pieces[..2], [Piece::Text("a".to_owned(), bold), Piece::Text("b".to_owned(), both)]);
         assert_eq!(pieces[2], Piece::Text("c\n\n".to_owned(), Style::default()));
         assert_eq!(pieces[3], Piece::Text("d".to_owned(), heading));
+        let link = Style { link: Some("http://b/".to_owned()), ..Style::default() };
+        let expected = [Piece::Text("a ".to_owned(), Style::default()), Piece::Text("b".to_owned(), link)];
+        assert_eq!(read("<p>a <a href='http://b/'>b</a>", LINK), expected);
     }
 
     #[test]

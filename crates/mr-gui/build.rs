@@ -1,4 +1,4 @@
-//! Packs upstream's icons into one resource file for GTK.
+//! Packs upstream's icons into one resource file for GTK, and tells the program which Rust compiles it.
 
 use std::error::Error;
 use std::fmt::Write as _;
@@ -7,6 +7,12 @@ use std::process::Command;
 use std::{env, fs};
 
 fn main() -> Result<(), Box<dyn Error>> {
+    let version = Command::new(env::var("RUSTC")?).arg("--version").output()?;
+    let version = String::from_utf8(version.stdout)?;
+    // `rustc 1.88.0 (6b00bc388 2025-06-23)`
+    let version = version.split(' ').nth(1).ok_or("rustc has no version")?;
+    println!("cargo::rustc-env=MILLRACE_RUST_VERSION={version}");
+
     let icons = Path::new(&env::var("CARGO_MANIFEST_DIR")?).join("../../vendor/upstream/src/icons").canonicalize()?;
     let out = PathBuf::from(env::var("OUT_DIR")?);
     println!("cargo::rerun-if-changed={}", icons.display());

@@ -98,12 +98,21 @@ impl ArticlePane {
             self.header.remove(&line);
         }
         self.links.borrow_mut().clear();
-        // Each article has its own tags.
+        let Some(article) = article else { return self.text.set_buffer(Some(&TextBuffer::new(None))) };
+        self.fill_header(article, with_feed);
+        self.fill(&(self.describe)(article), &article.link);
+    }
+
+    /// Shows a text of our own, without a header.
+    pub fn show_html(self: &Rc<Self>, html: &str) {
+        self.fill(html, "");
+    }
+
+    fn fill(self: &Rc<Self>, html: &str, link: &str) {
+        // Each text has its own tags.
         let buffer = TextBuffer::new(None);
         self.text.set_buffer(Some(&buffer));
-        let Some(article) = article else { return };
-        self.fill_header(article, with_feed);
-        for piece in read(&(self.describe)(article), &article.link) {
+        for piece in read(html, link) {
             match piece {
                 Piece::Text(text, style) => {
                     let tag = tag_for(&style);

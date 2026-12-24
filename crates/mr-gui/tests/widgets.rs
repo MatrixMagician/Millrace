@@ -9,9 +9,9 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, CheckButton, ColumnView, ColumnViewColumn, DrawingArea, DropDown, Entry, Expander, GestureClick, IconTheme,
-    Image, Label, ListBox, ListBoxRow, ListView, Notebook, PopoverMenu, PositionType, ProgressBar, SortType,
-    SpinButton, StringObject, TextView, TreeListRow, Widget, Window, gdk, gio, glib,
+    Button, CheckButton, ColumnView, ColumnViewColumn, DrawingArea, DropDown, EditableLabel, Entry, Expander,
+    GestureClick, IconTheme, Image, Label, ListBox, ListBoxRow, ListView, Notebook, PopoverMenu, PositionType,
+    ProgressBar, SortType, SpinButton, StringObject, TextView, TreeListRow, Widget, Window, gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
@@ -2161,6 +2161,65 @@ fn the_options_reach_the_settings() -> Outcome {
     assert_eq!(settings.get("WebUI/AuthSubnetWhitelist", Vec::<String>::new()), ["172.17.32.0/24"]);
     close(&window, "OK")?;
     assert_eq!(settings.get("OptionsDialog/LastViewedPage", -1), 7);
+
+    // A new cookie comes after the selected one.
+    let downloader = core.handle.downloader();
+    let cookie = |name: &str| mr_net::Cookie { name: name.to_owned(), ..mr_net::Cookie::default() };
+    downloader.set_cookies(vec![cookie("first"), cookie("last")]);
+    main.window.activate_action("win.cookies", None)?;
+    let window = wait_for("the cookies", || dialog("Manage Cookies"))?;
+    let labels = || {
+        let mut labels = Vec::new();
+        all::<EditableLabel>(window.upcast_ref(), &mut labels);
+        labels.into_iter().filter(|label| label.is_mapped()).collect::<Vec<_>>()
+    };
+    wait_for("two rows", || (labels().len() == 10).then_some(()))?;
+    let press = |tooltip: &str| -> Outcome {
+        let is_wanted = |button: &Button| button.tooltip_text().as_deref() == Some(tooltip);
+        find::<Button>(window.upcast_ref(), &is_wanted).ok_or("no button")?.emit_clicked();
+        Ok(())
+    };
+    press("Add cookie")?;
+    wait_for("three rows", || (labels().len() == 15).then_some(()))?;
+    let is_dated = |label: &EditableLabel| label.text().starts_with("20");
+    assert_eq!(labels().iter().filter(|label| is_dated(label)).count(), 1);
+    let is_empty_row = |label: &EditableLabel| {
+        let row = label.parent().and_then(|cell| cell.parent());
+        let mut cells = Vec::new();
+        row.inspect(|row| all::<EditableLabel>(row, &mut cells));
+        cells.iter().any(is_dated)
+    };
+    let name = labels().into_iter().filter(is_empty_row).nth(2).ok_or("no new row")?;
+    name.start_editing();
+    name.set_text("middle");
+    name.stop_editing(true);
+    click(&window, "OK")?;
+    let names = || downloader.cookies().into_iter().map(|cookie| cookie.name).collect::<Vec<_>>();
+    assert_eq!(names(), ["first", "middle", "last"]);
+    main.window.activate_action("win.cookies", None)?;
+    let window = wait_for("the cookies", || dialog("Manage Cookies"))?;
+    let is_wanted = |button: &Button| button.tooltip_text().as_deref() == Some("Delete selected cookies");
+    find::<Button>(window.upcast_ref(), &is_wanted).ok_or("no button")?.emit_clicked();
+    click(&window, "OK")?;
+    assert_eq!(names(), ["middle", "last"]);
+
+    main.window.activate_action("win.about", None)?;
+    let window = wait_for("the dialog", || dialog("About Millrace"))?;
+    let has = |wanted: &str| find::<Label>(window.upcast_ref(), &|label: &Label| label.text() == wanted).is_some();
+    let gtk = format!("{}.{}.{}", gtk4::major_version(), gtk4::minor_version(), gtk4::micro_version());
+    assert!(has(&gtk) && has(&mr_engine::versions().libtorrent));
+    let mut texts = Vec::new();
+    all::<TextView>(window.upcast_ref(), &mut texts);
+    let texts: Vec<_> = texts.iter().map(TextView::buffer).collect();
+    let starts = |index: usize, start: &str| {
+        let text = texts[index].text(&texts[index].start_iter(), &texts[index].end_iter(), false);
+        text.trim_start().starts_with(start)
+    };
+    assert_eq!(texts.len(), 3);
+    assert!(starts(0, "I would first like to thank") && starts(1, "I would like to thank the people"));
+    assert!(starts(2, "GNU GENERAL PUBLIC LICENSE"));
+    // PICTURE
+    window.close();
 
     // The connection button of the status bar leads to its page.
     let window = open("connection-options")?;

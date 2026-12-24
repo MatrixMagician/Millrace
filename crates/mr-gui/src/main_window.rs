@@ -6,12 +6,13 @@ use std::net::IpAddr;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gtk4::gio::{File, ListStore, Menu, MenuItem, SimpleAction, SimpleActionGroup};
+use gtk4::gio::{Cancellable, File, ListStore, Menu, MenuItem, SimpleAction, SimpleActionGroup};
 use gtk4::glib::{self, Propagation};
 use gtk4::prelude::*;
 use gtk4::{
     Button, DropDown, Entry, FileDialog, FileFilter, GestureClick, Image, Label, NamedAction, Notebook, Orientation,
-    Paned, PopoverMenuBar, Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, Window, gdk,
+    Paned, PopoverMenuBar, Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, UriLauncher,
+    Window, gdk,
 };
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{
@@ -20,11 +21,13 @@ use mr_core::{
 };
 use mr_net::friendly_unit;
 
+use crate::about_dialog::show_about;
 use crate::add_options_form::AddOptionsForm;
 use crate::after_download::EXITS;
 use crate::category_dialog::{create_category, edit_category};
 use crate::compare::natural;
 use crate::context_menu::pop_up;
+use crate::cookies_dialog::edit_cookies;
 use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, confirm_tracker_removal};
 use crate::icons::titled;
 use crate::log_tab::LogTab;
@@ -457,6 +460,13 @@ impl Inner {
         self.on("rss-rules", |inner| inner.open_rules(&inner.window));
         self.on("options", |inner| inner.open_options(None));
         self.on("statistics", Self::open_statistics);
+        self.on("about", |inner| show_about(&inner.window, &inner.settings));
+        self.on("cookies", |inner| {
+            let Some(engine) = inner.options_engine.get() else { return };
+            edit_cookies(&inner.window, &inner.settings, engine.core.downloader().clone());
+        });
+        self.on("documentation", |inner| inner.open_page("https://wiki.qbittorrent.org"));
+        self.on("donate", |inner| inner.open_page("https://www.qbittorrent.org/donate"));
         self.on("speed-limits", |inner| {
             let weak = Rc::downgrade(inner);
             edit_speed_limits(&inner.window, &inner.settings, &inner.session, move |limits| {
@@ -535,6 +545,10 @@ impl Inner {
         if let Some(engine) = self.rss_engine.get() {
             open_rules(parent, &self.settings, engine.clone(), self.new_form());
         }
+    }
+
+    fn open_page(&self, url: &str) {
+        UriLauncher::new(url).launch(Some(&self.window), None::<&Cancellable>, |_| ());
     }
 
     fn open_statistics(self: &Rc<Self>) {
@@ -829,8 +843,11 @@ fn menus() -> Menu {
         when_done.append(Some(title), Some(&format!("win.{WHEN_DONE}::{choice}")));
     }
     tools.append_submenu(Some("On Downloads _Done"), &when_done);
-    tools.append_section(None, &menu(&[&[("Preferences", "options")]]));
+    tools.append_section(None, &menu(&[&[("Manage Cookies...", "cookies"), ("Preferences", "options")]]));
     bar.append_submenu(Some("_Tools"), &tools);
+    let help =
+        menu(&[&[("_Documentation", "documentation")], &[("Do_nate to qBittorrent", "donate"), ("_About", "about")]]);
+    bar.append_submenu(Some("_Help"), &help);
     bar
 }
 
@@ -853,6 +870,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>f|<Control>e", "win.find"),
     ("<Alt>o", "win.options"),
     ("<Control>i", "win.statistics"),
+    ("F1", "win.documentation"),
     ("<Alt>1", "win.show-transfers"),
     ("<Alt>2", "win.show-search"),
     ("<Alt>3", "win.show-rss"),

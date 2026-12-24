@@ -75,6 +75,7 @@ impl Limit {
 
 fn limit(grid: &Grid, line: i32, title: &str, bytes: i32) -> Limit {
     let field = spin_button(Numbers::new(0, HIGHEST), 1.0, 0);
+    field.set_width_chars(8);
     field.set_value(f64::from(bytes / 1024));
     let before = field.value_as_int();
     let slider = Scale::with_range(Orientation::Horizontal, 0.0, f64::from(SLIDER_END.max(before)), 1.0);

@@ -1,5 +1,6 @@
 //! The GTK 4 application. Ported from upstream's `src/gui`.
 
+mod about_dialog;
 mod add_dialog;
 mod add_manager;
 mod add_options_form;
@@ -17,6 +18,7 @@ mod completion;
 mod connection_options;
 mod content_tab;
 mod context_menu;
+mod cookies_dialog;
 mod dialogs;
 mod download_options;
 mod entry_dialog;
