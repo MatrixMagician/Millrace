@@ -222,3 +222,47 @@ fn ten_thousand_torrents() {
         rig.session.set_comment(id, &number.to_string());
     });
 }
+
+#[test]
+fn port_forwarding_follows_its_setting() {
+    let mut rig = Rig::new();
+    let mut forward = |enabled: bool| {
+        rig.settings.set("Network/PortForwardingEnabled", &enabled);
+        rig.session.apply_settings();
+        let mut calls = take(&rig.calls);
+        calls.retain(|call| call.contains("enable_upnp"));
+        calls
+    };
+    let switched = |on: bool| [format!(r#"apply_settings {{"enable_natpmp": Bool({on}), "enable_upnp": Bool({on})}}"#)];
+    // It is on by default.
+    assert!(forward(true).is_empty());
+    assert_eq!(forward(false), switched(false));
+    assert!(forward(false).is_empty());
+    assert_eq!(forward(true), switched(true));
+    let log: Vec<_> = rig.log.since(None).into_iter().map(|message| message.text).collect();
+    let states: Vec<_> = log.iter().filter_map(|text| text.strip_prefix("UPnP/NAT-PMP support: ")).collect();
+    assert_eq!(states, ["ON", "OFF", "ON"]);
+}
+
+#[test]
+fn the_port_of_the_webui_is_forwarded_while_forwarding_is_on() {
+    let mut rig = Rig::new();
+    let mapped = |rig: &Rig| -> Vec<String> {
+        take(&rig.calls).into_iter().filter(|call| call.contains("port_mapping")).collect()
+    };
+    rig.session.forward_web_port(Some(8080));
+    rig.session.forward_web_port(Some(8080));
+    assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8080"]);
+    rig.session.forward_web_port(Some(8081));
+    assert_eq!(mapped(&rig), ["delete_port_mapping 8080", "add_port_mapping Tcp 8081"]);
+
+    rig.settings.set("Network/PortForwardingEnabled", &false);
+    rig.session.apply_settings();
+    rig.session.forward_web_port(Some(8082));
+    assert!(mapped(&rig).is_empty());
+    rig.settings.set("Network/PortForwardingEnabled", &true);
+    rig.session.apply_settings();
+    assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8082"]);
+    rig.session.forward_web_port(None);
+    assert_eq!(mapped(&rig), ["delete_port_mapping 8082"]);
+}

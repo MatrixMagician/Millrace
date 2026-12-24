@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::os::unix::fs::PermissionsExt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -342,7 +343,8 @@ impl Actor {
                 }
                 Job::DeleteContent { name, location, files } => {
                     let log = Arc::clone(&self.log);
-                    spawn_blocking(move || delete_content(&name, &location, &files, &log));
+                    let remove = if self.settings.trashes_content() { move_to_trash } else { remove_file };
+                    spawn_blocking(move || delete_content(&name, &location, &files, remove, &log));
                 }
                 Job::MeasureSpace(path) => {
                     spawn_blocking(move || {
@@ -428,13 +430,42 @@ fn free_space(path: &Utf8Path) -> i64 {
     bytes.and_then(|bytes| i64::try_from(bytes).ok()).unwrap_or(-1)
 }
 
-/// Deletes a torrent's files and the folders this leaves empty.
-fn delete_content(name: &str, location: &Utf8Path, files: &[Utf8PathBuf], log: &Log) {
+fn remove_file(path: &Utf8Path) -> Result<(), String> {
+    fs::remove_file(path).map_err(|error| error.to_string())
+}
+
+/// The file stays where it is if this fails.
+fn move_to_trash(path: &Utf8Path) -> Result<(), String> {
+    // A move to another file system has to read the file. Upstream changes the permissions after a
+    // failure, but `trash` leaves an empty file in the trash when it cannot read.
+    if let Ok(metadata) = path.symlink_metadata()
+        && metadata.is_file()
+        && metadata.permissions().mode() & 0o400 == 0
+    {
+        // If this fails, the move says why.
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(metadata.permissions().mode() | 0o600));
+    }
+    trash::delete(path).map_err(|error| match error {
+        trash::Error::FileSystem { source, .. } => source.to_string(),
+        error => error.to_string(),
+    })
+}
+
+/// Removes a torrent's files and the folders this leaves empty.
+fn delete_content(
+    name: &str,
+    location: &Utf8Path,
+    files: &[Utf8PathBuf],
+    remove: fn(&Utf8Path) -> Result<(), String>,
+    log: &Log,
+) {
     let mut failure = None;
     for file in files {
-        match fs::remove_file(location.join(file)) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => failure = Some(error),
-            _ => {}
+        let path = location.join(file);
+        if let Err(error) = remove(&path)
+            && path.symlink_metadata().is_ok()
+        {
+            failure.get_or_insert(error);
         }
         let mut folder = file.parent();
         while let Some(path) = folder.filter(|path| !path.as_str().is_empty()) {

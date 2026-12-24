@@ -83,7 +83,7 @@ impl Instance {
         let settings =
             settings.replace("{password}", PASSWORD).replace("{here}", HERE).replace("{root}", root.as_str());
         let text = format!(
-            "[BitTorrent]\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\nSession\\Port=0\n[WebUI]\nPort={port}\n{settings}\n"
+            "[Network]\nPortForwardingEnabled=false\n[BitTorrent]\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\nSession\\Port=0\n[WebUI]\nPort={port}\n{settings}\n"
         );
         fs::write(profile.settings_path(), text)?;
         let settings = Arc::new(SettingsStore::open(profile.settings_path())?);

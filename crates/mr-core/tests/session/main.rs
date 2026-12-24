@@ -28,7 +28,10 @@ use tokio::time::timeout;
 const PATIENCE: Duration = Duration::from_secs(30);
 
 /// A profile that only talks to this machine.
-const SETTINGS: &str = "[BitTorrent]
+const SETTINGS: &str = "[Network]
+PortForwardingEnabled=false
+
+[BitTorrent]
 Session\\InterfaceAddress=127.0.0.1
 Session\\Port=0
 Session\\DHTEnabled=false

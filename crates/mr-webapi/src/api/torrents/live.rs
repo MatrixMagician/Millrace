@@ -18,7 +18,10 @@ use crate::api::{self, ApiError, Body, ClientData, Context, Request, SessionStat
 use crate::{WebConfig, json};
 
 /// A profile that only talks to this machine.
-const SETTINGS: &str = "[BitTorrent]
+const SETTINGS: &str = "[Network]
+PortForwardingEnabled=false
+
+[BitTorrent]
 Session\\InterfaceAddress=127.0.0.1
 Session\\Port=0
 Session\\DHTEnabled=false

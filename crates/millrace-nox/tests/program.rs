@@ -1,7 +1,8 @@
 //! The program as a user runs it.
 
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
+use std::net::TcpStream;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
@@ -19,7 +20,10 @@ use tempfile::TempDir;
 const PATIENCE: Duration = Duration::from_secs(30);
 
 /// A profile that only talks to this machine.
-const SETTINGS: &str = "[BitTorrent]
+const SETTINGS: &str = "[Network]
+PortForwardingEnabled=false
+
+[BitTorrent]
 Session\\InterfaceAddress=127.0.0.1
 Session\\Port=0
 Session\\DHTEnabled=false
@@ -122,6 +126,22 @@ impl Rig {
         let Ok(entries) = fs::read_dir(self.path("millrace/data/BT_backup")) else { return Vec::new() };
         let paths = entries.filter_map(|entry| Some(entry.ok()?.path()));
         paths.filter(|path| path.extension().is_some_and(|extension| extension == "fastresume")).collect()
+    }
+
+    /// Sends a form to the Web API. The settings have to let this machine in without a login.
+    fn post(&self, endpoint: &str, form: &str) -> Result<()> {
+        let mut stream = TcpStream::connect(("127.0.0.1", self.web_port))?;
+        write!(
+            stream,
+            "POST /api/v2/{endpoint} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\
+            Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n\r\n{form}",
+            self.web_port,
+            form.len()
+        )?;
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer)?;
+        ensure!(answer.starts_with("HTTP/1.1 2"), "{answer}");
+        Ok(())
     }
 }
 
@@ -394,6 +414,7 @@ fn an_import_refuses_what_it_cannot_do() -> Result<()> {
     fs::write(&lock, "1\nqbittorrent\nanother-computer\n")?;
     refusal("may be running")?;
     fs::remove_file(lock)?;
+    rig.write_settings("")?;
     let program = rig.start(&[])?;
     wait("lock", || rig.path("millrace/config/ipc-socket").exists())?;
     refusal("while millrace-nox runs")?;
@@ -417,5 +438,38 @@ fn an_interrupted_import_can_be_repeated() -> Result<()> {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(rig.saved_torrents(), [rig.path("millrace/data/BT_backup/a.fastresume")]);
     assert!(!rig.path("millrace/config/import-unfinished").exists());
+    Ok(())
+}
+
+#[test]
+fn deleted_files_go_to_the_trash_if_the_settings_say_so() -> Result<()> {
+    const TRASH: &str = "Session\\TorrentContentRemoveOption=MoveToTrash\n\n[WebUI]\nLocalHostAuth=false\n";
+    for has_trash in [true, false] {
+        let rig = Rig::new(TRASH)?;
+        let torrent = rig.write_torrent("v1-multi")?;
+        let original = fs::read(rig.path("content/multi/a.bin"))?;
+        let home = rig.path("home");
+        if !has_trash {
+            // A file in the place of the folder, because root may write to every folder.
+            fs::write(&home, "")?;
+        }
+        let content = format!("--save-path={}", rig.path("content").display());
+        let mut command = rig.command(&[&content, text(&torrent)?]);
+        let program = Running(command.env("XDG_DATA_HOME", &home).stdout(Stdio::null()).spawn()?);
+        rig.wait_for_log("Added new torrent. Torrent: \"multi\"", 1)?;
+        rig.wait_for_log("WebUI: Now listening", 1)?;
+        rig.post("torrents/delete", "hashes=all&deleteFiles=true")?;
+        if has_trash {
+            rig.wait_for_log("Torrent content removed. Torrent: \"multi\"", 1)?;
+            assert!(!rig.path("content/multi").exists());
+            assert_eq!(fs::read(home.join("Trash/files/a.bin"))?, original);
+            let info = fs::read_to_string(home.join("Trash/info/a.bin.trashinfo"))?;
+            assert!(info.contains("/content/multi/a.bin\n") && info.contains("\nDeletionDate="), "{info}");
+        } else {
+            rig.wait_for_log("Failed to remove torrent content. Torrent: \"multi\". Error: \"Not a directory", 1)?;
+            assert_eq!(fs::read(rig.path("content/multi/a.bin"))?, original);
+        }
+        program.stop(Signal::SIGTERM)?;
+    }
     Ok(())
 }

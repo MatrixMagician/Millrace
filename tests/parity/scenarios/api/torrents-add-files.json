@@ -6,7 +6,7 @@
     {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:hybrid}"}},
     {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:private}"}},
     {"do": "POST torrents/add", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:hybrid-multi-padded}"}},
-    {"do": "GET torrents/info", "note": "added in the background", "query": {"sort": "hash"}, "until": {"/4/state": "stoppedDL"}},
+    {"do": "GET torrents/info", "note": "added in the background", "query": {"sort": "hash"}, "until": {"/0/state": "stoppedDL", "/1/state": "stoppedDL", "/2/state": "stoppedDL", "/3/state": "stoppedDL", "/4/state": "stoppedDL"}},
     {"do": "POST torrents/add", "note": "a torrent that is already there", "files": {"v1.torrent": "{torrent:v1}"}},
     {"do": "POST torrents/add", "note": "one new and one old torrent", "form": {"stopped": "true"}, "files": {"v1.torrent": "{torrent:v1}", "b.torrent": "{torrent:v2-multi}"}},
     {"do": "POST torrents/add", "note": "two new torrents", "form": {"stopped": "true"}, "files": {"a.torrent": "{torrent:web-seed}", "b.torrent": "{torrent:magnet}"}},

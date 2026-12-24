@@ -44,7 +44,7 @@ impl MockEngine {
 impl Engine for MockEngine {
     fn apply_settings(&self, settings: &EngineSettings) -> Result<()> {
         let names: Vec<_> = settings.keys().filter(|name| name.contains("socket_buffer")).cloned().collect();
-        if names.len() == settings.len() {
+        if names.len() == settings.len() || settings.contains_key("enable_upnp") {
             return self.record(format!("apply_settings {settings:?}"));
         }
         let listens = settings.contains_key("listen_interfaces");
@@ -88,12 +88,14 @@ impl Engine for MockEngine {
         self.record(format!("configure_peer_classes {ignore_limits_on_lan} {limit_utp}"))
     }
 
-    fn add_port_mapping(&self, _: PortProtocol, _: u16) -> Result<Vec<i32>> {
-        Ok(Vec::new())
+    /// The mapping gets the number of the port.
+    fn add_port_mapping(&self, protocol: PortProtocol, port: u16) -> Result<Vec<i32>> {
+        self.record(format!("add_port_mapping {protocol:?} {port}"))?;
+        Ok(vec![port.into()])
     }
 
-    fn delete_port_mapping(&self, _: i32) -> Result<()> {
-        Ok(())
+    fn delete_port_mapping(&self, mapping: i32) -> Result<()> {
+        self.record(format!("delete_port_mapping {mapping}"))
     }
 
     fn pause(&self) -> Result<()> {
