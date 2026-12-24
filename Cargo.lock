@@ -993,6 +993,7 @@ dependencies = [
  "jiff",
  "mr-config",
  "mr-core",
+ "mr-engine",
  "mr-net",
  "mr-webapi",
  "nix",

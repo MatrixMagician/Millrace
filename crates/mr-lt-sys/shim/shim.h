@@ -220,6 +220,7 @@ namespace mr
     };
 
     Versions versions();
+    void keep_descriptors();
     std::int64_t clock_now();
     rust::Vec<Metric> session_metrics();
     std::unique_ptr<SettingsPack> new_settings_pack();

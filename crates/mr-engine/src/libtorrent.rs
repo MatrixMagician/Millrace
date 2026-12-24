@@ -16,6 +16,11 @@ pub fn versions() -> Versions {
     ffi::versions()
 }
 
+/// Programs that start after this get none of our files and sockets but the standard three.
+pub fn keep_descriptors() {
+    ffi::keep_descriptors();
+}
+
 /// Seconds on libtorrent's monotonic clock, for comparison with the times in `TorrentStatus` and
 /// `AnnounceInfo` that use it.
 pub fn clock_now() -> i64 {

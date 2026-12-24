@@ -538,3 +538,64 @@ fn a_watched_folder_takes_effect_at_once_and_stays() -> Result<()> {
     assert_eq!(fs::read_to_string(rig.path("millrace/config/watched_folders.json"))?.trim(), "{}");
     program.stop(Signal::SIGTERM)
 }
+
+#[test]
+fn programs_run_for_added_and_finished_torrents() -> Result<()> {
+    let rig = Rig::new("\n[WebUI]\nLocalHostAuth=false\n")?;
+    let script = rig.path("a script");
+    // `ls` itself opens the folder that it lists.
+    fs::write(&script, "#!/bin/sh\n(printf '%s\\n' \"$@\"; ls /proc/self/fd) >\"$0.new\"\nmv \"$0.new\" \"$0.$1\"\n")?;
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
+    let torrent = rig.write_torrent("v1-multi")?;
+    let content = rig.path("content");
+    let program = rig.start(&[])?;
+    rig.wait_for_log("WebUI: Now listening", 1)?;
+    let script = text(&script)?;
+    let settings = serde_json::json!({
+        "autorun_on_torrent_added_enabled": true,
+        "autorun_on_torrent_added_program": format!("\"{script}\" added \"%N; %L\" %G %C %Z"),
+        "autorun_enabled": true,
+        "autorun_program": format!("\"{script}\" finished \"%F\" \"%D\" \"%J\" %%N"),
+    });
+    let set = |settings: &serde_json::Value| {
+        let encoded = settings.to_string().replace('%', "%25").replace('&', "%26").replace('+', "%2B");
+        rig.post("app/setPreferences", &format!("json={encoded}"))
+    };
+    set(&settings)?;
+    rig.post("torrents/createCategory", "category=films")?;
+    let add = [&format!("--save-path={}", text(&content)?), "--category=films", text(&torrent)?];
+    ensure!(rig.output(&add)?.status.success(), "the second instance failed");
+
+    let noted = |event: &str| -> Result<Vec<String>> {
+        let file = rig.path(&format!("a script.{event}"));
+        wait(event, || file.exists()).with_context(|| rig.log())?;
+        Ok(fs::read_to_string(file)?.lines().map(str::to_owned).collect())
+    };
+    let descriptors = ["0", "1", "2", "3"];
+    // Without tags the program still gets an argument for them.
+    let added = ["added", "multi; films", "", "5", "1040002"];
+    assert_eq!(noted("added")?, [&added[..], &descriptors].concat());
+    let folder = content.join("multi");
+    let finished = ["finished", text(&folder)?, text(&content)?, "-", "%multi"];
+    assert_eq!(noted("finished")?, [&finished[..], &descriptors].concat());
+    rig.wait_for_log(
+        &format!("Running external program. Torrent: \"multi\". Command: `\"{script}\" added \"multi; films\""),
+        1,
+    )?;
+
+    set(&serde_json::json!({"autorun_on_torrent_added_program": "/nowhere/program %N"}))?;
+    ensure!(rig.output(&[text(&rig.write_torrent("v1")?)?])?.status.success(), "the second instance failed");
+    rig.wait_for_log(
+        "Failed to run external program. Torrent: \"single.bin\". Command: `/nowhere/program single.bin`",
+        1,
+    )?;
+    program.stop(Signal::SIGTERM)?;
+
+    // The saved torrents come back without a program.
+    let known = rig.log().matches("external program").count();
+    let program = rig.start(&[])?;
+    rig.wait_for_log("WebUI: Now listening", 2)?;
+    sleep(Duration::from_millis(500));
+    assert_eq!(rig.log().matches("external program").count(), known);
+    program.stop(Signal::SIGTERM)
+}
