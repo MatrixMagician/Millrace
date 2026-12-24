@@ -1,7 +1,7 @@
 //! Drives the widgets on a display of their own. GTK works on one thread only, so this has no harness.
 
 use std::cell::{Cell, RefCell};
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, ExitCode, Stdio};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -22,10 +22,11 @@ use mr_core::{
 };
 use mr_engine::{AddParams, FileEntry, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
 use mr_gui::{
-    AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow,
-    PatternFormat, Peer, Priority, Question, SearchEngine, Sidebar, TorrentOptions, TransferList, icons,
+    AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, Images,
+    MainWindow, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar, TorrentOptions,
+    TransferList, icons,
 };
-
+use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchPlugins, SearchResult, TabStore};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
@@ -71,7 +72,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 21] = [
+    let tests: [(&str, Test); 22] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -85,6 +86,7 @@ fn run_tests() -> Outcome {
         ("the_panel_shows_files_and_speeds", the_panel_shows_files_and_speeds),
         ("the_log_shows_messages_and_peers", the_log_shows_messages_and_peers),
         ("searches_run_and_come_back", searches_run_and_come_back),
+        ("feeds_can_be_read_and_changed", feeds_can_be_read_and_changed),
         ("options_change_only_what_was_touched", options_change_only_what_was_touched),
         ("a_file_can_be_previewed", a_file_can_be_previewed),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
@@ -1743,6 +1745,186 @@ fn searches_run_and_come_back() -> Outcome {
     assert_eq!(store.load_history(), ["show", "slow", "none", "fail"]);
     main.window.destroy();
     runtime.block_on(plugins.stop());
+    Ok(())
+}
+
+/// Answers every request with the feed, or with a picture if the path ends so. Returns its address.
+fn serve_feed() -> Result<String, Box<dyn std::error::Error>> {
+    const FEED: &str = "<rss version='2.0'><channel><title>Shows</title>
+        <item><title>Old film</title><guid>1</guid><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate>
+        <link>http://a.example/1</link><author>Someone</author><enclosure url='http://a.example/1.torrent'
+        type='application/x-bittorrent'/><description>&lt;p>A &lt;b>bold&lt;/b> &lt;a href='/2.torrent'>link&lt;/a>
+        &lt;img src='{url}/a.svg'>&lt;/p></description></item>
+        <item><title>New film</title><guid>2</guid><pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+        <link>file:///etc/passwd</link><description>Plain</description></item></channel></rss>";
+    let picture = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/upstream/src/icons/loading.svg"))?;
+    let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+    let url = format!("http://{}", listener.local_addr()?);
+    let feed = FEED.replace("{url}", &url);
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut lines = BufReader::new(&stream).lines().map_while(Result::ok);
+            let first = lines.next().unwrap_or_default();
+            lines.take_while(|line| !line.is_empty()).for_each(drop);
+            let body = if first.contains(".svg") { &picture[..] } else { feed.as_bytes() };
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+            // The program may have given up.
+            let _ = stream.write_all(head.as_bytes()).and_then(|()| stream.write_all(body));
+        }
+    });
+    Ok(url)
+}
+
+fn feeds_can_be_read_and_changed() -> Outcome {
+    const SETTINGS: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\nSession\\InterfaceAddress=127.0.0.1\n\
+        Session\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n\n[RSS]\nSession\\FetchDelay=0\n";
+    let folder = tempfile::tempdir()?;
+    let root = Utf8PathBuf::try_from(folder.path().to_owned())?;
+    std::fs::create_dir_all(root.join("test/config"))?;
+    std::fs::write(root.join("test/config/test.conf"), SETTINGS)?;
+    let options = ProfileOptions { root: Some(root), ..ProfileOptions::default() };
+    let profile = Arc::new(Profile::open("test", &options)?);
+    let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
+    let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
+    let config = CoreConfig {
+        profile: Arc::clone(&profile),
+        settings: Arc::clone(&settings),
+        log: Arc::clone(&log),
+        identity: Identity { fingerprint: "-MR0100-".to_owned(), user_agent: "Millrace/test".to_owned() },
+        downloader: downloader.clone(),
+        torrenting_port: None,
+    };
+    let runtime = tokio::runtime::Runtime::new()?;
+    let core = runtime.block_on(Core::start(config))?;
+    let start = Rss::start(core.handle.clone(), &profile, Arc::clone(&settings), downloader.clone(), Arc::clone(&log));
+    let rss = runtime.block_on(start)?;
+
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    main.offer_rss(RssEngine {
+        rss: rss.clone(),
+        images: Arc::new(Images::new(&profile.directories.cache, downloader)),
+        log: Arc::clone(&log),
+        runtime: runtime.handle().clone(),
+    });
+    let label = |text: &str| {
+        let is_wanted = |label: &Label| label.is_mapped() && label.text() == text;
+        find::<Label>(main.window.upcast_ref(), &is_wanted)
+    };
+    let wait = |text: &str| wait_for(text, || label(text));
+    main.window.activate_action("win.show-rss", None)?;
+    wait("Fetching of RSS feeds is disabled now! You can enable it in application settings.")?;
+    let list = || {
+        let is_wanted = |list: &ListBox| list.is_mapped() && list.selection_mode() == gtk4::SelectionMode::Multiple;
+        find::<ListBox>(main.window.upcast_ref(), &is_wanted).ok_or("no list of feeds")
+    };
+    let feeds = list()?;
+    let run = |action: &str| feeds.activate_action(&format!("feeds.{action}"), None);
+    let select = |text: &str| -> Outcome {
+        let row = wait(text)?.ancestor(ListBoxRow::static_type()).and_downcast::<ListBoxRow>().ok_or("no row")?;
+        feeds.unselect_all();
+        feeds.select_row(Some(&row));
+        Ok(())
+    };
+    let fill = |title: &str, texts: &[&str]| -> Outcome {
+        let window = wait_for(title, || dialog(title))?;
+        let mut entries = Vec::new();
+        all::<Entry>(window.upcast_ref(), &mut entries);
+        assert_eq!(entries.len(), texts.len());
+        entries.iter().zip(texts).for_each(|(entry, text)| entry.set_text(text));
+        Ok(click(&window, "OK")?)
+    };
+
+    run("new-folder")?;
+    fill("Please choose a folder name", &["films"])?;
+    wait("films  (0)")?;
+    // The folder is selected now, so the feed goes into it. It takes the title of the feed as its name.
+    let url = serve_feed()?;
+    run("new-feed")?;
+    fill("RSS Feed Options", &[&url])?;
+    wait_for("the feed", || rss.view().item(&format!("films\\{url}")).map(|_| ()))?;
+    run("new-feed")?;
+    fill("RSS Feed Options", &[&url])?;
+    dismiss(&format!("RSS feed with given URL already exists: {url}."))?;
+    dialog("RSS Feed Options").ok_or("the dialog closed")?.close();
+    run("update")?;
+    wait("Shows  (2)")?;
+    wait("films  (2)")?;
+    wait("RSS (2)")?;
+    let left = |text: &str| Some(label(text)?.compute_bounds(&feeds)?.x());
+    let is_indented = || (left("Shows  (2)")? > left("films  (2)")?).then_some(());
+    wait_for("the feed to the right of its folder", is_indented)?;
+
+    // The newest article is the first. It counts as read once the next one shows.
+    let table = || {
+        let is_wanted = |table: &ColumnView| table.is_mapped();
+        find::<ColumnView>(main.window.upcast_ref(), &is_wanted).ok_or("no articles")
+    };
+    let model = table()?.model().ok_or("no model")?;
+    wait_for("the articles", || (model.n_items() == 2).then_some(()))?;
+    let body = || {
+        let text = find::<TextView>(main.window.upcast_ref(), &|text: &TextView| text.is_mapped())?;
+        let buffer = text.buffer();
+        Some(buffer.text(&buffer.start_iter(), &buffer.end_iter(), false).to_string())
+    };
+    model.select_item(0, true);
+    assert_eq!(body().as_deref(), Some("Plain"));
+    model.select_item(1, true);
+    assert_eq!(body().as_deref().map(str::trim_end), Some("A bold link"));
+    wait("Author: Someone")?;
+    assert!(label("Feed: Shows").is_none(), "the feed is known from the list");
+    wait("Shows  (1)")?;
+    let is_loaded = |picture: &gtk4::Picture| picture.paintable().is_some_and(|picture| picture.intrinsic_width() > 0);
+    wait_for("the picture", || find::<gtk4::Picture>(main.window.upcast_ref(), &is_loaded))?;
+    assert_eq!(std::fs::read_dir(profile.directories.cache.join("rss"))?.count(), 1);
+
+    // A torrent goes to the session, but a file of the user does not.
+    model.select_all();
+    table()?.activate_action("table.download", None)?;
+    assert_eq!(commands.take(), [Asked::Add(vec!["http://a.example/1.torrent".to_owned()])]);
+    dismiss(
+        "Blocked adding torrent from RSS article. The following article has an unsupported torrent URL and it may be \
+        malicious behaviour:\nNew film",
+    )?;
+    wait("RSS (0)")?;
+
+    // Read articles show in the list of all, but not in that of unread ones.
+    select("Unread  (0)")?;
+    assert_eq!(model.n_items(), 0);
+    select("All")?;
+    assert_eq!(model.n_items(), 2);
+    let filter = |entry: &Entry| entry.placeholder_text().as_deref() == Some("Filter feed items...");
+    let filter = find::<Entry>(main.window.upcast_ref(), &filter).ok_or("no filter")?;
+    filter.set_text("OLD");
+    assert_eq!(model.n_items(), 1);
+    model.select_item(0, true);
+    wait("Feed: Shows")?;
+
+    select("Shows  (0)")?;
+    run("rename")?;
+    fill("Please choose a new name for this RSS feed", &["series"])?;
+    wait("series  (0)")?;
+    run("edit")?;
+    let window = wait_for("the options", || dialog("RSS Feed Options"))?;
+    let interval = find::<SpinButton>(window.upcast_ref(), &|_| true).ok_or("no interval")?;
+    assert_eq!(interval.text(), "Default");
+    interval.set_value(90.0);
+    click(&window, "OK")?;
+    let interval = || rss.view().item("films\\series")?.feed.as_ref().map(|feed| feed.refresh_interval);
+    assert_eq!(interval(), Some(90));
+    select("films  (0)")?;
+    run("delete")?;
+    let question = "Are you sure you want to delete the selected RSS feeds?";
+    click(&wait_for("the question", || window_with(question))?, "Yes")?;
+    wait_for("the end of the folder", || rss.view().items.is_empty().then_some(()))?;
+    wait_for("an empty list", || label("films  (0)").is_none().then_some(()))?;
+
+    main.window.destroy();
+    runtime.block_on(rss.stop());
+    runtime.block_on(core.shut_down());
     Ok(())
 }
 

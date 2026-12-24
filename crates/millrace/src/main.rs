@@ -1,8 +1,9 @@
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use mr_app::{Interface, Running};
-use mr_gui::{Lookups, SearchEngine};
+use mr_gui::{Engines, Images, Lookups, RssEngine, SearchEngine};
 
 struct Gui;
 
@@ -19,10 +20,13 @@ impl Interface for Gui {
         // Without a session there is nothing to show, and the caller reports why.
         let Ok(running) = running.recv() else { return };
         let Running { core, settings, services, search_plugins, search_tabs, log, .. } = running;
-        let Running { additions, runtime, shows_splash, quit, .. } = running;
+        let Running { additions, runtime, shows_splash, quit, rss, cache, .. } = running;
+        let images = Arc::new(Images::new(&cache, core.downloader().clone()));
+        let rss = RssEngine { rss, images, log: Arc::clone(&log), runtime: runtime.clone() };
         let search = SearchEngine { plugins: search_plugins, store: search_tabs, log, runtime };
         let lookups = Lookups { countries: services.countries.clone(), host_names: services.host_names.clone() };
-        mr_gui::run(&core, settings, additions, search, lookups, shows_splash, move || {
+        let engines = Engines { lookups, search, rss };
+        mr_gui::run(&core, settings, additions, engines, shows_splash, move || {
             // The program may be ending already.
             let _ = quit.send(());
         });

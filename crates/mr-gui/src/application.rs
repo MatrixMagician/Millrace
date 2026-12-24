@@ -19,7 +19,9 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use crate::add_manager::AddManager;
 use crate::favicons::{Favicons, Fetched};
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
-use crate::{Answer, Command, Edit, MainWindow, Peer, Question, SearchEngine, TorrentOptions, icons, splash};
+use crate::{
+    Answer, Command, Edit, MainWindow, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons, splash,
+};
 
 /// The least time between two updates of the window. The engine can report far more often.
 const PAUSE: Duration = Duration::from_millis(100);
@@ -36,6 +38,13 @@ pub struct Lookups {
     pub host_names: HostNames,
 }
 
+/// The parts of the program besides the session.
+pub struct Engines {
+    pub lookups: Lookups,
+    pub search: SearchEngine,
+    pub rss: RssEngine,
+}
+
 /// Connects to the display.
 pub fn open() -> Result<(), glib::Error> {
     gtk4::init().map_err(|error| glib::Error::new(glib::FileError::Failed, &error.message))?;
@@ -50,17 +59,17 @@ pub fn show_notice(title: &str, text: &str) {
     let _ = glib::MainContext::default().block_on(dialog.choose_future(None::<&Window>));
 }
 
-/// Shows the main window. Returns once the session has ended. The runtime of `search` is that of the session.
+/// Shows the main window. Returns once the session has ended. The runtime of the engines is that of the session.
 pub fn run(
     core: &CoreHandle,
     settings: Arc<SettingsStore>,
     mut additions: UnboundedReceiver<Addition>,
-    search: SearchEngine,
-    lookups: Lookups,
+    engines: Engines,
     shows_splash: bool,
     quit: impl Fn() + 'static,
 ) {
     let context = glib::MainContext::default();
+    let Engines { lookups, search, rss } = engines;
     let session = core.clone();
     let runtime = search.runtime.clone();
     let (downloader, network) = (core.downloader().clone(), runtime.clone());
@@ -126,6 +135,7 @@ pub fn run(
         }
     });
     main.offer_search(search);
+    main.offer_rss(rss);
     adding.set_parent(&main.window);
     main.window.present();
     if shows_splash {

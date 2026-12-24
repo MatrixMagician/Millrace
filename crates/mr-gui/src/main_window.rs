@@ -27,6 +27,8 @@ use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, 
 use crate::icons::titled;
 use crate::log_tab::LogTab;
 use crate::properties::{Answer, Properties, Question, TABS};
+use crate::rss_engine::RssEngine;
+use crate::rss_tab::RssTab;
 use crate::saved_size::follow_size;
 use crate::search_page::SearchEngine;
 use crate::search_tab::SearchTab;
@@ -46,6 +48,7 @@ const STATUS_BAR: (&str, &str) = ("status-bar", "Preferences/General/StatusbarDi
 const SIDEBAR: (&str, &str) = ("sidebar", "GUI/MainWindow/FiltersSidebarVisible");
 const SPEED_IN_TITLE: (&str, &str) = ("speed-in-title", "Preferences/General/SpeedInTitleBar");
 const SEARCH: (&str, &str) = ("search", "Preferences/Search/SearchEnabled");
+const RSS: (&str, &str) = ("rss", "GUI/RSSWidget/Enabled");
 const LOG: (&str, &str) = ("log", "GUI/Log/Enabled");
 /// The bits of the kinds of messages that the log shows. All are set at first.
 const LOG_KINDS: &str = "GUI/Log/Types";
@@ -108,6 +111,8 @@ pub struct Inner {
     log: RefCell<Option<LogTab>>,
     search: RefCell<Option<Rc<SearchTab>>>,
     search_engine: OnceCell<SearchEngine>,
+    rss: RefCell<Option<Rc<RssTab>>>,
+    rss_engine: OnceCell<RssEngine>,
     sidebar: Sidebar,
     properties: Rc<Properties>,
     status_bar: StatusBar,
@@ -214,6 +219,8 @@ impl MainWindow {
             log: RefCell::default(),
             search: RefCell::default(),
             search_engine: OnceCell::new(),
+            rss: RefCell::default(),
+            rss_engine: OnceCell::new(),
             sidebar,
             properties,
             status_bar,
@@ -280,6 +287,13 @@ impl MainWindow {
     pub fn offer_search(&self, engine: SearchEngine) {
         if self.inner.search_engine.set(engine).is_ok() {
             self.inner.toggle(SEARCH, false, Inner::set_search_visible);
+        }
+    }
+
+    /// The same for the RSS reader.
+    pub fn offer_rss(&self, engine: RssEngine) {
+        if self.inner.rss_engine.set(engine).is_ok() {
+            self.inner.toggle(RSS, false, Inner::set_rss_visible);
         }
     }
 
@@ -402,6 +416,15 @@ impl Inner {
                 inner.tabs.set_current_page(page);
             }
         });
+        self.on("show-rss", |inner| {
+            if inner.rss.borrow().is_none() {
+                inner.run(RSS.0);
+            }
+            let page = inner.rss.borrow().as_ref().and_then(|tab| inner.tabs.page_num(&tab.widget));
+            if page.is_some() {
+                inner.tabs.set_current_page(page);
+            }
+        });
         self.on("show-log", |inner| {
             if inner.log.borrow().is_none() {
                 inner.run(LOG.0);
@@ -458,6 +481,21 @@ impl Inner {
         let tab = SearchTab::new(Arc::clone(&self.settings), engine.clone(), Rc::clone(&self.on_command));
         self.tabs.insert_page(&tab.widget, Some(&titled("edit-find", "Search").0), Some(1));
         self.search.replace(Some(tab));
+    }
+
+    fn set_rss_visible(&self, is_visible: bool) {
+        let Some(engine) = self.rss_engine.get().filter(|_| is_visible) else {
+            if let Some(old) = self.rss.take() {
+                self.tabs.remove_page(self.tabs.page_num(&old.widget));
+            }
+            return;
+        };
+        let (title, text) = titled("application-rss", "RSS");
+        let show_unread = move |count| text.set_text(&format!("RSS ({count})"));
+        let tab = RssTab::new(&self.settings, engine.clone(), Rc::clone(&self.on_command), show_unread);
+        let place = if self.search.borrow().is_some() { 2 } else { 1 };
+        self.tabs.insert_page(&tab.widget, Some(&title), Some(place));
+        self.rss.replace(Some(tab));
     }
 
     fn set_log_visible(&self, is_visible: bool) {
@@ -683,7 +721,7 @@ fn menus() -> Menu {
         kinds.append(Some(title), Some(&format!("win.{name}")));
     }
     log.append_section(None, &kinds);
-    let tabs = menu(&[&[("Search _Engine", SEARCH.0)]]);
+    let tabs = menu(&[&[("Search _Engine", SEARCH.0), ("_RSS Reader", RSS.0)]]);
     tabs.append_submenu(Some("_Log"), &log);
     view.append_section(None, &tabs);
     bar.append_submenu(Some("_View"), &view);
@@ -705,6 +743,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>f|<Control>e", "win.find"),
     ("<Alt>1", "win.show-transfers"),
     ("<Alt>2", "win.show-search"),
+    ("<Alt>3", "win.show-rss"),
     ("<Alt>4", "win.show-log"),
 ];
 const LIST_SHORTCUTS: &[(&str, &str)] = &[

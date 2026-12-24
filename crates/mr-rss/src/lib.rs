@@ -29,6 +29,7 @@ use tokio::sync::{Notify, watch};
 use tokio::task::{AbortHandle, spawn_blocking};
 use tokio::time::{Instant, sleep, sleep_until};
 
+use crate::article::key;
 use crate::date::Date;
 use crate::feed::Feed;
 use crate::parser::{Channel, Parsed};
@@ -36,8 +37,9 @@ use crate::state::{Config, Item, Order, State};
 use crate::storage::{Content, Storage};
 use crate::uid::Uid;
 
+pub use entities::resolve as html_entity;
 pub use rule::Rule;
-pub use state::EPISODE_FILTERS;
+pub use state::{EPISODE_FILTERS, join as join_path};
 pub use view::{ArticleView, FeedView, ItemView, RssView};
 
 const SAVE_DELAY: Duration = Duration::from_secs(5);
@@ -153,6 +155,13 @@ impl Rss {
 
     pub fn view(&self) -> RssView {
         self.lock().view(|feed| self.icon_file(feed))
+    }
+
+    /// The text of an article, which may be long HTML. Empty if there is no such article.
+    pub fn description(&self, path: &str, article_id: &str) -> String {
+        let mut state = self.lock();
+        let article = state.feed_at(path).ok().and_then(|feed| feed.article(article_id));
+        article.map(|article| article.text(key::DESCRIPTION).to_owned()).unwrap_or_default()
     }
 
     /// Takes over what the settings say now.

@@ -6,9 +6,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk4::gio::{Cancellable, Menu, SimpleAction, SimpleActionGroup};
-use gtk4::glib::{self, Propagation};
+use gtk4::glib;
 use gtk4::prelude::*;
-use gtk4::{DropDown, Entry, Label, Orientation, SortType, SpinButton, SpinButtonUpdatePolicy, UriLauncher, Window};
+use gtk4::{DropDown, Entry, Label, Orientation, SortType, SpinButton, UriLauncher, Window};
 use mr_config::SettingsStore;
 use mr_core::{Log, LogKind};
 use mr_net::Url;
@@ -18,6 +18,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::columns::INFINITY;
 use crate::main_window::Command;
+use crate::number_field::name_zero;
 use crate::row_table::RowTable;
 use crate::search_results::{Column, ResultFilter, ResultRow, size_in_bytes};
 use crate::trackers_tab::warn;
@@ -136,8 +137,8 @@ impl SearchPage {
             units.set_selected(unit);
             units
         });
-        show_infinity(&seeds[1]);
-        show_infinity(&sizes[1]);
+        name_zero(&seeds[1], INFINITY);
+        name_zero(&sizes[1], INFINITY);
 
         // Upstream has all of this in one line, where GTK's wider fields leave no room for the text.
         let first = gtk4::Box::new(Orientation::Horizontal, 6);
@@ -468,24 +469,6 @@ fn limit(digits: u32, tooltip: &str) -> SpinButton {
     number.set_digits(digits);
     number.set_tooltip_text(Some(tooltip));
     number
-}
-
-/// For 0, which is no limit.
-fn show_infinity(number: &SpinButton) {
-    // Other text than a number or the sign brings the last value back.
-    number.set_numeric(false);
-    number.set_update_policy(SpinButtonUpdatePolicy::IfValid);
-    number.connect_input(|number| (number.text().trim() == INFINITY).then_some(Ok(0.0)));
-    number.connect_output(|number| {
-        if number.value() > 0.0 {
-            return Propagation::Proceed;
-        }
-        if number.text() != INFINITY {
-            number.set_text(INFINITY);
-        }
-        Propagation::Stop
-    });
-    number.set_text(INFINITY);
 }
 
 #[cfg(test)]

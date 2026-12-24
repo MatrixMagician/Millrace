@@ -89,7 +89,8 @@ pub(crate) struct State {
     pub saves_soon: bool,
 }
 
-pub(crate) fn join(parent: &str, name: &str) -> String {
+/// The path of an item in a folder. The root has an empty path.
+pub fn join(parent: &str, name: &str) -> String {
     if parent.is_empty() { name.to_owned() } else { format!("{parent}{SEPARATOR}{name}") }
 }
 

@@ -181,6 +181,13 @@ impl<R: Row> RowTable<R> {
         self.table.connect_activate(move |_, _| run());
     }
 
+    /// Runs when the user selects other rows.
+    pub fn on_select(&self, run: impl Fn() + 'static) {
+        if let Some(model) = self.table.model() {
+            model.connect_selection_changed(move |_, _, _| run());
+        }
+    }
+
     /// Opens the menu on a right click, also below the last row. A row that is not selected gets selected first.
     pub fn set_menu(&self, menu: impl Fn() -> Menu + 'static) {
         let click = GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
@@ -205,31 +212,39 @@ impl<R: Row> RowTable<R> {
 fn merge<R: Row>(store: &ListStore, rows: Vec<(R, Vec<R>)>) -> bool {
     let objects = store.iter::<glib::Object>().flatten();
     let mut known: HashMap<_, _> = objects.map(|object| (entry::<R>(&object).row.key(), object.clone())).collect();
-    let (mut kept, mut new, mut has_changed) = (HashSet::new(), Vec::new(), false);
+    let (mut kept, mut order, mut has_changed) = (HashSet::new(), Vec::new(), false);
     for (row, below) in rows {
-        let object = match known.remove(&row.key()) {
+        let (object, is_new) = match known.remove(&row.key()) {
             Some(object) => {
                 if entry::<R>(&object).row != row {
                     let boxed = object.downcast_ref::<BoxedAnyObject>().expect("every row is boxed");
                     boxed.borrow_mut::<Entry<R>>().row = row;
                     has_changed = true;
                 }
-                object
+                (object, false)
             }
             None => {
-                let object = BoxedAnyObject::new(Entry { row, below: ListStore::new::<BoxedAnyObject>() }).upcast();
-                new.push(glib::Object::clone(&object));
-                object
+                let below = ListStore::new::<BoxedAnyObject>();
+                (BoxedAnyObject::new(Entry { row, below }).upcast::<glib::Object>(), true)
             }
         };
         let store_below = entry::<R>(&object).below.clone();
         has_changed |= merge(&store_below, below.into_iter().map(|row| (row, Vec::new())).collect());
-        kept.insert(object);
+        kept.insert(object.clone());
+        order.push((object, is_new));
     }
     let count = store.n_items();
     store.retain(|object| kept.contains(object));
-    has_changed |= store.n_items() != count || !new.is_empty();
-    store.extend_from_slice(&new);
+    has_changed |= store.n_items() != count;
+    // New rows go where they are in the given order, together with those next to them.
+    let mut index = 0;
+    for run in order.chunk_by(|left, right| left.1 == right.1) {
+        if run[0].1 {
+            store.splice(index, 0, &run.iter().map(|(object, _)| object.clone()).collect::<Vec<_>>());
+            has_changed = true;
+        }
+        index += u32::try_from(run.len()).unwrap_or(u32::MAX);
+    }
     has_changed
 }
 
@@ -309,6 +324,6 @@ fn new_column<R: Row>(column: R::Column, bound: &Bound<R>, fills_table: bool) ->
         .resizable(true)
         .visible(R::is_shown_at_first(column))
         .fixed_width(if fills_table { -1 } else { R::width(column) })
-        .expand(fills_table)
+        .expand(fills_table && !R::has_icons(column))
         .build()
 }

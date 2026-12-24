@@ -38,6 +38,9 @@ pub struct Running {
     /// The searches of the window.
     pub search_tabs: Arc<TabStore>,
     pub log: Arc<Log>,
+    pub rss: Rss,
+    /// The cache folder of the profile.
+    pub cache: Utf8PathBuf,
     /// Torrents from the command line and from other instances.
     pub additions: mpsc::UnboundedReceiver<Addition>,
     /// For work that the main thread cannot do itself.
@@ -293,6 +296,8 @@ async fn serve(
             search_plugins: Arc::clone(&search_plugins),
             search_tabs: Arc::new(TabStore::new(data, Arc::clone(&log))),
             log: Arc::clone(&log),
+            rss: rss.clone(),
+            cache: profile.directories.cache.clone(),
             additions,
             runtime: tokio::runtime::Handle::current(),
             // Upstream has it off by default.

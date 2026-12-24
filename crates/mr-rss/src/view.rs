@@ -31,6 +31,8 @@ pub struct ItemView {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FeedView {
+    /// Stays the same when the feed moves or gets another name.
+    pub uid: String,
     pub url: String,
     /// Empty until the feed was read.
     pub title: String,
@@ -48,11 +50,12 @@ pub struct FeedView {
 pub struct ArticleView {
     /// Of the feed.
     pub path: String,
+    /// Of the feed. Two feeds can have articles with the same ID.
+    pub feed_uid: String,
     pub feed_title: String,
     pub id: String,
     pub title: String,
     pub author: String,
-    pub description: String,
     pub link: String,
     /// The link, if the article has nothing better.
     pub torrent_url: String,
@@ -66,11 +69,11 @@ impl ArticleView {
         let text = |name| article.text(name).to_owned();
         Self {
             path: path.to_owned(),
+            feed_uid: feed.uid.hex(),
             feed_title: feed.channel.title.clone(),
             id: text(key::ID),
             title: text(key::TITLE),
             author: text(key::AUTHOR),
-            description: text(key::DESCRIPTION),
             link: text(key::LINK),
             torrent_url: article.torrent_url().to_owned(),
             date: article.date.map(|date| date.unix_ms()),
@@ -127,6 +130,7 @@ impl State {
                 path: path.clone(),
                 unread: unread_in(feed),
                 feed: Some(FeedView {
+                    uid: feed.uid.hex(),
                     url: feed.url.clone(),
                     title: feed.channel.title.clone(),
                     refresh_interval: feed.refresh_interval,
