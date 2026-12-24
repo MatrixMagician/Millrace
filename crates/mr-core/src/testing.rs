@@ -262,7 +262,8 @@ impl Rig {
         let settings = Arc::new(SettingsStore::open(profile.settings_path()).expect("settings"));
         let (log, engine) = (Arc::new(Log::default()), MockEngine::default());
         let calls = Arc::clone(&engine.calls);
-        let store = ResumeStore::open(Arc::clone(&profile), mr_swarm::LIMITS, Arc::clone(&log)).expect("a store");
+        let store =
+            ResumeStore::open(Arc::clone(&profile), false, mr_swarm::LIMITS, Arc::clone(&log)).expect("a store");
         let session_settings = SessionSettings::new(Arc::clone(&settings), profile.directories.downloads.clone());
         let mut session =
             Session::new(Box::new(engine.clone()), session_settings, profile, Arc::new(store), Arc::clone(&log));

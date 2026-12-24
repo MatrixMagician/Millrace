@@ -36,7 +36,7 @@ pub use params::{
     ContentLayout, OperatingMode, ShareLimitAction, ShareLimits, ShareLimitsMode, SslParameters, StopCondition,
     TorrentParams,
 };
-pub use resume::{ResumeError, ResumeStore};
+pub use resume::{ResumeError, ResumeStore, adopt_torrents};
 pub use session::{AddError, AddOptions, QueueStep, RenameError, Session};
 pub use settings::SessionSettings;
 pub use source::{AddOutcome, parse_magnet};

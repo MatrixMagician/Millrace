@@ -17,6 +17,7 @@ mr-net = { path = "../mr-net" }
 nix = { version = "0.31", features = ["fs", "net"] }
 rand = "0.9"
 regex = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"

@@ -291,10 +291,6 @@ impl Session {
             let text = "The IP filter is enabled in the settings, but this version does not apply it yet";
             session.log.add(LogKind::Critical, text);
         }
-        if session.settings.uses_database() {
-            let text = "The settings say that torrents are saved in a database. This version cannot read it, and uses the BT_backup folder";
-            session.log.add(LogKind::Critical, text);
-        }
         session
     }
 
@@ -601,6 +597,7 @@ impl Session {
         let (preferred, v1) = (TorrentId::new(&hashes), TorrentId::from_v1(hashes.v1));
         let is_hybrid = hashes.has_v1 && hashes.has_v2;
         let other = |id| self.store.torrents().contains(&id);
+        let mut is_outdated = self.store.is_moving();
         if id == preferred {
             if is_hybrid && other(v1) {
                 // An earlier run saved the torrent before its metadata arrived.
@@ -614,6 +611,7 @@ impl Session {
             }
         } else if hashes.has_v1 && id == v1 {
             id = preferred;
+            is_outdated = true;
             self.store.remove(v1);
             if other(preferred) {
                 self.skipped_ids.insert(preferred);
@@ -624,10 +622,12 @@ impl Session {
                     params = newer;
                 }
             }
-            self.store.store(id, params.clone());
         } else {
             let text = format!("Failed to resume torrent: inconsistent torrent ID is detected. Torrent: \"{id}\"");
             return self.log.add(LogKind::Warning, text);
+        }
+        if is_outdated {
+            self.store.store(id, params.clone());
         }
 
         self.recover_category(id, &mut params);
@@ -692,6 +692,7 @@ impl Session {
         if !self.status.is_paused {
             self.report(self.engine.resume());
         }
+        self.store.finish_loading();
         self.restored = true;
         self.view_changed = true;
         self.events.push(Event::Restored);

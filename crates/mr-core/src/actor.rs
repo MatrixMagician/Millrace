@@ -40,6 +40,8 @@ pub struct CoreConfig {
 pub enum CoreError {
     #[error(transparent)]
     Io(#[from] io::Error),
+    #[error("cannot open the saved torrents: {0}")]
+    Resume(#[from] ResumeError),
     #[error("cannot start the BitTorrent session: {0}")]
     Engine(#[from] EngineError),
 }
@@ -125,8 +127,9 @@ impl Core {
         let (session, store) = {
             let (settings, log, wake) = (settings.clone(), Arc::clone(&log), Arc::clone(&wake));
             let start = move || -> Result<_, CoreError> {
-                let store =
-                    Arc::new(ResumeStore::open(Arc::clone(&profile), settings.load_limits(), Arc::clone(&log))?);
+                let (use_database, limits) = (settings.uses_database(), settings.load_limits());
+                let store = ResumeStore::open(Arc::clone(&profile), use_database, limits, Arc::clone(&log))?;
+                let store = Arc::new(store);
                 let pack = settings.startup_settings(&identity.fingerprint, &identity.user_agent, &log);
                 let engine = LibtorrentEngine::new(&pack, settings.session_options())?;
                 log.add(LogKind::Info, format!("Peer ID: \"{}\"", identity.fingerprint));
