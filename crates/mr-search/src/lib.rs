@@ -13,6 +13,7 @@ mod process;
 mod python;
 mod result;
 mod store;
+mod tabs;
 #[cfg(test)]
 mod testing;
 mod version;
@@ -20,4 +21,5 @@ mod version;
 pub use jobs::{SearchJob, SearchJobs};
 pub use plugins::{PluginEvent, Query, SearchEnd, SearchPlugin, SearchPlugins, category_name};
 pub use result::SearchResult;
+pub use tabs::{SavedTab, SavedTabs, TabStore};
 pub use version::Version;
