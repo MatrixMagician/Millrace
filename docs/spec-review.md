@@ -73,7 +73,9 @@ These features have settings that Millrace reads, corrects and returns as upstre
 
 - share limits and what happens when one is reached, the speed scheduler, the IP filter file (M4)
 - watched folders, programs that run when a torrent is added or finished, notification mail and `app/sendTestEmail` (M4)
-- port forwarding for the WebUI, dynamic DNS, countries and host names of peers (M4)
+- port forwarding for the torrent port, which is on by default, and for the WebUI ([#3](https://github.com/MatrixMagician/Millrace/issues/3), M4)
+- dynamic DNS, countries and host names of peers (M4)
+- moving deleted files to the trash. Millrace deletes them permanently ([#2](https://github.com/MatrixMagician/Millrace/issues/2), M4)
 - the embedded tracker, copies of torrent files, the SQLite store, the torrent creator (M4)
 - RSS (M5), search (M6) and plugins (M7)
 
