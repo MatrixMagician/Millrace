@@ -258,6 +258,7 @@ scenarios! {
     rss_names: "rss-names",
     rss_old_rules: "rss-old-rules",
     rss_rules: "rss-rules",
+    rss_settings: "rss-settings",
     sync_categories_tags: "sync-categories-tags",
     sync_sessions: "sync-sessions",
     sync_states: "sync-states",

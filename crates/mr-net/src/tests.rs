@@ -3,7 +3,7 @@
 
 use std::io::Write;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use flate2::Compression;
 use flate2::write::GzEncoder;
@@ -631,4 +631,35 @@ async fn refuses_a_self_signed_certificate_unless_told_to_ignore_it() {
     assert_eq!(get(&downloader, &url).await, data(b"secret"));
     let insecure = failed("Redirect from a secure to an insecure protocol: 'http'.");
     assert_eq!(get(&downloader, &format!("{url}/down")).await, insecure);
+}
+
+#[tokio::test]
+async fn a_host_of_feeds_gets_one_download_at_a_time() {
+    const PAUSE: Duration = Duration::from_millis(300);
+    let feeds = Server::start(|_| ok(b"feed")).await;
+    let other = Server::start(|_| ok(b"other")).await;
+    let downloader = Profile::new().downloader();
+    downloader.take_turns(&feeds.url("/"), PAUSE);
+    let start = Instant::now();
+    let timed = async |url: String| {
+        let answer = downloader.download_for_rss(&url).await;
+        assert!(matches!(answer, Ok(Downloaded::Data(_))), "{answer:?}");
+        start.elapsed()
+    };
+
+    let (one, two, three, elsewhere) =
+        tokio::join!(timed(feeds.url("/1")), timed(feeds.url("/2")), timed(feeds.url("/3")), timed(other.url("/")));
+    let mut times = [one, two, three];
+    times.sort();
+    assert!(times[1] >= PAUSE && times[2] >= 2 * PAUSE, "{times:?}");
+    assert!(elsewhere < PAUSE, "{elsewhere:?}");
+
+    // Whoever gives up does not hold up the next one for longer than a pause.
+    let stalled = Server::start(|head| if path(head) == "/stall" { Answer::Stall } else { ok(b"") }).await;
+    downloader.take_turns(&stalled.url("/"), PAUSE);
+    let (stall, after) = (stalled.url("/stall"), stalled.url("/"));
+    let given_up = tokio::time::timeout(Duration::from_millis(100), downloader.download_for_rss(&stall)).await;
+    assert!(given_up.is_err());
+    let next = tokio::time::timeout(Duration::from_secs(10), downloader.download_for_rss(&after)).await;
+    assert!(matches!(next, Ok(Ok(_))), "{next:?}");
 }
