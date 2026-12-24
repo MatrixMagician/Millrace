@@ -53,8 +53,10 @@ mod search_tab;
 mod share_limits;
 mod sidebar;
 mod sidebar_rows;
+mod speed_limits_dialog;
 mod speed_tab;
 mod splash;
+mod statistics_dialog;
 mod status_bar;
 #[cfg(test)]
 mod testing;
@@ -86,6 +88,7 @@ pub use rss_engine::{Images, RssEngine};
 pub use search_page::SearchEngine;
 pub use share_limits::ChosenLimits;
 pub use sidebar::Sidebar;
+pub use speed_limits_dialog::SpeedLimits;
 pub use status_bar::StatusBar;
 pub use text_filter::{FILTER_COLUMNS, PatternFormat, TextFilter};
 pub use torrent_actions::Edit;

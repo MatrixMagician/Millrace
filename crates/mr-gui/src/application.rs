@@ -376,6 +376,9 @@ fn apply(session: &mut Session, command: Command) {
         Command::PauseSession => session.pause(),
         Command::ResumeSession => session.resume(),
         Command::UseAlternativeLimits(enabled) => session.use_alternative_limits(enabled),
+        Command::LimitSpeed(limits) => {
+            session.set_speed_limits(limits.is_alternative, limits.download, limits.upload);
+        }
         Command::AddCategory(name, options) => {
             session.add_category(&name, options);
         }

@@ -65,7 +65,8 @@ impl StatusBar {
             let content = gtk4::Box::new(Orientation::Horizontal, 4);
             content.append(&Image::from_icon_name(&icons::name(icon)));
             content.append(&label);
-            widget.append(&Button::builder().has_frame(false).focusable(false).child(&content).build());
+            let button = Button::builder().has_frame(false).focusable(false).child(&content);
+            widget.append(&button.action_name("win.speed-limits").build());
             label
         };
         let download = speed("downloading");

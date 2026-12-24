@@ -37,6 +37,8 @@ use crate::saved_size::follow_size;
 use crate::search_page::SearchEngine;
 use crate::search_tab::SearchTab;
 use crate::sidebar_rows::Section;
+use crate::speed_limits_dialog::{SpeedLimits, edit_speed_limits};
+use crate::statistics_dialog::Statistics;
 use crate::torrent_actions::{self, Edit};
 use crate::torrent_menu::torrent_menu;
 use crate::torrent_offer::Offer;
@@ -89,6 +91,7 @@ pub enum Command {
     PauseSession,
     ResumeSession,
     UseAlternativeLimits(bool),
+    LimitSpeed(SpeedLimits),
     /// The answer goes to `MainWindow::answer`.
     Ask(Question),
     Quit,
@@ -120,6 +123,9 @@ pub struct Inner {
     options_engine: OnceCell<OptionsEngine>,
     /// The settings are read before the options show, and the user may ask again in the meantime.
     is_opening_options: Cell<bool>,
+    status: RefCell<SessionStatus>,
+    /// While it is open.
+    statistics: RefCell<Option<Statistics>>,
     sidebar: Sidebar,
     properties: Rc<Properties>,
     status_bar: StatusBar,
@@ -232,6 +238,8 @@ impl MainWindow {
             rss_engine: OnceCell::new(),
             options_engine: OnceCell::new(),
             is_opening_options: Cell::default(),
+            status: RefCell::default(),
+            statistics: RefCell::default(),
             sidebar,
             properties,
             status_bar,
@@ -284,6 +292,8 @@ impl MainWindow {
         inner.properties.update(view);
         inner.sidebar.update(view);
         inner.status_bar.update(&view.status);
+        inner.status.replace(view.status.clone());
+        inner.statistics.borrow().as_ref().inspect(|statistics| statistics.update(&view.status));
         inner.queue_buttons.set_visible(view.status.is_queueing);
         for action in ["queue-top", "queue-up", "queue-down", "queue-bottom"] {
             inner.enable(action, view.status.is_queueing);
@@ -446,6 +456,13 @@ impl Inner {
         });
         self.on("rss-rules", |inner| inner.open_rules(&inner.window));
         self.on("options", |inner| inner.open_options(None));
+        self.on("statistics", Self::open_statistics);
+        self.on("speed-limits", |inner| {
+            let weak = Rc::downgrade(inner);
+            edit_speed_limits(&inner.window, &inner.settings, &inner.session, move |limits| {
+                weak.upgrade().inspect(|inner| inner.send(Command::LimitSpeed(limits)));
+            });
+        });
         self.on("connection-options", |inner| inner.open_options(Some(Target::Connection)));
         self.on("rss-options", |inner| inner.open_options(Some(Target::Rss)));
         self.on("speed-options", |inner| inner.open_options(Some(Target::SpeedGraphs)));
@@ -518,6 +535,21 @@ impl Inner {
         if let Some(engine) = self.rss_engine.get() {
             open_rules(parent, &self.settings, engine.clone(), self.new_form());
         }
+    }
+
+    fn open_statistics(self: &Rc<Self>) {
+        if let Some(statistics) = self.statistics.borrow().as_ref() {
+            return statistics.window.present();
+        }
+        let statistics = Statistics::new(&self.window, &self.settings);
+        statistics.update(&self.status.borrow());
+        let weak = Rc::downgrade(self);
+        statistics.window.connect_close_request(move |_| {
+            weak.upgrade().inspect(|inner| drop(inner.statistics.take()));
+            Propagation::Proceed
+        });
+        statistics.window.present();
+        self.statistics.replace(Some(statistics));
     }
 
     fn open_options(self: &Rc<Self>, target: Option<Target>) {
@@ -790,6 +822,7 @@ fn menus() -> Menu {
     let tabs = menu(&[&[("Search _Engine", SEARCH.0), ("_RSS Reader", RSS.0)]]);
     tabs.append_submenu(Some("_Log"), &log);
     view.append_section(None, &tabs);
+    view.append_section(None, &menu(&[&[("_Statistics", "statistics")]]));
     bar.append_submenu(Some("_View"), &view);
     let (tools, when_done) = (Menu::new(), Menu::new());
     for (title, choice) in [("_Do nothing", NOTHING), ("_Exit Millrace", EXIT)] {
@@ -819,6 +852,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control><Shift>minus", "win.queue-bottom"),
     ("<Control>f|<Control>e", "win.find"),
     ("<Alt>o", "win.options"),
+    ("<Control>i", "win.statistics"),
     ("<Alt>1", "win.show-transfers"),
     ("<Alt>2", "win.show-search"),
     ("<Alt>3", "win.show-rss"),

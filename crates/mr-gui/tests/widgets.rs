@@ -26,7 +26,7 @@ use mr_engine::{
 };
 use mr_gui::{
     AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, Images,
-    MainWindow, OptionsEngine, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar,
+    MainWindow, OptionsEngine, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar, SpeedLimits,
     TorrentOptions, TransferList, follow_downloads, icons,
 };
 use mr_rss::Rss;
@@ -76,7 +76,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 25] = [
+    let tests: [(&str, Test); 26] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -102,6 +102,7 @@ fn run_tests() -> Outcome {
         ("the_add_dialog_collects_options", the_add_dialog_collects_options),
         ("the_manager_looks_after_its_dialogs", the_manager_looks_after_its_dialogs),
         ("the_window_acts_when_downloads_finish", the_window_acts_when_downloads_finish),
+        ("statistics_and_speed_limits_open", statistics_and_speed_limits_open),
     ];
     for (name, test) in tests {
         test().map_err(|error| format!("{name}: {error}"))?;
@@ -2358,6 +2359,59 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
 fn find_check(window: &Window, title: &str) -> Result<CheckButton, String> {
     let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(title);
     find::<CheckButton>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no check button {title}"))
+}
+
+fn statistics_and_speed_limits_open() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("BitTorrent/Session/GlobalDLSpeedLimit", &20_000);
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(settings, session, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let mut view = view(Vec::new());
+    view.status.all_time_upload = 3 << 20;
+    view.status.all_time_download = 2 << 20;
+    main.update(&view);
+    let run = |action: &str| main.window.activate_action(&format!("win.{action}"), None);
+
+    run("statistics")?;
+    let window = wait_for("the statistics", || dialog("Statistics"))?;
+    let has = |text: &str| {
+        let is_wanted = |label: &Label| label.text().replace('\u{a0}', " ") == text;
+        find::<Label>(window.upcast_ref(), &is_wanted).is_some()
+    };
+    assert!(has("3.0 MiB") && has("1.50"));
+    view.status.peers = 4;
+    view.status.disk_read_queue = 1;
+    main.update(&view);
+    assert!(has("25.00%"));
+    window.close();
+    run("statistics")?;
+    wait_for("new statistics", || dialog("Statistics"))?.close();
+
+    run("speed-limits")?;
+    let window = wait_for("the limits", || dialog("Global Speed Limits"))?;
+    let mut fields = Vec::new();
+    all::<SpinButton>(window.upcast_ref(), &mut fields);
+    let mut sliders = Vec::new();
+    all::<gtk4::Scale>(window.upcast_ref(), &mut sliders);
+    let texts: Vec<_> = fields.iter().map(|field| field.text().to_string()).collect();
+    assert_eq!(texts, ["∞", "20000", "10", "10"]);
+    assert_eq!(sliders[1].value(), 20_000.0);
+    sliders[0].set_value(300.0);
+    assert_eq!(fields[0].text(), "300");
+    fields[3].set_value(15_000.0);
+    assert_eq!(sliders[3].value(), 15_000.0);
+    click(&window, "OK")?;
+    let changes = [
+        SpeedLimits { is_alternative: false, download: None, upload: Some(300 * 1024) },
+        SpeedLimits { is_alternative: true, download: Some(15_000 * 1024), upload: None },
+    ];
+    assert_eq!(commands.take(), changes.map(Asked::LimitSpeed));
+    main.window.destroy();
+    Ok(())
 }
 
 fn the_manager_looks_after_its_dialogs() -> Outcome {

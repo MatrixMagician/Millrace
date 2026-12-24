@@ -1,0 +1,117 @@
+//! The statistics of the session. Ported from upstream's `statsdialog.cpp`.
+
+use std::sync::Arc;
+
+use gtk4::prelude::*;
+use gtk4::{Align, Button, Label, Window};
+use mr_config::SettingsStore;
+use mr_core::SessionStatus;
+use mr_net::friendly_unit;
+
+use crate::add_dialog::framed;
+use crate::columns::cut;
+use crate::dialogs::new_dialog;
+use crate::option_pages::table;
+use crate::saved_size::keep_size;
+
+const LATENCY: &str =
+    "The time it takes from receiving a request from a peer until we're sending the response back on the socket";
+
+/// Turns the status into the text of one line.
+type Figure = fn(&SessionStatus) -> String;
+
+/// libtorrent 2 does not count cache hits, so upstream hides them too.
+const GROUPS: [(&str, &[(&str, Figure)]); 4] = [
+    (
+        "User statistics",
+        &[
+            ("All-time upload:", |status| size(status.all_time_upload)),
+            ("All-time download:", |status| size(status.all_time_download)),
+            ("All-time share ratio:", ratio),
+            ("Session waste:", |status| size(status.total_wasted)),
+            ("Connected peers:", |status| status.peers.to_string()),
+        ],
+    ),
+    ("Cache statistics", &[("Total buffer size:", |status| size(status.used_buffers * 16 * 1024))]),
+    (
+        "Performance statistics",
+        &[
+            ("Write cache overload:", |status| overload(status.disk_write_queue, status.peers)),
+            ("Read cache overload:", |status| overload(status.disk_read_queue, status.peers)),
+            ("Queued I/O jobs:", |status| status.queued_jobs.to_string()),
+            ("Average time in queue:", |status| format!("{} μs", status.average_job_time)),
+            ("Total queued size:", |status| size(status.queued_bytes)),
+            ("Request latency:", |status| format!("{} μs", status.request_latency)),
+        ],
+    ),
+    ("Tracker statistics", &[("Queued tracker announces:", |status| status.queued_tracker_announces.to_string())]),
+];
+
+fn size(bytes: i64) -> String {
+    friendly_unit(bytes.try_into().ok())
+}
+
+fn ratio(status: &SessionStatus) -> String {
+    let (uploaded, downloaded) = (status.all_time_upload, status.all_time_download);
+    if uploaded > 0 && downloaded > 0 { cut(uploaded as f64 / downloaded as f64, 2) } else { "-".to_owned() }
+}
+
+/// The share of the peers that wait for the disk.
+fn overload(waiting: i64, peers: i64) -> String {
+    let share = if waiting > 0 && peers > 0 { cut(100.0 * waiting as f64 / peers as f64, 2) } else { "0".to_owned() };
+    format!("{share}%")
+}
+
+pub struct Statistics {
+    pub window: Window,
+    figures: Vec<(Label, Figure)>,
+}
+
+impl Statistics {
+    pub fn new(parent: &Window, settings: &Arc<SettingsStore>) -> Self {
+        let (window, content) = new_dialog(parent, "Statistics");
+        window.set_modal(false);
+        keep_size(&window, settings, "StatisticsDialog", (360, 480));
+        let mut figures = Vec::new();
+        for (title, group) in GROUPS {
+            let labels: Vec<_> = group.iter().map(|_| Label::builder().xalign(1.0).hexpand(true).build()).collect();
+            let lines: Vec<(&str, &dyn AsRef<gtk4::Widget>)> =
+                group.iter().zip(&labels).map(|((title, _), label)| (*title, label as _)).collect();
+            content.append(&framed(title, &table(&lines)));
+            for ((title, figure), label) in group.iter().zip(labels) {
+                if *title == "Request latency:" {
+                    label.set_tooltip_text(Some(LATENCY));
+                }
+                figures.push((label, *figure));
+            }
+        }
+        let close = Button::builder().label("OK").action_name("window.close").halign(Align::End).build();
+        content.append(&close);
+        Self { window, figures }
+    }
+
+    pub fn update(&self, status: &SessionStatus) {
+        for (label, figure) in &self.figures {
+            let text = figure(status);
+            if label.text() != text {
+                label.set_text(&text);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use mr_core::SessionStatus;
+
+    use super::{overload, ratio};
+
+    #[test]
+    fn figures() {
+        let of = |all_time_upload, all_time_download| {
+            ratio(&SessionStatus { all_time_upload, all_time_download, ..SessionStatus::default() })
+        };
+        assert_eq!([of(0, 5), of(5, 0), of(2, 3)], ["-", "-", "0.66"]);
+        assert_eq!([overload(0, 3), overload(1, 0), overload(1, 3)], ["0%", "0%", "33.33%"]);
+    }
+}
