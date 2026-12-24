@@ -372,3 +372,14 @@ async fn a_session_can_start_paused() -> Result<()> {
     }
     Ok(())
 }
+
+/// An empty file would hide them from a version that can read them.
+#[tokio::test(flavor = "multi_thread")]
+async fn old_categories_that_cannot_be_read_are_kept() -> Result<()> {
+    let rig = Rig::new("Session\\Categories=nonsense\n")?;
+    let running = rig.start().await?;
+    assert!(running.log_text().contains("Failed to load Categories."), "{}", running.log_text());
+    running.stop().await?;
+    assert!(!rig.path("test/config/categories.json").exists());
+    Ok(())
+}

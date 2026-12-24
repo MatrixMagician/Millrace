@@ -507,7 +507,11 @@ impl Session {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 self.lacks_download_paths = true;
-                self.categories = Arc::new(Categories::from_save_paths(self.settings.old_categories()));
+                let Some(categories) = self.settings.old_categories() else {
+                    let text = "Failed to load Categories. The settings hold them in an unknown format";
+                    return self.log.add(LogKind::Warning, text);
+                };
+                self.categories = Arc::new(Categories::from_save_paths(categories));
                 return self.store_categories();
             }
             Err(error) => return self.log.add(LogKind::Warning, format!("Failed to load Categories. {error}")),

@@ -178,12 +178,15 @@ impl SessionSettings {
         self.store.get(key!("Tags"), Vec::new())
     }
 
-    /// Names and save paths from before qBittorrent 4.4, which gave them a file.
-    pub(crate) fn old_categories(&self) -> Vec<(String, Utf8PathBuf)> {
-        let Value::Variant(Variant::TextMap(categories)) = self.value(key!("Categories"), Value::Invalid) else {
-            return Vec::new();
+    /// Names and save paths from before qBittorrent 4.4, which gave them a file. `None` if there is
+    /// something else in their place.
+    pub(crate) fn old_categories(&self) -> Option<Vec<(String, Utf8PathBuf)>> {
+        let categories = match self.value(key!("Categories"), Value::Invalid) {
+            Value::Variant(Variant::TextMap(categories)) => categories,
+            Value::Invalid => return Some(Vec::new()),
+            _ => return None,
         };
-        categories.into_iter().map(|(name, path)| (name, clean_path(&path.unwrap_or_default()))).collect()
+        Some(categories.into_iter().map(|(name, path)| (name, clean_path(&path.unwrap_or_default()))).collect())
     }
 
     pub fn set_tags(&self, tags: &Vec<String>) {
