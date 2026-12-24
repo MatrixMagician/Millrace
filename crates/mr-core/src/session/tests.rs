@@ -257,7 +257,6 @@ fn ports_of_services_are_forwarded_while_forwarding_is_on() {
     rig.session.forward_port("webui", Some(8081));
     assert_eq!(mapped(&rig), ["delete_port_mapping 8080", "add_port_mapping Tcp 8081"]);
 
-    // The router knows a port once, whoever wants it.
     rig.session.forward_port("tracker", Some(9000));
     assert_eq!(mapped(&rig), ["add_port_mapping Tcp 9000"]);
     rig.session.forward_port("tracker", Some(8081));
@@ -323,18 +322,15 @@ fn the_schedule_switches_the_limits_only_when_it_changes() {
         }
     };
     let is_alternative = |rig: &Rig| rig.session.status.uses_alternative_limits;
-    // All day, whatever the time is now.
     hours(&rig, 0, LAST);
     rig.session.follow_schedule();
     assert!(!is_alternative(&rig));
     rig.settings.set("BitTorrent/Session/BandwidthSchedulerEnabled", &true);
     rig.session.apply_settings();
     assert!(is_alternative(&rig));
-    // The user has the last word until the schedule changes.
     rig.session.use_alternative_limits(false);
     rig.session.follow_schedule();
     assert!(!is_alternative(&rig));
-    // The other way round, the normal limits hold all day.
     hours(&rig, LAST, 0);
     rig.session.use_alternative_limits(true);
     rig.session.follow_schedule();

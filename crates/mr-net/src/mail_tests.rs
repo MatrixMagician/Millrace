@@ -323,7 +323,6 @@ async fn refuses_a_certificate_that_nobody_vouches_for() {
         assert_eq!((log.len(), log[lines - 1] == HINT), (lines, encryption == "SMTPS"), "{log:?}");
         assert!(rig.conversation().await.iter().all(|command| command == "starttls"));
     }
-    // A server without encryption.
     let rig = Rig::new(&[], "None").await;
     rig.set("SMTPEncryptionType", "SMTPS");
     rig.mailer.send_test();

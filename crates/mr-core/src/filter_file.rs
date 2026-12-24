@@ -294,7 +294,6 @@ mod tests {
         assert_eq!(parse("a.p2b", &old), (expected.map(str::to_owned).into(), Vec::new()));
         let new = [HEADER, b"\x03\0\0\0\x01one\0\0\0\0\x01\0\0\0\0\x01\0\0\0\x01\0\0\xFF"].concat();
         assert_eq!(parse("a.p2b", &new), (vec![expected[0].to_owned()], Vec::new()));
-        // What comes before the damage counts.
         let invalid = vec![INVALID_P2B.to_owned()];
         assert_eq!(parse("a.p2b", &old[..old.len() - 1]), (vec![expected[0].to_owned()], invalid.clone()));
         for bytes in [&b""[..], b"text", HEADER, &[HEADER, b"\x04"].concat(), &new[..14]] {

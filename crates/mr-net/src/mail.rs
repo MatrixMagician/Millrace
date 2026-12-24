@@ -89,7 +89,8 @@ impl Mailer {
     }
 }
 
-/// Header and body, with `\r\n` between lines and no line that a server would refuse as too long.
+/// Header and body, with `\r\n` between lines. The lines of the body are short, because a server may refuse
+/// long ones. An encoded header stays on one line, as in upstream.
 pub(crate) fn compose(from: &str, to: &[String], subject: &str, body: &str, now: &ZonedDateTime) -> String {
     const LINE: usize = 76;
     let mut message = format!("Date: {}\r\n", now.strftime("%a, %d %b %Y %H:%M:%S %z"));

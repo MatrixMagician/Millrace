@@ -59,7 +59,6 @@ impl EmbeddedTracker {
     }
 }
 
-/// The peers of every torrent.
 #[derive(Default)]
 struct Swarms(Mutex<HashMap<TorrentId, Swarm>>);
 
@@ -96,7 +95,6 @@ impl Handler for Swarms {
 
 struct Announce {
     torrent: TorrentId,
-    /// Where the request came from.
     source: IpAddr,
     /// What the peer claims to be called, else its real address.
     address: Vec<u8>,
@@ -264,7 +262,6 @@ mod tests {
         let answer = announce(&swarms, 1, 250, &[("numwant", "1000")]);
         assert_eq!(answer.integer("incomplete"), Some(200));
         assert_eq!(answer.string("peers").map(<[u8]>::len), Some(200 * 6));
-        // The newest one is always there.
         let endpoint = [127, 0, 0, 1, 0, 250];
         assert!(answer.string("peers").is_some_and(|peers| peers.chunks(6).any(|peer| peer == endpoint)));
     }
@@ -276,7 +273,6 @@ mod tests {
             announce(&swarms, torrent, 1, &[]);
         }
         assert_eq!(swarms.0.lock().unwrap().len(), MAX_TORRENTS);
-        // To leave an unknown torrent does not make it known.
         let before = swarms.0.lock().unwrap().len();
         announce(&swarms, 99_999, 1, &[("event", "stopped")]);
         assert_eq!(swarms.0.lock().unwrap().len(), before);

@@ -81,6 +81,7 @@ A change to the settings of the log file takes effect with the next start. Upstr
 - An IPv6 address of a peer loses the interface after `%`, in `torrents/addPeers` and `transfer/banPeers`.
 - A banned IPv6 range whose end comes before its start stays in the list, as in upstream, but libtorrent does not get it.
 - A new torrent waits until the files of the torrents before it are checked. In upstream, a magnet link does not wait.
+- `torrentcreator/status` lists a new task after every unfinished one. Upstream sorts by whether a task has finished but does not sort again when one does, so a new task can also come before older ones.
 - If the file system of a deleted file cannot hold a trash folder, Millrace copies the file to the trash in the user's home. Upstream leaves the file in place and logs an error.
 - An HTTPS key that does not match its certificate makes the WebUI fall back to HTTP. Upstream then answers nobody.
 - A magnet link to a torrent with a v2 part gets its `.torrent` backup when the download is finished. Upstream fails to write that file.

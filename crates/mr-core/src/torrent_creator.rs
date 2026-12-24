@@ -1,4 +1,4 @@
-//! Makes torrents from the user's files, as tasks that run one after the other. Ported from upstream's
+//! Makes torrents from the user's files, as tasks that wait in a queue. Ported from upstream's
 //! `torrentcreator.cpp`, `torrentcreationtask.cpp` and `torrentcreationmanager.cpp`.
 
 use std::collections::VecDeque;
@@ -61,8 +61,7 @@ pub struct CreatorTask {
     pub added: i64,
     pub started: Option<i64>,
     pub finished: Option<i64>,
-    /// Percent.
-    pub progress: i32,
+    pub percent: i32,
     /// The error is for the user. `None` until the task has finished.
     pub outcome: Option<Result<Arc<CreatedFile>, String>>,
 }
@@ -124,7 +123,7 @@ impl Task {
         let task = Arc::clone(self);
         let on_piece = move |piece: i32, total: i32| {
             let percent = i64::from(piece) * 100 / i64::from(total.max(1));
-            lock(&task.state).progress = i32::try_from(percent).unwrap_or(100);
+            lock(&task.state).percent = i32::try_from(percent).unwrap_or(100);
             !task.is_cancelled()
         };
         let created = create_torrent(&request, on_piece).map_err(|error| error.to_string())?;
@@ -159,7 +158,7 @@ impl Task {
         }
         let mut state = lock(&self.state);
         state.finished = Some(now());
-        state.progress = 100;
+        state.percent = 100;
         state.outcome = Some(outcome.map(Arc::new));
     }
 }
@@ -184,7 +183,6 @@ struct Tasks {
     /// Those that were not finished when the next one came stand in front.
     list: Vec<(String, Arc<Task>)>,
     queue: VecDeque<Arc<Task>>,
-    /// How many workers take tasks from the queue.
     workers: usize,
 }
 
@@ -233,11 +231,12 @@ impl TorrentCreator {
             added: now(),
             started: None,
             finished: None,
-            progress: 0,
+            percent: 0,
             outcome: None,
         };
         let task = Arc::new(Task { state: Mutex::new(state), start_seeding, is_cancelled: AtomicBool::new(false) });
-        // Upstream sorts by a key that changes when a task finishes, which comes to this.
+        // Upstream sorts by a key that changes when a task finishes, but never sorts again. There, the place
+        // of a new task among finished and unfinished ones depends on the shape of its tree.
         let place = tasks.list.iter().rposition(|(_, task)| !task.is_finished()).map_or(0, |last| last + 1);
         tasks.list.insert(place, (id.clone(), Arc::clone(&task)));
         tasks.queue.push_back(task);

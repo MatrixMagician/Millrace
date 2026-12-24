@@ -407,7 +407,7 @@ pub mod ffi {
 
         fn versions() -> Versions;
         /// Programs that start after this get none of our files and sockets but the standard three.
-        fn keep_descriptors();
+        fn close_descriptors_on_exec();
         /// Seconds on libtorrent's monotonic clock.
         fn clock_now() -> i64;
         fn session_metrics() -> Vec<Metric>;

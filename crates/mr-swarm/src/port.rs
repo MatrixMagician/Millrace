@@ -52,7 +52,6 @@ mod tests {
     fn two_programs_never_get_the_same_port() {
         let mut programs = [Ports::new(), Ports::new()];
         let mut known = HashSet::new();
-        // More than a block for each, in turns.
         for _ in 0..BLOCK * 2 {
             for ports in &mut programs {
                 let port = ports.next().unwrap();

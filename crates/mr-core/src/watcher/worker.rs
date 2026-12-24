@@ -35,7 +35,6 @@ impl Default for Pace {
     }
 }
 
-/// The session has ended.
 struct Ended;
 
 pub struct Worker {

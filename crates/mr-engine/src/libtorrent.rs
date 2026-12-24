@@ -17,8 +17,8 @@ pub fn versions() -> Versions {
 }
 
 /// Programs that start after this get none of our files and sockets but the standard three.
-pub fn keep_descriptors() {
-    ffi::keep_descriptors();
+pub fn close_descriptors_on_exec() {
+    ffi::close_descriptors_on_exec();
 }
 
 /// Seconds on libtorrent's monotonic clock, for comparison with the times in `TorrentStatus` and

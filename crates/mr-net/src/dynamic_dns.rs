@@ -111,7 +111,6 @@ impl State {
         }
     }
 
-    /// Nothing more happens by itself.
     fn give_up(&mut self, condition: Condition) {
         self.stop_timer();
         self.last_ip = None;

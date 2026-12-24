@@ -528,7 +528,7 @@ pub(crate) fn seconds_since_activity(status: &TorrentStatus) -> Option<i64> {
     times.into_iter().filter(|time| *time != 0).max().map(|time| clock_now() - time)
 }
 
-/// Uploaded over downloaded. Infinite if nothing was downloaded. Ported from `TorrentImpl::realRatio`.
+/// Uploaded over downloaded. Infinite if there is only an upload. Ported from `TorrentImpl::realRatio`.
 pub(crate) fn ratio(status: &TorrentStatus) -> f64 {
     let TorrentStatus { all_time_upload, all_time_download, total_done, .. } = *status;
     // A seeder that lost its statistics counts what it has as downloaded.

@@ -91,7 +91,6 @@ async fn a_new_address_is_passed_on_once() {
         assert_eq!(header(&head, "authorization"), None);
         assert!(!header(&head, "referer").unwrap().contains('@'), "{head}");
     }
-    // Neither the same settings nor good new ones lead to another check.
     assert_eq!(rig.configure().await, nothing());
     rig.set("Username", "another");
     assert_eq!(rig.configure().await, nothing());
@@ -103,7 +102,6 @@ async fn a_new_address_is_passed_on_once() {
         rig.profile.file().contains("lastUpdateTime=\"@DateTime(")
             || rig.profile.file().contains("lastUpdateTime=@DateTime(")
     );
-    // The last check was less than 30 minutes ago.
     rig.set("Enabled", "true");
     assert_eq!(rig.configure().await, nothing());
 }
@@ -156,7 +154,6 @@ async fn the_answer_decides_what_comes_next() {
     let unavailable = "The service is temporarily unavailable, it will be retried in 30 minutes.";
     let no_host = "hostname supplied does not exist under specified account.";
     let cases = [
-        // With what new credentials lead to.
         ("nohost", critical(no_host), both()),
         ("badauth x", critical("Invalid username/password."), both()),
         ("badagent", critical(&format!("Millrace was blacklisted by the service, {bugs}")), vec![]),

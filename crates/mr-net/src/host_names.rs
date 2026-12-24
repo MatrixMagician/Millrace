@@ -180,7 +180,6 @@ mod tests {
             None
         });
         for number in 0..MAX_WORKERS * 2 {
-            // The second question does not lead to a second lookup.
             names.resolve(address(number));
             names.resolve(address(number));
         }

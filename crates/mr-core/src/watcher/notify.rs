@@ -36,7 +36,7 @@ impl Notifier {
         let (stopped, stop) = io::pipe()?;
         let (sender, events) = mpsc::unbounded_channel();
         let reader = Arc::clone(&queue);
-        // Tokio can wait for a foreign descriptor only through unsafe code.
+        // Tokio's safe way to wait for a foreign descriptor is deprecated as unsound.
         thread::Builder::new().name("watched-folders".to_owned()).spawn(move || {
             loop {
                 let mut waiting =

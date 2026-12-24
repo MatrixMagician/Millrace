@@ -3,7 +3,7 @@
 
 use mr_config::SettingsStore;
 use mr_core::{Log, LogKind, Tag, TorrentView};
-use mr_engine::keep_descriptors;
+use mr_engine::close_descriptors_on_exec;
 use tokio::process::Command;
 
 pub fn torrent_added(settings: &SettingsStore, log: &Log, torrent: &TorrentView) {
@@ -24,7 +24,7 @@ fn run(template: &str, log: &Log, torrent: &TorrentView) {
     let fill = |text: &str| fill(text, |letter| value(torrent, letter));
     let mut arguments = split(template).into_iter().map(|argument| fill(without_quotes(&argument)));
     let Some(program) = arguments.next() else { return };
-    keep_descriptors();
+    close_descriptors_on_exec();
     // In a group of its own, Ctrl+C in our terminal does not end it.
     let started = Command::new(program).args(arguments).process_group(0).spawn();
     let what = if started.is_ok() { "Running external program" } else { "Failed to run external program" };
@@ -105,7 +105,6 @@ mod tests {
         let parts = |command| split(command).iter().map(|part| without_quotes(part).to_owned()).collect::<Vec<_>>();
         assert_eq!(parts("  a  b "), ["a", "b"]);
         assert_eq!(parts(r#""/a b/c" "" "%N""#), ["/a b/c", "", "%N"]);
-        // Only quotes around the whole argument go.
         assert_eq!(parts(r#"a --name="b c" "d"e"#), ["a", r#"--name="b c""#, r#""d"e"#]);
         assert_eq!(parts(r#"a "b c"#), ["a", r#""b c"#]);
         assert_eq!(parts(r#"a ""#), ["a", ""]);

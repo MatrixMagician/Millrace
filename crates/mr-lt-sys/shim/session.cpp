@@ -142,7 +142,7 @@ namespace mr
         return {text(lt::version()), text(BOOST_LIB_VERSION), text(OpenSSL_version(OPENSSL_VERSION_STRING))};
     }
 
-    void keep_descriptors()
+    void close_descriptors_on_exec()
     {
         // libtorrent opens its sockets without this mark. Before Linux 5.11 nothing happens.
         ::syscall(SYS_close_range, 3U, ~0U, CLOSE_RANGE_CLOEXEC);

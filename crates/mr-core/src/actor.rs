@@ -340,7 +340,6 @@ impl Actor {
         self.shut_down().await;
     }
 
-    /// Waits for nothing but the end of a task that has nothing left to do.
     async fn run_tracker(&mut self) {
         if let Some(port) = self.session.take_tracker_request() {
             self.tracker.listen(port).await;

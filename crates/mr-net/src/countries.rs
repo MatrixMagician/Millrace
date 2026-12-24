@@ -102,7 +102,6 @@ impl Inner {
         self.reporter.add(Severity::Info, text);
     }
 
-    /// Returns whether the file will do for this month.
     fn load(&self) -> bool {
         match self.read().and_then(Database::parse) {
             Ok(database) => {
@@ -179,7 +178,6 @@ fn time_of(database: &Database) -> ZonedDateTime {
     Timestamp::from_second(seconds).unwrap_or(Timestamp::MAX).to_zoned_datetime(TimeZone::system())
 }
 
-/// The file of a month may come out late on its first day.
 fn is_expired(built: Date, today: Date) -> bool {
     today.day() > 1 && (built.year() < today.year() || built.month() < today.month())
 }
@@ -263,7 +261,6 @@ mod tests {
     #[tokio::test]
     async fn a_missing_database_is_downloaded_and_kept() {
         let rig = Rig::new(|| ok(&gzip(COUNTRIES))).await;
-        // Nothing is asked for while the switch is off.
         assert_eq!(rig.switch(false).await, (vec![], 0));
         let (log, requests) = rig.switch(true).await;
         let missing = format!(
@@ -288,7 +285,6 @@ mod tests {
         rig.write(&built(0));
         let (log, requests) = rig.switch(true).await;
         assert_eq!((log.len(), requests, rig.lookup().as_str()), (1, 0, "DE"), "{log:?}");
-        // The same settings again.
         assert_eq!(rig.switch(true).await, (vec![], 0));
     }
 

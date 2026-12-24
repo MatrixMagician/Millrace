@@ -112,7 +112,7 @@ fn describe_task(task: &CreatorTask) -> Value {
     match &task.outcome {
         Some(Ok(created)) => set("pieceSize", created.piece_size.into()),
         Some(Err(reason)) => set("errorMessage", reason.as_str().into()),
-        None if task.started.is_some() => set("progress", task.progress.into()),
+        None if task.started.is_some() => set("progress", task.percent.into()),
         None => {}
     }
     fields.into()

@@ -1541,7 +1541,6 @@ impl Session {
         }
     }
 
-    /// Writes the file of a magnet link, or moves a file that exists to `move_to`.
     fn complete_backup(&self, slot: Slot, move_to: Option<Utf8PathBuf>) {
         let Some(torrent) = self.torrents.get(&slot) else { return };
         let directory = self.settings.backups().map(|directory| move_to.clone().unwrap_or(directory));

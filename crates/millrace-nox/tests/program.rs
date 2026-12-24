@@ -591,7 +591,6 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     )?;
     program.stop(Signal::SIGTERM)?;
 
-    // The saved torrents come back without a program.
     let known = rig.log().matches("external program").count();
     let program = rig.start(&[])?;
     rig.wait_for_log("WebUI: Now listening", 2)?;

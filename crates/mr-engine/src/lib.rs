@@ -10,7 +10,7 @@ pub use engine::{
     Engine, EngineSettings, IpFilter, IpRange, MoveMode, RemoveMode, ResumeFlags, SessionProxy, SettingValue,
     TorrentFlags, TorrentHandle, TorrentKey, TorrentQueries,
 };
-pub use libtorrent::{LibtorrentEngine, clock_now, has_setting, keep_descriptors, session_metrics, versions};
+pub use libtorrent::{LibtorrentEngine, clock_now, close_descriptors_on_exec, has_setting, session_metrics, versions};
 pub use mr_lt_sys::ffi::{
     AnnounceFailure, AnnounceInfo, BlockReason, CreateRequest, CreatedTorrent, DiskIo, Endpoint, ErrorInfo, FileEntry,
     InfoHashes, InitialState, ListenEvent, LoadLimits, Metadata, Metric, NewFile, ParamsFields, ParamsInfo,

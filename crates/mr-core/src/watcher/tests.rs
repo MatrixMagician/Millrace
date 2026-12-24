@@ -121,7 +121,6 @@ impl Running {
         self.torrents()
     }
 
-    /// The watcher ends with the session.
     async fn stop(self) {
         self.core.shut_down().await;
         tokio::time::timeout(PATIENCE, self.watcher).await.expect("the watcher ends").unwrap();
@@ -224,14 +223,12 @@ async fn subfolders_become_categories_or_paths() {
         // A link back must not be followed for ever.
         std::os::unix::fs::symlink(&folder, folder.join("a/loop")).unwrap();
         fs::write(folder.join("a/b/x.torrent"), rig.torrent("v1")).unwrap();
-        // This one is broken at first, so it takes the other way through the code.
         fs::write(folder.join("a/late.torrent"), "").unwrap();
         fs::write(folder.join("own/y.torrent"), rig.torrent("v2")).unwrap();
         let mut add = AddOptions { category: "c".to_owned(), auto_tmm: Some(auto_tmm), ..AddOptions::default() };
         if !auto_tmm {
             add.save_path = rig.path("out");
         }
-        // Watched on its own, with its own options.
         running.set(&folder.join("own"), WatchedFolderOptions::default());
         running.set(&folder, recursive(add));
         running.added(&rig, 2).await;
@@ -263,10 +260,8 @@ async fn without_the_option_subfolders_do_not_count() {
     fs::write(folder.join("b.torrent"), rig.torrent("v2")).unwrap();
     running.added(&rig, 1).await;
     assert!(folder.join("sub/a.torrent").exists());
-    // Switched on, it takes effect at once.
     running.set(&folder, recursive(AddOptions::default()));
     running.added(&rig, 2).await;
-    // And off again.
     running.set(&folder, WatchedFolderOptions::default());
     fs::write(folder.join("c.torrent"), rig.torrent("v1-multi")).unwrap();
     running.added(&rig, 3).await;
@@ -378,7 +373,6 @@ fn every_option_is_kept() {
     assert!(options.recursive && options.add.forced && options.add.seed_mode);
     assert_eq!((options.add.upload_limit, options.add.download_limit), (Some(0), Some(1024)));
     assert_eq!(options.add.stop_condition, Some(StopCondition::FilesChecked));
-    // Any change writes the whole file.
     watched.update(|folders| {
         folders.insert("/other".into(), WatchedFolderOptions::default());
         folders.insert("relative".into(), WatchedFolderOptions::default());
