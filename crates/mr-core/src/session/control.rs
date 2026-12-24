@@ -3,12 +3,12 @@
 use std::net::IpAddr;
 
 use mr_config::{Utf8Path, Utf8PathBuf};
-use mr_engine::{EngineSettings, IpFilter, PortProtocol};
+use mr_engine::{EngineSettings, IpFilter};
 
 use super::{Job, Session, Slot};
 use crate::banned::{clean_list, ip_filter};
 use crate::schedule::Schedule;
-use crate::settings::{Network, SessionSettings, Switches, port_forwarding};
+use crate::settings::{Network, SessionSettings, Switches};
 use crate::view::Event;
 use crate::{CategoryOptions, DefaultPaths, DownloadPathOption, LogKind, SessionStatus, ShareLimits, Tag};
 
@@ -377,43 +377,5 @@ impl Session {
         self.store_tags();
         self.events.push(Event::TagRemoved(tag.clone()));
         true
-    }
-
-    fn apply_port_forwarding(&mut self, enabled: bool) {
-        if enabled == self.applied.forwards_ports {
-            return;
-        }
-        self.applied.forwards_ports = enabled;
-        self.report(self.engine.apply_settings(&port_forwarding(enabled)));
-        self.log_port_forwarding();
-        // The engine drops its mappings when it turns forwarding off.
-        self.web_mappings.clear();
-        self.map_web_port();
-    }
-
-    pub(super) fn log_port_forwarding(&self) {
-        let state = if self.applied.forwards_ports { "ON" } else { "OFF" };
-        self.log.add(LogKind::Info, format!("UPnP/NAT-PMP support: {state}"));
-    }
-
-    /// Asks the router for the WebUI's port while forwarding is on. `None` gives the port back.
-    /// Ported from `PortForwarderImpl::setPorts`.
-    pub fn forward_web_port(&mut self, port: Option<u16>) {
-        if port == self.web_port {
-            return;
-        }
-        for mapping in std::mem::take(&mut self.web_mappings) {
-            self.report(self.engine.delete_port_mapping(mapping));
-        }
-        self.web_port = port;
-        self.map_web_port();
-    }
-
-    fn map_web_port(&mut self) {
-        let Some(port) = self.web_port.filter(|_| self.applied.forwards_ports) else { return };
-        match self.engine.add_port_mapping(PortProtocol::Tcp, port) {
-            Ok(mappings) => self.web_mappings = mappings,
-            Err(error) => self.log.add(LogKind::Warning, error.to_string()),
-        }
     }
 }

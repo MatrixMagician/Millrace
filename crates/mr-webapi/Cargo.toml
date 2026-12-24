@@ -15,11 +15,10 @@ base64 = "0.22"
 flate2 = "1"
 httpdate = "1"
 hyper = { version = "1.13", features = ["http1", "server"] }
-hyper-util = { version = "0.1", features = ["tokio"] }
-memchr = "2"
 mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }
 mr-engine = { path = "../mr-engine" }
+mr-http = { path = "../mr-http" }
 mr-net = { path = "../mr-net" }
 nix = { version = "0.31", features = ["fs", "net"] }
 pbkdf2 = { version = "0.12", features = ["hmac"] }
@@ -29,7 +28,6 @@ regex = "1"
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
-socket2 = "0.6"
 subtle = "2"
 thiserror = "2"
 tokio = { version = "1.55", features = ["fs", "macros", "net", "rt", "sync", "time"] }

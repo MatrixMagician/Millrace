@@ -31,6 +31,7 @@ use crate::{
 mod control;
 mod edit;
 mod metadata;
+mod ports;
 mod share_limits;
 mod statistics;
 #[cfg(test)]
@@ -40,6 +41,7 @@ mod trackers;
 
 use control::Applied;
 use metadata::{MetadataDownload, Successor};
+use ports::Ports;
 use statistics::Statistics;
 pub(crate) use tracker_list::fetch_tracker_list;
 use trackers::TrackerUpdate;
@@ -220,9 +222,7 @@ pub struct Session {
     file_filter: IpFilter,
     /// Whether the schedule last asked for the alternative speed limits.
     scheduled: Option<bool>,
-    /// The port of the WebUI, if it is to be forwarded.
-    web_port: Option<u16>,
-    web_mappings: Vec<i32>,
+    ports: Ports,
     /// One runs at a time, the first.
     moves: VecDeque<MoveJob>,
     removing: HashMap<TorrentId, Removing>,
@@ -282,8 +282,7 @@ impl Session {
             listed_trackers: Vec::new(),
             file_filter: IpFilter::default(),
             scheduled: None,
-            web_port: None,
-            web_mappings: Vec::new(),
+            ports: Ports::default(),
             moves: VecDeque::new(),
             removing: HashMap::new(),
             saves_outstanding: 0,

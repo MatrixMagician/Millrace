@@ -1035,6 +1035,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mr-http"
+version = "0.1.0"
+dependencies = [
+ "arc-swap",
+ "flate2",
+ "hyper",
+ "hyper-util",
+ "memchr",
+ "mr-config",
+ "percent-encoding",
+ "socket2",
+ "tokio",
+ "tokio-rustls",
+]
+
+[[package]]
 name = "mr-lt-sys"
 version = "0.1.0"
 dependencies = [
@@ -1090,11 +1106,10 @@ dependencies = [
  "flate2",
  "httpdate",
  "hyper",
- "hyper-util",
- "memchr",
  "mr-config",
  "mr-core",
  "mr-engine",
+ "mr-http",
  "mr-net",
  "mr-swarm",
  "nix",
@@ -1106,7 +1121,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "socket2",
  "subtle",
  "tempfile",
  "thiserror",
