@@ -8,7 +8,8 @@ A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 
 - `mr-config`, which reads and writes the settings file format
 - `mr-lt-sys` and `mr-engine`, the bridge to libtorrent 2.0.10+ and 2.1
 - `mr-core`, the torrent session, and `mr-app` with `millrace-nox`, the program around it
-- `mr-webapi`, the Web API and the WebUI, and `mr-net`, which downloads over HTTP
+- `mr-webapi`, the Web API and the WebUI, and `mr-http`, the HTTP server under it and the embedded tracker
+- `mr-net`, which downloads over HTTP and sends notification mail
 - `mr-parity`, which compares the Web API with recorded answers of qBittorrent
 - `mr-swarm`, a BitTorrent swarm on the loopback interface for tests
 

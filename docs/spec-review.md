@@ -71,9 +71,9 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 
 These features have settings that Millrace reads, corrects and returns as upstream does, but that have no effect yet:
 
-- watched folders, programs that run when a torrent is added or finished, notification mail and `app/sendTestEmail` (M4)
+- watched folders, programs that run when a torrent is added or finished (M4)
 - dynamic DNS, countries and host names of peers (M4)
-- the embedded tracker and the forwarding of its port, the torrent creator (M4)
+- the torrent creator (M4)
 - RSS (M5), search (M6) and plugins (M7)
 
 A change to the settings of the log file takes effect with the next start. Upstream applies it at once. Upstream also announces again after the computer wakes up, which Millrace does not do yet.
