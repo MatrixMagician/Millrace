@@ -1,0 +1,8 @@
+{
+  "about": "No room for any task.",
+  "settings": {"TorrentCreator/Manager/MaxTasks": "0"},
+  "steps": [
+    {"do": "POST torrentcreator/addTask", "form": {"sourcePath": "{profile}/content/single.bin"}},
+    {"do": "GET torrentcreator/status"}
+  ]
+}

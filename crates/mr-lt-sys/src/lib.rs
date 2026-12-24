@@ -369,6 +369,7 @@ pub mod ffi {
         /// Relative to `CreateRequest::parent_path`.
         path: String,
         size: i64,
+        is_executable: bool,
     }
 
     #[derive(Clone, Debug)]

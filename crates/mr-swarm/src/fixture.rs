@@ -61,7 +61,8 @@ impl Fixture {
             fs::create_dir_all(path.parent().context("a fixture path has a parent")?)?;
             fs::write(path, bytes)?;
         }
-        let files = self.files.iter().map(|(path, size)| NewFile { path: (*path).to_owned(), size: *size as i64 });
+        let file = |path: &str, size| NewFile { path: path.to_owned(), size, is_executable: false };
+        let files = self.files.iter().map(|(path, size)| file(path, *size as i64));
         let request = CreateRequest {
             parent_path: root.to_str().context("non-UTF-8 path")?.to_owned(),
             files: files.collect(),

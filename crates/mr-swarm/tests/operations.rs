@@ -368,7 +368,7 @@ fn torrent_creation_can_be_cancelled_and_reports_missing_files() -> Result<()> {
     let root = tempfile::tempdir()?;
     let mut request = CreateRequest {
         parent_path: root.path().to_str().expect("a UTF-8 path").to_owned(),
-        files: vec![NewFile { path: "data".to_owned(), size: 100_000 }],
+        files: vec![NewFile { path: "data".to_owned(), size: 100_000, is_executable: false }],
         piece_size: 16384,
         format: TorrentFormat::V1,
         trackers: vec![],
@@ -385,8 +385,13 @@ fn torrent_creation_can_be_cancelled_and_reports_missing_files() -> Result<()> {
     assert_eq!(created.piece_size, 16384);
     let metadata = AddParams::from_torrent(&created.data, LIMITS)?.metadata().expect("metadata").describe()?;
     assert_eq!((metadata.num_pieces, metadata.total_size), (7, 100_000));
+    let refusal = |request: &CreateRequest| create_torrent(request, |_, _| true).unwrap_err().to_string();
+    for size in [-1, -16384, 1000, 1 << 28] {
+        request.piece_size = size;
+        assert_eq!(refusal(&request), "invalid piece size [libtorrent:48]", "{size}");
+    }
     request.files.clear();
-    assert_eq!(create_torrent(&request, |_, _| true).unwrap_err().to_string(), "no files");
+    assert_eq!(refusal(&request), "no files in torrent [libtorrent:16]");
     Ok(())
 }
 
@@ -397,7 +402,7 @@ fn cancelling_a_creation_waits_for_the_running_hashes() -> Result<()> {
     fs::write(root.path().join("data"), vec![1; 32 << 20])?;
     let request = CreateRequest {
         parent_path: root.path().to_str().expect("a UTF-8 path").to_owned(),
-        files: vec![NewFile { path: "data".to_owned(), size: 32 << 20 }],
+        files: vec![NewFile { path: "data".to_owned(), size: 32 << 20, is_executable: false }],
         piece_size: 1 << 20,
         format: TorrentFormat::V1,
         trackers: vec![],

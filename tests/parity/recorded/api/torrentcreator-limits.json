@@ -1,0 +1,315 @@
+{
+  "steps": [
+    {
+      "do": "POST torrentcreator/addTask",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{fixtures}/creator/b.txt",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{fixtures}/creator/A.txt",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "comment": "makes the file longer than the limit allows, and then a little more to be on the safe side",
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{fixtures}/creator/sub",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "note": "their order",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "sourcePath": "{fixtures}/creator/sub"
+        },
+        {
+          "sourcePath": "{fixtures}/creator/A.txt"
+        },
+        {
+          "sourcePath": "{fixtures}/creator/b.txt"
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "one too many",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{fixtures}/creator",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "note": "which one is gone",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "sourcePath": "{fixtures}/creator"
+        },
+        {
+          "sourcePath": "{fixtures}/creator/A.txt"
+        },
+        {
+          "sourcePath": "{fixtures}/creator/b.txt"
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "v1",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{fixtures}/creator/b.txt",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "note": "which one is gone",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "v1",
+          "sourcePath": "{fixtures}/creator/b.txt"
+        },
+        {
+          "format": "hybrid",
+          "sourcePath": "{fixtures}/creator/A.txt"
+        },
+        {
+          "format": "hybrid",
+          "sourcePath": "{fixtures}/creator/b.txt"
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "a file above the limit",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{fixtures}/creator",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "torrentFilePath": "{profile}/large.torrent",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "note": "too large",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "File size exceeds limit. File: \"{profile}/large.torrent\". File size: <digits>. Size limit: 300"
+    }
+  ]
+}

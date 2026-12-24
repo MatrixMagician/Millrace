@@ -6,6 +6,7 @@ mod log;
 mod parse;
 mod serialize;
 mod sync;
+mod torrentcreator;
 mod torrents;
 mod transfer;
 
@@ -13,7 +14,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use mr_config::Utf8PathBuf;
-use mr_core::Session;
+use mr_core::{Session, TorrentCreator};
 use mr_http::Form;
 use serde_json::Value;
 
@@ -24,10 +25,16 @@ pub use clientdata::ClientData;
 /// What every controller can reach. One per server.
 pub struct Context {
     pub config: Arc<WebConfig>,
-    pub client_data: ClientData,
+    client_data: ClientData,
+    creator: TorrentCreator,
 }
 
 impl Context {
+    pub fn new(config: Arc<WebConfig>) -> Self {
+        let creator = TorrentCreator::new(config.core.clone(), &config.settings);
+        Self { config, client_data: ClientData::default(), creator }
+    }
+
     /// Runs a command on the session. It fails only while the program ends.
     async fn call<T: Send + 'static>(
         &self,
@@ -260,6 +267,7 @@ pub async fn run(
         "clientdata" => clientdata::run(action, context, request).await,
         "log" => log::run(action, context, request),
         "sync" => sync::run(action, context, session, request).await,
+        "torrentcreator" => torrentcreator::run(action, context, request).await,
         "torrents" => torrents::run(action, context, session, request).await,
         "transfer" => transfer::run(action, context, request).await,
         _ => return None,

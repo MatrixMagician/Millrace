@@ -1,0 +1,882 @@
+{
+  "steps": [
+    {
+      "do": "GET torrentcreator/status",
+      "note": "no tasks",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "no path",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: sourcePath"
+    },
+    {
+      "do": "GET torrentcreator/addTask",
+      "note": "only POST",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET torrentcreator/deleteTask",
+      "note": "only POST",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "POST torrentcreator/deleteTask",
+      "note": "no task",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: taskID"
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "note": "no task",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: taskID"
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "note": "unknown",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "note": "unknown",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "POST torrentcreator/deleteTask",
+      "note": "unknown",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET torrentcreator/nothing",
+      "note": "unknown action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Endpoint does not exist"
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "only a path, so it seeds",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"single.bin.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "3a0c40a5bac05b546027e3519cfcb2f05b6f416fda8208c046560042ce904bab",
+        "size": 5038
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "it seeds",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "auto_tmm": false,
+          "download_path": "",
+          "hash": "02b92fd3be52da5f65057453451c2dd316e922f9",
+          "infohash_v1": "933910c545f64885c538e7cdd1d075899bb13bca",
+          "infohash_v2": "02b92fd3be52da5f65057453451c2dd316e922f9aa70e381b54975ca7ef5409e",
+          "name": "single.bin",
+          "progress": 1,
+          "save_path": "{profile}/content",
+          "state": "stalledUP",
+          "total_size": 1500000,
+          "trackers_count": 0
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "the same again",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "note": "it seeds already",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Failed to start seeding.",
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 0,
+          "private": false,
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Failed",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "note": "of a failed task",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Torrent creation failed."
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "everything",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "comment": "a ü comment",
+          "format": "v1",
+          "ignoreDotfiles": false,
+          "pieceSize": 32768,
+          "private": true,
+          "source": "a source",
+          "sourcePath": "{profile}/content/multi",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "torrentFilePath": "{profile}/new/folder/all.torrent",
+          "trackers": [
+            "http://a.example/announce",
+            "http://b.example/announce?x=|",
+            " http://c.example/ ",
+            "",
+            "udp://d.example:1"
+          ],
+          "urlSeeds": [
+            "http://e.example/",
+            "",
+            " http://f.example/ü "
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"multi.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDg6YW5ub3VuY2UyNTpodHRwOi8vYS5leGFtcGxlL2Fubm91bmNlMTM6YW5ub3VuY2UtbGlzdGxsMjU6aHR0cDovL2EuZXhhbXBsZS9hbm5vdW5jZTI5Omh0dHA6Ly9iLmV4YW1wbGUvYW5ub3VuY2U/eD18MTc6aHR0cDovL2MuZXhhbXBsZS9lbDE3OnVkcDovL2QuZXhhbXBsZToxZWU3OmNvbW1lbnQxMjphIMO8IGNvbW1lbnQ0OmluZm9kNTpmaWxlc2xkNjpsZW5ndGhpNzAwMDAxZTQ6cGF0aGw1OmEuYmluZWVkNjpsZW5ndGhpMGU0OnBhdGhsNTplbXB0eWVlZDY6bGVuZ3RoaTFlNDpwYXRobDM6b25lZWVkNjpsZW5ndGhpNDAwMDBlNDpwYXRobDU6ei5iaW5lZWQ2Omxlbmd0aGkzMDAwMDBlNDpwYXRobDM6c3ViOTrDqeS4rS5iaW5lZWU0Om5hbWU1Om11bHRpMTI6cGllY2UgbGVuZ3RoaTMyNzY4ZTY6cGllY2VzNjQwOmCJcj/GeMdDgo4fD2NawuMGxQKWNuw5QM9682bTMVE6nOgmyiTFVjEpCLQUqBferWZ+trmhz6HVkDS1OJ+tBQdjllolZsVcOsbBhOb8wobTngt4XAMsq1mO6B1QckjTAADn5kxfI2J2AP+9a7xtpn5uknX96fsyFmDh6d4JPoq6Hq1aj8znesSid7JMLxzqh9Y0cNo2lnOrca0SSFoS0O4XyekSXDXQJu+zWQJxqcjJCTem5WeFv9fgUdwKt+1an5c3O7M1PAEFykBEPf8rt+xk01mVLEcCmQj/MFucnzbCIlDBzuZGvOJ4Ne4i+OqpuudgO+IexkwAdeHYV3uKz8ZlpmbdZabxkKwxMAVFBG32Y46kJaYqheWMQFuWwV2K9mNLeyGbYPWbikiYaTPiaNQNfDGNhJ3UnPosYu9EA/FLViTYFjVIk51A8iYbveiuELdpvsuhe1XpETJKJzb3iEYINPyX9uzGKGhGLsGArVjqyErl/qoDgNDcCLyldVDBlGVjJU9PHbUdNuVrojzUUpqlrDAzZe6vWEZ8mqgPrKVr0lm4g3wrs6A4KyemHFa8gb83mJX5kdB4LVMkmpXxOcBril+BJ6vwA5M9SfFvsNu0Z9NT7/QG53Op8MtE8kNNfDUbBZ7NyeOhN0Q4q0sV98eNx5V66ZwgXxvmmbGB1GYccB5PIz+VdOFSL9dzkrjuUxMyCsJ2TaFpl3Au4AsKGoZhXx4jVVchYERTDXLt3iOqqt4G9lH7+VWunVY0ksFZCD31/esTX6xtSvmaIktGtgYtnwiq3acLMvuLFXmk2kNDKYfH57d2QCD0iIwfakLM1Q94SSy3/DSzLiJalM+GqSs3OnByaXZhdGVpMWU2OnNvdXJjZTg6YSBzb3VyY2VlODp1cmwtbGlzdGwxNzpodHRwOi8vZS5leGFtcGxlLzE5Omh0dHA6Ly9mLmV4YW1wbGUvw7xlZQ=="
+      }
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "the file is there",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/new/folder/all.torrent"
+      ]
+    },
+    {
+      "do": "GET torrents/count",
+      "note": "a named file does not seed by default",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "1"
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "v2 without hidden files",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "v2",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{fixtures}/creator",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"creator.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDQ6aW5mb2Q5OmZpbGUgdHJlZWQ3Oi5oaWRkZW5kMzpzdWJkODpkZWVwLnR4dGQwOmQ2Omxlbmd0aGkzNmUxMTpwaWVjZXMgcm9vdDMyOsMS0FlJx6bA0UzrI+JSI/1ZoPKv1tjLHH+jRO3WScQmZWVlZTU6QS50eHRkMDpkNjpsZW5ndGhpMjFlMTE6cGllY2VzIHJvb3QzMjqlxmZZlPD3Qc10svobjyzcTQS5h4iVkMptihi1tlScb2VlNTpiLnR4dGQwOmQ2Omxlbmd0aGkyMWUxMTpwaWVjZXMgcm9vdDMyOju7XpG7ICfGrULZFugsNGLtjymtSetL2PX7evTcqrBcZWUzOnN1YmQ1OmMudHh0ZDA6ZDY6bGVuZ3RoaTI1ZTExOnBpZWNlcyByb290MzI6Vd9Ia4Q4YPQLDHFH+K2s6sRRjXz9iJWUPidzKJMgTeRlZWVlMTI6bWV0YSB2ZXJzaW9uaTJlNDpuYW1lNzpjcmVhdG9yMTI6cGllY2UgbGVuZ3RoaTE2Mzg0ZWUxMjpwaWVjZSBsYXllcnNkZWU="
+      }
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "v1 with hidden files",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "v1",
+          "ignoreDotfiles": false,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{fixtures}/creator",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"creator.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "base64": "ZDQ6aW5mb2Q1OmZpbGVzbGQ2Omxlbmd0aGkyN2U0OnBhdGhsMTE6LmhpZGRlbi50eHRlZWQ2Omxlbmd0aGkyMWU0OnBhdGhsNTpBLnR4dGVlZDY6bGVuZ3RoaTIxZTQ6cGF0aGw1OmIudHh0ZWVkNjpsZW5ndGhpMzRlNDpwYXRobDc6LmhpZGRlbjEwOmluc2lkZS50eHRlZWQ2Omxlbmd0aGkzNmU0OnBhdGhsNzouaGlkZGVuMzpzdWI4OmRlZXAudHh0ZWVkNjpsZW5ndGhpMjVlNDpwYXRobDM6c3ViNTpjLnR4dGVlZTQ6bmFtZTc6Y3JlYXRvcjEyOnBpZWNlIGxlbmd0aGkxNjM4NGU2OnBpZWNlczIwOogTjpGUL0l6UhiE2O4id73pakKCZWU="
+      }
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "values that mean nothing",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 16384,
+          "private": false,
+          "sourcePath": "{profile}/content/multi",
+          "status": "Finished",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "torrentFilePath": "{profile}/new/nonsense",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "status": 200,
+      "headers": {
+        "content-disposition": "attachment; filename=\"multi.torrent\"",
+        "content-type": "application/x-bittorrent",
+        "standard headers": true
+      },
+      "body": {
+        "sha256": "a501392c1d689b801053c59ecd8c73c017b514e7ac3bcf6aff7ac4795efa7dcf",
+        "size": 4316
+      }
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "a hidden file alone",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Create new torrent file failed. Reason: All files have been filtered out by 'Ignore dotfiles' option.",
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 0,
+          "private": false,
+          "sourcePath": "{fixtures}/creator/.hidden.txt",
+          "status": "Failed",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "nothing there",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Create new torrent file failed. Reason: All files have been filtered out by 'Ignore dotfiles' option.",
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 0,
+          "private": false,
+          "sourcePath": "{profile}/nothing",
+          "status": "Failed",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "nothing there",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Create new torrent file failed. Reason: no files in torrent [libtorrent:16].",
+          "format": "hybrid",
+          "ignoreDotfiles": false,
+          "pieceSize": 0,
+          "private": false,
+          "sourcePath": "{profile}/nothing",
+          "status": "Failed",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "an empty file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Create new torrent file failed. Reason: invalid length of torrent [libtorrent:9].",
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 0,
+          "private": false,
+          "sourcePath": "{profile}/content/multi/empty",
+          "status": "Failed",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "an odd piece size",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Create new torrent file failed. Reason: invalid piece size [libtorrent:48].",
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 50000,
+          "private": false,
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Failed",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "a folder in place of the file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Create new torrent file failed. Reason: Filename refers to a directory.",
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 0,
+          "private": false,
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Failed",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "torrentFilePath": "{profile}/new/folder",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/addTask",
+      "note": "a file in place of the folder",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "taskID": "<text>"
+      }
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Create new torrent file failed. Reason: Not a directory.",
+          "format": "hybrid",
+          "ignoreDotfiles": true,
+          "pieceSize": 0,
+          "private": false,
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Failed",
+          "taskID": "<text>",
+          "timeAdded": "<time>",
+          "timeFinished": "<time>",
+          "timeStarted": "<time>",
+          "torrentFilePath": "{profile}/content/single.bin/x",
+          "trackers": [
+            ""
+          ],
+          "urlSeeds": [
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "do": "GET torrentcreator/status",
+      "note": "all of them",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "errorMessage": "Create new torrent file failed. Reason: Not a directory.",
+          "format": "hybrid",
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Failed",
+          "torrentFilePath": "{profile}/content/single.bin/x"
+        },
+        {
+          "errorMessage": "Create new torrent file failed. Reason: Filename refers to a directory.",
+          "format": "hybrid",
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Failed",
+          "torrentFilePath": "{profile}/new/folder"
+        },
+        {
+          "errorMessage": "Create new torrent file failed. Reason: invalid piece size [libtorrent:48].",
+          "format": "hybrid",
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Failed"
+        },
+        {
+          "errorMessage": "Create new torrent file failed. Reason: invalid length of torrent [libtorrent:9].",
+          "format": "hybrid",
+          "sourcePath": "{profile}/content/multi/empty",
+          "status": "Failed"
+        },
+        {
+          "errorMessage": "Create new torrent file failed. Reason: no files in torrent [libtorrent:16].",
+          "format": "hybrid",
+          "sourcePath": "{profile}/nothing",
+          "status": "Failed"
+        },
+        {
+          "errorMessage": "Create new torrent file failed. Reason: All files have been filtered out by 'Ignore dotfiles' option.",
+          "format": "hybrid",
+          "sourcePath": "{profile}/nothing",
+          "status": "Failed"
+        },
+        {
+          "errorMessage": "Create new torrent file failed. Reason: All files have been filtered out by 'Ignore dotfiles' option.",
+          "format": "hybrid",
+          "sourcePath": "{fixtures}/creator/.hidden.txt",
+          "status": "Failed"
+        },
+        {
+          "format": "hybrid",
+          "sourcePath": "{profile}/content/multi",
+          "status": "Finished",
+          "torrentFilePath": "{profile}/new/nonsense"
+        },
+        {
+          "format": "v1",
+          "sourcePath": "{fixtures}/creator",
+          "status": "Finished"
+        },
+        {
+          "format": "v2",
+          "sourcePath": "{fixtures}/creator",
+          "status": "Finished"
+        },
+        {
+          "format": "v1",
+          "sourcePath": "{profile}/content/multi",
+          "status": "Finished",
+          "torrentFilePath": "{profile}/new/folder/all.torrent"
+        },
+        {
+          "errorMessage": "Failed to start seeding.",
+          "format": "hybrid",
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Failed"
+        },
+        {
+          "format": "hybrid",
+          "sourcePath": "{profile}/content/single.bin",
+          "status": "Finished"
+        }
+      ]
+    },
+    {
+      "do": "POST torrentcreator/deleteTask",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrentcreator/torrentFile",
+      "note": "deleted",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "the file stays",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/new/folder/all.torrent"
+      ]
+    }
+  ]
+}
