@@ -4,6 +4,7 @@ mod application;
 mod columns;
 mod compare;
 mod dialogs;
+mod file_tree;
 pub mod icons;
 mod main_window;
 mod sidebar;
@@ -16,6 +17,7 @@ mod transfer_list;
 
 pub use application::{open, run, show_notice};
 pub use columns::Column;
+pub use file_tree::{Check, Contents, Node, Priority};
 pub use main_window::{Command, MainWindow};
 pub use sidebar::Sidebar;
 pub use status_bar::StatusBar;

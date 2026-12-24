@@ -1,0 +1,359 @@
+//! The files of a torrent as a tree of folders. Ported from upstream's `torrentcontentmodel.cpp`,
+//! `torrentcontentmodelfolder.cpp` and the content adaptor in `addnewtorrentdialog.cpp`.
+
+use std::cmp::Ordering;
+use std::collections::HashMap;
+
+use mr_config::{Utf8Path, Utf8PathBuf};
+use mr_core::{ContentLayout, apply_layout, is_valid_file_name, plan_file_rename, plan_folder_rename, root_folder};
+
+use crate::compare::natural;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Priority {
+    /// Of a folder whose files differ.
+    Mixed,
+    Ignored,
+    Normal,
+    High,
+    Maximum,
+}
+
+impl Priority {
+    pub fn from_number(number: u8) -> Self {
+        match number {
+            0 => Self::Ignored,
+            6 => Self::High,
+            7 => Self::Maximum,
+            _ => Self::Normal,
+        }
+    }
+
+    /// `None` for a mixed priority, which no file can have.
+    pub fn number(self) -> Option<u8> {
+        match self {
+            Self::Mixed => None,
+            Self::Ignored => Some(0),
+            Self::Normal => Some(1),
+            Self::High => Some(6),
+            Self::Maximum => Some(7),
+        }
+    }
+
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::Mixed => "Mixed",
+            Self::Ignored => "Do not download",
+            Self::Normal => "Normal",
+            Self::High => "High",
+            Self::Maximum => "Maximum",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Check {
+    Off,
+    Partial,
+    On,
+}
+
+/// A file or a folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Node {
+    pub name: String,
+    pub path: Utf8PathBuf,
+    pub size: i64,
+    pub priority: Priority,
+    /// `None` for a folder.
+    pub file: Option<usize>,
+    pub children: Vec<Node>,
+}
+
+impl Node {
+    fn folder(path: Utf8PathBuf, name: &str, children: Vec<Self>) -> Self {
+        let first = children.first().map_or(Priority::Normal, |child| child.priority);
+        let is_same = children.iter().all(|child| child.priority == first);
+        Self {
+            name: name.to_owned(),
+            path,
+            size: children.iter().map(|child| child.size).sum(),
+            priority: if is_same { first } else { Priority::Mixed },
+            file: None,
+            children,
+        }
+    }
+
+    pub fn is_folder(&self) -> bool {
+        self.file.is_none()
+    }
+
+    pub fn check(&self) -> Check {
+        let is_partial = |child: &Self| matches!(child.priority, Priority::Ignored | Priority::Mixed);
+        match self.priority {
+            Priority::Ignored => Check::Off,
+            Priority::Mixed if self.children.iter().any(is_partial) => Check::Partial,
+            _ => Check::On,
+        }
+    }
+
+    /// Of the file, or of every file below the folder.
+    pub fn files(&self) -> Vec<usize> {
+        let below = self.children.iter().flat_map(Self::files);
+        self.file.into_iter().chain(below).collect()
+    }
+
+    /// A folder stays if its own name matches, or that of anything below it.
+    fn retain(&mut self, is_match: &dyn Fn(&str) -> bool) -> bool {
+        self.children.retain_mut(|child| child.retain(is_match));
+        !self.children.is_empty() || is_match(&self.name)
+    }
+
+    /// Folders come first. Ported from `TorrentContentFilterModel::lessThan`.
+    pub fn by_name(&self, other: &Self) -> Ordering {
+        other.is_folder().cmp(&self.is_folder()).then_with(|| natural(&self.name, &other.name))
+    }
+}
+
+/// The files of a torrent that is not added yet, with what the user changes about them.
+#[derive(Clone, Debug, Default)]
+pub struct Contents {
+    paths: Vec<Utf8PathBuf>,
+    sizes: Vec<i64>,
+    priorities: Vec<Priority>,
+    /// The folder around all files, as the author of the torrent made it.
+    original_root: Option<String>,
+    has_root: bool,
+}
+
+impl Contents {
+    pub fn new(files: impl IntoIterator<Item = (Utf8PathBuf, i64, Priority)>) -> Self {
+        let mut contents = Self::default();
+        for (path, size, priority) in files {
+            contents.paths.push(path);
+            contents.sizes.push(size);
+            contents.priorities.push(priority);
+        }
+        contents.original_root = root_folder(&contents.paths);
+        contents.has_root = contents.original_root.is_some();
+        contents
+    }
+
+    pub fn paths(&self) -> &[Utf8PathBuf] {
+        &self.paths
+    }
+
+    pub fn priorities(&self) -> Vec<u8> {
+        self.priorities.iter().filter_map(|priority| priority.number()).collect()
+    }
+
+    /// Of the files that will be downloaded.
+    pub fn wanted_size(&self) -> i64 {
+        let files = self.sizes.iter().zip(&self.priorities);
+        files.filter(|(_, priority)| **priority != Priority::Ignored).map(|(size, _)| size).sum()
+    }
+
+    pub fn set_priority(&mut self, files: &[usize], priority: Priority) {
+        // A folder can only become mixed through its files.
+        if priority == Priority::Mixed {
+            return;
+        }
+        for file in files {
+            if let Some(current) = self.priorities.get_mut(*file) {
+                *current = priority;
+            }
+        }
+    }
+
+    /// Keeps the new names of files and folders.
+    pub fn apply_layout(&mut self, layout: ContentLayout) {
+        let has_root = match layout {
+            ContentLayout::Original => self.original_root.is_some(),
+            ContentLayout::Subfolder => true,
+            ContentLayout::NoSubfolder => false,
+        };
+        if has_root == self.has_root {
+            return;
+        }
+        self.has_root = has_root;
+        match &self.original_root {
+            Some(root) if has_root => {
+                for path in &mut self.paths {
+                    *path = Utf8Path::new(root).join(&path);
+                }
+            }
+            _ if has_root => apply_layout(ContentLayout::Subfolder, &mut self.paths),
+            _ => apply_layout(ContentLayout::NoSubfolder, &mut self.paths),
+        }
+    }
+
+    /// An error has upstream's text for the user.
+    pub fn rename(&mut self, node: &Node, name: &str) -> Result<(), String> {
+        let name = name.trim();
+        if name == node.name {
+            return Ok(());
+        }
+        if !is_valid_file_name(name) {
+            return Err(format!("The name is invalid: \"{name}\""));
+        }
+        let new = node.path.parent().unwrap_or(Utf8Path::new("")).join(name);
+        let paths = self.paths.iter().map(Utf8PathBuf::as_path);
+        let renames = if node.is_folder() {
+            plan_folder_rename(paths, &node.path, &new)?
+        } else {
+            vec![plan_file_rename(paths, &node.path, &new)?]
+        };
+        for (index, path) in renames {
+            self.paths[index] = path;
+        }
+        Ok(())
+    }
+
+    /// The top of the tree, sorted by name, with what matches.
+    pub fn tree(&self, is_match: &dyn Fn(&str) -> bool) -> Vec<Node> {
+        let files = self.paths.iter().map(|path| path.as_str()).enumerate().collect();
+        let mut nodes = self.nodes(Utf8Path::new(""), files);
+        nodes.retain_mut(|node| node.retain(is_match));
+        nodes
+    }
+
+    /// `files` are paths relative to `folder`.
+    fn nodes(&self, folder: &Utf8Path, files: Vec<(usize, &str)>) -> Vec<Node> {
+        let mut nodes = Vec::new();
+        let mut folders: HashMap<&str, Vec<(usize, &str)>> = HashMap::new();
+        for (index, path) in files {
+            match path.split_once('/') {
+                Some((name, rest)) => folders.entry(name).or_default().push((index, rest)),
+                None => nodes.push(Node {
+                    name: path.to_owned(),
+                    path: folder.join(path),
+                    size: self.sizes[index],
+                    priority: self.priorities[index],
+                    file: Some(index),
+                    children: Vec::new(),
+                }),
+            }
+        }
+        nodes.extend(folders.into_iter().map(|(name, files)| {
+            let path = folder.join(name);
+            let children = self.nodes(&path, files);
+            Node::folder(path, name, children)
+        }));
+        // Names that differ only in case would change places otherwise.
+        nodes.sort_by(|a, b| a.by_name(b).then_with(|| a.name.cmp(&b.name)));
+        nodes
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use mr_core::ContentLayout::{NoSubfolder, Original, Subfolder};
+
+    use super::{Check, Contents, Node, Priority};
+
+    fn contents(files: &[(&str, i64)]) -> Contents {
+        Contents::new(files.iter().map(|(path, size)| ((*path).into(), *size, Priority::Normal)))
+    }
+
+    fn sample() -> Contents {
+        contents(&[("t/b10.txt", 1), ("t/b9.txt", 2), ("t/sub/c.bin", 4), ("t/sub/d.txt", 8), ("t/A.txt", 16)])
+    }
+
+    fn all(contents: &Contents) -> Vec<Node> {
+        contents.tree(&|_| true)
+    }
+
+    /// One line for each node, with two spaces for each folder around it.
+    fn outline(nodes: &[Node], depth: usize) -> Vec<String> {
+        let lines = |node: &Node| {
+            let line = format!("{}{} {}", "  ".repeat(depth), node.name, node.size);
+            [vec![line], outline(&node.children, depth + 1)].concat()
+        };
+        nodes.iter().flat_map(lines).collect()
+    }
+
+    #[test]
+    fn folders_come_first_and_add_up_their_files() {
+        let expected = ["t 31", "  sub 12", "    c.bin 4", "    d.txt 8", "  A.txt 16", "  b9.txt 2", "  b10.txt 1"];
+        assert_eq!(outline(&all(&sample()), 0), expected);
+    }
+
+    #[test]
+    fn a_file_may_have_the_name_of_a_folder() {
+        let nodes = all(&contents(&[("a", 1), ("a/b", 2)]));
+        assert_eq!(nodes.iter().map(Node::is_folder).collect::<Vec<_>>(), [true, false]);
+    }
+
+    #[test]
+    fn a_filter_keeps_the_folders_around_a_match() {
+        let shown = |text: &str| outline(&sample().tree(&|name| name.contains(text)), 0);
+        // The sizes stay those of the whole folder.
+        assert_eq!(shown("c.b"), ["t 31", "  sub 12", "    c.bin 4"]);
+        assert_eq!(shown("sub"), ["t 31", "  sub 12"]);
+        assert!(shown("nothing").is_empty());
+    }
+
+    #[test]
+    fn a_folder_shows_what_its_files_have_in_common() {
+        let mut contents = sample();
+        let state = |contents: &Contents| {
+            let nodes = all(contents);
+            let (top, sub) = (&nodes[0], &nodes[0].children[0]);
+            [(top.priority, top.check()), (sub.priority, sub.check())]
+        };
+        assert_eq!(state(&contents), [(Priority::Normal, Check::On); 2]);
+        contents.set_priority(&[2], Priority::High);
+        assert_eq!(state(&contents), [(Priority::Mixed, Check::Partial), (Priority::Mixed, Check::On)]);
+        contents.set_priority(&[2], Priority::Ignored);
+        assert_eq!(state(&contents), [(Priority::Mixed, Check::Partial); 2]);
+        assert_eq!((contents.wanted_size(), contents.priorities()), (27, vec![1, 1, 0, 1, 1]));
+        contents.set_priority(&all(&contents)[0].files(), Priority::Ignored);
+        assert_eq!(state(&contents), [(Priority::Ignored, Check::Off); 2]);
+        contents.set_priority(&[0], Priority::Mixed);
+        assert_eq!(contents.priorities(), [0; 5]);
+    }
+
+    #[test]
+    fn layouts_come_and_go() {
+        let paths = |contents: &Contents| contents.paths().iter().map(ToString::to_string).collect::<Vec<_>>();
+        let mut with_root = contents(&[("t/a", 1), ("t/b/c", 1)]);
+        with_root.apply_layout(NoSubfolder);
+        assert_eq!(paths(&with_root), ["a", "b/c"]);
+        with_root.apply_layout(Original);
+        assert_eq!(paths(&with_root), ["t/a", "t/b/c"]);
+        with_root.apply_layout(Subfolder);
+        assert_eq!(paths(&with_root), ["t/a", "t/b/c"]);
+
+        let mut single = contents(&[("film.mkv", 1)]);
+        single.apply_layout(Subfolder);
+        assert_eq!(paths(&single), ["film/film.mkv"]);
+        single.apply_layout(Original);
+        assert_eq!(paths(&single), ["film.mkv"]);
+
+        // Only one folder goes, even if all files share the next one too.
+        let mut nested = contents(&[("t/u/a", 1), ("t/u/b", 1)]);
+        nested.apply_layout(NoSubfolder);
+        nested.apply_layout(NoSubfolder);
+        assert_eq!(paths(&nested), ["u/a", "u/b"]);
+    }
+
+    #[test]
+    fn renaming() {
+        let mut contents = sample();
+        let sub = all(&contents)[0].children[0].clone();
+        assert_eq!(contents.rename(&sub, " new "), Ok(()));
+        assert_eq!(contents.paths()[2], "t/new/c.bin");
+        let file = all(&contents)[0].children[1].clone();
+        assert_eq!(contents.rename(&file, "A.txt"), Ok(()));
+        for (name, message) in [
+            ("b9.txt", "The file already exists: 't/b9.txt'."),
+            ("a/b", "The name is invalid: \"a/b\""),
+            ("..", "The name is invalid: \"..\""),
+        ] {
+            assert_eq!(contents.rename(&file, name), Err(message.to_owned()));
+        }
+        assert_eq!(contents.paths()[4], "t/A.txt");
+        assert_eq!(contents.rename(&file, "a.txt"), Ok(()));
+        assert_eq!(contents.paths()[4], "t/a.txt");
+    }
+}
