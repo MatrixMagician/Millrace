@@ -10,6 +10,8 @@ use std::thread::{sleep, spawn};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
+use flate2::Compression;
+use flate2::write::GzEncoder;
 use mr_swarm::{Seed, free_port};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -118,8 +120,12 @@ impl Site {
             let line = lines.next().context("a request has a line")??;
             while !lines.next().context("a request has an end")??.is_empty() {}
             let target = line.split(' ').nth(1).context("a request has a target")?.to_owned();
+            let mut countries = GzEncoder::new(Vec::new(), Compression::default());
+            countries.write_all(include_bytes!("../../mr-net/testdata/countries.mmdb"))?;
+            let countries = countries.finish()?;
             let body: &[u8] = match target.split('/').nth(1) {
                 Some("address_check") => b"<body>Current IP Address: 203.0.113.7</body>",
+                Some("geoip") => &countries,
                 Some("dyndns") => b"good 203.0.113.7",
                 _ => b"",
             };
@@ -243,4 +249,42 @@ fn dynamic_dns_follows_the_settings_and_remembers_the_address() -> Result<()> {
     assert!(settings.contains("[DNSUpdater]\nlastIP=203.0.113.7\nlastUpdateTime="), "{settings}");
     assert!(rig.site.requests.try_recv().is_err());
     Ok(())
+}
+
+#[test]
+fn peers_show_their_country_and_host_name() -> Result<()> {
+    let seed = Seed::start("v1", 16_000)?;
+    let mut rig = Rig::new()?;
+    rig.start("[Network]\nPortForwardingEnabled=false\n")?;
+    let magnet = seed.magnet()?;
+    let hash = &magnet["magnet:?xt=urn:btih:".len()..][..40];
+    rig.post("torrents/add", &format!("urls={}", magnet.replace('&', "%26")))?;
+    // Waits until the only peer has these three fields.
+    let expect = |expected: Value| -> Result<()> {
+        let deadline = Instant::now() + PATIENCE;
+        loop {
+            let answer = rig.request(&format!("GET /api/v2/sync/torrentPeers?hash={hash}"), "")?;
+            let answer: Value = serde_json::from_str(&answer)?;
+            let peers = answer["peers"].as_object().context("no peers")?;
+            let shown =
+                peers.values().next().map(|peer| json!([peer["country_code"], peer["country"], peer["host_name"]]));
+            if shown.as_ref() == Some(&expected) {
+                return Ok(());
+            }
+            ensure!(Instant::now() < deadline, "{shown:?} instead of {expected}\n{}", rig.log());
+            sleep(Duration::from_millis(50));
+        }
+    };
+    expect(json!([null, null, ""]))?;
+    assert!(rig.site.requests.try_recv().is_err());
+
+    rig.set(&json!({"resolve_peer_countries": true, "resolve_peer_host_names": true}))?;
+    expect(json!(["de", "Germany", "localhost"]))?;
+    let request = rig.site.next()?;
+    assert!(request.starts_with("/geoip/dbip-country-lite-") && request.ends_with(".mmdb.gz"), "{request}");
+    rig.wait_for_log("Successfully updated IP geolocation database.")?;
+    assert!(rig.path("millrace/data/GeoDB/dbip-country-lite.mmdb").exists());
+
+    rig.set(&json!({"resolve_peer_countries": false, "resolve_peer_host_names": false}))?;
+    expect(json!([null, null, ""]))
 }

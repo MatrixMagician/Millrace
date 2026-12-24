@@ -2,11 +2,15 @@
 
 mod address;
 mod cookie;
+mod countries;
+mod country_database;
+mod country_names;
 mod dynamic_dns;
 #[cfg(test)]
 mod dynamic_dns_tests;
 mod error;
 mod fetch;
+mod host_names;
 mod jar;
 mod limit;
 mod mail;
@@ -27,6 +31,9 @@ use std::time::Duration;
 use mr_config::SettingsStore;
 
 pub use address::parse_ipv4;
+pub use countries::Countries;
+pub use country_names::country_name;
+pub use host_names::HostNames;
 pub use mail::Mailer;
 pub use report::{Reporter, Severity};
 pub use services::{Services, Sites};

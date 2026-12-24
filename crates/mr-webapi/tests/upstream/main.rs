@@ -103,6 +103,7 @@ impl Instance {
             downloader.clone(),
             log.reporter(),
             Sites::at("http://127.0.0.1:1"),
+            profile.directories.data.clone(),
         ));
         let web = WebUi::start(WebConfig {
             launch_time: 0,

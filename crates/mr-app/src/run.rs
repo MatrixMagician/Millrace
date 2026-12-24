@@ -206,7 +206,13 @@ async fn serve(
         }
     }
     let sites = std::env::var(TEST_SITE).map_or_else(|_| Sites::default(), |server| Sites::at(&server));
-    let services = Arc::new(Services::new(Arc::clone(&settings), downloader.clone(), log.reporter(), sites));
+    let services = Arc::new(Services::new(
+        Arc::clone(&settings),
+        downloader.clone(),
+        log.reporter(),
+        sites,
+        profile.directories.data.clone(),
+    ));
     tokio::spawn(mail::report_finished(core.handle.clone(), Arc::clone(&services), Arc::clone(&log)));
     let handle = core.handle.clone();
     tokio::spawn(async move {

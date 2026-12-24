@@ -15,6 +15,7 @@ mr-app = { path = "../mr-app" }
 
 [dev-dependencies]
 anyhow = "1"
+flate2 = "1"
 mr-config = { path = "../mr-config" }
 mr-engine = { path = "../mr-engine" }
 mr-parity = { path = "../mr-parity" }
