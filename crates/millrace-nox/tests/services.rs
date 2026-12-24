@@ -288,3 +288,45 @@ fn peers_show_their_country_and_host_name() -> Result<()> {
     rig.set(&json!({"resolve_peer_countries": false, "resolve_peer_host_names": false}))?;
     expect(json!([null, null, ""]))
 }
+
+#[test]
+fn the_log_file_follows_the_settings_at_once() -> Result<()> {
+    let mut rig = Rig::new()?;
+    rig.start("")?;
+    let started = "WebUI: Now listening";
+    let count = |text: &str, part: &str| text.matches(part).count();
+
+    // Another folder gets only what comes from now on.
+    let moved = rig.path("moved");
+    rig.set(&json!({"file_log_path": moved}))?;
+    let old = rig.log();
+    rig.post("rss/addFeed", "url=http://127.0.0.1:1/&path=feed")?;
+    rig.post("rss/refreshItem", "itemPath=feed")?;
+    let read_moved = || fs::read_to_string(moved.join("millrace.log")).unwrap_or_default();
+    let failed = "Failed to download RSS feed";
+    let deadline = Instant::now() + PATIENCE;
+    while !read_moved().contains(failed) {
+        ensure!(Instant::now() < deadline, "nothing in the new folder: {}", read_moved());
+        sleep(Duration::from_millis(10));
+    }
+    assert_eq!(count(&read_moved(), started), 0);
+    assert_eq!(rig.log(), old);
+
+    // Switched on again, the file gets every message since the start.
+    rig.set(&json!({"file_log_enabled": false}))?;
+    let before = read_moved();
+    rig.set(&json!({"file_log_enabled": true, "file_log_backup_enabled": false}))?;
+    let after = read_moved();
+    let added = after.strip_prefix(before.as_str()).context("the file only grows")?;
+    assert_eq!((count(added, started), count(added, failed)), (1, 1), "{added}");
+
+    // Every message is longer than the smallest size allows.
+    rig.set(&json!({"file_log_max_size": 1, "file_log_backup_enabled": true}))?;
+    rig.post("rss/refreshItem", "itemPath=feed")?;
+    let deadline = Instant::now() + PATIENCE;
+    while !moved.join("millrace.log.bak").exists() {
+        ensure!(Instant::now() < deadline, "the full file is still in use");
+        sleep(Duration::from_millis(10));
+    }
+    Ok(())
+}

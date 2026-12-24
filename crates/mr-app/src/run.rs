@@ -1,6 +1,6 @@
 use std::io::{self, BufRead, IsTerminal, stdin, stdout};
 use std::process::ExitCode;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
@@ -14,7 +14,7 @@ use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::mpsc;
 
 use crate::UPSTREAM_VERSION;
-use crate::file_log::FileLog;
+use crate::file_log::LogFile;
 use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
@@ -144,29 +144,6 @@ fn raise_file_limit() {
     }
 }
 
-fn open_log(settings: &SettingsStore, profile: &Profile) -> Arc<Log> {
-    match FileLog::open(settings, profile) {
-        Ok(Some(file)) => {
-            let file = Mutex::new(file);
-            Arc::new(Log::with_listener(move |message| {
-                let mut file = file.lock().unwrap_or_else(PoisonError::into_inner);
-                if let Err(error) = file.write(message) {
-                    eprintln!("cannot write the log file: {error}");
-                }
-            }))
-        }
-        Ok(None) => Arc::default(),
-        Err(error) => {
-            let log = Log::default();
-            let text = format!(
-                "An error occurred while trying to open the log file. Logging to file is disabled. Error: \"{error}\"."
-            );
-            log.add(LogKind::Critical, text);
-            Arc::new(log)
-        }
-    }
-}
-
 async fn serve(
     options: &Options,
     profile: Profile,
@@ -178,7 +155,10 @@ async fn serve(
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let profile = Arc::new(profile);
-    let log = open_log(&settings, &profile);
+    let log_file = Arc::new(LogFile::new(Arc::clone(&settings), &profile));
+    let listener_file = Arc::clone(&log_file);
+    let log = Arc::new(Log::with_listener(move |message| listener_file.write(message)));
+    log_file.apply_settings(&log);
     log.add(LogKind::Normal, format!("Millrace v{VERSION} started. Process ID: {}", std::process::id()));
     log.add(LogKind::Info, format!("Using config directory: {}", profile.directories.config));
     for (kind, text) in notes {
@@ -242,6 +222,7 @@ async fn serve(
         downloader,
         services: Arc::clone(&services),
         rss: rss.clone(),
+        log_file,
         launch_time,
         quit,
     };

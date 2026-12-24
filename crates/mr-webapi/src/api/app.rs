@@ -99,6 +99,7 @@ async fn set_preferences(context: &Context, request: &Request) -> Result {
     };
     context.call(apply).await?;
     context.config.rss.apply_settings();
+    (context.config.apply_log_settings)();
     outcome?;
     save(&context.config).await?;
     Ok(String::new().into())

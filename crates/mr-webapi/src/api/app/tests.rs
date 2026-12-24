@@ -429,6 +429,7 @@ impl Live {
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
             launch_time: 1_700_000_000,
+            apply_log_settings: Box::new(|| ()),
             shut_down: Box::new(move || stop.store(true, Ordering::SeqCst)),
             temporary_password: None,
         };

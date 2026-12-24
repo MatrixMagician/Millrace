@@ -87,6 +87,7 @@ impl Rig {
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
             launch_time: 0,
+            apply_log_settings: Box::new(|| ()),
             shut_down: Box::new(|| ()),
             temporary_password: None,
         };

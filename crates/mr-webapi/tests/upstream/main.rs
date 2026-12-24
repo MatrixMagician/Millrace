@@ -125,6 +125,7 @@ impl Instance {
             rss,
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
+            apply_log_settings: Box::new(|| ()),
             shut_down: Box::new(|| ()),
             temporary_password: Some("temporary".to_owned()),
         })

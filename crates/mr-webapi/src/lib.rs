@@ -40,6 +40,8 @@ pub struct WebConfig {
     pub upstream_api_version: &'static str,
     /// Seconds since the Unix epoch.
     pub launch_time: u64,
+    /// Makes the log file follow the settings.
+    pub apply_log_settings: Box<dyn Fn() + Send + Sync>,
     /// Ends the program in an orderly way.
     pub shut_down: Box<dyn Fn() + Send + Sync>,
     /// Used while the settings hold no password.
