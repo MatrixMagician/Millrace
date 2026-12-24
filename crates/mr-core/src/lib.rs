@@ -11,6 +11,7 @@ mod categories;
 mod category;
 mod content;
 mod embedded_tracker;
+mod filter;
 mod filter_file;
 mod id;
 mod log;
@@ -36,6 +37,7 @@ pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity};
 pub use categories::{Categories, DefaultPaths};
 pub use category::{CategoryOptions, DownloadPathOption};
 pub use content::{ExcludedNames, FoundFiles};
+pub use filter::{AnnounceProblem, StatusFilter, TorrentFilter, tracker_host};
 pub use id::TorrentId;
 pub use log::{Log, LogKind, LogMessage, LoggedPeer};
 pub use params::{

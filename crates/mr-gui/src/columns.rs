@@ -395,3 +395,80 @@ fn status_text(torrent: &TorrentView) -> String {
     };
     text.to_owned()
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+    use std::sync::Arc;
+
+    use mr_core::{MAX_ETA, TorrentState, TorrentView};
+
+    use super::Column;
+    use crate::testing::torrent;
+
+    fn text(column: Column, change: impl FnOnce(&mut TorrentView)) -> String {
+        let mut torrent = torrent();
+        change(&mut torrent);
+        column.text(&torrent).replace('\u{a0}', " ")
+    }
+
+    /// The expected texts follow from `TransferListModel::displayValue`.
+    #[test]
+    fn texts() {
+        use Column as C;
+        type Change = fn(&mut TorrentView);
+        let rows: &[(Column, Change, &str)] = &[
+            (C::QueuePosition, |t| t.status.queue_position = 0, "1"),
+            (C::QueuePosition, |t| t.status.queue_position = -1, "*"),
+            (C::Progress, |t| t.progress = 0.99999, "99.9%"),
+            (C::Progress, |t| t.progress = 1.0, "100%"),
+            (C::Status, |t| t.state = TorrentState::StoppedUploading, "Completed"),
+            (C::Status, |t| (t.state, t.error) = (TorrentState::Error, Some("disk".to_owned())), "Errored: disk"),
+            (C::Seeds, |t| (t.status.num_seeds, t.status.num_complete, t.status.list_seeds) = (1, -1, 7), "1 (7)"),
+            (C::Seeds, |t| (t.status.num_seeds, t.status.num_complete, t.status.list_seeds) = (1, 5, 7), "1 (5)"),
+            (C::Peers, |t| (t.status.num_peers, t.status.num_seeds, t.status.num_incomplete) = (5, 2, 9), "3 (9)"),
+            (C::DownSpeed, |t| t.status.download_payload_rate = 1536, "1.5 KiB/s"),
+            (C::Eta, |t| t.eta = MAX_ETA, "∞"),
+            (C::Eta, |t| t.eta = 3660, "1h 1m"),
+            (C::Ratio, |t| (t.status.all_time_upload, t.status.all_time_download) = (5, 0), "∞"),
+            (C::Ratio, |t| (t.status.all_time_upload, t.status.all_time_download) = (199, 100), "1.99"),
+            (C::RatioLimit, |t| t.effective_share_limits.ratio = -1.0, "∞"),
+            (C::DownLimit, |t| t.download_limit = 0, "∞"),
+            (C::UpLimit, |t| t.upload_limit = 1024, "1.0 KiB/s"),
+            (C::TimeActive, |t| t.status.active_seconds = 60, "1m"),
+            (C::TimeActive, |t| (t.status.active_seconds, t.status.finished_seconds) = (120, 60), "2m (seeded for 1m)"),
+            (C::LastActivity, |_| (), "∞"),
+            (C::Availability, |t| t.status.distributed_copies = -1.0, "N/A"),
+            (C::Availability, |t| t.status.distributed_copies = 1.5, "1.500"),
+            (C::InfoHashV2, |_| (), "N/A"),
+            (C::Private, |_| (), "N/A"),
+            (C::TotalSize, |_| (), "Unknown"),
+            (C::Remaining, |t| (t.status.total_wanted, t.status.total_wanted_done) = (3072, 1024), "2.0 KiB"),
+            (C::CompletedOn, |t| t.status.completed_time = 0, ""),
+        ];
+        for (column, change, expected) in rows {
+            assert_eq!(text(*column, change), *expected, "{column:?}");
+        }
+    }
+
+    #[test]
+    fn order() {
+        let compare = |column: Column, left: fn(&mut TorrentView), right: fn(&mut TorrentView)| {
+            let (mut a, mut b) = (torrent(), torrent());
+            left(&mut a);
+            right(&mut b);
+            column.compare(&a, &b)
+        };
+        assert_eq!(compare(Column::Name, |t| t.name = "a10".into(), |t| t.name = "A9".into()), Greater);
+        // Unknown values come after known ones.
+        assert_eq!(compare(Column::QueuePosition, |t| t.status.queue_position = -1, |_| ()), Greater);
+        assert_eq!(compare(Column::AddedOn, |t| t.status.added_time = 0, |t| t.status.added_time = 5), Greater);
+        // The total decides between equal numbers of connected seeds.
+        assert_eq!(compare(Column::Seeds, |t| t.status.num_complete = 1, |t| t.status.num_complete = 2), Less);
+        assert_eq!(compare(Column::Tags, |_| (), |t| t.tags.extend(mr_core::Tag::new("x"))), Less);
+        let torrent = Arc::new(torrent());
+        for column in Column::ALL {
+            assert_eq!(column.compare(&torrent, &torrent), Equal, "{column:?}");
+        }
+    }
+}

@@ -2,6 +2,8 @@
 
 mod columns;
 mod compare;
+#[cfg(test)]
+mod testing;
 mod transfer_list;
 
 pub use columns::Column;
