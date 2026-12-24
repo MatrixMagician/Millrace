@@ -10,7 +10,7 @@ use walkdir::WalkDir;
 use crate::upstream::repo_root;
 
 /// Upstream directories the build consumes. `src/lang` (38 MB) joins when `mr-i18n` needs it.
-const ASSETS: &[&str] = &["src/webui/www", "src/searchengine/nova3", "test/testdata"];
+const ASSETS: &[&str] = &["src/icons", "src/webui/www", "src/searchengine/nova3", "test/testdata"];
 
 type Files = BTreeMap<PathBuf, Vec<u8>>;
 
