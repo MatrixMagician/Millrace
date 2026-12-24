@@ -104,18 +104,33 @@ impl Session {
 
     pub fn toggle_sequential_download(&mut self, id: TorrentId) -> bool {
         let Some(slot) = self.slot(id) else { return false };
-        let enabled = !self.torrents[&slot].flags().contains(TorrentFlags::SEQUENTIAL_DOWNLOAD);
+        let is_enabled = self.torrents[&slot].flags().contains(TorrentFlags::SEQUENTIAL_DOWNLOAD);
+        self.set_sequential_download(id, !is_enabled)
+    }
+
+    pub fn set_sequential_download(&mut self, id: TorrentId, enabled: bool) -> bool {
+        let Some(slot) = self.slot(id) else { return false };
         self.set_engine_flag(slot, TorrentFlags::SEQUENTIAL_DOWNLOAD, enabled);
         self.edit(id, |torrent| {
-            torrent.status.flags ^= TorrentFlags::SEQUENTIAL_DOWNLOAD.bits();
+            let mut flags = torrent.flags();
+            flags.set(TorrentFlags::SEQUENTIAL_DOWNLOAD, enabled);
+            torrent.status.flags = flags.bits();
             true
         })
     }
 
     pub fn toggle_first_last_piece_priority(&mut self, id: TorrentId) -> bool {
         let Some(slot) = self.slot(id) else { return false };
+        self.set_first_last_piece_priority(id, !self.torrents[&slot].first_last_piece_priority)
+    }
+
+    pub fn set_first_last_piece_priority(&mut self, id: TorrentId, enabled: bool) -> bool {
+        let Some(slot) = self.slot(id) else { return false };
+        if self.torrents[&slot].first_last_piece_priority == enabled {
+            return true;
+        }
         self.edit(id, |torrent| {
-            torrent.first_last_piece_priority = !torrent.first_last_piece_priority;
+            torrent.first_last_piece_priority = enabled;
             true
         });
         self.apply_piece_priorities(slot);
