@@ -238,6 +238,8 @@ pub struct Session {
     restored: bool,
     skipped_ids: HashSet<TorrentId>,
     recovered_categories: HashSet<String>,
+    /// The profile is from before qBittorrent 4.4, where torrents had no download path of their own.
+    lacks_download_paths: bool,
 
     pub(crate) events: Vec<Event>,
     pub(crate) jobs: Vec<Job>,
@@ -293,6 +295,7 @@ impl Session {
             restored: false,
             skipped_ids: HashSet::new(),
             recovered_categories: HashSet::new(),
+            lacks_download_paths: false,
             events: Vec::new(),
             jobs: Vec::new(),
             dirty: BTreeSet::new(),
@@ -499,7 +502,11 @@ impl Session {
         let path = self.categories_path();
         let text = match fs::read_to_string(&path) {
             Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                self.lacks_download_paths = true;
+                self.categories = Arc::new(Categories::from_save_paths(self.settings.old_categories()));
+                return self.store_categories();
+            }
             Err(error) => return self.log.add(LogKind::Warning, format!("Failed to load Categories. {error}")),
         };
         match serde_json::from_str(&text) {
@@ -645,6 +652,12 @@ impl Session {
         } else {
             let text = format!("Failed to resume torrent: inconsistent torrent ID is detected. Torrent: \"{id}\"");
             return self.log.add(LogKind::Warning, text);
+        }
+        // As in upstream, not together with a move between the stores.
+        let defaults = &self.applied.paths;
+        if !is_outdated && self.lacks_download_paths && defaults.download_enabled && !params.auto_tmm {
+            params.download_path.clone_from(&defaults.download);
+            is_outdated = true;
         }
         if is_outdated {
             self.store.store(id, params.clone());

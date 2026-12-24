@@ -4,7 +4,7 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use mr_config::{Setting, SettingsStore, Utf8PathBuf};
+use mr_config::{Setting, SettingsStore, Utf8PathBuf, Value, Variant, clean_path};
 use mr_engine::{DiskIo, EngineSettings, LoadLimits, SessionOptions, SettingValue, TrackerSpec, has_setting, versions};
 
 use crate::categories::DefaultPaths;
@@ -176,6 +176,14 @@ impl SessionSettings {
 
     pub fn tags(&self) -> Vec<String> {
         self.store.get(key!("Tags"), Vec::new())
+    }
+
+    /// Names and save paths from before qBittorrent 4.4, which gave them a file.
+    pub(crate) fn old_categories(&self) -> Vec<(String, Utf8PathBuf)> {
+        let Value::Variant(Variant::TextMap(categories)) = self.value(key!("Categories"), Value::Invalid) else {
+            return Vec::new();
+        };
+        categories.into_iter().map(|(name, path)| (name, clean_path(&path.unwrap_or_default()))).collect()
     }
 
     pub fn set_tags(&self, tags: &Vec<String>) {
