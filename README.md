@@ -39,12 +39,14 @@ cargo xtask record-states    # record the torrent states that upstream reports
 cargo xtask record-api       # record what upstream answers to the scenarios of the Web API
 cargo xtask record-preferences  # record what upstream makes of app/setPreferences
 cargo xtask record-upgrades  # record what upstream makes of old settings
+cargo xtask record-profile   # record a profile that upstream wrote
+cargo xtask record-database  # record the database that upstream makes of that profile
 cargo xtask cross-profile    # take a profile from upstream to Millrace and back
 ```
 
 `record-states`, `record-api` and `cross-profile` run test programs beside upstream. Build them first with `containers/run cargo build --workspace`.
 
-The last six need the image from `containers/upstream-nox.Containerfile`, tagged `millrace-upstream-nox:5.3.1`, and one of `container`, `docker` or `podman`. Set `MR_CONTAINER` to choose one. On macOS, give Apple's builder enough memory:
+All of them from `parity` on need the image from `containers/upstream-nox.Containerfile`, tagged `millrace-upstream-nox:5.3.1`, and one of `container`, `docker` or `podman`. Set `MR_CONTAINER` to choose one. On macOS, give Apple's builder enough memory:
 
 ```sh
 container build --cpus 12 --memory 32g -t millrace-upstream-nox:5.3.1 \
