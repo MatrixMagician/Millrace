@@ -227,6 +227,12 @@ impl Rule {
         self.new_episodes(title, smart)
     }
 
+    /// Takes over the definition of another rule, but not what that one has downloaded.
+    pub fn define_as(&mut self, other: &Self) {
+        let matched_episodes = std::mem::take(&mut self.matched_episodes);
+        *self = Self { last_match: self.last_match, matched_episodes, ..other.clone() };
+    }
+
     /// How many days ago the rule took an article.
     pub fn days_since_match(&self) -> Option<i64> {
         self.last_match.map(|date| date.days_until(Date::now()))

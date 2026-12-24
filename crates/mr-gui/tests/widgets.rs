@@ -1915,6 +1915,7 @@ fn feeds_can_be_read_and_changed() -> Outcome {
     click(&window, "OK")?;
     let interval = || rss.view().item("films\\series")?.feed.as_ref().map(|feed| feed.refresh_interval);
     assert_eq!(interval(), Some(90));
+    rules_can_be_edited(&main, &rss, &url)?;
     select("films  (0)")?;
     run("delete")?;
     let question = "Are you sure you want to delete the selected RSS feeds?";
@@ -1925,6 +1926,88 @@ fn feeds_can_be_read_and_changed() -> Outcome {
     main.window.destroy();
     runtime.block_on(rss.stop());
     runtime.block_on(core.shut_down());
+    Ok(())
+}
+
+/// The feed `series` has an article with the title "Old film".
+fn rules_can_be_edited(main: &MainWindow, rss: &Rss, url: &str) -> Outcome {
+    main.window.activate_action("win.rss-rules", None)?;
+    let window = wait_for("the rules", || dialog("RSS Downloader"))?;
+    let run = |action: &str| window.activate_action(&format!("rules.{action}"), None);
+    let name = |title: &str, name: &str| -> Outcome {
+        let asking = wait_for(title, || dialog(title))?;
+        find::<Entry>(asking.upcast_ref(), &|_| true).ok_or("no entry")?.set_text(name);
+        Ok(click(&asking, "OK")?)
+    };
+    let rule = |name: &str| rss.rule_list().into_iter().find(|rule| rule.name == name).ok_or("no rule");
+    let check = |title: &str| {
+        let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(title);
+        find::<CheckButton>(window.upcast_ref(), &is_wanted).ok_or("no check button")
+    };
+    run("new")?;
+    name("New rule name", "mine")?;
+    let mut entries = Vec::new();
+    all::<Entry>(window.upcast_ref(), &mut entries);
+    let [must_contain, must_not_contain, _, save_path, ..] = &entries[..] else { return Err("no fields".into()) };
+
+    // The matches follow what the user types.
+    let table = find::<ColumnView>(window.upcast_ref(), &|_| true).ok_or("no matches")?;
+    let matches = table.model().ok_or("no model")?;
+    check("series")?.set_active(true);
+    wait_for("the feed and both articles", || (matches.n_items() == 3).then_some(()))?;
+    must_contain.set_text("old");
+    wait_for("the feed and one article", || (matches.n_items() == 2).then_some(()))?;
+    let has_sign = || {
+        let is_sign = |image: &Image| image.icon_name().as_deref() == Some("mr-dialog-warning") && image.is_visible();
+        find::<Image>(window.upcast_ref(), &is_sign).is_some()
+    };
+    assert!(!has_sign());
+    check("Use Regular Expressions")?.set_active(true);
+    must_contain.set_text("(");
+    assert!(has_sign());
+    must_contain.set_text("^old");
+    assert!(!has_sign());
+    assert_eq!(matches.n_items(), 2);
+    let mode = find::<DropDown>(window.upcast_ref(), &|_| true).ok_or("no mode")?;
+    assert!(!save_path.is_sensitive());
+    mode.set_selected(1);
+    save_path.set_text("/tv");
+
+    run("rename")?;
+    name("Rule renaming", "films")?;
+    run("clone")?;
+    name("Rule cloning", "films")?;
+    dismiss("A rule with this name already exists, please choose another name.")?;
+    name("Rule cloning", "copy")?;
+    let (films, copy) = (rule("films")?, rule("copy")?);
+    assert_eq!((films.must_contain.as_str(), films.uses_regex, films.is_enabled), ("^old", true, true));
+    assert_eq!((films.add.auto_tmm, films.add.save_path.as_str()), (Some(false), "/tv"));
+    assert_eq!(films.feeds, [url]);
+    assert_eq!((copy.add, copy.feeds, copy.is_enabled), (films.add, films.feeds, false));
+    assert!(rule("mine").is_err());
+
+    // The copy is selected. Feeds can be changed for several rules at once.
+    must_not_contain.set_text("new");
+    let is_wanted = |list: &ListBox| list.selection_mode() == gtk4::SelectionMode::Multiple;
+    let list = find::<ListBox>(window.upcast_ref(), &is_wanted).ok_or("no list of rules")?;
+    list.select_all();
+    assert_eq!(rule("copy")?.must_not_contain, "new");
+    assert_eq!(rule("films")?.must_not_contain, "");
+    assert!(check("series")?.is_active() && !must_contain.is_sensitive());
+    check("series")?.set_active(false);
+    assert!(rule("copy")?.feeds.is_empty() && rule("films")?.feeds.is_empty());
+    list.unselect_all();
+    list.select_row(list.row_at_index(0).as_ref());
+    run("delete")?;
+    let question = "Are you sure you want to remove the download rule named 'copy'?";
+    click(&wait_for("the question", || window_with(question))?, "Yes")?;
+    wait_for("one rule", || (rss.rule_list().len() == 1).then_some(()))?;
+
+    // Closing the window saves, too.
+    list.select_row(list.row_at_index(0).as_ref());
+    must_not_contain.set_text("last");
+    click(&window, "Close")?;
+    wait_for("the saved rule", || (rule("films").ok()?.must_not_contain == "last").then_some(()))?;
     Ok(())
 }
 

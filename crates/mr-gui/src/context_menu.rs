@@ -2,7 +2,7 @@
 
 use gtk4::gio::Menu;
 use gtk4::prelude::*;
-use gtk4::{ColumnView, ListItem, PickFlags, PopoverMenu, Widget, gdk, glib, graphene};
+use gtk4::{ColumnView, ListBox, ListItem, PickFlags, PopoverMenu, Widget, gdk, glib, graphene};
 
 /// Opens a menu at a point of `source`. It belongs to `owner`, which has to outlive the click.
 pub fn pop_up(menu: &Menu, owner: &impl IsA<Widget>, source: &impl IsA<Widget>, x: f64, y: f64) {
@@ -18,6 +18,18 @@ pub fn pop_up(menu: &Menu, owner: &impl IsA<Widget>, source: &impl IsA<Widget>, 
         glib::idle_add_local_once(move || menu.unparent());
     });
     menu.popup();
+}
+
+/// Selects the row at a height, unless it is selected already. Below the last one, nothing stays selected.
+pub fn select_in_list(list: &ListBox, y: f64) {
+    match list.row_at_y(y as i32) {
+        None => list.unselect_all(),
+        Some(row) if !row.is_selected() => {
+            list.unselect_all();
+            list.select_row(Some(&row));
+        }
+        Some(_) => {}
+    }
 }
 
 /// Selects the row at a point of the table, unless it is selected already. Returns false if there is none. `cells` are

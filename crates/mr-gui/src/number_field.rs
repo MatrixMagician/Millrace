@@ -7,6 +7,8 @@ use gtk4::{SpinButton, SpinButtonUpdatePolicy};
 pub fn name_zero(number: &SpinButton, name: &'static str) {
     // Other text than a number or the name brings the last value back.
     number.set_numeric(false);
+    let width = i32::try_from(name.chars().count()).unwrap_or(0);
+    number.set_width_chars(number.width_chars().max(width));
     number.set_update_policy(SpinButtonUpdatePolicy::IfValid);
     number.connect_input(move |number| (number.text().trim() == name).then_some(Ok(0.0)));
     number.connect_output(move |number| {

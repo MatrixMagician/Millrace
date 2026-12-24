@@ -20,6 +20,7 @@ use mr_core::{
 };
 use mr_net::friendly_unit;
 
+use crate::add_options_form::AddOptionsForm;
 use crate::category_dialog::{create_category, edit_category};
 use crate::compare::natural;
 use crate::context_menu::pop_up;
@@ -29,6 +30,7 @@ use crate::log_tab::LogTab;
 use crate::properties::{Answer, Properties, Question, TABS};
 use crate::rss_engine::RssEngine;
 use crate::rss_tab::RssTab;
+use crate::rules_dialog::open_rules;
 use crate::saved_size::follow_size;
 use crate::search_page::SearchEngine;
 use crate::search_tab::SearchTab;
@@ -424,6 +426,12 @@ impl Inner {
             if page.is_some() {
                 inner.tabs.set_current_page(page);
             }
+        });
+        self.on("rss-rules", |inner| {
+            let Some(engine) = inner.rss_engine.get() else { return };
+            let (categories, tags) = (inner.categories.borrow().clone(), inner.tags.borrow().clone());
+            let form = AddOptionsForm::new(Arc::clone(&inner.settings), inner.session.clone(), categories, tags);
+            open_rules(&inner.window, &inner.settings, engine.clone(), form);
         });
         self.on("show-log", |inner| {
             if inner.log.borrow().is_none() {

@@ -20,7 +20,7 @@ use mr_net::{Downloader, Url};
 use mr_rss::{ArticleView, ItemView, RssView, join_path};
 
 use crate::article_pane::ArticlePane;
-use crate::context_menu::pop_up;
+use crate::context_menu::{pop_up, select_in_list};
 use crate::dialogs::ask_for_text;
 use crate::feed_dialog::ask_for_feed;
 use crate::feed_list::{FeedList, Key};
@@ -121,14 +121,15 @@ impl RssTab {
             .build();
         let filter = Entry::builder().placeholder_text("Filter feed items...").width_chars(24).build();
         let line = gtk4::Box::new(Orientation::Horizontal, 6);
-        for (icon, title, action) in [
-            ("list-add", "New subscription", "feeds.new-feed"),
-            ("task-complete", "Mark items read", "feeds.mark-read"),
-            ("view-refresh", "Update all", "feeds.update-all"),
-        ] {
-            line.append(&Button::builder().child(&titled(icon, title).0).action_name(action).build());
-        }
+        let button =
+            |icon, title, action: &str| Button::builder().child(&titled(icon, title).0).action_name(action).build();
+        line.append(&button("list-add", "New subscription", "feeds.new-feed"));
+        line.append(&button("task-complete", "Mark items read", "feeds.mark-read"));
+        let update = button("view-refresh", "Update all", "feeds.update-all");
+        update.set_tooltip_text(Some("Refresh RSS streams"));
+        line.append(&update);
         line.append(&gtk4::Box::builder().hexpand(true).build());
+        line.append(&button("downloading", "RSS Downloader...", "win.rss-rules"));
         line.append(&filter);
 
         let tab = Rc::new_cyclic(|weak: &std::rc::Weak<Self>| {
@@ -224,7 +225,7 @@ impl RssTab {
         let weak = Rc::downgrade(self);
         click.connect_pressed(move |_, _, x, y| {
             let Some(tab) = weak.upgrade() else { return };
-            tab.feeds.select_at(y);
+            select_in_list(&tab.feeds.list, y);
             let menu = feed_menu(&tab.feeds.selected(), &tab.view.borrow());
             pop_up(&menu, &tab.feeds.widget, &tab.feeds.list, x, y);
         });
@@ -567,7 +568,7 @@ fn is_torrent(link: &str) -> bool {
         || Downloader::supports(link) && path.ends_with(".torrent")
 }
 
-fn splitter(
+pub fn splitter(
     settings: &Arc<SettingsStore>,
     key: &'static str,
     default: i32,

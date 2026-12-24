@@ -16,6 +16,7 @@ use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_rss::{ItemView, RssView};
 use serde_json::{Value, json};
 
+use crate::context_menu::select_in_list;
 use crate::icons;
 
 const OPEN_FOLDERS: &str = "GUI/RSSWidget/OpenedFolders";
@@ -238,18 +239,6 @@ impl FeedList {
         self.current.borrow_mut().iter_mut().for_each(follow);
     }
 
-    /// Selects the row at a height, unless it is selected already. Below the last one, nothing stays selected.
-    pub fn select_at(&self, y: f64) {
-        match self.list.row_at_y(y as i32) {
-            None => self.list.unselect_all(),
-            Some(row) if !row.is_selected() => {
-                self.list.unselect_all();
-                self.list.select_row(Some(&row));
-            }
-            Some(_) => {}
-        }
-    }
-
     fn set_current(&self, key: Option<Key>) {
         if *self.current.borrow() != key {
             self.current.replace(key);
@@ -437,7 +426,7 @@ impl FeedList {
         drag.connect_prepare(move |_, _, y| {
             let feeds = weak.upgrade()?;
             feeds.list.row_at_y(y as i32)?;
-            feeds.select_at(y);
+            select_in_list(&feeds.list, y);
             Some(ContentProvider::for_value(&feeds.movable()?.join("\n").to_value()))
         });
         let weak = Rc::downgrade(self);

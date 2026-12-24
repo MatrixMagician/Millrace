@@ -2,6 +2,7 @@
 
 mod add_dialog;
 mod add_manager;
+mod add_options_form;
 mod application;
 mod article_html;
 mod article_pane;
@@ -35,6 +36,7 @@ mod properties;
 mod row_table;
 mod rss_engine;
 mod rss_tab;
+mod rules_dialog;
 mod saved_size;
 mod search_page;
 mod search_results;

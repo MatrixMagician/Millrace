@@ -14,7 +14,9 @@ use gtk4::{
     PolicyType, ScrolledWindow, Spinner, StringList, Window, pango,
 };
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf};
-use mr_core::{AddOptions, ContentLayout, LoadedTorrent, SessionSettings, SessionView, StopCondition, Tag, free_space};
+use mr_core::{
+    AddOptions, Categories, ContentLayout, LoadedTorrent, SessionSettings, SessionView, StopCondition, Tag, free_space,
+};
 use mr_engine::TorrentInfo;
 use mr_net::friendly_unit;
 
@@ -119,8 +121,8 @@ fn remember(mut history: Vec<String>, path: &str, length: usize) -> Vec<String> 
 }
 
 /// The first one is selected.
-fn offered_categories(given: &str, default: String, view: &SessionView) -> Vec<String> {
-    let mut names: Vec<_> = view.categories.iter().map(|(name, _)| name.clone()).collect();
+pub fn offered_categories(given: &str, default: String, categories: &Categories) -> Vec<String> {
+    let mut names: Vec<_> = categories.iter().map(|(name, _)| name.clone()).collect();
     names.sort_by(|a, b| natural(a, b));
     let mut offered: Vec<_> = [given.to_owned(), default].into_iter().filter(|name| !name.is_empty()).collect();
     offered.dedup();
@@ -130,7 +132,7 @@ fn offered_categories(given: &str, default: String, view: &SessionView) -> Vec<S
     offered
 }
 
-fn framed(title: &str, content: &impl IsA<gtk4::Widget>) -> Frame {
+pub fn framed(title: &str, content: &impl IsA<gtk4::Widget>) -> Frame {
     for set in [
         gtk4::Widget::set_margin_top,
         gtk4::Widget::set_margin_bottom,
@@ -142,13 +144,13 @@ fn framed(title: &str, content: &impl IsA<gtk4::Widget>) -> Frame {
     Frame::builder().label(title).child(content).build()
 }
 
-fn row(children: &[&gtk4::Widget]) -> gtk4::Box {
+pub fn row(children: &[&gtk4::Widget]) -> gtk4::Box {
     let row = gtk4::Box::new(Orientation::Horizontal, 6);
     children.iter().for_each(|child| row.append(*child));
     row
 }
 
-fn check(label: &str, is_active: bool) -> CheckButton {
+pub fn check(label: &str, is_active: bool) -> CheckButton {
     CheckButton::builder().label(label).active(is_active).build()
 }
 
@@ -162,7 +164,8 @@ impl AddDialog {
         given: AddOptions,
         on_done: impl Fn(LoadedTorrent, Option<AddOptions>) + 'static,
     ) -> Self {
-        let categories = offered_categories(&given.category, settings.get(DEFAULT_CATEGORY, String::new()), &view);
+        let categories =
+            offered_categories(&given.category, settings.get(DEFAULT_CATEGORY, String::new()), &view.categories);
         let texts: Vec<_> = categories.iter().map(String::as_str).collect();
 
         let is_automatic = given.auto_tmm.unwrap_or_else(|| session.auto_tmm_by_default());
@@ -670,13 +673,13 @@ impl Inner {
 
 #[cfg(test)]
 mod tests {
-    use mr_core::SessionView;
+    use mr_core::Categories;
 
     use super::{offered_categories, remember};
 
     #[test]
     fn the_given_category_comes_first() {
-        let offered = |given, default: &str| offered_categories(given, default.to_owned(), &SessionView::default());
+        let offered = |given, default: &str| offered_categories(given, default.to_owned(), &Categories::default());
         assert_eq!(offered("a", "b"), ["a", "b", ""]);
         assert_eq!(offered("a", "a"), ["a", ""]);
         assert_eq!(offered("", "b"), ["b", ""]);

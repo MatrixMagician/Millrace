@@ -26,6 +26,7 @@ pub trait Row: PartialEq + 'static {
     const COLUMNS: &'static [Self::Column];
     /// Whether a row can have others below it.
     const IS_TREE: bool = false;
+    const IS_OPEN_AT_FIRST: bool = false;
 
     fn title(column: Self::Column) -> &'static str;
 
@@ -100,7 +101,7 @@ impl<R: Row> RowTable<R> {
     pub fn new(layout: Option<SavedLayout<R>>) -> Self {
         let bound: Bound<R> = Rc::default();
         let store = ListStore::new::<BoxedAnyObject>();
-        let tree = TreeListModel::new(store.clone(), false, false, |object| {
+        let tree = TreeListModel::new(store.clone(), false, R::IS_OPEN_AT_FIRST, |object| {
             R::IS_TREE.then(|| entry::<R>(object).below.clone().upcast())
         });
         let table = ColumnView::builder().reorderable(true).show_column_separators(layout.is_some()).build();
