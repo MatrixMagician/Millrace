@@ -152,3 +152,19 @@ by = "`crates/mr-webapi/src/api/torrents/live.rs`"
 [[covered]]
 items = "7.4/--webui-port"
 by = "`crates/millrace-nox/tests/webapi.rs`"
+
+[[covered]]
+items = "7.3/BitTorrent/Session/TorrentContentRemoveOption"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.3/settings_pack::enable_upnp"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.3/settings_pack::enable_natpmp"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Network/PortForwardingEnabled"
+by = "`crates/mr-core/src/session/tests.rs`"
