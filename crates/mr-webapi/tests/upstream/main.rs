@@ -101,6 +101,7 @@ impl Instance {
         let web = WebUi::start(WebConfig {
             launch_time: 0,
             core: core.handle.clone(),
+            watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
             settings: Arc::clone(&settings),
             profile,
             log: Arc::clone(&log),

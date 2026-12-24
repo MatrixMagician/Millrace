@@ -61,6 +61,7 @@ impl Rig {
         assert!(core.handle.restored().await);
         let config = WebConfig {
             core: core.handle.clone(),
+            watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
             settings,
             profile,
             log,

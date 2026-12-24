@@ -15,7 +15,7 @@ pub use path::{clean_path, relative_path};
 pub use profile::{Directories, Profile, ProfileOptions};
 pub use store::{Setting, SettingsStore, newest_settings};
 pub use value::Value;
-pub use variant::Variant;
+pub use variant::{HashItem, Variant};
 
 /// The directory and settings file name.
 pub const APP_NAME: &str = "millrace";

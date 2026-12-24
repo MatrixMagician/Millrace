@@ -61,7 +61,7 @@ fn in_libtorrents_words(error: &std::io::Error) -> String {
     }
 }
 
-fn read_torrent(path: &Utf8Path, limits: LoadLimits) -> Result<AddParams, String> {
+pub(crate) fn read_torrent(path: &Utf8Path, limits: LoadLimits) -> Result<AddParams, String> {
     let mut data = Vec::new();
     // One byte more than allowed is enough for the engine to refuse the file.
     let most = u64::try_from(limits.max_buffer_size).unwrap_or(0) + 1;
@@ -112,8 +112,11 @@ fn is_supported_tracker(url: &str) -> bool {
 
 /// Reads a magnet link or an info-hash. Ported from `TorrentDescriptor::parse`.
 pub fn parse_magnet(text: &str) -> Result<AddParams, String> {
-    let Source::Magnet(uri) = Source::from(text) else { return Err("not a magnet link".to_owned()) };
-    read_magnet(&uri)
+    match Source::from(text) {
+        Source::Magnet(uri) => read_magnet(&uri),
+        // The engine says what is wrong with it.
+        _ => read_magnet(text),
+    }
 }
 
 /// What became of a source.

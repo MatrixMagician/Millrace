@@ -75,8 +75,8 @@ async fn with_access<T: Send + 'static>(
     let download_path = context.call(|session| session.default_paths().download.clone()).await?;
     let config = Arc::clone(&context.config);
     let work = move || {
-        let WebConfig { settings, profile, log, .. } = &*config;
-        work(&Access { store: settings, profile, log, download_path })
+        let WebConfig { settings, profile, log, watched_folders, .. } = &*config;
+        work(&Access { store: settings, profile, log, watched_folders, download_path })
     };
     blocking(work).await
 }

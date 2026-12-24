@@ -25,6 +25,7 @@ mod testing;
 mod torrent;
 mod tracker;
 mod view;
+mod watcher;
 
 pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity};
 pub use categories::{Categories, DefaultPaths};
@@ -45,3 +46,4 @@ pub use tag::Tag;
 pub use torrent::TorrentState;
 pub use tracker::{AnnounceStatus, TrackerEndpoint, TrackerState, TrackerStatus};
 pub use view::{Event, FileView, MAX_ETA, SessionView, TorrentView};
+pub use watcher::{WatchedFolderOptions, WatchedFolders};

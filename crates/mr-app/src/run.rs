@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind};
+use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
 use mr_net::Downloader;
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
@@ -213,12 +213,16 @@ async fn serve(
         }
     });
 
+    let watched_folders = WatchedFolders::load(&profile, &settings, Arc::clone(&log));
+    tokio::spawn(watched_folders.clone().watch(core.handle.clone()));
+
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let parts = web::Parts {
         core: core.handle.clone(),
         settings: Arc::clone(&settings),
         profile,
         log: Arc::clone(&log),
+        watched_folders,
         downloader,
         launch_time,
         quit,

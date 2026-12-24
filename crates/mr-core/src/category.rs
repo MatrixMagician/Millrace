@@ -65,6 +65,6 @@ impl CategoryOptions {
 }
 
 /// Qt writes a double without a fraction as an integer.
-fn json_number(number: f64) -> Value {
+pub(crate) fn json_number(number: f64) -> Value {
     if number.fract() == 0.0 && number.abs() < 9e15 { json!(number as i64) } else { json!(number) }
 }
