@@ -267,12 +267,11 @@ async fn names_the_failures_as_upstream_does() {
 
 #[tokio::test]
 async fn refused_and_unknown_hosts() {
-    // A port that was just free refuses the connection.
-    let port = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+    // The system never hands out port 1, so no test that runs at the same time listens there.
     let downloader = Profile::new().downloader();
 
     let refused = failed("The remote server refused the connection");
-    assert_eq!(get(&downloader, &format!("http://127.0.0.1:{port}/")).await, refused);
+    assert_eq!(get(&downloader, "http://127.0.0.1:1/").await, refused);
     let unknown = failed("The remote host name was not found (invalid hostname)");
     for url in ["http://nosuchhost.invalid/x", "http:x", "https:", "http://"] {
         assert_eq!(get(&downloader, url).await, unknown, "{url}");
