@@ -373,6 +373,66 @@ deviation = "V2 in `docs/spec.md`"
 items = "7.3/BitTorrent/Session/CoalesceReadWrite"
 deviation = "V2 in `docs/spec.md`"
 
+[[covered]]
+items = "7.1/rss/*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.7/rule:*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/file:qBittorrent-rss"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/AutoDownloader/EnableProcessing"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/AutoDownloader/SmartEpisodeFilter"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/AutoDownloader/DownloadRepacks"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/Session/EnableProcessing"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/Session/MaxArticlesPerFeed"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:Rss/streamList"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:Rss/streamAlias"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Profiles/RSS"
+by = "`crates/mr-net/src/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/Enabled"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/Path"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/Backup"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/MaxSizeBytes"
+by = "`crates/millrace-nox/tests/services.rs`"
+
 # What is left. The tests there compare each key and field with its value in upstream.
 
 [[covered]]

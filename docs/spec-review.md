@@ -67,13 +67,11 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C15 | 8 | `multer` parses forms and `cookie_store` keeps cookies. | Both are our own code. Upstream's form parser and cookie format differ from what these crates do. |
 | C16 | 6.10 | The code that finds the changes for `sync/maindata` is ported exactly. | The answers are upstream's, but the changes come from comparing two snapshots and not from signals. |
 
-## Open after M4
+## Open after M5
 
 These features have settings that Millrace reads, corrects and returns as upstream does, but that have no effect yet:
 
-- RSS (M5), search (M6) and plugins (M7)
-
-A change to the settings of the log file takes effect with the next start. Upstream applies it at once. Upstream also announces again after the computer wakes up, which Millrace does not do yet.
+- search (M6) and plugins (M7)
 
 `tests/parity/known-differences.json` lists the differences that the recorded scenarios show. No scenario shows these:
 
