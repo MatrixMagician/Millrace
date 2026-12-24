@@ -936,6 +936,37 @@ mod tests {
         assert_eq!((warnings(""), warnings("Session\\PerformanceWarning=true\n")), (false, true));
     }
 
+    /// What upstream passes whatever the settings say, but for the last three.
+    #[test]
+    fn fixed_libtorrent_settings() {
+        let text = "Session\\DiskIOType=SimplePreadPwrite\nBdecodeTokenLimit=5\n";
+        let pack = settings(text).1.startup_settings("-MR0100-", "Millrace", &Log::default());
+        for (name, value) in [
+            ("peer_fingerprint", "-MR0100-"),
+            ("user_agent", "Millrace"),
+            ("listen_system_port_fallback", "false"),
+            ("use_dht_as_fallback", "false"),
+            ("auto_scrape_interval", "1200"),
+            ("auto_scrape_min_interval", "900"),
+            ("enable_set_file_valid_data", "true"),
+            ("allowed_enc_level", "2"),
+            ("prefer_rc4", "true"),
+            ("active_tracker_limit", "-1"),
+            ("active_dht_limit", "-1"),
+            ("active_lsd_limit", "-1"),
+            ("alert_queue_size", "1073741823"),
+            ("max_retry_port_bind", "0"),
+            ("mmap_file_size_cutoff", "2147483647"),
+            ("disk_write_mode", "0"),
+            ("metadata_token_limit", "5"),
+        ] {
+            assert_eq!(shown(&pack, name), value, "{name}");
+        }
+        let plain = settings("").1.startup_settings("-MR0100-", "Millrace", &Log::default());
+        assert_eq!(shown(&plain, "metadata_token_limit"), "10000000");
+        assert!(!plain.contains_key("mmap_file_size_cutoff") && !plain.contains_key("disk_write_mode"));
+    }
+
     #[test]
     fn a_proxy_is_used_only_for_what_the_settings_name() {
         let proxy = |lines: &str| settings(&format!("Session\\ProxyPeerConnections=true\n\n[Network]\n{lines}")).1;
@@ -975,11 +1006,18 @@ mod tests {
     fn what_the_session_listens_on() {
         let listen = |text: &str| {
             let text = format!("Session\\Port=1000\nSession\\SSL\\Port=2000\n{text}");
-            shown(&settings(&text).1.network().engine_settings(&Log::default()), "listen_interfaces")
+            let pack = settings(&text).1.network().engine_settings(&Log::default());
+            (shown(&pack, "listen_interfaces"), shown(&pack, "outgoing_interfaces"))
         };
-        assert_eq!(listen(""), "0.0.0.0:1000,[::]:1000");
-        assert_eq!(listen("Session\\SSL\\Enabled=true\n"), "0.0.0.0:1000,0.0.0.0:2000s,[::]:1000,[::]:2000s");
-        assert_eq!(listen("Session\\InterfaceAddress=0.0.0.0\n"), "0.0.0.0:1000");
+        for (text, interfaces, outgoing) in [
+            ("", "0.0.0.0:1000,[::]:1000", ""),
+            ("Session\\SSL\\Enabled=true\n", "0.0.0.0:1000,0.0.0.0:2000s,[::]:1000,[::]:2000s", ""),
+            ("Session\\InterfaceAddress=0.0.0.0\n", "0.0.0.0:1000", ""),
+            ("Session\\InterfaceAddress=203.0.113.5\n", "203.0.113.5:1000", "203.0.113.5"),
+            ("Session\\Interface=missing0\n", "missing0:1000", "missing0"),
+        ] {
+            assert_eq!(listen(text), (interfaces.to_owned(), outgoing.to_owned()), "{text}");
+        }
     }
 
     #[test]

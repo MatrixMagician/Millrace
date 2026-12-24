@@ -32,7 +32,9 @@ impl Running {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn an_added_file_is_copied_and_goes_with_its_torrent() -> Result<()> {
-    let rig = Rig::new("Session\\TorrentBackupEnabled=true\nSession\\RemoveTorrentFileBackup=true\n")?;
+    let rig = Rig::new(
+        "Session\\TorrentBackupEnabled=true\nSession\\TorrentBackupDirectory=copies\nSession\\RemoveTorrentFileBackup=true\n",
+    )?;
     let mut torrent = fixture("v1").create(rig.path("source").as_std_path(), "http://127.0.0.1:9/announce", None)?;
     // A copy keeps what the engine would leave out.
     assert_eq!(torrent.pop(), Some(b'e'));
@@ -43,21 +45,21 @@ async fn an_added_file_is_copied_and_goes_with_its_torrent() -> Result<()> {
     let options = AddOptions { name: "a/b".to_owned(), stopped: Some(true), ..AddOptions::default() };
     assert_eq!(running.handle().add_source(file.as_str(), &options).await, AddOutcome::Added(id));
     running.event("added", |event| matches!(event, Event::TorrentAdded(_)).then_some(())).await?;
-    let copy = rig.path("test/data/backup/a_b.torrent");
+    let copy = rig.path("test/data/copies/a_b.torrent");
     assert_eq!(running.file(&copy).await?, torrent);
 
     // Another torrent of that name gets a number. It has no file, so one is written.
     let other = fixture("v1-multi").create(rig.path("other").as_std_path(), "http://127.0.0.1:9/announce", None)?;
     let second = running.add(AddParams::from_torrent(&other, LIMITS)?, options).await?.id;
     assert_eq!(second, id_of(&other)?);
-    let numbered = rig.path("test/data/backup/a_b (1).torrent");
+    let numbered = rig.path("test/data/copies/a_b (1).torrent");
     assert_eq!(id_of(&running.file(&numbered).await?)?, second);
 
     running.call(move |session| session.remove(id, false)).await?;
     running.wait("removal of the copy", |_| (!copy.exists()).then_some(())).await?;
     running.stop().await?;
     assert!(numbered.exists());
-    assert_eq!((entry(&rig, id), entry(&rig, second)), (None, Some("backup/a_b (1).torrent".to_owned())));
+    assert_eq!((entry(&rig, id), entry(&rig, second)), (None, Some("copies/a_b (1).torrent".to_owned())));
     Ok(())
 }
 

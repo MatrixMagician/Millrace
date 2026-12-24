@@ -234,6 +234,7 @@ async fn tags_belong_to_the_session() -> Result<()> {
     running.stop().await?;
     let running = rig.start().await?;
     assert_eq!(running.handle().view().tags.iter().collect::<Vec<_>>(), [&other]);
+    assert_eq!(running.settings.get(&format!("{KEY}Tags"), Vec::<String>::new()), ["y"]);
     assert!(running.torrent(id)?.tags.is_empty());
     running.stop().await
 }
