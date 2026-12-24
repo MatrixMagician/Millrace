@@ -5,7 +5,7 @@ use std::time::Duration;
 use mr_config::{Value, Variant};
 use mr_engine::{
     AddFailure, AddParams, AlertBody, BlockReason, Endpoint, ErrorInfo, SessionEvent, TorrentEvent, TorrentKey,
-    TrackerEvent, TrackerSpec,
+    TorrentStatus, TrackerEvent, TrackerSpec,
 };
 use tokio::sync::oneshot::error::TryRecvError;
 
@@ -113,6 +113,94 @@ fn a_new_address_is_shown_and_announced() {
     }
     let status = rig.view().status;
     assert_eq!((status.external_ipv4.as_str(), status.external_ipv6.as_str()), ("1.2.3.5", "2001:db8::1"));
+}
+
+#[test]
+fn changes_to_trackers_say_which() {
+    let mut rig = Rig::new();
+    let key = rig.add(A);
+    let id = *rig.view().torrents.keys().next().unwrap();
+    let spec = |url: &str| TrackerSpec { url: url.to_owned(), tier: 0 };
+    rig.session.events.clear();
+    rig.session.add_trackers(id, &[spec("http://a/"), spec("http://b/")]);
+    rig.session.remove_trackers(id, &["http://a/".to_owned(), "http://none/".to_owned()]);
+    rig.session.replace_trackers(id, &[spec("http://a/")]);
+    let url = "http://a/".to_owned();
+    let event = TrackerEvent { url, local: Endpoint::default(), protocol_version: 1, num_peers: 9 };
+    rig.event(key, TorrentEvent::TrackerReply(event));
+    rig.answer_questions();
+    rig.session.stop(id);
+    let events = std::mem::take(&mut rig.session.events).into_iter().map(|event| match event {
+        Event::TrackersAdded { added, .. } => format!("added {}", added[0].url),
+        Event::TrackersRemoved { urls, .. } => format!("removed {urls:?}"),
+        Event::TrackersReset(torrent) => format!("reset to {}", torrent.trackers[0].url),
+        Event::TrackerStatusesUpdated { updated, .. } => format!("{:?}", updated[0].status.state),
+        Event::TorrentStopped(_) => "stopped".to_owned(),
+        other => format!("{other:?}"),
+    });
+    let events: Vec<_> = events.collect();
+    let expected =
+        ["added http://b/", r#"removed ["http://a/"]"#, "reset to http://a/", "Working", "NotContacted", "stopped"];
+    assert_eq!(events, expected);
+}
+
+#[test]
+fn news_of_the_engine_comes_as_one_event() {
+    let mut rig = Rig::new();
+    let keys = [rig.add(A), rig.add(B)];
+    rig.view();
+    rig.session.events.clear();
+    let status = |key: &TorrentKey| TorrentStatus { key: key.get(), total_wanted: 5, ..TorrentStatus::default() };
+    rig.alert(AlertBody::StatusUpdates(keys.iter().map(status).collect()));
+    rig.view();
+    let [Event::TorrentsUpdated(torrents)] = &rig.session.events[..] else { panic!("{:?}", rig.session.events) };
+    assert_eq!(torrents.iter().map(|torrent| torrent.status.total_wanted).collect::<Vec<_>>(), [5, 5]);
+    rig.session.events.clear();
+    rig.session.take_view();
+    assert!(rig.session.events.is_empty());
+}
+
+#[test]
+fn a_folder_rename_ends_with_its_last_file() {
+    let mut rig = Rig::new();
+    let files = tempfile::tempdir().unwrap();
+    let fixture = mr_swarm::fixtures().find(|fixture| fixture.name == "v1-multi").unwrap();
+    let torrent = fixture.create(files.path(), "http://a/", None).unwrap();
+    let params = AddParams::from_torrent(&torrent, mr_swarm::LIMITS).unwrap();
+    rig.session.add_torrent(params, &AddOptions::default()).unwrap();
+    for (token, search) in rig.searches() {
+        rig.session.job_done(JobResult::FilesFound { token, found: search.run() });
+    }
+    let key = rig.confirm_add().unwrap();
+    let torrent = rig.view().torrents.into_values().next().unwrap();
+    let count = torrent.files.len();
+    for fails in [false, true] {
+        let old = if fails { "new" } else { "multi" };
+        let new = if fails { "newer" } else { "new" };
+        rig.session.events.clear();
+        rig.session.rename_folder(torrent.id, old.into(), new.into()).unwrap();
+        for (position, file) in torrent.files.iter().enumerate() {
+            assert!(rig.session.events.is_empty(), "too early");
+            let index = file.engine_index;
+            let path = file.path.as_str().replacen("multi", new, 1);
+            rig.event(
+                key,
+                match fails && position == 0 {
+                    true => TorrentEvent::FileRenameFailed { index, error: ErrorInfo::default() },
+                    false => TorrentEvent::FileRenamed { index, path, old_path: String::new() },
+                },
+            );
+        }
+        let (rename, has_failed) = match &rig.session.events[..] {
+            [Event::FolderRenamed { rename, .. }] => (rename, false),
+            [Event::FolderRenameFailed { rename, .. }] => (rename, true),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!((has_failed, rename.failed.len()), (fails, usize::from(fails)));
+        assert_eq!((rename.old_path.as_str(), rename.new_path.as_str()), (old, new));
+        assert_eq!(rename.renamed.len(), count - rename.failed.len());
+        assert_eq!(rename.renamed[&1], format!("{old}/empty"));
+    }
 }
 
 #[test]

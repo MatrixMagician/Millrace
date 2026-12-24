@@ -11,7 +11,7 @@ use mr_engine::{
 
 use crate::content::{actual_path, user_path};
 use crate::speed::SpeedMonitor;
-use crate::view::{FileView, MAX_ETA};
+use crate::view::{FileView, FolderRename, MAX_ETA};
 use crate::{
     ContentLayout, OperatingMode, ShareLimits, ShareLimitsMode, SslParameters, StopCondition, Tag, TorrentId,
     TorrentParams, TrackerStatus,
@@ -71,6 +71,16 @@ impl TorrentState {
 pub(crate) enum Trigger {
     Checked,
     Finished,
+}
+
+/// Why a file is renamed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Rename {
+    File,
+    /// Part of the first folder rename that is not over.
+    InFolder {
+        is_last: bool,
+    },
 }
 
 /// A torrent that got metadata is added to the engine again with its files laid out.
@@ -150,7 +160,9 @@ pub(crate) struct Torrent {
     pub save_requested: bool,
     /// The next save has the hashes that the backup of the torrent file needs.
     pub backup_after_save: bool,
-    pub renaming: usize,
+    /// Renames that the engine has not answered. It answers in order.
+    pub renaming: VecDeque<Rename>,
+    pub folder_renames: VecDeque<FolderRename>,
     pub on_status: VecDeque<Trigger>,
     /// The finished event waits until files stop moving.
     pub finish_after_move: bool,
@@ -201,7 +213,8 @@ impl Torrent {
             maintenance: Maintenance::None,
             save_requested: false,
             backup_after_save: false,
-            renaming: 0,
+            renaming: VecDeque::new(),
+            folder_renames: VecDeque::new(),
             on_status: VecDeque::new(),
             finish_after_move: false,
             restore_queue_position: None,

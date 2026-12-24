@@ -55,19 +55,30 @@ impl Session {
         if let Some(torrent) = self.torrents.get(&slot).filter(|torrent| !torrent.stopped) {
             let clocks = Clocks { monotonic: clock_now(), unix: unix_time() };
             let mut trackers = torrent.trackers.to_vec();
+            let mut updated = Vec::new();
             for entry in entries {
                 let known = trackers.iter_mut().find(|tracker| tracker.url == entry.url);
                 if let (Some(replies), Some(tracker)) = (asked.get(&entry.url), known) {
                     tracker.update(entry, &torrent.hashes, replies, clocks);
+                    updated.push(tracker.clone());
                 }
             }
             self.replace_tracker_list(slot, trackers);
+            self.emit(slot, |torrent| Event::TrackerStatusesUpdated { torrent, updated });
         }
         if has_news {
             self.ask_trackers(slot);
         } else {
             self.tracker_updates.remove(&slot);
         }
+    }
+
+    /// Ported from `TorrentImpl::resetTrackerEntryStatuses` and what its callers emit.
+    pub(super) fn reset_trackers(&mut self, slot: Slot) {
+        let Some(torrent) = self.torrent_mut(slot) else { return };
+        torrent.reset_trackers();
+        let updated = torrent.trackers.to_vec();
+        self.emit(slot, |torrent| Event::TrackerStatusesUpdated { torrent, updated });
     }
 
     fn replace_tracker_list(&mut self, slot: Slot, trackers: Vec<TrackerStatus>) {
@@ -95,13 +106,13 @@ impl Session {
         trackers.sort_by_key(|tracker| tracker.tier);
         self.replace_tracker_list(slot, trackers);
         let name = self.torrents[&slot].display_name();
-        for tracker in added {
+        for tracker in added.clone() {
             let text = format!("Added tracker to torrent. Torrent: \"{name}\". Tracker: \"{}\"", tracker.url);
             self.log.add(LogKind::Normal, text);
             self.tell(slot, move |handle| handle.add_tracker(&tracker));
         }
         self.request_save(slot);
-        self.emit(slot, Event::TrackersChanged);
+        self.emit(slot, |torrent| Event::TrackersAdded { torrent, added });
     }
 
     /// Ported from `TorrentImpl::removeTrackers`.
@@ -121,11 +132,11 @@ impl Session {
         self.replace_tracker_list(slot, trackers);
         self.request_save(slot);
         let name = self.torrents[&slot].display_name();
-        for url in removed {
+        for url in &removed {
             let text = format!("Removed tracker from torrent. Torrent: \"{name}\". Tracker: \"{url}\"");
             self.log.add(LogKind::Normal, text);
         }
-        self.emit(slot, Event::TrackersChanged);
+        self.emit(slot, |torrent| Event::TrackersRemoved { torrent, urls: removed });
     }
 
     /// Ported from `TorrentImpl::replaceTrackers`.
@@ -145,7 +156,7 @@ impl Session {
             self.tell(slot, |handle| handle.clear_peers());
         }
         self.request_save(slot);
-        self.emit(slot, Event::TrackersChanged);
+        self.emit(slot, Event::TrackersReset);
     }
 
     fn hand_over_trackers(&mut self, slot: Slot, trackers: &[TrackerStatus]) {

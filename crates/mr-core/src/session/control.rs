@@ -328,9 +328,7 @@ impl Session {
         if self.restored {
             self.report(self.engine.pause());
             for slot in self.torrents.keys().copied().collect::<Vec<_>>() {
-                if let Some(torrent) = self.torrent_mut(slot) {
-                    torrent.reset_trackers();
-                }
+                self.reset_trackers(slot);
             }
         }
         self.set_status(SessionStatus { is_paused: true, ..self.status.clone() });

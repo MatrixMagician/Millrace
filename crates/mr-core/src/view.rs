@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use mr_config::Utf8PathBuf;
-use mr_engine::{InfoHashes, Metadata, TorrentStatus};
+use mr_engine::{InfoHashes, Metadata, TorrentStatus, TrackerSpec};
 
 use crate::content::root_folder;
 use crate::torrent::{Torrent, ratio, seconds_since_activity};
@@ -221,24 +221,83 @@ pub enum Event {
     CategoryOptionsChanged(String),
     TagAdded(Tag),
     TagRemoved(Tag),
-    AddTorrentFailed { hashes: InfoHashes, reason: String },
-    DuplicateTorrent { torrent: Arc<TorrentView>, message: String },
+    AddTorrentFailed {
+        hashes: InfoHashes,
+        reason: String,
+    },
+    DuplicateTorrent {
+        torrent: Arc<TorrentView>,
+        message: String,
+    },
     TorrentAdded(Arc<TorrentView>),
     TorrentAboutToBeRemoved(Arc<TorrentView>),
-    TorrentCategoryChanged { torrent: Arc<TorrentView>, previous: String },
+    TorrentCategoryChanged {
+        torrent: Arc<TorrentView>,
+        previous: String,
+    },
     TorrentChecked(Arc<TorrentView>),
     TorrentFinished(Arc<TorrentView>),
-    TorrentIdChanged { torrent: Arc<TorrentView>, previous: TorrentId },
-    TorrentIoError { torrent: Arc<TorrentView>, message: String },
+    TorrentIdChanged {
+        torrent: Arc<TorrentView>,
+        previous: TorrentId,
+    },
+    TorrentIoError {
+        torrent: Arc<TorrentView>,
+        message: String,
+    },
     TorrentMetadataReceived(Arc<TorrentView>),
     TorrentSavePathChanged(Arc<TorrentView>),
     TorrentSavingModeChanged(Arc<TorrentView>),
     TorrentStarted(Arc<TorrentView>),
     TorrentStopped(Arc<TorrentView>),
-    TorrentTagAdded { torrent: Arc<TorrentView>, tag: Tag },
-    TorrentTagRemoved { torrent: Arc<TorrentView>, tag: Tag },
-    TrackersChanged(Arc<TorrentView>),
-    FileRenamed { torrent: Arc<TorrentView>, index: i32, old_path: Utf8PathBuf },
+    TorrentTagAdded {
+        torrent: Arc<TorrentView>,
+        tag: Tag,
+    },
+    TorrentTagRemoved {
+        torrent: Arc<TorrentView>,
+        tag: Tag,
+    },
+    /// The engine sent news about these, or the move of their files began or ended.
+    TorrentsUpdated(Arc<[Arc<TorrentView>]>),
+    TrackersAdded {
+        torrent: Arc<TorrentView>,
+        added: Vec<TrackerSpec>,
+    },
+    TrackersRemoved {
+        torrent: Arc<TorrentView>,
+        urls: Vec<String>,
+    },
+    TrackersReset(Arc<TorrentView>),
+    TrackerStatusesUpdated {
+        torrent: Arc<TorrentView>,
+        updated: Vec<TrackerStatus>,
+    },
+    /// `index` counts in `TorrentView::files`.
+    FileRenamed {
+        torrent: Arc<TorrentView>,
+        index: usize,
+        old_path: Utf8PathBuf,
+    },
+    FolderRenamed {
+        torrent: Arc<TorrentView>,
+        rename: FolderRename,
+    },
+    /// At least one file kept its path.
+    FolderRenameFailed {
+        torrent: Arc<TorrentView>,
+        rename: FolderRename,
+    },
+}
+
+/// Indexes count in `TorrentView::files`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FolderRename {
+    pub old_path: Utf8PathBuf,
+    pub new_path: Utf8PathBuf,
+    /// The old paths of the files that moved.
+    pub renamed: BTreeMap<usize, Utf8PathBuf>,
+    pub failed: Vec<usize>,
 }
 
 #[cfg(test)]
