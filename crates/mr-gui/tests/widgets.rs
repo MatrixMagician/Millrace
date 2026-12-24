@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, CheckButton, DropDown, Entry, Expander, IconTheme, Label, ListBox, ListBoxRow, SpinButton, TextView,
+    Button, CheckButton, DropDown, Entry, Expander, IconTheme, Image, Label, ListBox, ListBoxRow, SpinButton, TextView,
     Widget, Window, gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
@@ -20,8 +20,8 @@ use mr_core::{
 };
 use mr_engine::{AddParams, InfoHashes, LoadLimits, TorrentStatus};
 use mr_gui::{
-    AddDialog, AddManager, Command as Asked, Contents, FileList, MainWindow, PatternFormat, Priority, Sidebar,
-    TransferList, icons,
+    AddDialog, AddManager, Command as Asked, Contents, Favicons, FileList, MainWindow, PatternFormat, Priority,
+    Sidebar, TransferList, icons,
 };
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
@@ -67,10 +67,11 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 10] = [
+    let tests: [(&str, Test); 11] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
+        ("trackers_get_the_icons_of_their_sites", trackers_get_the_icons_of_their_sites),
         ("the_window_sends_commands", the_window_sends_commands),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
         ("categories_can_be_added_and_edited", categories_can_be_added_and_edited),
@@ -230,6 +231,78 @@ fn the_sidebar_filters_the_list() -> Outcome {
     section(&sidebar, "Status")?.0.set_expanded(false);
     assert_eq!(count(), 2);
     window.destroy();
+    Ok(())
+}
+
+/// A square of 16 pixels, as Windows stores icons.
+fn windows_icon() -> Vec<u8> {
+    let bitmap_size: u32 = 40 + 16 * 16 * 4 + 16 * 4;
+    let mut icon = vec![0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0];
+    icon.extend([bitmap_size, 22, 40, 16, 32].map(u32::to_le_bytes).concat());
+    icon.extend([1, 0, 32, 0]);
+    icon.extend([0; 24]);
+    icon.extend([200, 100, 50, 255].repeat(16 * 16));
+    icon.extend([0; 16 * 4]);
+    icon
+}
+
+fn trackers_get_the_icons_of_their_sites() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let sidebar = Sidebar::new(Arc::clone(&settings), |_| ());
+    let of = |urls: &'static [&str]| {
+        torrent(1, |torrent| {
+            let trackers = urls.iter().map(|url| TrackerStatus { url: (*url).to_owned(), ..TrackerStatus::default() });
+            torrent.trackers = trackers.collect();
+        })
+    };
+    let first =
+        view(vec![of(&["http://a.site.example/", "udp://b.site.example:1", "http://10.0.0.1/", "http://none/"])]);
+    sidebar.update(&first);
+    let square = glib::Bytes::from_static(&[255; 4]);
+    let png = gdk::MemoryTexture::new(1, 1, gdk::MemoryFormat::R8g8b8a8, &square, 4).save_to_png_bytes().to_vec();
+    let urls: Rc<RefCell<Vec<String>>> = Rc::default();
+    let asked = Rc::clone(&urls);
+    let favicons = Favicons::new(Arc::clone(&settings), move |url| {
+        let answer = match url.as_str() {
+            "http://site.example/favicon.ico" => Some(b"<html>".to_vec()),
+            "http://site.example/favicon.png" => Some(png.clone()),
+            "http://10.0.0.1/favicon.ico" => Some(windows_icon()),
+            _ => None,
+        };
+        asked.borrow_mut().push(url);
+        Box::pin(std::future::ready(answer))
+    });
+    let has_icon = |sidebar: &Sidebar| -> Result<Vec<bool>, String> {
+        let list = section(sidebar, "Trackers")?.1;
+        let rows = (0..).map_while(|index| list.row_at_index(index)).skip(5);
+        let images = rows.filter_map(|row| row.child()?.first_child()?.downcast::<Image>().ok());
+        Ok(images.map(|image| image.paintable().is_some()).collect())
+    };
+
+    favicons.update(&sidebar);
+    pause()?;
+    assert!(urls.borrow().is_empty());
+    settings.set("GUI/DownloadTrackerFavicon", &true);
+    favicons.update(&sidebar);
+    favicons.update(&sidebar);
+    pause()?;
+    let mut asked = urls.take();
+    asked.sort();
+    let expected = ["10.0.0.1/favicon.ico", "none/favicon.ico", "none/favicon.png"];
+    let expected = [&expected[..], &["site.example/favicon.ico", "site.example/favicon.png"]].concat();
+    assert_eq!(asked, expected.iter().map(|url| format!("http://{url}")).collect::<Vec<_>>());
+    assert_eq!(
+        texts(&section(&sidebar, "Trackers")?.1)[5..],
+        ["10.0.0.1 (1)", "a.site.example (1)", "b.site.example (1)", "none (1)"]
+    );
+    assert_eq!(has_icon(&sidebar)?, [true, true, true, false]);
+
+    // Another tracker of a known site has the icon at once.
+    sidebar.update(&view(vec![of(&["http://c.site.example/", "http://none/"])]));
+    assert_eq!(has_icon(&sidebar)?, [true, false]);
+    favicons.update(&sidebar);
+    assert!(urls.borrow().is_empty());
     Ok(())
 }
 

@@ -8,14 +8,18 @@ use gtk4::prelude::*;
 use gtk4::{AlertDialog, Window, gdk, glib};
 use mr_config::SettingsStore;
 use mr_core::{Addition, CoreHandle, Session, SessionView, TorrentId, tracker_host};
+use mr_net::Downloaded;
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
+use crate::favicons::{Favicons, Fetched};
 use crate::{Command, MainWindow, icons};
 
 /// The least time between two updates of the window. The engine can report far more often.
 const PAUSE: Duration = Duration::from_millis(100);
+/// In bytes. Upstream has no limit, but any tracker can send what it likes.
+const LARGEST_ICON: u64 = 1 << 20;
 
 /// Connects to the display.
 pub fn open() -> Result<(), glib::Error> {
@@ -41,6 +45,17 @@ pub fn run(
 ) {
     let context = glib::MainContext::default();
     let session = core.clone();
+    let (downloader, network) = (core.downloader().clone(), runtime.clone());
+    let favicons = Favicons::new(Arc::clone(&settings), move |url| -> Fetched {
+        let downloader = downloader.clone();
+        let download = network.spawn(async move { downloader.download(&url, LARGEST_ICON).await });
+        Box::pin(async move {
+            match download.await {
+                Ok(Ok(Downloaded::Data(data))) => Some(data),
+                _ => None,
+            }
+        })
+    });
     let adding = AddManager::new(core.clone(), Arc::clone(&settings), runtime);
     let manager = Rc::clone(&adding);
     let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
@@ -75,6 +90,7 @@ pub fn run(
         loop {
             changes.borrow_and_update();
             main.update(&core.view());
+            favicons.update(main.sidebar());
             glib::timeout_future(PAUSE).await;
             if changes.changed().await.is_err() {
                 break;

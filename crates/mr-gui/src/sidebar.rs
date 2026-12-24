@@ -2,6 +2,7 @@
 //! `transferlistfilterswidget.cpp`.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -15,6 +16,7 @@ use mr_config::SettingsStore;
 use mr_core::{SessionView, StatusFilter, TorrentFilter};
 
 use crate::context_menu::pop_up;
+use crate::favicons::site;
 use crate::icons;
 use crate::sidebar_rows::{Key, Options, Row, Section};
 
@@ -28,6 +30,7 @@ const TORRENT_ENTRIES: [(&str, &str); 4] = [
     ("Remove torrents", "win.remove-shown"),
 ];
 
+#[derive(Clone)]
 pub struct Sidebar {
     pub widget: ScrolledWindow,
     inner: Rc<Inner>,
@@ -39,6 +42,8 @@ struct Inner {
     /// True while an update moves the selection, which is not a choice of the user.
     is_updating: Cell<bool>,
     is_hidden: Cell<bool>,
+    /// Those of trackers, by their sites.
+    site_icons: RefCell<HashMap<String, gdk::Texture>>,
     shown: RefCell<TorrentFilter>,
     on_change: Box<dyn Fn(&TorrentFilter)>,
 }
@@ -76,6 +81,7 @@ impl Sidebar {
             lists,
             is_updating: Cell::new(false),
             is_hidden: Cell::new(false),
+            site_icons: RefCell::default(),
             shown: RefCell::default(),
             on_change: Box::new(on_change),
         });
@@ -128,6 +134,20 @@ impl Sidebar {
         lists.flat_map(|list| list.rows.borrow().iter().filter_map(named).collect::<Vec<_>>()).collect()
     }
 
+    /// Takes over the icon of a site for all its trackers.
+    pub fn set_site_icon(&self, site: &str, icon: gdk::Texture) {
+        self.inner.site_icons.borrow_mut().insert(site.to_owned(), icon);
+        let icons = self.inner.site_icons.borrow();
+        for list in &self.inner.lists {
+            for (row, index) in list.rows.borrow().iter().zip(0..) {
+                let content = list.list.row_at_index(index).and_then(|row| row.child());
+                if let Some(image) = content.and_then(|content| content.first_child()).and_downcast::<Image>() {
+                    show_icon(&image, &row.key, &icons);
+                }
+            }
+        }
+    }
+
     pub fn set_visible(&self, is_visible: bool) {
         self.widget.set_visible(is_visible);
         self.inner.is_hidden.set(!is_visible);
@@ -140,7 +160,7 @@ impl Sidebar {
         self.inner.show_sections();
         let options = self.inner.options();
         for list in &self.inner.lists {
-            list.update(list.section.rows(view, options));
+            list.update(list.section.rows(view, options), &self.inner.site_icons.borrow());
         }
         self.inner.is_updating.set(false);
         self.inner.report();
@@ -200,6 +220,17 @@ impl Inner {
     }
 }
 
+fn show_icon(image: &Image, key: &Key, site_icons: &HashMap<String, gdk::Texture>) {
+    let of_site = match key {
+        Key::Tracker(Some(host)) => site_icons.get(site(host)),
+        _ => None,
+    };
+    match of_site {
+        Some(icon) => image.set_paintable(Some(icon)),
+        None => image.set_icon_name(Some(&icons::name(key.icon()))),
+    }
+}
+
 impl List {
     fn menu(&self) -> Menu {
         let menu = Menu::new();
@@ -213,7 +244,7 @@ impl List {
         menu
     }
 
-    fn update(&self, rows: Vec<Row>) {
+    fn update(&self, rows: Vec<Row>, site_icons: &HashMap<String, gdk::Texture>) {
         let is_same_list = {
             let shown = self.rows.borrow();
             shown.len() == rows.len() && shown.iter().zip(&rows).all(|(old, new)| old.key == new.key)
@@ -240,7 +271,9 @@ impl List {
                 .ellipsize(pango::EllipsizeMode::End)
                 .build();
             let content = gtk4::Box::builder().spacing(6).margin_start(indent).build();
-            content.append(&Image::from_icon_name(&icons::name(row.key.icon())));
+            let image = Image::new();
+            show_icon(&image, &row.key, site_icons);
+            content.append(&image);
             content.append(&label);
             self.list.append(&content);
         }

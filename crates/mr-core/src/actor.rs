@@ -72,6 +72,10 @@ impl CoreHandle {
         self.view.load_full()
     }
 
+    pub fn downloader(&self) -> &Downloader {
+        &self.downloader
+    }
+
     pub fn settings(&self) -> &SessionSettings {
         &self.settings
     }
