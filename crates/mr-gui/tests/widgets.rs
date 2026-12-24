@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, CheckButton, DropDown, Entry, Expander, IconTheme, Image, Label, ListBox, ListBoxRow, SpinButton, TextView,
-    Widget, Window, gdk, gio, glib,
+    Button, CheckButton, DropDown, Entry, Expander, GestureClick, IconTheme, Image, Label, ListBox, ListBoxRow,
+    PopoverMenu, SpinButton, TextView, Widget, Window, gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
@@ -18,9 +18,9 @@ use mr_core::{
     SessionSettings, SessionView, ShareLimitAction, ShareLimits, ShareLimitsMode, StatusFilter, StopCondition, Tag,
     TorrentFilter, TorrentId, TorrentState, TorrentView, TrackerStatus,
 };
-use mr_engine::{AddParams, InfoHashes, LoadLimits, TorrentStatus};
+use mr_engine::{AddParams, InfoHashes, LoadLimits, TorrentStatus, TrackerSpec};
 use mr_gui::{
-    AddDialog, AddManager, Command as Asked, Contents, Favicons, FileList, MainWindow, PatternFormat, Priority,
+    AddDialog, AddManager, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow, PatternFormat, Priority,
     Sidebar, TransferList, icons,
 };
 
@@ -67,13 +67,14 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 12] = [
+    let tests: [(&str, Test); 13] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("trackers_get_the_icons_of_their_sites", trackers_get_the_icons_of_their_sites),
         ("the_window_sends_commands", the_window_sends_commands),
         ("the_window_asks_before_it_quits", the_window_asks_before_it_quits),
+        ("the_menu_changes_the_selected_torrents", the_menu_changes_the_selected_torrents),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
         ("categories_can_be_added_and_edited", categories_can_be_added_and_edited),
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
@@ -402,6 +403,142 @@ fn the_window_asks_before_it_quits() -> Outcome {
     assert_eq!((maximized.window.default_size(), maximized.window.is_maximized()), ((800, 600), true));
     next.window.destroy();
     maximized.window.destroy();
+    Ok(())
+}
+
+fn the_menu_changes_the_selected_torrents() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session_settings = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session_settings, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let trackers = |urls: &[(&str, u8)]| {
+        let status = |(url, tier): &(&str, u8)| TrackerStatus {
+            url: (*url).to_owned(),
+            tier: *tier,
+            ..TrackerStatus::default()
+        };
+        urls.iter().map(status).collect::<Arc<[_]>>()
+    };
+    let session = view(vec![
+        torrent(1, |torrent| {
+            torrent.trackers = trackers(&[("http://a/", 0), ("http://b/", 1)]);
+            torrent.comment = "first".to_owned();
+        }),
+        torrent(2, |torrent| torrent.trackers = trackers(&[("http://a/", 0), ("http://b/", 0)])),
+    ]);
+    let ids: Vec<TorrentId> = session.torrents.keys().copied().collect();
+    main.update(&session);
+    let model = main.list().table.model().ok_or("no model")?;
+    let run = |action: &str, target: Option<glib::Variant>| {
+        main.window.activate_action(&format!("torrent.{action}"), target.as_ref())
+    };
+    let edits = || -> Vec<Edit> {
+        let edit = |command| match command {
+            Asked::Edit(changed, edit) => {
+                assert_eq!(changed, main.list().selected());
+                edit
+            }
+            other => panic!("{other:?}"),
+        };
+        commands.take().into_iter().map(edit).collect()
+    };
+    let answer = |question: &str, answer: &str| -> Outcome {
+        click(&wait_for(question, || window_with(question))?, answer)?;
+        while glib::MainContext::default().iteration(false) {}
+        Ok(())
+    };
+
+    model.unselect_all();
+    run("reannounce", None)?;
+    assert!(commands.borrow().is_empty());
+    model.select_all();
+    for (action, target) in [("sequential", true), ("first-last", false), ("super-seeding", true), ("auto-tmm", false)]
+    {
+        run(action, Some(target.to_variant()))?;
+    }
+    let expected = [Edit::Sequential(true), Edit::FirstLast(false), Edit::SuperSeeding(true), Edit::AutoTmm(false)];
+    assert_eq!(edits(), expected);
+    run("category", Some("films".to_variant()))?;
+    run("reset-category", None)?;
+    run("add-tag", Some("new".to_variant()))?;
+    run("reannounce", None)?;
+    let tag = |name: &str| Tag::new(name).ok_or("a bad tag");
+    let categories = ["films", ""].map(|name| Edit::Category(name.to_owned()));
+    let others = [Edit::AddTags(vec![tag("new")?]), Edit::Reannounce];
+    assert_eq!(edits(), [&categories[..], &others[..]].concat());
+
+    // These may do harm, so they ask.
+    run("auto-tmm", Some(true.to_variant()))?;
+    answer("Enable automatic torrent management", "Yes")?;
+    run("recheck", None)?;
+    answer("Recheck confirmation", "No")?;
+    run("clear-tags", None)?;
+    answer("Remove All Tags", "Yes")?;
+    assert_eq!(edits(), [Edit::AutoTmm(true), Edit::ClearTags]);
+    settings.set("Preferences/Advanced/confirmTorrentRecheck", &false);
+    run("recheck", None)?;
+    assert_eq!(edits(), [Edit::Recheck]);
+
+    run("add-tags", None)?;
+    let adding = dialog("Add tags").ok_or("no dialog for tags")?;
+    find::<Entry>(adding.upcast_ref(), &|_| true).ok_or("no entry")?.set_text("a, b,");
+    click(&adding, "OK")?;
+    assert_eq!(edits(), [Edit::AddTags(vec![tag("a")?, tag("b")?])]);
+
+    // Only the tracker that both have in the same tier.
+    run("edit-trackers", None)?;
+    let editing = dialog("Edit trackers").ok_or("no dialog for trackers")?;
+    let buffer = find::<TextView>(editing.upcast_ref(), &|_| true).ok_or("no text")?.buffer();
+    assert_eq!(buffer.text(&buffer.start_iter(), &buffer.end_iter(), false), "http://a/\n");
+    buffer.set_text("http://a/\n\nhttp://c/");
+    click(&editing, "OK")?;
+    let spec = |url: &str, tier| TrackerSpec { url: url.to_owned(), tier };
+    assert_eq!(edits(), [Edit::Trackers(vec![spec("http://a/", 0), spec("http://c/", 1)])]);
+
+    let copied = || -> Result<String, String> {
+        let clipboard = main.window.clipboard();
+        let text = glib::MainContext::default().block_on(clipboard.read_text_future());
+        text.map_err(|error| error.to_string())?.map(String::from).ok_or_else(|| "nothing copied".to_owned())
+    };
+    run("copy-id", None)?;
+    let selected = main.list().selected();
+    assert_eq!(copied()?, selected.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"));
+    run("copy-comment", None)?;
+    assert_eq!(copied()?, "first");
+
+    // A new name needs a single torrent.
+    run("rename", None)?;
+    assert!(dialog("Rename").is_none());
+    let position = selected.iter().position(|id| *id == ids[0]).ok_or("not in the list")?;
+    model.select_item(u32::try_from(position)?, true);
+    run("rename", None)?;
+    let renaming = dialog("Rename").ok_or("no dialog for the name")?;
+    find::<Entry>(renaming.upcast_ref(), &|_| true).ok_or("no entry")?.set_text("other");
+    click(&renaming, "OK")?;
+    assert_eq!(edits(), [Edit::Name("other".to_owned())]);
+
+    // A right click selects the row under it and opens the menu.
+    let table = &main.list().table;
+    let is_other = |label: &Label| label.text() == "torrent 2";
+    let cell = wait_for("the row", || find::<Label>(table.upcast_ref(), &is_other))?;
+    let point = cell.compute_point(table, &gtk4::graphene::Point::new(2.0, 2.0)).ok_or("not in the table")?;
+    let controllers = table.observe_controllers();
+    let clicks = controllers.iter::<glib::Object>().flatten().filter_map(|found| found.downcast::<GestureClick>().ok());
+    let click = clicks.filter(|click| click.button() == gdk::BUTTON_SECONDARY).last().ok_or("no right click")?;
+    click.emit_by_name::<()>("pressed", &[&1_i32, &f64::from(point.x()), &f64::from(point.y())]);
+    assert_eq!(main.list().selected(), [ids[1]]);
+    let menu = wait_for("the menu", || find::<PopoverMenu>(main.window.upcast_ref(), &|menu| menu.is_visible()))?;
+    menu.popdown();
+    while glib::MainContext::default().iteration(false) {}
+    model.select_item(u32::try_from(position)?, true);
+
+    // The enter key and a double click stop a torrent that is not finished.
+    main.list().table.emit_by_name::<()>("activate", &[&0_u32]);
+    assert_eq!(commands.take(), [Asked::Stop(vec![ids[0]])]);
+    main.window.destroy();
     Ok(())
 }
 

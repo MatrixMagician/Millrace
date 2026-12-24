@@ -13,7 +13,8 @@ use gtk4::{
     ScrolledWindow, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, TextView, Window, glib,
 };
 use mr_config::SettingsStore;
-use mr_core::{Tag, is_link};
+use mr_core::{Tag, is_link, parse_trackers};
+use mr_engine::TrackerSpec;
 
 use crate::icons;
 use crate::saved_size::keep_size;
@@ -186,6 +187,70 @@ pub fn ask_for_name(parent: &Window, name: &str, is_file: bool, on_accept: impl 
     });
 }
 
+/// Asks for a new name of a torrent.
+pub fn ask_for_new_name(parent: &Window, name: &str, on_accept: impl Fn(&str) + 'static) {
+    ask_for_text(parent, ("Rename", "New name:"), name, -1, move |_, name| {
+        on_accept(name);
+        true
+    });
+}
+
+/// Ported from `TransferListWidget::askTagsForSelection`.
+pub fn ask_for_tags(parent: &Window, on_accept: impl Fn(Vec<Tag>) + 'static) {
+    ask_for_text(parent, ("Add tags", "Comma-separated tags:"), "", 0, move |window, text| {
+        let mut tags = Vec::new();
+        for name in text.trim().split(',').filter(|name| !name.is_empty()) {
+            let Some(tag) = Tag::new(name) else {
+                let detail = format!("Tag name: '{}' is invalid", name.trim());
+                AlertDialog::builder().message("Invalid tag").detail(detail).modal(true).build().show(Some(window));
+                return false;
+            };
+            tags.push(tag);
+        }
+        if !tags.is_empty() {
+            on_accept(tags);
+        }
+        true
+    });
+}
+
+/// Lets the user edit trackers as text. Ported from `trackerentriesdialog.cpp`.
+pub fn edit_trackers(
+    parent: &Window,
+    settings: &Arc<SettingsStore>,
+    trackers: &[TrackerSpec],
+    on_accept: impl Fn(Vec<TrackerSpec>) + 'static,
+) {
+    let (window, content) = new_dialog(parent, "Edit trackers");
+    keep_size(&window, settings, "TrackerEntriesDialog", (506, 500));
+    let hint = "One tracker URL per line.\n\n- You can split the trackers into groups by inserting blank lines.\n\
+        - All trackers within the same group will belong to the same tier.\n\
+        - The group on top will be tier 0, the next group tier 1 and so on.\n\
+        - Below will show the common subset of trackers of the selected torrents.";
+    content.append(&Label::builder().label(hint).wrap(true).xalign(0.0).build());
+    let text = TextView::builder().monospace(true).build();
+    text.buffer().set_text(&trackers_to_text(trackers));
+    content.append(&ScrolledWindow::builder().child(&text).vexpand(true).has_frame(true).build());
+    let (_, accept) = add_buttons(&window, &content, "OK");
+    let closed = window.downgrade();
+    accept.connect_clicked(move |_| {
+        let buffer = text.buffer();
+        on_accept(parse_trackers(&buffer.text(&buffer.start_iter(), &buffer.end_iter(), false)));
+        closed.upgrade().inspect(Window::close);
+    });
+    window.present();
+}
+
+/// An empty line ends a tier.
+fn trackers_to_text(trackers: &[TrackerSpec]) -> String {
+    let last = trackers.iter().map(|tracker| tracker.tier).max().unwrap_or(0);
+    let tier = |tier: u8| {
+        let urls = trackers.iter().filter(|tracker| tracker.tier == tier).map(|tracker| format!("{}\n", tracker.url));
+        urls.collect::<String>()
+    };
+    (0..=last).map(tier).collect::<Vec<_>>().join("\n")
+}
+
 /// Asks for a tag that is not among the `known` ones. Ported from `TagFilterWidget::addTag`.
 pub fn ask_for_tag(parent: &Window, known: Vec<String>, on_accept: impl Fn(Tag) + 'static) {
     ask_for_text(parent, ("Add tag", "Tag:"), "", 0, move |window, text| {
@@ -344,13 +409,26 @@ fn unique_lines(text: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{links_in, unique_lines};
+    use mr_core::parse_trackers;
+    use mr_engine::TrackerSpec;
+
+    use super::{links_in, trackers_to_text, unique_lines};
 
     #[test]
     fn links() {
         let hash = "0123456789abcdef0123456789abcdef01234567";
         let text = format!(" https://a/b.torrent \r\n\nsome words\nMAGNET:?xt=1\n{hash}\nfile:///etc/passwd\n");
         assert_eq!(links_in(&text), ["https://a/b.torrent", "MAGNET:?xt=1", hash]);
+    }
+
+    #[test]
+    fn trackers_keep_their_tiers() {
+        let spec = |url: &str, tier| TrackerSpec { url: url.to_owned(), tier };
+        let trackers = [spec("http://a/", 0), spec("http://b/", 0), spec("http://c/", 2)];
+        let text = trackers_to_text(&trackers);
+        assert_eq!(text, "http://a/\nhttp://b/\n\n\nhttp://c/\n");
+        assert_eq!(parse_trackers(&text), trackers);
+        assert_eq!(trackers_to_text(&[]), "");
     }
 
     #[test]

@@ -275,7 +275,7 @@ fn rename(from: &Utf8Path, to: &Utf8Path) -> io::Result<()> {
 }
 
 /// Ported from `Utils::Fs::toValidFileName`.
-fn valid_file_name(name: &str) -> String {
+pub fn valid_file_name(name: &str) -> String {
     let name = name.trim();
     if matches!(name, "" | "." | "..") {
         return "_".to_owned();

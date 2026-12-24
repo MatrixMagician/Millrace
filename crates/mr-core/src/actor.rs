@@ -72,6 +72,10 @@ impl CoreHandle {
         self.view.load_full()
     }
 
+    pub fn log(&self) -> &Log {
+        &self.log
+    }
+
     pub fn downloader(&self) -> &Downloader {
         &self.downloader
     }

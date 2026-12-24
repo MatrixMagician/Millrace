@@ -35,6 +35,7 @@ mod watcher;
 mod wildcard;
 
 pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity, free_space};
+pub use backup::valid_file_name;
 pub use categories::{Categories, DefaultPaths};
 pub use category::{CategoryOptions, DownloadPathOption};
 pub use content::{
@@ -50,7 +51,7 @@ pub use params::{
 };
 pub use resume::{ResumeError, ResumeStore, adopt_torrents};
 pub use session::{AddError, AddOptions, QueueStep, RenameError, Session};
-pub use settings::SessionSettings;
+pub use settings::{SessionSettings, parse_trackers};
 pub use source::{AddOutcome, Addition, LoadedTorrent, is_link, parse_magnet};
 pub use status::SessionStatus;
 pub use tag::Tag;

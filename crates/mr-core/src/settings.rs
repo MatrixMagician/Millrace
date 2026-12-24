@@ -639,8 +639,8 @@ impl Network {
     }
 }
 
-/// Ported from `parseTrackerEntries`.
-pub(crate) fn parse_trackers(text: &str) -> Vec<TrackerSpec> {
+/// One URL per line. An empty line begins the next tier. Ported from `parseTrackerEntries`.
+pub fn parse_trackers(text: &str) -> Vec<TrackerSpec> {
     let mut tier = 0_u8;
     let mut trackers = Vec::new();
     for line in text.split('\n').map(str::trim) {

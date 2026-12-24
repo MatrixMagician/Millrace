@@ -1,6 +1,6 @@
 //! Where a torrent finds its data: trackers, web seeds and peers.
 
-use mr_core::{Session, TorrentView, TrackerStatus};
+use mr_core::{Session, TorrentView, TrackerStatus, parse_trackers};
 use mr_engine::TrackerSpec;
 use serde_json::{Map, Value, json};
 
@@ -15,20 +15,6 @@ pub async fn add_trackers(context: &Context, request: &Request) -> Result {
     change_each(context, request.text("hash"), move |session, torrent| session.add_trackers(torrent.id, &trackers))
         .await?;
     Ok(().into())
-}
-
-/// One URL per line. An empty line begins the next tier. Ported from upstream's `trackerentry.cpp`.
-fn parse_trackers(text: &str) -> Vec<TrackerSpec> {
-    let mut tier = 0_u8;
-    let mut trackers = Vec::new();
-    for url in text.split('\n').map(str::trim) {
-        if url.is_empty() {
-            tier = tier.saturating_add(1);
-        } else {
-            trackers.push(TrackerSpec { url: url.to_owned(), tier });
-        }
-    }
-    trackers
 }
 
 pub async fn edit_tracker(context: &Context, request: &Request) -> Result {

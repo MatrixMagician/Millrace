@@ -24,6 +24,9 @@ mod status_bar;
 #[cfg(test)]
 mod testing;
 mod text_filter;
+mod torrent_actions;
+mod torrent_menu;
+mod torrent_offer;
 mod transfer_list;
 
 pub use add_dialog::AddDialog;
@@ -37,4 +40,5 @@ pub use main_window::{Command, MainWindow};
 pub use sidebar::Sidebar;
 pub use status_bar::StatusBar;
 pub use text_filter::{FILTER_COLUMNS, PatternFormat, TextFilter};
+pub use torrent_actions::Edit;
 pub use transfer_list::TransferList;

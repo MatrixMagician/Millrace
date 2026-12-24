@@ -1,6 +1,7 @@
 //! The window with the menus, the toolbar and the list of torrents. Ported from upstream's `mainwindow.cpp`.
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -8,10 +9,10 @@ use gtk4::gio::{File, ListStore, Menu, MenuItem, SimpleAction, SimpleActionGroup
 use gtk4::glib::{self, Propagation};
 use gtk4::prelude::*;
 use gtk4::{
-    Button, DropDown, Entry, FileDialog, FileFilter, Image, Label, NamedAction, Orientation, Paned, PopoverMenuBar,
-    Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, Window,
+    Button, DropDown, Entry, FileDialog, FileFilter, GestureClick, Image, Label, NamedAction, Orientation, Paned,
+    PopoverMenuBar, Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, Window, gdk,
 };
-use mr_config::SettingsStore;
+use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{
     Categories, CategoryOptions, OperatingMode, QueueStep, SessionSettings, SessionStatus, SessionView, Tag, TorrentId,
     TorrentView,
@@ -19,9 +20,14 @@ use mr_core::{
 use mr_net::friendly_unit;
 
 use crate::category_dialog::{create_category, edit_category};
+use crate::compare::natural;
+use crate::context_menu::pop_up;
 use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, confirm_tracker_removal};
 use crate::saved_size::follow_size;
 use crate::sidebar_rows::Section;
+use crate::torrent_actions::{self, Edit};
+use crate::torrent_menu::torrent_menu;
+use crate::torrent_offer::Offer;
 use crate::{FILTER_COLUMNS, Sidebar, StatusBar, TextFilter, TransferList, icons};
 
 const TITLE: &str = concat!("Millrace ", env!("CARGO_PKG_VERSION"));
@@ -40,6 +46,9 @@ pub enum Command {
     Start(Vec<TorrentId>, OperatingMode),
     Stop(Vec<TorrentId>),
     MoveInQueue(Vec<TorrentId>, QueueStep),
+    Edit(Vec<TorrentId>, Edit),
+    /// Writes a `.torrent` file for each into the folder.
+    Export(Vec<TorrentId>, Utf8PathBuf),
     /// The files go too if the second value is true.
     Remove(Vec<TorrentId>, bool),
     /// Paths and links.
@@ -62,14 +71,16 @@ pub struct MainWindow {
     inner: Rc<Inner>,
 }
 
-struct Inner {
-    window: Window,
-    settings: Arc<SettingsStore>,
-    session: SessionSettings,
-    categories: RefCell<Arc<Categories>>,
+pub struct Inner {
+    pub window: Window,
+    pub settings: Arc<SettingsStore>,
+    pub session: SessionSettings,
+    pub categories: RefCell<Arc<Categories>>,
+    tags: RefCell<Arc<BTreeSet<Tag>>>,
+    is_queueing: Cell<bool>,
     is_transferring: Cell<bool>,
     is_asking_to_quit: Cell<bool>,
-    list: Rc<TransferList>,
+    pub list: Rc<TransferList>,
     sidebar: Sidebar,
     status_bar: StatusBar,
     toolbar: gtk4::Box,
@@ -78,6 +89,8 @@ struct Inner {
     filter_text: Entry,
     filter_column: DropDown,
     actions: SimpleActionGroup,
+    /// Those of the menu of the selected torrents.
+    pub torrent_actions: SimpleActionGroup,
     on_command: Rc<dyn Fn(Command)>,
 }
 
@@ -145,6 +158,8 @@ impl MainWindow {
             settings,
             session,
             categories: RefCell::default(),
+            tags: RefCell::default(),
+            is_queueing: Cell::default(),
             is_transferring: Cell::default(),
             is_asking_to_quit: Cell::default(),
             list,
@@ -155,9 +170,13 @@ impl MainWindow {
             filter_text,
             filter_column,
             actions,
+            torrent_actions: SimpleActionGroup::new(),
             on_command,
         });
+        window.insert_action_group("torrent", Some(&inner.torrent_actions));
         inner.add_actions();
+        torrent_actions::add_actions(&inner);
+        inner.open_menu_on_click();
         window.add_controller(shortcuts(SHORTCUTS, ShortcutScope::Global));
         // Elsewhere these keys delete text.
         inner.list.table.add_controller(shortcuts(LIST_SHORTCUTS, ShortcutScope::Local));
@@ -174,6 +193,8 @@ impl MainWindow {
     pub fn update(&self, view: &SessionView) {
         let inner = &self.inner;
         *inner.categories.borrow_mut() = Arc::clone(&view.categories);
+        *inner.tags.borrow_mut() = Arc::clone(&view.tags);
+        inner.is_queueing.set(view.status.is_queueing);
         let is_active = |torrent: &Arc<TorrentView>| {
             torrent.status.upload_payload_rate > 0 || torrent.status.download_payload_rate > 0
         };
@@ -203,6 +224,7 @@ impl MainWindow {
 impl Inner {
     fn add_actions(self: &Rc<Self>) {
         self.on("start", |inner| inner.send(Command::Start(inner.list.selected(), OperatingMode::AutoManaged)));
+        self.on("force-start", |inner| inner.send(Command::Start(inner.list.selected(), OperatingMode::Forced)));
         self.on("stop", |inner| inner.send(Command::Stop(inner.list.selected())));
         self.on("queue-top", |inner| inner.send(Command::MoveInQueue(inner.list.selected(), QueueStep::Top)));
         self.on("queue-up", |inner| inner.send(Command::MoveInQueue(inner.list.selected(), QueueStep::Up)));
@@ -289,6 +311,45 @@ impl Inner {
         self.filter_column.connect_selected_notify(move |_| {
             weak.upgrade().inspect(|inner| inner.apply_text_filter());
         });
+    }
+
+    fn open_menu_on_click(self: &Rc<Self>) {
+        let table = &self.list.table;
+        let weak = Rc::downgrade(self);
+        let click = GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
+        click.connect_pressed(move |_, _, x, y| {
+            if let Some(inner) = weak.upgrade().filter(|inner| inner.list.select_at(x, y)) {
+                pop_up(&inner.torrent_menu(), &inner.list.widget, &inner.list.table, x, y);
+            }
+        });
+        table.add_controller(click);
+        let weak = Rc::downgrade(self);
+        table.connect_activate(move |_, _| {
+            weak.upgrade().inspect(torrent_actions::activate);
+        });
+    }
+
+    /// For the torrents that are selected now.
+    fn torrent_menu(&self) -> Menu {
+        let torrents = self.list.selected_torrents();
+        let offer = Offer::new(torrents.iter().map(|torrent| &**torrent), self.is_queueing.get());
+        let set_enabled = |name: &str, is_enabled| {
+            let action = self.torrent_actions.lookup_action(name).and_downcast::<SimpleAction>();
+            action.inspect(|action| action.set_enabled(is_enabled));
+        };
+        set_enabled("reannounce", offer.reannounce);
+        set_enabled("copy-hash-v1", offer.has_v1);
+        set_enabled("copy-hash-v2", offer.has_v2);
+        // No entry stands for the empty name.
+        let category = offer.category.clone().unwrap_or_default();
+        self.torrent_actions.change_action_state("category", &category.to_variant());
+        let mut categories: Vec<String> = self.categories.borrow().iter().map(|(name, _)| name.clone()).collect();
+        categories.sort_by(|left, right| natural(left, right).then_with(|| left.cmp(right)));
+        torrent_menu(&offer, &categories, &self.tags.borrow(), self.is_queueing.get())
+    }
+
+    pub fn run(&self, action: &str) {
+        self.actions.activate_action(action, None);
     }
 
     fn quit(self: &Rc<Self>) {
@@ -385,11 +446,14 @@ impl Inner {
         }
     }
 
-    fn send(&self, command: Command) {
+    pub fn send(&self, command: Command) {
         let is_empty = match &command {
-            Command::Start(ids, _) | Command::Stop(ids) | Command::MoveInQueue(ids, _) | Command::Remove(ids, _) => {
-                ids.is_empty()
-            }
+            Command::Start(ids, _)
+            | Command::Stop(ids)
+            | Command::MoveInQueue(ids, _)
+            | Command::Remove(ids, _)
+            | Command::Edit(ids, _)
+            | Command::Export(ids, _) => ids.is_empty(),
             Command::Add(names) | Command::RemoveCategories(names) => names.is_empty(),
             Command::RemoveTags(tags) => tags.is_empty(),
             _ => false,
@@ -471,7 +535,13 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control><Shift>minus", "win.queue-bottom"),
     ("<Control>f|<Control>e", "win.find"),
 ];
-const LIST_SHORTCUTS: &[(&str, &str)] = &[("Delete", "win.remove"), ("<Shift>Delete", "win.remove-with-content")];
+const LIST_SHORTCUTS: &[(&str, &str)] = &[
+    ("Delete", "win.remove"),
+    ("<Shift>Delete", "win.remove-with-content"),
+    ("F2", "torrent.rename"),
+    ("<Control>r", "torrent.recheck"),
+    ("<Control>m", "win.force-start"),
+];
 
 fn shortcuts(keys: &[(&str, &str)], scope: ShortcutScope) -> ShortcutController {
     let controller = ShortcutController::new();

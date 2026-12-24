@@ -9,8 +9,9 @@ use gtk4::glib::BoxedAnyObject;
 use gtk4::prelude::*;
 use gtk4::{
     ColumnView, ColumnViewColumn, CssProvider, CustomFilter, CustomSorter, FilterChange, FilterListModel, Label,
-    ListItem, MultiSelection, ProgressBar, STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow, SignalListItemFactory,
-    SortListModel, Sorter, SorterChange, gdk, gio, pango, style_context_add_provider_for_display,
+    ListItem, MultiSelection, PickFlags, ProgressBar, STYLE_PROVIDER_PRIORITY_APPLICATION, ScrolledWindow,
+    SignalListItemFactory, SortListModel, Sorter, SorterChange, gdk, gio, pango,
+    style_context_add_provider_for_display,
 };
 use mr_core::{SessionView, TorrentFilter, TorrentId, TorrentView};
 
@@ -187,6 +188,24 @@ impl TransferList {
         let selection = model.selection();
         let count = u32::try_from(selection.size()).unwrap_or(u32::MAX);
         (0..count).filter_map(|index| model.item(selection.nth(index))).map(|row| torrent(&row).id).collect()
+    }
+
+    pub fn selected_torrents(&self) -> Vec<Arc<TorrentView>> {
+        let rows = self.rows.borrow();
+        self.selected().iter().filter_map(|id| Some(torrent(rows.get(id)?.upcast_ref()))).collect()
+    }
+
+    /// Selects the row at a point of the table, unless it is selected already. Returns false if there is none.
+    pub fn select_at(&self, x: f64, y: f64) -> bool {
+        let Some(hit) = self.table.pick(x, y, PickFlags::DEFAULT) else { return false };
+        let row_of = |item: &ListItem| item.child()?.parent()?.parent();
+        let is_hit = |item: &&ListItem| row_of(item).is_some_and(|row| hit == row || hit.is_ancestor(&row));
+        let position = self.bound.borrow().iter().map(|(_, item)| item).find(is_hit).map(ListItem::position);
+        let (Some(position), Some(model)) = (position, self.table.model()) else { return false };
+        if !model.is_selected(position) {
+            model.select_item(position, true);
+        }
+        true
     }
 
     /// Those that pass the filters, from top to bottom.
