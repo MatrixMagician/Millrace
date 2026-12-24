@@ -18,6 +18,6 @@ mod testing;
 mod version;
 
 pub use jobs::{SearchJob, SearchJobs};
-pub use plugins::{SearchPlugin, SearchPlugins, category_name};
+pub use plugins::{PluginEvent, Query, SearchEnd, SearchPlugin, SearchPlugins, category_name};
 pub use result::SearchResult;
 pub use version::Version;

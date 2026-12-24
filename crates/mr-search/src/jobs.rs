@@ -1,21 +1,17 @@
 //! The searches of the Web API. Ported from upstream's `src/webui/searchjobmanager.cpp`.
 
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use mr_config::{SettingsStore, Utf8Path};
 use mr_core::{Log, LogKind};
-use tokio::select;
 use tokio::sync::oneshot;
 use tokio::task::spawn_blocking;
-use tokio::time::sleep;
 
 use crate::plugins::{Query, SearchPlugins, lock};
 use crate::result::SearchResult;
 use crate::store::Store;
 
 const MAX_RUNNING: usize = 5;
-const TIME_LIMIT: Duration = Duration::from_secs(3 * 60);
 
 /// A search as it is now.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -146,16 +142,10 @@ impl SearchJobs {
         self.0.save(*kept).await;
         let (inner, after) = (Arc::clone(&self.0), Arc::clone(&self.0));
         let search = async move {
-            let stop = async {
-                select! {
-                    _ = stopped => {}
-                    () = sleep(TIME_LIMIT) => {}
-                }
-            };
             let add = |results| {
                 inner.change(id, |entry| Arc::make_mut(&mut entry.job.results).extend(results));
             };
-            inner.plugins.search(&query, stop, add).await;
+            inner.plugins.search(&query, stopped, add).await;
         };
         self.0.plugins.spawn(search, async move { after.finish(id).await });
         Ok(id)
