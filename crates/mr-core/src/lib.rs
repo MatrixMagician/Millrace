@@ -55,7 +55,7 @@ pub use resume::{ResumeError, ResumeStore, adopt_torrents};
 pub use session::{AddError, AddOptions, QueueStep, RenameError, Session};
 pub use settings::{SessionSettings, parse_trackers};
 pub use source::{AddOutcome, Addition, LoadedTorrent, is_link, parse_magnet};
-pub use status::SessionStatus;
+pub use status::{SessionStatus, TrafficRates};
 pub use tag::Tag;
 pub use torrent::TorrentState;
 pub use torrent_creator::{CreatedFile, CreatorParams, CreatorTask, TorrentCreator};

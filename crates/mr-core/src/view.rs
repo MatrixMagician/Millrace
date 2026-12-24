@@ -1,6 +1,7 @@
 //! What the rest of the program sees of the session: unchanging snapshots and events.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::sync::Arc;
 
 use mr_config::Utf8PathBuf;
@@ -152,6 +153,27 @@ impl TorrentView {
 
     pub fn has_piece(&self, index: i32) -> bool {
         has_piece(&self.status.pieces, index)
+    }
+
+    /// Those that share bytes with the file. `None` without metadata. A file without content has none.
+    pub fn pieces_of(&self, file: &FileView) -> Option<Range<usize>> {
+        let metadata = self.metadata.as_ref()?;
+        let entry = metadata.files.get(usize::try_from(file.engine_index).ok()?)?;
+        let length = i64::from(metadata.piece_length.max(1));
+        let first = entry.offset / length;
+        let end = if entry.size > 0 { (entry.offset + entry.size - 1) / length + 1 } else { first };
+        Some(usize::try_from(first).ok()?..usize::try_from(end).ok()?)
+    }
+
+    /// The share of the file that peers have, from 0 to 1. `availability` counts the peers that have each piece. It is
+    /// empty while seeding, and then the share is -1.
+    pub fn file_availability(&self, file: &FileView, availability: &[i32]) -> f64 {
+        let Some(pieces) = self.pieces_of(file).filter(|_| !availability.is_empty()) else { return -1.0 };
+        if pieces.is_empty() {
+            return 1.0;
+        }
+        let available = availability.get(pieces.clone()).unwrap_or_default().iter().filter(|peers| **peers > 0);
+        available.count() as f64 / pieces.len() as f64
     }
 
     /// The folder that holds every file, or an empty path if there is none.

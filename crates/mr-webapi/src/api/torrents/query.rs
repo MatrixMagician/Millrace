@@ -2,7 +2,7 @@
 
 use mr_config::{Utf8PathBuf, clean_path};
 use mr_core::{AnnounceStatus, CoreHandle, TorrentView, TrackerState, TrackerStatus, count_by_source};
-use mr_engine::{Metadata, PeerInfo, TorrentState as EngineState};
+use mr_engine::{PeerInfo, TorrentState as EngineState};
 use mr_net::Url;
 use serde_json::{Map, Value, json};
 
@@ -173,36 +173,28 @@ fn file_indexes(text: &str, count: usize) -> Result<Vec<usize>> {
 
 /// The files at `indexes`, or all of them if there are none.
 pub async fn file_list(core: &CoreHandle, torrent: &TorrentView, indexes: &[usize]) -> Value {
-    let Some(metadata) = &torrent.metadata else { return json!([]) };
+    if torrent.metadata.is_none() {
+        return json!([]);
+    }
     let availability = core.piece_availability(torrent.id).await.unwrap_or_default();
-    describe_files(torrent, metadata, &availability, indexes)
+    describe_files(torrent, &availability, indexes)
 }
 
 /// `availability` counts the peers that have each piece. It is empty while seeding.
-fn describe_files(torrent: &TorrentView, metadata: &Metadata, availability: &[i32], indexes: &[usize]) -> Value {
+fn describe_files(torrent: &TorrentView, availability: &[i32], indexes: &[usize]) -> Value {
     let all: Vec<usize> = if indexes.is_empty() { (0..torrent.files.len()).collect() } else { Vec::new() };
     let file = |index: &usize| {
         let file = torrent.files.get(*index)?;
-        let entry = metadata.files.get(usize::try_from(file.engine_index).ok()?)?;
-        let length = i64::from(metadata.piece_length.max(1));
-        let first = entry.offset / length;
-        // A file without content ends before it begins.
-        let last = if entry.size > 0 { (entry.offset + entry.size - 1) / length } else { first - 1 };
-        let pieces = usize::try_from(first).ok()?..usize::try_from(last + 1).ok()?;
-        let available = availability.get(pieces.clone()).unwrap_or_default().iter().filter(|peers| **peers > 0);
-        let fraction = match pieces.len() {
-            _ if availability.is_empty() => -1.0,
-            0 => 1.0,
-            count => available.count() as f64 / count as f64,
-        };
+        let pieces = torrent.pieces_of(file)?;
+        let as_number = |piece: usize| i64::try_from(piece).unwrap_or(i64::MAX);
         Some(json!({
             "index": index,
             "name": file.path.as_str(),
             "size": file.size,
             "progress": file.progress,
             "priority": file.priority,
-            "piece_range": [first, last],
-            "availability": fraction,
+            "piece_range": [as_number(pieces.start), as_number(pieces.end) - 1],
+            "availability": torrent.file_availability(file, availability),
         }))
     };
     indexes.iter().chain(&all).filter_map(file).collect()
@@ -325,8 +317,7 @@ mod tests {
     #[test]
     fn files_as_upstream_describes_them() {
         let torrent = torrent("a");
-        let metadata = torrent.metadata.clone().unwrap();
-        let files = describe_files(&torrent, &metadata, &[0; 18], &[]);
+        let files = describe_files(&torrent, &[0; 18], &[]);
         let expected = [
             (0.0, "multi/a.bin", [0, 10], 0.0, 700_001),
             (1.0, "multi/empty", [11, 10], 1.0, 0),
@@ -345,8 +336,8 @@ mod tests {
 
         let mut peers = [0; 18];
         (peers[12], peers[13]) = (3, 1);
-        assert_eq!(describe_files(&torrent, &metadata, &peers, &[3])[0]["availability"], json!(0.4));
-        let seeding = describe_files(&torrent, &metadata, &[], &[1, 1]);
+        assert_eq!(describe_files(&torrent, &peers, &[3])[0]["availability"], json!(0.4));
+        let seeding = describe_files(&torrent, &[], &[1, 1]);
         assert_eq!([&seeding[0]["availability"], &seeding[1]["index"]], [&json!(-1.0), &json!(1)]);
     }
 

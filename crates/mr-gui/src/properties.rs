@@ -9,11 +9,13 @@ use gtk4::{Image, Label, Orientation, Paned, Stack, ToggleButton};
 use mr_config::SettingsStore;
 use mr_core::{PeerAddress, SessionView, TorrentId, TorrentView};
 
+use crate::content_tab::ContentTab;
 use crate::general_tab::{GeneralTab, has_availability};
 use crate::icons;
 use crate::main_window::Command;
 use crate::peer_rows::Peer;
 use crate::peers_tab::PeersTab;
+use crate::speed_tab::SpeedTab;
 use crate::trackers_tab::TrackersTab;
 use crate::web_seeds_tab::WebSeedsTab;
 
@@ -26,12 +28,16 @@ const GENERAL: i32 = 0;
 const TRACKERS: i32 = 1;
 const PEERS: i32 = 2;
 const WEB_SEEDS: i32 = 3;
+const CONTENT: i32 = 4;
+const SPEED: i32 = 5;
 /// Number, title, icon and key.
-pub const TABS: [(i32, &str, &str, &str); 4] = [
+pub const TABS: [(i32, &str, &str, &str); 6] = [
     (GENERAL, "General", "help-about", "<Alt>g"),
     (TRACKERS, "Trackers", "trackers", "<Alt>c"),
     (PEERS, "Peers", "peers", "<Alt>r"),
     (WEB_SEEDS, "HTTP Sources", "network-server", "<Alt>b"),
+    (CONTENT, "Content", "directory", "<Alt>z"),
+    (SPEED, "Speed", "chart-line", "<Alt>d"),
 ];
 
 /// What only the engine or the network knows.
@@ -79,6 +85,8 @@ pub struct Properties {
     trackers: Rc<TrackersTab>,
     peers: Rc<PeersTab>,
     web_seeds: Rc<WebSeedsTab>,
+    content: Rc<ContentTab>,
+    speed: Rc<SpeedTab>,
     /// One question at a time, so that a slow engine does not get more and more of them.
     is_asking: Cell<bool>,
     send: Rc<dyn Fn(Command)>,
@@ -90,11 +98,15 @@ impl Properties {
         let trackers = TrackersTab::new(Arc::clone(&settings), Rc::clone(&send));
         let peers = PeersTab::new(Arc::clone(&settings), Rc::clone(&send));
         let web_seeds = WebSeedsTab::new(Rc::clone(&send));
+        let content = ContentTab::new(Arc::clone(&settings), Rc::clone(&send));
+        let speed = SpeedTab::new(Arc::clone(&settings));
         let pages = Stack::new();
         pages.add_named(&general.widget, Some(&GENERAL.to_string()));
         pages.add_named(&trackers.widget, Some(&TRACKERS.to_string()));
         pages.add_named(&peers.table.widget, Some(&PEERS.to_string()));
         pages.add_named(&web_seeds.table.widget, Some(&WEB_SEEDS.to_string()));
+        pages.add_named(&content.widget, Some(&CONTENT.to_string()));
+        pages.add_named(&speed.widget, Some(&SPEED.to_string()));
         let sizes: String = settings.get(SPLITTER, String::new());
         let height = sizes.split_once(',').and_then(|(list, _)| list.trim().parse().ok());
         let paned = Paned::builder()
@@ -129,6 +141,8 @@ impl Properties {
             trackers,
             peers,
             web_seeds,
+            content,
+            speed,
             is_asking: Cell::default(),
             send,
         });
@@ -181,6 +195,7 @@ impl Properties {
     }
 
     pub fn update(&self, view: &SessionView) {
+        self.speed.update(&view.status);
         let id = self.torrent.borrow().as_ref().map(|torrent| torrent.id);
         *self.torrent.borrow_mut() = id.and_then(|id| view.torrents.get(&id).cloned());
         self.refresh();
@@ -205,6 +220,11 @@ impl Properties {
             Some(WEB_SEEDS) => {
                 self.web_seeds.show(torrent.as_ref());
                 None
+            }
+            Some(CONTENT) => {
+                self.content.show(torrent.as_ref());
+                let torrent = torrent.filter(|torrent| torrent.metadata.is_some());
+                torrent.map(|torrent| Question::Pieces(torrent.id, true))
             }
             _ => None,
         };
@@ -233,6 +253,7 @@ impl Properties {
                     }
                 }
                 self.general.progress.set_pieces(pieces, partial);
+                self.content.set_availability(availability.clone());
                 self.general.availability.set_pieces(availability, Vec::new());
             }
             Answer::Peers { torrent: id, peers, sources } if id == torrent.id => {

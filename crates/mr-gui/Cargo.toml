@@ -15,6 +15,7 @@ mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }
 mr-engine = { path = "../mr-engine" }
 mr-net = { path = "../mr-net" }
+pangocairo = "0.22"
 pcre2 = "0.2"
 serde_json = "1"
 tokio = { version = "1.55", features = ["fs", "rt", "sync"] }

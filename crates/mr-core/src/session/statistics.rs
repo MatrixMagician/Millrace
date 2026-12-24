@@ -7,11 +7,13 @@ use mr_config::{Profile, SettingsStore, Value, Variant};
 use mr_engine::session_metrics;
 
 use super::Session;
-use crate::{Log, LogKind, SessionStatus};
+use crate::{Log, LogKind, SessionStatus, TrafficRates};
 
 const KEY: &str = "Stats/AllStats";
 const DOWNLOADED: &str = "AlltimeDL";
 const UPLOADED: &str = "AlltimeUL";
+/// Reports that waited together come at almost the same time, which would make any rate huge.
+const SHORTEST_INTERVAL: Duration = Duration::from_millis(100);
 
 /// Where each counter is in the engine's list.
 struct Metrics(BTreeMap<String, usize>);
@@ -43,6 +45,8 @@ pub(super) struct Statistics {
     current: Totals,
     is_dirty: bool,
     saved: Instant,
+    /// All bytes so far, and when they were counted.
+    traffic: (TrafficRates, Instant),
 }
 
 impl Statistics {
@@ -63,7 +67,9 @@ impl Statistics {
             (None, Totals::default())
         });
         let metrics = Metrics::find();
-        Self { metrics, store, before, current: Totals::default(), is_dirty: false, saved: Instant::now() }
+        let now = Instant::now();
+        let traffic = (TrafficRates::default(), now);
+        Self { metrics, store, before, current: Totals::default(), is_dirty: false, saved: now, traffic }
     }
 
     fn all_time(&self) -> Totals {
@@ -103,12 +109,47 @@ impl Statistics {
         status.average_job_time = if jobs > 0 { read("disk.disk_job_time") / jobs } else { 0 };
         status.request_latency = read("disk.request_latency");
 
-        let download = read("net.recv_bytes") + read("net.recv_ip_overhead_bytes");
-        let upload = read("net.sent_bytes") + read("net.sent_ip_overhead_bytes");
+        let (overhead_download, overhead_upload) =
+            (read("net.recv_ip_overhead_bytes"), read("net.sent_ip_overhead_bytes"));
+        let download = read("net.recv_bytes") + overhead_download;
+        let upload = read("net.sent_bytes") + overhead_upload;
+        let traffic = TrafficRates {
+            download,
+            upload,
+            overhead_download,
+            overhead_upload,
+            dht_download: read("dht.dht_bytes_in"),
+            dht_upload: read("dht.dht_bytes_out"),
+            tracker_download: read("net.recv_tracker_bytes"),
+            tracker_upload: read("net.sent_tracker_bytes"),
+        };
+        let elapsed = self.traffic.1.elapsed();
+        if elapsed >= SHORTEST_INTERVAL {
+            status.rates = rates(&self.traffic.0, &traffic, elapsed);
+            self.traffic = (traffic, Instant::now());
+        }
+
         let current = Totals { download: self.current.download.max(download), upload: self.current.upload.max(upload) };
         self.is_dirty |= current != self.current;
         self.current = current;
         (status.all_time_download, status.all_time_upload) = (self.all_time().download, self.all_time().upload);
+    }
+}
+
+fn rates(before: &TrafficRates, now: &TrafficRates, elapsed: Duration) -> TrafficRates {
+    let rate = |bytes: fn(&TrafficRates) -> i64| {
+        let grown = (bytes(now) - bytes(before)).max(0);
+        (grown as f64 / elapsed.as_secs_f64()) as i64
+    };
+    TrafficRates {
+        download: rate(|traffic| traffic.download),
+        upload: rate(|traffic| traffic.upload),
+        overhead_download: rate(|traffic| traffic.overhead_download),
+        overhead_upload: rate(|traffic| traffic.overhead_upload),
+        dht_download: rate(|traffic| traffic.dht_download),
+        dht_upload: rate(|traffic| traffic.dht_upload),
+        tracker_download: rate(|traffic| traffic.tracker_download),
+        tracker_upload: rate(|traffic| traffic.tracker_upload),
     }
 }
 

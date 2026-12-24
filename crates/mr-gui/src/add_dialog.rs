@@ -6,8 +6,8 @@ use std::fs;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gtk4::gio::{File, Menu, SimpleAction, SimpleActionGroup};
-use gtk4::glib::{self, Propagation, VariantTy};
+use gtk4::gio::File;
+use gtk4::glib::{self, Propagation};
 use gtk4::prelude::*;
 use gtk4::{
     AlertDialog, Align, Button, CheckButton, DropDown, Entry, FileDialog, Frame, Grid, Label, Orientation, Paned,
@@ -21,11 +21,11 @@ use mr_net::friendly_unit;
 use crate::columns::{date, hash};
 use crate::compare::natural;
 use crate::dialogs::{choose_tags, close_on_escape};
+use crate::file_filter::file_filter;
 use crate::file_list::FileList;
 use crate::file_tree::{Contents, Priority};
 use crate::path_field::PathField;
 use crate::saved_size::keep_size;
-use crate::text_filter::PatternFormat;
 
 pub const ENABLED: &str = "AddNewTorrentDialog/Enabled";
 const SAVE_PATHS: &str = "AddNewTorrentDialog/SavePathHistory";
@@ -81,7 +81,6 @@ struct Inner {
     date: Label,
     comment: Label,
     files: FileList,
-    filter: Entry,
     never_again: CheckButton,
     progress: gtk4::Box,
     save_file: Button,
@@ -245,18 +244,8 @@ impl AddDialog {
         left.append(&framed("Torrent options", &options));
         left.append(&framed("Torrent information", &information));
 
-        let format_menu = Menu::new();
-        for (title, format) in
-            [("Plain text", "PlainText"), ("Wildcards", "Wildcards"), ("Regular expression", "Regex")]
-        {
-            format_menu.append(Some(title), Some(&format!("dialog.format::{format}")));
-        }
-        let extra_menu = Menu::new();
-        extra_menu.append_submenu(Some("Pattern Format"), &format_menu);
-        let filter = Entry::builder().placeholder_text("Filter files...").hexpand(true).extra_menu(&extra_menu).build();
         let (select_all, select_none) = (Button::with_label("Select All"), Button::with_label("Select None"));
         let right = gtk4::Box::new(Orientation::Vertical, 6);
-        right.append(&row(&[select_all.upcast_ref(), select_none.upcast_ref(), filter.upcast_ref()]));
 
         let never_again = check("Never show again", false);
         // Keeps the buttons on the right.
@@ -313,6 +302,12 @@ impl AddDialog {
             let files = FileList::new(Arc::clone(&settings), move || {
                 changed.upgrade().inspect(|inner| inner.show_size());
             });
+            let filtered = weak.clone();
+            let filter = file_filter(&settings, FILTER_FORMAT, move |text, format| {
+                filtered.upgrade().inspect(|inner| inner.files.set_filter(text, format));
+            });
+            filter.set_hexpand(true);
+            right.append(&row(&[select_all.upcast_ref(), select_none.upcast_ref(), filter.upcast_ref()]));
             right.append(&files.widget);
             Inner {
                 window: window.clone(),
@@ -346,7 +341,6 @@ impl AddDialog {
                 date,
                 comment,
                 files,
-                filter,
                 never_again,
                 progress,
                 save_file,
@@ -436,25 +430,11 @@ impl Inner {
                 inner.files.apply_layout(layout(inner.layout.selected()));
             }
         });
-        on!(self.filter, connect_changed, |inner| inner.apply_filter());
         on!(self.save_file, connect_clicked, |inner| inner.save_torrent_file());
         on!(edit_tags, connect_clicked, |inner| inner.edit_tags());
         on!(select_all, connect_clicked, |inner| inner.files.set_all(Priority::Normal));
         on!(select_none, connect_clicked, |inner| inner.files.set_all(Priority::Ignored));
         on!(accept, connect_clicked, |inner| inner.accept());
-
-        let format: String = self.settings.get(FILTER_FORMAT, "Wildcards".to_owned());
-        let action = SimpleAction::new_stateful("format", Some(VariantTy::STRING), &format.to_variant());
-        let weak = Rc::downgrade(self);
-        action.connect_activate(move |action, format| {
-            let (Some(inner), Some(format)) = (weak.upgrade(), format) else { return };
-            action.set_state(format);
-            inner.settings.set(FILTER_FORMAT, &format.str().unwrap_or_default().to_owned());
-            inner.apply_filter();
-        });
-        let actions = SimpleActionGroup::new();
-        actions.add_action(&action);
-        self.window.insert_action_group("dialog", Some(&actions));
 
         let weak = Rc::downgrade(self);
         self.window.connect_close_request(move |_| {
@@ -580,16 +560,6 @@ impl Inner {
         self.progress.set_visible(false);
         self.save_file.set_visible(true);
         self.show_size();
-    }
-
-    fn apply_filter(&self) {
-        let format: String = self.settings.get(FILTER_FORMAT, String::new());
-        let format = match format.as_str() {
-            "PlainText" => PatternFormat::PlainText,
-            "Regex" => PatternFormat::Regex,
-            _ => PatternFormat::Wildcards,
-        };
-        self.files.set_filter(&self.filter.text(), format);
     }
 
     fn edit_tags(self: &Rc<Self>) {

@@ -1,4 +1,4 @@
-//! The tree of files in the add dialog. Ported from upstream's `torrentcontentwidget.cpp`.
+//! The tree of files, for the add dialog and for a torrent. Ported from upstream's `torrentcontentwidget.cpp`.
 
 use std::cell::{Cell, Ref, RefCell};
 use std::collections::HashSet;
@@ -10,8 +10,9 @@ use gtk4::glib::{self, BoxedAnyObject, VariantTy};
 use gtk4::prelude::*;
 use gtk4::{
     AlertDialog, CheckButton, ColumnView, ColumnViewColumn, CustomSorter, GestureClick, Label, ListItem,
-    MultiSelection, NamedAction, ScrolledWindow, Shortcut, ShortcutController, ShortcutTrigger, SignalListItemFactory,
-    SortListModel, TreeExpander, TreeListModel, TreeListRow, TreeListRowSorter, Window, gdk, pango,
+    MultiSelection, NamedAction, ProgressBar, ScrolledWindow, Shortcut, ShortcutController, ShortcutTrigger,
+    SignalListItemFactory, SortListModel, SortType, SorterChange, TreeExpander, TreeListModel, TreeListRow,
+    TreeListRowSorter, Window, gdk, pango,
 };
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::ContentLayout;
@@ -19,16 +20,21 @@ use mr_net::friendly_unit;
 use pcre2::bytes::Regex;
 
 use crate::batch_rename::{Failures, NewPaths, rename_files};
+use crate::column_layout::ColumnLayout;
+use crate::columns::{NOT_AVAILABLE, percent};
 use crate::context_menu::pop_up;
 use crate::dialogs::ask_for_name;
-use crate::file_tree::{Check, Contents, Node, Priority};
+use crate::file_tree::{Check, Contents, Node, Priority, Progress};
 use crate::text_filter::{PatternFormat, compile};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Column {
     Name,
     Size,
+    Progress,
     Priority,
+    Remaining,
+    Availability,
 }
 
 impl Column {
@@ -36,9 +42,29 @@ impl Column {
         match self {
             Self::Name => "Name",
             Self::Size => "Total Size",
+            Self::Progress => "Progress",
             Self::Priority => "Download Priority",
+            Self::Remaining => "Remaining",
+            Self::Availability => "Availability",
         }
     }
+
+    fn is_number(self) -> bool {
+        !matches!(self, Self::Name | Self::Priority)
+    }
+}
+
+/// What the user wants of the files.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Request {
+    /// Of all files.
+    Prioritize(Vec<u8>),
+    /// From the old path to the new one. This and the rest only come for a torrent.
+    RenameFolder(Utf8PathBuf, Utf8PathBuf),
+    RenameFiles(Vec<(Utf8PathBuf, Utf8PathBuf)>),
+    Open(Rc<Node>),
+    OpenFolder(Rc<Node>),
+    CopyPath(Rc<Node>),
 }
 
 struct Inner {
@@ -53,7 +79,9 @@ struct Inner {
     bound: RefCell<Vec<(Column, ListItem)>>,
     /// Tells a change by the program from a click.
     is_showing: Cell<bool>,
-    on_change: Box<dyn Fn()>,
+    /// The files of a torrent only change once the session has changed them.
+    is_torrent: bool,
+    on_request: Box<dyn Fn(Request)>,
 }
 
 pub struct FileList {
@@ -82,16 +110,24 @@ fn as_item(item: &glib::Object) -> ListItem {
 impl FileList {
     /// `on_change` runs after a change of priorities by the user.
     pub fn new(settings: Arc<SettingsStore>, on_change: impl Fn() + 'static) -> Self {
+        Self::build(settings, false, move |_| on_change())
+    }
+
+    pub fn for_torrent(settings: Arc<SettingsStore>, on_request: impl Fn(Request) + 'static) -> Self {
+        Self::build(settings, true, on_request)
+    }
+
+    fn build(settings: Arc<SettingsStore>, is_torrent: bool, on_request: impl Fn(Request) + 'static) -> Self {
         let top = ListStore::new::<BoxedAnyObject>();
         let tree = TreeListModel::new(top.clone(), false, false, |object| {
             let node = node(object);
             node.is_folder().then(|| store(&node.children).upcast())
         });
-        let table = ColumnView::builder().show_column_separators(true).build();
-        let sorter = TreeListRowSorter::new(table.sorter());
-        let selection = MultiSelection::new(Some(SortListModel::new(Some(tree.clone()), Some(sorter))));
+        let table = ColumnView::builder().show_column_separators(true).reorderable(is_torrent).build();
+        let sorted = SortListModel::new(Some(tree.clone()), None::<TreeListRowSorter>);
+        let selection = MultiSelection::new(Some(sorted.clone()));
         let inner = Rc::new(Inner {
-            settings,
+            settings: Arc::clone(&settings),
             contents: RefCell::default(),
             filter: RefCell::default(),
             top,
@@ -99,16 +135,34 @@ impl FileList {
             selection: selection.clone(),
             bound: RefCell::default(),
             is_showing: Cell::new(false),
-            on_change: Box::new(on_change),
+            is_torrent,
+            on_request: Box::new(on_request),
         });
-        for column in [Column::Name, Column::Size, Column::Priority] {
-            table.append_column(&new_column(column, &inner, &table));
+        let columns: &[Column] = if is_torrent {
+            use Column::{Availability, Name, Priority, Progress, Remaining, Size};
+            &[Name, Size, Progress, Priority, Remaining, Availability]
+        } else {
+            &[Column::Name, Column::Size, Column::Priority]
+        };
+        for column in columns {
+            table.append_column(&new_column(*column, &inner, &table));
         }
+        let sorter = if is_torrent {
+            Some(ColumnLayout::new(&table, &settings, "TorrentContent", "Name", SortType::Ascending).sorter())
+        } else {
+            table.sorter()
+        };
+        sorted.set_sorter(Some(&TreeListRowSorter::new(sorter)));
         table.set_model(Some(&selection));
         add_actions(&table, &inner);
         let weak = Rc::downgrade(&inner);
         table.connect_activate(move |table, _| {
-            weak.upgrade().inspect(|inner| inner.rename_selected(table));
+            let Some(inner) = weak.upgrade() else { return };
+            if inner.is_torrent {
+                inner.request_for_selected(Request::Open);
+            } else {
+                inner.rename_selected(table);
+            }
         });
         let widget = ScrolledWindow::builder().child(&table).hexpand(true).vexpand(true).build();
         Self { widget, table, inner }
@@ -122,6 +176,34 @@ impl FileList {
         *self.inner.contents.borrow_mut() = contents;
         self.inner.rebuild();
         self.inner.expand_only_children();
+    }
+
+    /// Takes over news about the same files, which may have other paths now.
+    pub fn update_contents(&self, contents: Contents) {
+        let inner = &self.inner;
+        if *inner.contents.borrow() == contents {
+            return;
+        }
+        let has_same_tree = inner.contents.borrow().has_same_tree(&contents);
+        *inner.contents.borrow_mut() = contents;
+        if has_same_tree {
+            if let Some(sorter) = self.table.sorter() {
+                sorter.emit_by_name::<()>("changed", &[&SorterChange::Different]);
+            }
+            inner.show_all();
+        } else {
+            let open = inner.open_folders();
+            inner.rebuild();
+            // The paths of the open folders may be gone, so what is new opens as well.
+            let known: HashSet<_> = open.iter().filter_map(|path| path.parent()).map(ToOwned::to_owned).collect();
+            inner.expand(|node| {
+                open.contains(&node.path) || node.path.parent().is_some_and(|parent| known.contains(parent))
+            });
+        }
+    }
+
+    pub fn selected(&self) -> Vec<Rc<Node>> {
+        self.inner.selected()
     }
 
     pub fn apply_layout(&self, layout: ContentLayout) {
@@ -201,10 +283,21 @@ impl Inner {
 
     fn set_priority(&self, files: &[usize], priority: Priority) {
         self.contents.borrow_mut().set_priority(files, priority);
+        self.show_all();
+        let priorities = self.contents.borrow().priorities();
+        (self.on_request)(Request::Prioritize(priorities));
+    }
+
+    fn show_all(&self) {
         for (column, item) in &*self.bound.borrow() {
             self.show(*column, item);
         }
-        (self.on_change)();
+    }
+
+    fn request_for_selected(&self, request: fn(Rc<Node>) -> Request) {
+        if let [node] = &self.selected()[..] {
+            (self.on_request)(request(Rc::clone(node)));
+        }
     }
 
     /// Ported from `TorrentContentWidget::applyPrioritiesByOrder`.
@@ -250,6 +343,18 @@ impl Inner {
     }
 
     fn rename(&self, node: &Node, name: &str) -> Result<(), String> {
+        if self.is_torrent {
+            // Tells what is wrong with the name.
+            self.contents.borrow().clone().rename(node, name)?;
+            let new = node.path.with_file_name(name.trim());
+            if new != node.path {
+                (self.on_request)(match node.file {
+                    Some(_) => Request::RenameFiles(vec![(node.path.clone(), new)]),
+                    None => Request::RenameFolder(node.path.clone(), new),
+                });
+            }
+            return Ok(());
+        }
         self.contents.borrow_mut().rename(node, name)?;
         let open = self.open_folders();
         let renamed = node.path.with_file_name(name.trim());
@@ -276,6 +381,20 @@ impl Inner {
 
     fn move_files(&self, new: &NewPaths) -> Failures {
         let mut failures = Failures::new();
+        if self.is_torrent {
+            let (mut contents, mut renames) = (self.contents.borrow().clone(), Vec::new());
+            for (file, path) in new {
+                let old = contents.paths()[*file].clone();
+                match contents.move_file(*file, path) {
+                    Ok(()) => renames.push((old, contents.paths()[*file].clone())),
+                    Err(message) => failures.push((*file, message)),
+                }
+            }
+            if !renames.is_empty() {
+                (self.on_request)(Request::RenameFiles(renames));
+            }
+            return failures;
+        }
         for (file, path) in new {
             if let Err(message) = self.contents.borrow_mut().move_file(*file, path) {
                 failures.push((*file, message));
@@ -290,7 +409,8 @@ impl Inner {
     fn show(&self, column: Column, item: &ListItem) {
         let Some(row) = item.item().and_downcast::<TreeListRow>() else { return };
         let (Some(node), Some(cell)) = (node_of_row(&row), item.child()) else { return };
-        let (priority, check) = self.contents.borrow().state(&node);
+        let contents = self.contents.borrow();
+        let (priority, check) = contents.state(&node);
         if let Some(expander) = cell.downcast_ref::<TreeExpander>() {
             expander.set_list_row(Some(&row));
             let Some(content) = expander.child() else { return };
@@ -301,12 +421,24 @@ impl Inner {
                 self.is_showing.set(false);
             }
             content.last_child().and_downcast::<Label>().inspect(|label| label.set_text(&node.name));
+        } else if let Some(bar) = cell.downcast_ref::<ProgressBar>() {
+            let done = contents.progress(&node).done;
+            bar.set_text(Some(&percent(done)));
+            bar.set_fraction(done);
+            bar.set_sensitive(priority != Priority::Ignored);
         } else if let Some(label) = cell.downcast_ref::<Label>() {
             let text = match column {
                 Column::Size => friendly_unit(u64::try_from(node.size).ok()),
+                Column::Remaining => friendly_unit(Some(contents.progress(&node).remaining as u64)),
+                Column::Availability => match contents.progress(&node).availability {
+                    ..0.0 => NOT_AVAILABLE.to_owned(),
+                    availability => percent(availability),
+                },
                 _ => priority.text().to_owned(),
             };
-            label.set_text(&text);
+            if label.text() != text {
+                label.set_text(&text);
+            }
         }
     }
 }
@@ -332,8 +464,10 @@ fn new_column(column: Column, inner: &Rc<Inner>, table: &ColumnView) -> ColumnVi
             content.append(&button);
             content.append(&label);
             item.set_child(Some(&TreeExpander::builder().child(&content).build()));
+        } else if column == Column::Progress {
+            item.set_child(Some(&ProgressBar::builder().show_text(true).build()));
         } else {
-            label.set_xalign(if column == Column::Size { 1.0 } else { 0.0 });
+            label.set_xalign(if column.is_number() { 1.0 } else { 0.0 });
             item.set_child(Some(&label));
         }
         if let Some(cell) = item.child() {
@@ -357,18 +491,29 @@ fn new_column(column: Column, inner: &Rc<Inner>, table: &ColumnView) -> ColumnVi
         let order = match column {
             Column::Name => left.by_name(&right),
             Column::Size => left.size.cmp(&right.size),
-            Column::Priority => weak.upgrade().map_or(std::cmp::Ordering::Equal, |inner| {
+            _ => weak.upgrade().map_or(std::cmp::Ordering::Equal, |inner| {
                 let contents = inner.contents.borrow();
-                contents.state(&left).0.cmp(&contents.state(&right).0)
+                let compare = |value: fn(&Progress) -> f64| {
+                    value(&contents.progress(&left)).total_cmp(&value(&contents.progress(&right)))
+                };
+                match column {
+                    Column::Progress => compare(|progress| progress.done),
+                    Column::Remaining => compare(|progress| progress.remaining),
+                    Column::Availability => compare(|progress| progress.availability),
+                    _ => contents.state(&left).0.cmp(&contents.state(&right).0),
+                }
             }),
         };
         order.into()
     });
-    let builder = ColumnViewColumn::builder().title(column.title()).factory(&factory).sorter(&sorter).resizable(true);
-    if column == Column::Name {
-        builder.expand(true).build()
-    } else {
-        builder.fixed_width(if column == Column::Size { 100 } else { 150 }).build()
+    let id = format!("{column:?}");
+    let builder =
+        ColumnViewColumn::builder().id(id).title(column.title()).factory(&factory).sorter(&sorter).resizable(true);
+    match column {
+        Column::Name if inner.is_torrent => builder.fixed_width(400).build(),
+        Column::Name => builder.expand(true).build(),
+        Column::Priority => builder.fixed_width(150).build(),
+        _ => builder.fixed_width(100).build(),
     }
 }
 
@@ -382,13 +527,18 @@ fn add_menu(cell: &gtk4::Widget, item: &ListItem, inner: &std::rc::Weak<Inner>, 
             inner.selection.select_item(item.position(), true);
         }
         let Some(cell) = source.upgrade() else { return };
-        pop_up(&menu(inner.selected().len() == 1), &table, &cell, x, y);
+        pop_up(&menu(inner.selected().len() == 1, inner.is_torrent), &table, &cell, x, y);
     });
     cell.add_controller(click);
 }
 
-fn menu(is_single: bool) -> Menu {
+fn menu(is_single: bool, is_torrent: bool) -> Menu {
     let menu = Menu::new();
+    if is_single && is_torrent {
+        menu.append(Some("Open"), Some("files.open"));
+        menu.append(Some("Open containing folder"), Some("files.open-folder"));
+        menu.append(Some("Copy path"), Some("files.copy-path"));
+    }
     if is_single {
         menu.append(Some("Rename..."), Some("files.rename"));
     }
@@ -430,6 +580,9 @@ fn add_actions(table: &ColumnView, inner: &Rc<Inner>) {
         }),
     );
     add("toggle", Box::new(|inner| inner.toggle_selected()));
+    add("open", Box::new(|inner| inner.request_for_selected(Request::Open)));
+    add("open-folder", Box::new(|inner| inner.request_for_selected(Request::OpenFolder)));
+    add("copy-path", Box::new(|inner| inner.request_for_selected(Request::CopyPath)));
     add("priorities-by-order", Box::new(|inner| inner.set_priorities_by_order()));
     let (action, weak) = (SimpleAction::new("priority", Some(VariantTy::BYTE)), Rc::downgrade(inner));
     action.connect_activate(move |_, number| {

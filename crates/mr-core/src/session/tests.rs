@@ -336,6 +336,22 @@ fn ten_thousand_torrents() {
 }
 
 #[test]
+fn rates_come_from_the_time_between_two_reports() {
+    let mut rig = Rig::new();
+    let mut report = |bytes| {
+        rig.alert(AlertBody::SessionStats(vec![bytes; 1000]));
+        rig.session.status.rates
+    };
+    std::thread::sleep(Duration::from_millis(120));
+    let first = report(1000);
+    assert!(first.dht_upload > 0 && first.dht_upload <= 1000 * 1000 / 120, "{first:?}");
+    assert!((first.download - 2 * first.overhead_download).abs() <= 1, "{first:?}");
+    assert_eq!(report(500_000), first, "too soon for a rate");
+    std::thread::sleep(Duration::from_millis(120));
+    assert!(report(1000).tracker_download == 0);
+}
+
+#[test]
 fn port_forwarding_follows_its_setting() {
     let mut rig = Rig::new();
     let mut forward = |enabled: bool| {

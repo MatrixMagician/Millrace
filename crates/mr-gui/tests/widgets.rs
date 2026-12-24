@@ -9,9 +9,9 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, CheckButton, ColumnView, ColumnViewColumn, DropDown, Entry, Expander, GestureClick, IconTheme, Image,
-    Label, ListBox, ListBoxRow, PopoverMenu, SortType, SpinButton, StringObject, TextView, TreeListRow, Widget, Window,
-    gdk, gio, glib,
+    Button, CheckButton, ColumnView, ColumnViewColumn, DrawingArea, DropDown, Entry, Expander, GestureClick, IconTheme,
+    Image, Label, ListBox, ListBoxRow, PopoverMenu, ProgressBar, SortType, SpinButton, StringObject, TextView,
+    TreeListRow, Widget, Window, gdk, gio, glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
@@ -20,7 +20,7 @@ use mr_core::{
     ShareLimitsMode, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState, TorrentView,
     TrackerEndpoint, TrackerStatus,
 };
-use mr_engine::{AddParams, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
+use mr_engine::{AddParams, FileEntry, InfoHashes, LoadLimits, Metadata, TorrentStatus, TrackerSpec};
 use mr_gui::{
     AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, MainWindow,
     PatternFormat, Peer, Priority, Question, Sidebar, TorrentOptions, TransferList, icons,
@@ -69,7 +69,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 18] = [
+    let tests: [(&str, Test); 19] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -80,6 +80,7 @@ fn run_tests() -> Outcome {
         ("the_columns_keep_their_layout", the_columns_keep_their_layout),
         ("the_panel_follows_the_selection", the_panel_follows_the_selection),
         ("the_panel_edits_trackers_peers_and_web_seeds", the_panel_edits_trackers_peers_and_web_seeds),
+        ("the_panel_shows_files_and_speeds", the_panel_shows_files_and_speeds),
         ("options_change_only_what_was_touched", options_change_only_what_was_touched),
         ("a_file_can_be_previewed", a_file_can_be_previewed),
         ("the_sidebar_acts_on_what_it_shows", the_sidebar_acts_on_what_it_shows),
@@ -905,6 +906,138 @@ fn the_panel_edits_trackers_peers_and_web_seeds() -> Outcome {
     click(&asking, "OK")?;
     let (remove, add) = (vec!["http://seed/a%20b".to_owned()], vec!["http://seed/d".to_owned()]);
     assert_eq!(edits(), edit(Edit::WebSeeds { remove, add }));
+    main.window.destroy();
+    Ok(())
+}
+
+fn the_panel_shows_files_and_speeds() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let with_files = |files: [(&str, u8, f64); 3]| {
+        let entry = |(offset, (path, ..)): (i64, &(&str, u8, f64))| FileEntry {
+            path: (*path).to_owned(),
+            size: 1 << 20,
+            offset: offset << 20,
+            is_pad: false,
+        };
+        let metadata = Metadata {
+            name: "t".to_owned(),
+            info_hashes: InfoHashes::default(),
+            total_size: 3 << 20,
+            piece_length: 1 << 20,
+            num_pieces: 3,
+            is_private: false,
+            files: (0..).zip(&files).map(entry).collect(),
+        };
+        let file = |(index, (path, priority, progress)): (i32, (&str, u8, f64))| FileView {
+            path: path.into(),
+            size: 1 << 20,
+            priority,
+            progress,
+            disk_path: format!("{path}.!qB").into(),
+            engine_index: index,
+        };
+        let mut session = view(vec![torrent(1, |torrent| {
+            torrent.location = "/downloads".into();
+            torrent.metadata = Some(Arc::new(metadata));
+            torrent.files = (0..).zip(files).map(file).collect();
+        })]);
+        session.status.rates.download = 3 << 20;
+        session.status.refresh_interval_ms = 100;
+        session
+    };
+    let session = with_files([("t/a", 1, 1.0), ("t/sub/b", 1, 0.5), ("t/sub/c", 0, 0.0)]);
+    let id = *session.torrents.keys().next().ok_or("no torrent")?;
+    main.update(&session);
+    main.list().table.model().ok_or("no model")?.select_all();
+    main.window.activate_action("win.tab-4", None)?;
+    pause()?;
+    assert_eq!(commands.take(), [Asked::Ask(Question::Pieces(id, true))]);
+    main.answer(Answer::Pieces { torrent: id, downloading: Vec::new(), availability: vec![1, 0, 1] });
+    pause()?;
+    let is_files = |table: &ColumnView| table.is_mapped() && *table != main.list().table;
+    let files = find::<ColumnView>(main.window.upcast_ref(), &is_files).ok_or("no table")?;
+    let texts = || {
+        let mut labels = Vec::new();
+        all::<Label>(files.upcast_ref(), &mut labels);
+        let texts = labels.iter().filter(|label| label.is_mapped()).map(|label| label.text().replace('\u{a0}', " "));
+        texts.collect::<Vec<_>>()
+    };
+    let shows = |text: &str| texts().iter().any(|shown| shown == text);
+    let bars = || {
+        let mut bars = Vec::new();
+        all::<ProgressBar>(files.upcast_ref(), &mut bars);
+        bars.iter().filter(|bar| bar.is_mapped()).filter_map(ProgressBar::text).map(String::from).collect::<Vec<_>>()
+    };
+    let edits = || {
+        let commands = commands.take().into_iter().filter(|command| !matches!(command, Asked::Ask(_)));
+        commands.collect::<Vec<_>>()
+    };
+    let edit = |edit| vec![Asked::Edit(vec![id], edit)];
+    // The only folder is open. A folder leaves out files that are not wanted, but as in upstream it counts a folder
+    // inside it with its whole size.
+    assert!(shows("sub") && shows("a") && !shows("b"), "{:?}", texts());
+    assert_eq!(bars(), ["66.6%", "50.0%", "100%"]);
+    assert!(shows("512.0 KiB") && shows("Mixed") && shows("33.3%") && shows("0.0%"), "{:?}", texts());
+
+    let model = files.model().ok_or("no model")?;
+    let row = |position: u32| model.item(position).and_downcast::<TreeListRow>().ok_or("no row");
+    row(1)?.set_expanded(true);
+    pause()?;
+    assert!(shows("b") && shows("c") && shows("Do not download"));
+    model.select_item(2, true);
+    // News about the files keep the open folder and the selection.
+    main.update(&with_files([("t/a", 1, 1.0), ("t/sub/b", 1, 0.75), ("t/sub/c", 0, 0.0)]));
+    pause()?;
+    assert!(model.is_selected(2) && bars().contains(&"75.0%".to_owned()) && shows("b"));
+    files.activate_action("files.priority", Some(&7_u8.to_variant()))?;
+    assert_eq!(edits(), edit(Edit::Priorities(vec![1, 7, 0])));
+    let rename = |name: &str| -> Outcome {
+        files.activate_action("files.rename", None)?;
+        let asking = dialog("Renaming").ok_or("no dialog")?;
+        find::<Entry>(asking.upcast_ref(), &|_| true).ok_or("no entry")?.set_text(name);
+        click(&asking, "OK")?;
+        Ok(())
+    };
+    rename("c")?;
+    pause()?;
+    dismiss("Rename error")?;
+    assert!(edits().is_empty());
+    rename("d")?;
+    assert_eq!(edits(), edit(Edit::Files(vec![("t/sub/b".into(), "t/sub/d".into())])));
+    model.select_item(1, true);
+    rename("new")?;
+    assert_eq!(edits(), edit(Edit::Folder("t/sub".into(), "t/new".into())));
+    assert!(shows("sub"), "the name changes with the session");
+    main.update(&with_files([("t/a", 1, 1.0), ("t/new/b", 1, 0.75), ("t/new/c", 0, 0.0)]));
+    pause()?;
+    assert!(shows("new") && shows("b") && !shows("sub"));
+    let none = find::<Button>(main.window.upcast_ref(), &|button| {
+        button.is_mapped() && button.label().as_deref() == Some("Select None")
+    });
+    none.ok_or("no button")?.emit_clicked();
+    assert_eq!(edits(), edit(Edit::Priorities(vec![0; 3])));
+
+    main.window.activate_action("win.tab-5", None)?;
+    std::thread::sleep(Duration::from_millis(900));
+    pause()?;
+    std::thread::sleep(Duration::from_millis(900));
+    pause()?;
+    main.window.activate_action("win.tab-5", None)?;
+    main.window.activate_action("win.tab-5", None)?;
+    let area = find::<DrawingArea>(main.window.upcast_ref(), &|area| area.is_mapped() && !area.has_css_class("pieces"));
+    let area = area.ok_or("no graph")?;
+    area.activate_action("speed.graph-3", None)?;
+    assert!(settings.get("SpeedWidget/graph_enable_3", false) && settings.get("SpeedWidget/graph_enable_0", true));
+    settings.set("SpeedWidget/Enabled", &false);
+    main.update(&session);
+    pause()?;
+    assert!(!area.is_mapped());
     main.window.destroy();
     Ok(())
 }

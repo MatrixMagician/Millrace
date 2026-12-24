@@ -257,6 +257,8 @@ fn edit(session: &mut Session, id: TorrentId, change: &Edit) -> bool {
         Edit::WebSeeds { remove, add } => session.remove_url_seeds(id, remove) && session.add_url_seeds(id, add),
         // The dialog has checked the paths, and the session logs what fails later.
         Edit::Files(renames) => renames.iter().all(|(old, new)| session.rename_file(id, old, new).is_ok()),
+        Edit::Folder(old, new) => session.rename_folder(id, old, new).is_ok(),
+        Edit::Priorities(priorities) => session.prioritize_files(id, priorities),
         Edit::Recheck => session.recheck(id),
         Edit::Reannounce => session.reannounce(id, None),
         Edit::Announce { urls, dht } => session.reannounce(id, Some(urls)) && (!dht || session.announce_to_dht(id)),
@@ -487,6 +489,15 @@ mod tests {
                 && flags.contains(TorrentFlags::DISABLE_PEX)
                 && !flags.contains(TorrentFlags::SEQUENTIAL_DOWNLOAD)
                 && torrent.has_first_last_piece_priority
+        })
+        .await;
+
+        for edit in [Edit::Priorities(vec![0, 7]), Edit::Folder("t".into(), "u".into())] {
+            handle.call(move |session| apply(session, Command::Edit(vec![id], edit))).await.unwrap();
+        }
+        wait_until(&handle, "files", |torrent| {
+            let files: Vec<_> = torrent.files.iter().map(|file| (file.path.as_str(), file.priority)).collect();
+            files == [("u/c.txt", 0), ("u/b.txt", 7)]
         })
         .await;
 

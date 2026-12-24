@@ -7,7 +7,7 @@ use gtk4::gio::{Cancellable, File, SimpleAction};
 use gtk4::glib::{self, Variant, VariantTy};
 use gtk4::prelude::*;
 use gtk4::{AlertDialog, FileDialog, FileLauncher, Window};
-use mr_config::Utf8PathBuf;
+use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_core::{Tag, TorrentId, TorrentView, plan_file_rename};
 use mr_engine::TrackerSpec;
 
@@ -46,6 +46,9 @@ pub enum Edit {
     },
     /// Old and new paths.
     Files(Vec<(Utf8PathBuf, Utf8PathBuf)>),
+    Folder(Utf8PathBuf, Utf8PathBuf),
+    /// One for each file.
+    Priorities(Vec<u8>),
     Recheck,
     /// To everything there is.
     Reannounce,
@@ -300,14 +303,24 @@ fn preview_file(inner: &Rc<Inner>, torrent: &Arc<TorrentView>) {
 
 fn open_folder(inner: &Rc<Inner>, torrent: &TorrentView) {
     let path = shown_path(torrent);
-    let shows_file = torrent.files.len() == 1;
-    let target = if shows_file && !path.exists() { path.parent().unwrap_or(&path).to_owned() } else { path.clone() };
-    let launcher = FileLauncher::new(Some(&File::for_path(&target)));
-    // The desktop tells the user what went wrong, if it can.
-    if shows_file && target == path {
-        launcher.open_containing_folder(Some(&inner.window), None::<&Cancellable>, |_| ());
+    if torrent.files.len() == 1 {
+        open_containing_folder(&inner.window, &path);
     } else {
-        launcher.launch(Some(&inner.window), None::<&Cancellable>, |_| ());
+        open_path(&inner.window, &path);
+    }
+}
+
+pub fn open_path(window: &Window, path: &Utf8Path) {
+    // The desktop tells the user what went wrong, if it can.
+    FileLauncher::new(Some(&File::for_path(path))).launch(Some(window), None::<&Cancellable>, |_| ());
+}
+
+pub fn open_containing_folder(window: &Window, path: &Utf8Path) {
+    if path.exists() {
+        let launcher = FileLauncher::new(Some(&File::for_path(path)));
+        launcher.open_containing_folder(Some(window), None::<&Cancellable>, |_| ());
+    } else {
+        open_path(window, path.parent().unwrap_or(path));
     }
 }
 

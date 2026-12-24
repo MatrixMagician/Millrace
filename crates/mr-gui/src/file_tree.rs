@@ -89,12 +89,25 @@ impl Node {
     }
 }
 
-/// The files of a torrent that is not added yet, with what the user changes about them.
-#[derive(Clone, Debug, Default)]
+/// How far a file or folder is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Progress {
+    /// From 0 to 1.
+    pub done: f64,
+    /// In bytes.
+    pub remaining: f64,
+    /// The share that peers have. Below 0 if it is not known.
+    pub availability: f64,
+}
+
+/// The files of a torrent, with what the user changes about them.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Contents {
     paths: Vec<Utf8PathBuf>,
     sizes: Vec<i64>,
     priorities: Vec<Priority>,
+    /// The share that is there, and the one that peers have. Empty for a torrent that is not added yet.
+    progress: Vec<(f64, f64)>,
     /// The folder around all files, as the author of the torrent made it.
     original_root: Option<String>,
     has_root: bool,
@@ -119,6 +132,42 @@ impl Contents {
 
     pub fn priorities(&self) -> Vec<u8> {
         self.priorities.iter().filter_map(|priority| priority.number()).collect()
+    }
+
+    pub fn set_progress(&mut self, progress: impl IntoIterator<Item = (f64, f64)>) {
+        self.progress = progress.into_iter().collect();
+    }
+
+    /// Whether the tree of both has the same files and folders.
+    pub fn has_same_tree(&self, other: &Self) -> bool {
+        self.paths == other.paths && self.sizes == other.sizes
+    }
+
+    /// A folder leaves out what is not downloaded, unless there is nothing else.
+    pub fn progress(&self, node: &Node) -> Progress {
+        let priority = self.state(node).0;
+        if let Some(file) = node.file {
+            let (done, availability) = self.progress.get(file).copied().unwrap_or((0.0, -1.0));
+            let remaining = if priority == Priority::Ignored { 0.0 } else { node.size as f64 * (1.0 - done) };
+            return Progress { done, remaining, availability };
+        }
+        let (mut size, mut done, mut remaining, mut availability) = (0.0, 0.0, 0.0, None);
+        for child in &node.children {
+            if priority != Priority::Ignored && self.state(child).0 == Priority::Ignored {
+                continue;
+            }
+            let (weight, progress) = (child.size as f64, self.progress(child));
+            size += weight;
+            done += weight * progress.done;
+            remaining += progress.remaining;
+            if progress.availability >= 0.0 {
+                *availability.get_or_insert(0.0) += weight * progress.availability;
+            }
+        }
+        if size <= 0.0 {
+            return Progress { done: 1.0, remaining: 0.0, availability: -1.0 };
+        }
+        Progress { done: done / size, remaining, availability: availability.map_or(-1.0, |sum| sum / size) }
     }
 
     /// Of the files that will be downloaded.
@@ -324,6 +373,19 @@ mod tests {
         assert_eq!(state(&contents), [(Priority::Ignored, Check::Off); 2]);
         contents.set_priority(&[0], Priority::Mixed);
         assert_eq!(contents.priorities(), [0; 5]);
+    }
+
+    #[test]
+    fn a_folder_is_as_far_as_what_it_downloads() {
+        let mut contents = contents(&[("t/a", 10), ("t/b", 30), ("t/c", 60), ("t/d", 0)]);
+        contents.set_progress([(1.0, 1.0), (0.5, 0.0), (0.0, -1.0), (0.0, 1.0)]);
+        contents.set_priority(&[2], Priority::Ignored);
+        let top = Rc::clone(&all(&contents)[0]);
+        let progress = contents.progress(&top);
+        assert_eq!((progress.done, progress.remaining, progress.availability), (0.625, 15.0, 0.25));
+        contents.set_priority(&top.files(), Priority::Ignored);
+        let progress = contents.progress(&top);
+        assert_eq!((progress.done, progress.remaining), (0.25, 0.0));
     }
 
     #[test]
