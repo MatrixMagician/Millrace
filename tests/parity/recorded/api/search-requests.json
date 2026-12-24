@@ -1,0 +1,525 @@
+{
+  "steps": [
+    {
+      "do": "GET search/start",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET search/stop",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET search/delete",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET search/downloadTorrent",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET search/installPlugin",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET search/uninstallPlugin",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET search/enablePlugin",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET search/updatePlugins",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET search/nothing",
+      "note": "unknown action",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Endpoint does not exist"
+    },
+    {
+      "do": "POST search/start",
+      "note": "without parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: pattern, category, plugins"
+    },
+    {
+      "do": "POST search/stop",
+      "note": "without parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: id"
+    },
+    {
+      "do": "POST search/results",
+      "note": "without parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: id"
+    },
+    {
+      "do": "POST search/delete",
+      "note": "without parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: id"
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "without parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: torrentUrl, pluginName"
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "without parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: sources"
+    },
+    {
+      "do": "POST search/uninstallPlugin",
+      "note": "without parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: names"
+    },
+    {
+      "do": "POST search/enablePlugin",
+      "note": "without parameters",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: names, enable"
+    },
+    {
+      "do": "POST search/start",
+      "note": "some are missing",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: category, plugins"
+    },
+    {
+      "do": "POST search/enablePlugin",
+      "note": "one is missing",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: enable"
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "one is missing",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: pluginName"
+    },
+    {
+      "do": "GET search/status",
+      "note": "no searches",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/status",
+      "note": "by POST",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET search/status",
+      "note": "unknown",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET search/status",
+      "note": "not a number",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET search/status",
+      "note": "zero",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET search/results",
+      "note": "unknown",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "POST search/stop",
+      "note": "unknown",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "POST search/stop",
+      "note": "not a number",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "POST search/delete",
+      "note": "unknown",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET search/plugins",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/plugins",
+      "note": "by POST",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "note": "the files of the search engine",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/{application}/data/nova3/__init__.py",
+        "{profile}/{application}/data/nova3/__pycache__",
+        "{profile}/{application}/data/nova3/engines",
+        "{profile}/{application}/data/nova3/helpers.py",
+        "{profile}/{application}/data/nova3/nova2.py",
+        "{profile}/{application}/data/nova3/nova2dl.py",
+        "{profile}/{application}/data/nova3/novaprinter.py",
+        "{profile}/{application}/data/nova3/socks.py"
+      ]
+    },
+    {
+      "do": "GET app/getDirectoryContent",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        "{profile}/{application}/data/nova3/engines/__init__.py"
+      ]
+    },
+    {
+      "do": "POST search/enablePlugin",
+      "note": "unknown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/uninstallPlugin",
+      "note": "unknown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "note": "without plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a b",
+          "plugins": [],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [],
+        "status": "Stopped",
+        "total": 0
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "empty parameters",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "",
+          "id": "<integer>",
+          "pattern": "",
+          "plugins": [
+            ""
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [],
+        "status": "Stopped",
+        "total": 0
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "an unknown plugin, and spaces",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "tv",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "nothing"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [],
+        "status": "Stopped",
+        "total": 0
+      }
+    },
+    {
+      "do": "GET search/status",
+      "note": "all of them, in order",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "pattern": "a b",
+          "plugins": [],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "",
+          "pattern": "",
+          "plugins": [
+            ""
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "tv",
+          "pattern": "x",
+          "plugins": [
+            "nothing"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    }
+  ]
+}

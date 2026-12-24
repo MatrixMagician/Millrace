@@ -1,0 +1,14 @@
+{
+  "about": "What the log says about searches that go wrong.",
+  "steps": [
+    {"do": "POST search/installPlugin", "form": {"sources": "{fixtures}/search/fixture.py"}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST search/start", "note": "an unknown category", "form": {"pattern": "a b", "category": "nonsense", "plugins": "fixture"}, "capture": {"job": "/id"}},
+    {"do": "GET search/status", "query": {"id": "{job}"}, "until": {"/0/status": "Stopped"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST search/start", "note": "a plugin that fails", "form": {"pattern": "fail", "category": "all", "plugins": "fixture"}, "capture": {"job": "/id"}},
+    {"do": "GET search/status", "query": {"id": "{job}"}, "until": {"/0/status": "Stopped"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

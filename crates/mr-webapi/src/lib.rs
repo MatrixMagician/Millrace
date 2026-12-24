@@ -20,6 +20,7 @@ use std::sync::Arc;
 use mr_config::{Profile, SettingsStore};
 use mr_core::{CoreHandle, Log, WatchedFolders};
 use mr_net::{Downloader, Services};
+use mr_search::SearchJobs;
 
 pub use app::{WebUi, WebUiStatus};
 pub use password::{generate_password, hash_password};
@@ -33,6 +34,7 @@ pub struct WebConfig {
     pub watched_folders: WatchedFolders,
     pub downloader: Downloader,
     pub services: Arc<Services>,
+    pub search: SearchJobs,
     /// `app/version` and `app/webapiVersion`, such as `5.3.1` and `2.16.2`.
     pub upstream_version: &'static str,
     pub upstream_api_version: &'static str,

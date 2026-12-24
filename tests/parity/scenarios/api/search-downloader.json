@@ -1,0 +1,28 @@
+{
+  "about": "Plugins download for the controller of torrents.",
+  "settings": {"BitTorrent/Session/AddTorrentStopped": "true"},
+  "steps": [
+    {"do": "POST torrents/add", "note": "no such plugin", "form": {"urls": "x", "downloader": "other"}},
+    {"do": "POST torrents/fetchMetadata", "note": "no such plugin", "form": {"source": "x", "downloader": "other"}},
+    {"do": "POST search/installPlugin", "form": {"sources": "{fixtures}/search/fixture.py|{fixtures}/search/other.py"}},
+    {"do": "POST torrents/fetchMetadata", "note": "neither a hash nor an address", "form": {"source": "x", "downloader": "other"}},
+    {"do": "POST torrents/fetchMetadata", "form": {"source": "{world}/v1.torrent", "downloader": "fixture"}},
+    {"do": "POST torrents/fetchMetadata", "note": "it is there", "form": {"source": "{world}/v1.torrent", "downloader": "fixture"}, "until": {"/hash": "{id:v1}"}},
+    {"do": "POST torrents/fetchMetadata", "form": {"source": "http://x/magnet", "downloader": "other"}},
+    {"do": "POST torrents/fetchMetadata", "note": "the plugin has a magnet link", "form": {"source": "http://x/magnet", "downloader": "other"}, "until": {"/hash": "1111111111111111111111111111111111111111"}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/fetchMetadata", "note": "the plugin has no answer", "form": {"source": "http://x/one-word", "downloader": "other"}},
+    {"do": "GET log/main", "query": {"last_known_id": "{last}"}, "until": {"/0/type": 4}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/fetchMetadata", "note": "a file that is not there", "form": {"source": "http://x/no-file", "downloader": "other"}},
+    {"do": "GET log/main", "query": {"last_known_id": "{last}"}, "until": {"/0/type": 4}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST torrents/fetchMetadata", "form": {"source": "{world}/broken.torrent", "downloader": "fixture"}},
+    {"do": "GET log/main", "query": {"last_known_id": "{last}"}, "until": {"/0/type": 4}},
+    {"do": "POST torrents/fetchMetadata", "note": "not a torrent", "form": {"source": "{world}/broken.torrent", "downloader": "fixture"}},
+    {"do": "POST torrents/add", "note": "through a plugin", "form": {"urls": "{world}/v2.torrent\nmagnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=direct", "downloader": "fixture", "tags": "a", "rename": "named"}},
+    {"do": "GET torrents/info", "note": "added", "query": {"sort": "hash"}, "until": {"/1/hash": "{id:v2}"}, "pick": ["name", "hash", "tags"]},
+    {"do": "POST torrents/add", "note": "priorities need metadata", "form": {"urls": "{world}/v1-multi.torrent", "downloader": "fixture", "filePriorities": "1"}},
+    {"do": "POST torrents/add", "note": "from the metadata", "form": {"urls": "{world}/v1.torrent", "downloader": "fixture"}}
+  ]
+}

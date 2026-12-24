@@ -1,0 +1,111 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "note": "an unknown category",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "nonsense",
+          "id": "<integer>",
+          "pattern": "a b",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Error occurred in search engine. Search query: \"a b\". Category: \"nonsense\". Engines: \"fixture\". Error: \"Invalid category: nonsense\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST search/start",
+      "note": "a plugin that fails",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "fail",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Error occurred in search engine. Search query: \"fail\". Category: \"all\". Engines: \"fixture\". Error: \"Traceback (most recent call last):\n  File \"{profile}/{application}/data/nova3/nova2.py\", line 204, in run_search\n    engine.search(what, cat.name)\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"{profile}/{application}/data/nova3/engines/fixture.py\", line 17, in search\n    raise ValueError('the fixture fails')\nValueError: the fixture fails\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    }
+  ]
+}

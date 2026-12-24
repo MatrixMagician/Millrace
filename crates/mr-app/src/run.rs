@@ -7,6 +7,7 @@ use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
+use mr_search::{SearchJobs, SearchPlugins};
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -228,6 +229,10 @@ async fn serve(
     let watched_folders = WatchedFolders::load(&profile, &settings, Arc::clone(&log));
     tokio::spawn(watched_folders.clone().watch(core.handle.clone()));
 
+    let data = &profile.directories.data;
+    let search_plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), data);
+    let search = SearchJobs::load(Arc::clone(&search_plugins), Arc::clone(&settings), Arc::clone(&log), data);
+
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let parts = web::Parts {
         core: core.handle.clone(),
@@ -237,6 +242,7 @@ async fn serve(
         watched_folders,
         downloader,
         services: Arc::clone(&services),
+        search,
         launch_time,
         quit,
     };
@@ -258,6 +264,7 @@ async fn serve(
     if let Ok(Some(web)) = web.await {
         web.stop().await;
     }
+    search_plugins.stop().await;
     services.stop();
     core.shut_down().await;
     save(&settings, &log).await;

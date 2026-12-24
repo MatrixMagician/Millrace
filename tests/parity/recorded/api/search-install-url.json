@@ -1,0 +1,485 @@
+{
+  "steps": [
+    {
+      "do": "GET search/plugins",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "note": "soon",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "anime",
+              "name": "Anime"
+            },
+            {
+              "id": "books",
+              "name": "Books"
+            },
+            {
+              "id": "tv",
+              "name": "TV shows"
+            }
+          ],
+          "url": "http://fixture.example",
+          "version": "1.2"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Search plugin has been updated. Plugin name: \"fixture\". Version: 1.2.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "a newer version",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "note": "soon",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search (newer)",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "games",
+              "name": "Games"
+            }
+          ],
+          "url": "http://fixture.example/newer",
+          "version": "1.10"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Search plugin has been updated. Plugin name: \"fixture\". Version: 1.10.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "not there",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search (newer)",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "games",
+              "name": "Games"
+            }
+          ],
+          "url": "http://fixture.example/newer",
+          "version": "1.10"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/uninstallPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "a local address",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "note": "soon",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "anime",
+              "name": "Anime"
+            },
+            {
+              "id": "books",
+              "name": "Books"
+            },
+            {
+              "id": "tv",
+              "name": "TV shows"
+            }
+          ],
+          "url": "http://fixture.example",
+          "version": "1.2"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Search plugin has been updated. Plugin name: \"fixture\". Version: 1.2.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "a local address of nothing",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "anime",
+              "name": "Anime"
+            },
+            {
+              "id": "books",
+              "name": "Books"
+            },
+            {
+              "id": "tv",
+              "name": "TV shows"
+            }
+          ],
+          "url": "http://fixture.example",
+          "version": "1.2"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/uninstallPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "a local address with another extension",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Search plugin installation failed. Plugin name: \"plain\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "a local address, encoded",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Search plugin has been updated. Plugin name: \"fixture\". Version: 1.2.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "anime",
+              "name": "Anime"
+            },
+            {
+              "id": "books",
+              "name": "Books"
+            },
+            {
+              "id": "tv",
+              "name": "TV shows"
+            }
+          ],
+          "url": "http://fixture.example",
+          "version": "1.2"
+        }
+      ]
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "another extension, which does not matter here",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Search plugin installation failed. Plugin name: \"plain\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "anime",
+              "name": "Anime"
+            },
+            {
+              "id": "books",
+              "name": "Books"
+            },
+            {
+              "id": "tv",
+              "name": "TV shows"
+            }
+          ],
+          "url": "http://fixture.example",
+          "version": "1.2"
+        }
+      ]
+    }
+  ]
+}

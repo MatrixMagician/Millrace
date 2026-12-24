@@ -1,0 +1,10 @@
+{
+  "about": "A proxy with a password that the settings do not name.",
+  "settings": {"Network/Proxy/Profiles/Misc": "true", "Network/Proxy/IP": "127.0.0.1", "Network/Proxy/Type": "SOCKS5", "Network/Proxy/AuthEnabled": "true"},
+  "steps": [
+    {"do": "POST search/installPlugin", "form": {"sources": "{fixtures}/search/fixture.py"}},
+    {"do": "POST search/start", "form": {"pattern": "environment", "category": "all", "plugins": "fixture"}, "capture": {"job": "/id"}},
+    {"do": "GET search/status", "query": {"id": "{job}"}, "until": {"/0/status": "Stopped"}},
+    {"do": "GET search/results", "query": {"id": "{job}"}}
+  ]
+}

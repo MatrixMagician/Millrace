@@ -1,0 +1,449 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "raw",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 15
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "no optional fields",
+            "fileSize": 1,
+            "fileUrl": "http://a/1",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "1700000000",
+            "engineName": "fixture",
+            "fileName": "an empty description",
+            "fileSize": 1,
+            "fileUrl": "http://a/3",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "spaces",
+            "fileSize": 10,
+            "fileUrl": "http://a/5",
+            "nbLeechers": 30,
+            "nbSeeders": 20,
+            "pubDate": 1700000000,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "not numbers",
+            "fileSize": 0,
+            "fileUrl": "http://a/6",
+            "nbLeechers": -1,
+            "nbSeeders": -1,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "negative numbers",
+            "fileSize": -5,
+            "fileUrl": "http://a/7",
+            "nbLeechers": -1,
+            "nbSeeders": -1,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "the date is 0",
+            "fileSize": 5,
+            "fileUrl": "http://a/8",
+            "nbLeechers": 7,
+            "nbSeeders": 6,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "",
+            "fileName": "unknown engine",
+            "fileSize": 1,
+            "fileUrl": "http://a/9",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 1700000000,
+            "siteUrl": "http://other.example"
+          },
+          {
+            "descrLink": "http://a/%C3%A9",
+            "engineName": "fixture",
+            "fileName": "é 中+|",
+            "fileSize": 1,
+            "fileUrl": "http://a/10",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 1700000000,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "50� 100%4",
+            "fileSize": 1,
+            "fileUrl": "http://a/11",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 1700000000,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "é",
+            "fileSize": 9223372036854775807,
+            "fileUrl": "http://a/12",
+            "nbLeechers": -1,
+            "nbSeeders": 9223372036854775807,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "windows",
+            "fileSize": 1,
+            "fileUrl": "http://a/13",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 1700000000,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "1.5",
+            "fileSize": 0,
+            "fileUrl": "http://a/14",
+            "nbLeechers": -1,
+            "nbSeeders": -1,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "A%4",
+            "fileSize": 1,
+            "fileUrl": "http://a/15",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "A42A",
+            "fileSize": 1,
+            "fileUrl": "http://a/16",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "two writes",
+            "fileSize": 1,
+            "fileUrl": "http://a/17",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": -1,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 15
+      }
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "after a restart",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "raw",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 15
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "note": "after a restart",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "no optional fields",
+            "fileSize": 1,
+            "fileUrl": "http://a/1",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "1700000000",
+            "engineName": "fixture",
+            "fileName": "an empty description",
+            "fileSize": 1,
+            "fileUrl": "http://a/3",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "spaces",
+            "fileSize": 10,
+            "fileUrl": "http://a/5",
+            "nbLeechers": 30,
+            "nbSeeders": 20,
+            "pubDate": 1700000000,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "not numbers",
+            "fileSize": 0,
+            "fileUrl": "http://a/6",
+            "nbLeechers": -1,
+            "nbSeeders": -1,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "negative numbers",
+            "fileSize": -5,
+            "fileUrl": "http://a/7",
+            "nbLeechers": -1,
+            "nbSeeders": -1,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "the date is 0",
+            "fileSize": 5,
+            "fileUrl": "http://a/8",
+            "nbLeechers": 7,
+            "nbSeeders": 6,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "",
+            "fileName": "unknown engine",
+            "fileSize": 1,
+            "fileUrl": "http://a/9",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 1700000000,
+            "siteUrl": "http://other.example"
+          },
+          {
+            "descrLink": "http://a/%C3%A9",
+            "engineName": "fixture",
+            "fileName": "é 中+|",
+            "fileSize": 1,
+            "fileUrl": "http://a/10",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 1700000000,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "50� 100%4",
+            "fileSize": 1,
+            "fileUrl": "http://a/11",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 1700000000,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "é",
+            "fileSize": 9223372036854775807,
+            "fileUrl": "http://a/12",
+            "nbLeechers": -1,
+            "nbSeeders": 9223372036854775807,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "windows",
+            "fileSize": 1,
+            "fileUrl": "http://a/13",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 1700000000,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://a/d",
+            "engineName": "fixture",
+            "fileName": "1.5",
+            "fileSize": 0,
+            "fileUrl": "http://a/14",
+            "nbLeechers": -1,
+            "nbSeeders": -1,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "A%4",
+            "fileSize": 1,
+            "fileUrl": "http://a/15",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "A42A",
+            "fileSize": 1,
+            "fileUrl": "http://a/16",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "",
+            "engineName": "fixture",
+            "fileName": "two writes",
+            "fileSize": 1,
+            "fileUrl": "http://a/17",
+            "nbLeechers": 3,
+            "nbSeeders": 2,
+            "pubDate": 0,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 15
+      }
+    }
+  ]
+}

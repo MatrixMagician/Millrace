@@ -57,5 +57,9 @@
       "step 10, GET torrents/export (hybrid-multi-padded after a restart): /headers/content-type",
       "step 10, GET torrents/export (hybrid-multi-padded after a restart): /body"
     ]
+  },
+  "search-update": {
+    "why": "Upstream listens for the answer once more with every request of a session, so it handles the second one twice. Millrace handles each once.",
+    "where": ["step 20, GET log/main (what the log says): /body/1"]
   }
 }

@@ -135,8 +135,12 @@ async fn torrent_file(context: &Context, request: &Request) -> Result {
 }
 
 /// `Utils::IO::readFile`. A negative limit is none.
-fn read(path: &Utf8Path, limit: i64) -> Result<Vec<u8>, String> {
+pub fn read(path: &Utf8Path, limit: i64) -> Result<Vec<u8>, String> {
     let cannot = |what: &str, error| format!("File {what} error. File: \"{path}\". Error: \"{}\"", describe(&error));
+    if path.as_str().is_empty() {
+        // Qt's words.
+        return Err("File open error. File: \"\". Error: \"No file name specified\"".to_owned());
+    }
     let mut file = File::open(path).map_err(|error| cannot("open", error))?;
     let size = file.metadata().map_err(|error| cannot("open", error))?.len();
     if u64::try_from(limit).is_ok_and(|limit| size > limit) {

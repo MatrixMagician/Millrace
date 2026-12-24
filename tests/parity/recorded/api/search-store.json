@@ -1,0 +1,983 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "keep searches",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "tv",
+          "id": "<integer>",
+          "pattern": "b",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "without results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "tv",
+          "id": "<integer>",
+          "pattern": "b",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "note": "without results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [],
+        "status": "Stopped",
+        "total": 0
+      }
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "c",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "keep results",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "d",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "with results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "tv",
+          "id": "<integer>",
+          "pattern": "b",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "c",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "d",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: c in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: c in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: c in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: c in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: c in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: d in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: d in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: d in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: d in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: d in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "POST search/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "one is deleted",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "c",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "d",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Running",
+          "total": 1
+        }
+      ]
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "one was running",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "c",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "d",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "forget results",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "until the restart they are there",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "c",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "d",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "without results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "c",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "d",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "forget searches",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "until the restart they are there",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "c",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "d",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "e",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "keep both",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "one from before the change",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "e",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    }
+  ]
+}

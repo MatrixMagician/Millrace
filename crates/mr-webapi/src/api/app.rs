@@ -98,6 +98,7 @@ async fn set_preferences(context: &Context, request: &Request) -> Result {
         }
     };
     context.call(apply).await?;
+    context.config.search.configure().await;
     outcome?;
     save(&context.config).await?;
     Ok(String::new().into())
