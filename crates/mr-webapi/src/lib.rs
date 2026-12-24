@@ -1,19 +1,16 @@
-//! The Web API and the WebUI. Ported from upstream's `src/webui` and `src/base/http`.
+//! The Web API and the WebUI. Ported from upstream's `src/webui`.
 //!
-//! `server` speaks HTTP, `app` decides who may do what, and `api` holds one module per controller.
+//! `mr-http` speaks HTTP, `app` decides who may do what, and `api` holds one module per controller.
 //! Controllers read the latest `SessionView` and send commands to the session. They never see HTTP.
 
 mod api;
 mod app;
 mod configuration;
 mod files;
-mod http;
 mod json;
 mod languages;
-mod mime;
 mod net;
 mod password;
-mod server;
 mod sessions;
 mod tls;
 mod translation;

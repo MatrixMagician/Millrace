@@ -25,7 +25,8 @@ use tokio::time::{Instant, sleep, sleep_until, timeout};
 use tokio_rustls::TlsAcceptor;
 
 use crate::http::{
-    Content, Environment, MAX_BODY, Method, Request, Response, from_latin1, parse_form, parse_target, to_latin1,
+    Content, Environment, MAX_BODY, Method, Request, Response, describe, from_latin1, parse_form, parse_target,
+    to_latin1,
 };
 
 /// Upstream has no limit of its own.
@@ -73,6 +74,12 @@ struct Listener {
 impl Drop for Listener {
     fn drop(&mut self) {
         self.task.abort();
+    }
+}
+
+impl Default for Server {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -151,6 +158,17 @@ fn bind_to(address: SocketAddr, only_v6: bool) -> io::Result<TcpListener> {
     socket.bind(&address.into())?;
     socket.listen(BACKLOG)?;
     TcpListener::from_std(socket.into())
+}
+
+/// Why `Server::listen` failed, in Qt's words.
+pub fn describe_bind_error(error: &io::Error) -> String {
+    match error.kind() {
+        ErrorKind::AddrInUse => "The bound address is already in use".to_owned(),
+        ErrorKind::AddrNotAvailable => "The address is not available".to_owned(),
+        ErrorKind::PermissionDenied => "The address is protected".to_owned(),
+        ErrorKind::InvalidInput => "Unsupported socket operation".to_owned(),
+        _ => describe(error),
+    }
 }
 
 struct Connections<H> {

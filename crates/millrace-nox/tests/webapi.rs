@@ -269,6 +269,7 @@ scenarios! {
     torrents_unknown: "torrents-unknown",
     torrents_web_seeds: "torrents-web-seeds",
     torrents_wrong_method: "torrents-wrong-method",
+    tracker_embedded: "tracker-embedded",
     trackers_answers: "trackers-answers",
     trackers_edit: "trackers-edit",
     trackers_missing: "trackers-missing",

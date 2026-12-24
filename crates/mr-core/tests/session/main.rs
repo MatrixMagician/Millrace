@@ -1,7 +1,9 @@
 //! The session against real peers on the loopback interface.
 
+mod backup;
 mod control;
 mod edit;
+mod embedded_tracker;
 mod metadata;
 mod states;
 mod tracker_list;

@@ -9,9 +9,8 @@ use std::time::SystemTime;
 
 use hyper::body::Bytes;
 use mr_config::{Utf8Path, Utf8PathBuf};
+use mr_http::{describe, mime};
 
-use crate::http::describe;
-use crate::mime;
 use crate::translation::{Catalogue, language_options, translate};
 
 mod embedded {

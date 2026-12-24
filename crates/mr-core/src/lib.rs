@@ -4,16 +4,20 @@
 //! task: commands go in as closures, and readers take the latest `SessionView` without a lock.
 
 mod actor;
+mod backup;
 mod banned;
 mod bencode;
 mod categories;
 mod category;
 mod content;
+mod embedded_tracker;
+mod filter_file;
 mod id;
 mod log;
 mod params;
 mod queries;
 mod resume;
+mod schedule;
 mod session;
 mod settings;
 mod source;
@@ -36,7 +40,7 @@ pub use params::{
     ContentLayout, OperatingMode, ShareLimitAction, ShareLimits, ShareLimitsMode, SslParameters, StopCondition,
     TorrentParams,
 };
-pub use resume::{ResumeError, ResumeStore};
+pub use resume::{ResumeError, ResumeStore, adopt_torrents};
 pub use session::{AddError, AddOptions, QueueStep, RenameError, Session};
 pub use settings::SessionSettings;
 pub use source::{AddOutcome, parse_magnet};

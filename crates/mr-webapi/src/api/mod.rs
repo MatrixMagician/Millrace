@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex};
 
 use mr_config::Utf8PathBuf;
 use mr_core::Session;
+use mr_http::Form;
 use serde_json::Value;
 
 use crate::WebConfig;
@@ -52,7 +53,18 @@ pub struct Request {
     pub files: BTreeMap<String, Vec<u8>>,
 }
 
+impl From<Form> for Request {
+    fn from(Form { params, files }: Form) -> Self {
+        Self { params, files }
+    }
+}
+
 impl Request {
+    pub fn from_query(query: BTreeMap<String, Vec<u8>>) -> Self {
+        let text = |bytes: Vec<u8>| String::from_utf8_lossy(&bytes).into_owned();
+        Self { params: query.into_iter().map(|(name, value)| (name, text(value))).collect(), ..Self::default() }
+    }
+
     /// An absent parameter reads as an empty one, as in upstream.
     pub fn text(&self, name: &str) -> &str {
         self.params.get(name).map_or("", String::as_str)

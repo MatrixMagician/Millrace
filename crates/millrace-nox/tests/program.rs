@@ -330,6 +330,40 @@ fn an_upstream_profile_can_be_imported() -> Result<()> {
     Ok(())
 }
 
+/// The setting then moves the torrents to files, and back to a database.
+#[test]
+fn a_profile_with_a_database_can_be_imported() -> Result<()> {
+    const STORAGE: &str = "Session\\ResumeDataStorageType=";
+    let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mr-core/tests/corpus");
+    let rig = Rig { root: tempfile::tempdir()?, web_port: free_port()? };
+    let old = rig.path("old/qBittorrent");
+    copy(&corpus.join("upstream-profile/config"), &old.join("config"))?;
+    fs::create_dir_all(old.join("data"))?;
+    fs::copy(corpus.join("torrents.db"), old.join("data/torrents.db"))?;
+    let settings = old.join("config/qBittorrent.conf");
+    // The other test with this profile listens on its port at the same time.
+    let text = fs::read_to_string(&settings)?.replace("Port=26881", &format!("Port={}", free_port()?));
+    fs::write(&settings, text.replacen("[BitTorrent]\n", &format!("[BitTorrent]\n{STORAGE}SQLite\n"), 1))?;
+    let output = import(&rig)?;
+    assert!(output.status.success(), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Imported 13 torrents"), "{output:?}");
+
+    let database = rig.path("millrace/data/torrents.db");
+    let settings = rig.path("millrace/config/millrace.conf");
+    for (run, (storage, files)) in [("SQLite", 0), ("Legacy", 13), ("SQLite", 13)].into_iter().enumerate() {
+        let text = fs::read_to_string(&settings)?;
+        let other = if storage == "SQLite" { "Legacy" } else { "SQLite" };
+        fs::write(&settings, text.replace(&format!("{STORAGE}{other}"), &format!("{STORAGE}{storage}")))?;
+        let program = rig.start(&[])?;
+        rig.wait_for_log("Restored torrent.", 13 * (run + 1))?;
+        program.stop(Signal::SIGTERM)?;
+        assert_eq!(database.exists(), storage == "SQLite", "{run}");
+        assert_eq!(rig.saved_torrents().len(), files, "{run}");
+    }
+    assert!(!rig.log().contains("\n(C)"), "{}", rig.log());
+    Ok(())
+}
+
 #[test]
 fn options_also_come_from_the_environment() -> Result<()> {
     let rig = Rig::new("")?;
@@ -405,8 +439,6 @@ fn an_import_refuses_what_it_cannot_do() -> Result<()> {
         Ok(())
     };
     refusal("no qBittorrent profile")?;
-    old_profile(&rig, "[BitTorrent]\nSession\\ResumeDataStorageType=SQLite\n")?;
-    refusal("in a database")?;
     old_profile(&rig, "")?;
     let lock = rig.path("old/qBittorrent/config/lockfile");
     fs::write(&lock, format!("{}\nqbittorrent\n", std::process::id()))?;

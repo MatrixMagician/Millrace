@@ -2,7 +2,8 @@
 
 use mr_config::clean_path;
 use mr_core::{
-    AddOptions, AddOutcome, ContentLayout, ShareLimitAction, ShareLimits, ShareLimitsMode, StopCondition, TorrentId,
+    AddOptions, AddOutcome, ContentLayout, Session, ShareLimitAction, ShareLimits, ShareLimitsMode, StopCondition,
+    TorrentId,
 };
 use mr_engine::AddParams;
 use serde_json::{Value, json};
@@ -59,7 +60,9 @@ async fn add_url(
             return Err(bad_params("Length of filePriorities must equal number of files in torrent"));
         }
         let options = AddOptions { file_priorities: priorities.to_vec(), ..options.clone() };
-        results.count(id, add_params(context, params, options).await?);
+        let link = url.to_owned();
+        let add = move |session: &mut Session| session.add_fetched(params, &link, &options).is_ok();
+        results.count(id, context.call(add).await?);
     } else {
         if !priorities.is_empty() {
             let text = "`filePriorities` may only be specified when metadata has already been fetched";

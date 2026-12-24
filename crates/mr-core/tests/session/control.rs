@@ -3,6 +3,7 @@
 use std::fs;
 
 use anyhow::{Context, Result};
+use mr_config::{Value, Variant};
 use mr_core::{AddOptions, CategoryOptions, Event, OperatingMode, Tag, TorrentId, TorrentState};
 use mr_engine::AddParams;
 use mr_swarm::{LIMITS, Seed};
@@ -233,6 +234,7 @@ async fn tags_belong_to_the_session() -> Result<()> {
     running.stop().await?;
     let running = rig.start().await?;
     assert_eq!(running.handle().view().tags.iter().collect::<Vec<_>>(), [&other]);
+    assert_eq!(running.settings.get(&format!("{KEY}Tags"), Vec::<String>::new()), ["y"]);
     assert!(running.torrent(id)?.tags.is_empty());
     running.stop().await
 }
@@ -332,5 +334,52 @@ async fn commands_reach_a_torrent_that_is_reloading() -> Result<()> {
     running.stop().await?;
     let saved = AddParams::from_resume_data(&fs::read(rig.backup(id, "fastresume"))?, LIMITS)?.fields();
     assert_eq!((saved.trackers.len(), saved.download_limit), (2, 4321));
+    Ok(())
+}
+
+/// Before 4.4, qBittorrent kept categories in the settings and had one download path for all torrents.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_old_profile_gets_categories_and_download_paths() -> Result<()> {
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let id = running.add_stopped(&rig, "v1", AddOptions::default()).await?;
+    let old = [("films/new", Some("/data/new")), ("books", None)];
+    let old = old.map(|(name, path)| (name.to_owned(), path.map(str::to_owned)));
+    running.settings.set(&format!("{KEY}Categories"), &Value::Variant(Variant::TextMap(old.into())));
+    running.settings.set(&format!("{KEY}TempPathEnabled"), &true);
+    running.settings.set(&format!("{KEY}TempPath"), &rig.path("part"));
+    running.stop().await?;
+    fs::remove_file(rig.path("test/config/categories.json"))?;
+
+    for _ in 0..2 {
+        let running = rig.start().await?;
+        let categories = running.handle().view().categories.clone();
+        let paths: Vec<_> = categories.iter().map(|(name, options)| (&**name, options.save_path.as_str())).collect();
+        assert_eq!(paths, [("books", ""), ("films", ""), ("films/new", "/data/new")]);
+        assert_eq!(running.torrent(id)?.download_path, rig.path("part"));
+        running.stop().await?;
+    }
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_can_start_paused() -> Result<()> {
+    for (settings, is_paused) in [("", false), ("Session\\StartPaused=true\n", true)] {
+        let rig = Rig::new(settings)?;
+        let running = rig.start().await?;
+        assert_eq!(running.handle().view().status.is_paused, is_paused);
+        running.stop().await?;
+    }
+    Ok(())
+}
+
+/// An empty file would hide them from a version that can read them.
+#[tokio::test(flavor = "multi_thread")]
+async fn old_categories_that_cannot_be_read_are_kept() -> Result<()> {
+    let rig = Rig::new("Session\\Categories=nonsense\n")?;
+    let running = rig.start().await?;
+    assert!(running.log_text().contains("Failed to load Categories."), "{}", running.log_text());
+    running.stop().await?;
+    assert!(!rig.path("test/config/categories.json").exists());
     Ok(())
 }

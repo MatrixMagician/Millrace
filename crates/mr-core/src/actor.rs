@@ -14,10 +14,11 @@ use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::task::{JoinHandle, spawn_blocking};
 use tokio::time::{Instant, Interval, MissedTickBehavior, interval_at, sleep_until};
 
+use crate::embedded_tracker::EmbeddedTracker;
 use crate::resume::{ResumeError, ResumeStore};
 use crate::session::{Job, JobResult, Session, fetch_tracker_list};
 use crate::view::{Event, SessionView};
-use crate::{Log, LogKind, SessionSettings, TorrentId, TorrentParams};
+use crate::{Log, LogKind, SessionSettings, TorrentId, TorrentParams, filter_file};
 
 /// What the program calls itself to peers and trackers.
 #[derive(Clone, Debug)]
@@ -40,6 +41,8 @@ pub struct CoreConfig {
 pub enum CoreError {
     #[error(transparent)]
     Io(#[from] io::Error),
+    #[error("cannot open the saved torrents: {0}")]
+    Resume(#[from] ResumeError),
     #[error("cannot start the BitTorrent session: {0}")]
     Engine(#[from] EngineError),
 }
@@ -125,8 +128,9 @@ impl Core {
         let (session, store) = {
             let (settings, log, wake) = (settings.clone(), Arc::clone(&log), Arc::clone(&wake));
             let start = move || -> Result<_, CoreError> {
-                let store =
-                    Arc::new(ResumeStore::open(Arc::clone(&profile), settings.load_limits(), Arc::clone(&log))?);
+                let (use_database, limits) = (settings.uses_database(), settings.load_limits());
+                let store = ResumeStore::open(Arc::clone(&profile), use_database, limits, Arc::clone(&log))?;
+                let store = Arc::new(store);
                 let pack = settings.startup_settings(&identity.fingerprint, &identity.user_agent, &log);
                 let engine = LibtorrentEngine::new(&pack, settings.session_options())?;
                 log.add(LogKind::Info, format!("Peer ID: \"{}\"", identity.fingerprint));
@@ -158,6 +162,7 @@ impl Core {
         };
         let questions = Questions::start(results.clone());
         let actor = Actor {
+            tracker: EmbeddedTracker::new(Arc::clone(&log)),
             session,
             settings,
             log,
@@ -239,6 +244,9 @@ impl Questions {
 
 const SPACE_INTERVAL: Duration = Duration::from_secs(30);
 const TRACKER_LIST_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+const SHARE_LIMITS_INTERVAL: Duration = Duration::from_secs(10);
+/// Short, because somebody may set the clock.
+const SCHEDULE_INTERVAL: Duration = Duration::from_secs(30);
 
 /// The first tick comes after one period.
 fn every(period: Duration) -> Interval {
@@ -249,6 +257,7 @@ fn every(period: Duration) -> Interval {
 
 struct Actor {
     session: Session,
+    tracker: EmbeddedTracker,
     settings: SessionSettings,
     log: Arc<Log>,
     downloader: Downloader,
@@ -273,8 +282,11 @@ impl Actor {
         let mut save = every(minutes(save_minutes));
         let mut measure = every(SPACE_INTERVAL);
         self.session.measure_space();
+        self.run_tracker().await;
         let mut tracker_list = every(TRACKER_LIST_INTERVAL);
         let mut has_tracker_list = self.session.has_tracker_list();
+        let mut share_limits = every(SHARE_LIMITS_INTERVAL);
+        let mut schedule = every(SCHEDULE_INTERVAL);
         loop {
             tokio::select! {
                 // In this order, so that a stop is not kept waiting and events keep theirs.
@@ -291,6 +303,7 @@ impl Actor {
                 Some(command) = self.commands.recv() => {
                     let answer = command(&mut self.session);
                     self.end_turn();
+                    self.run_tracker().await;
                     answer();
                     // The day counts from when the list was switched on.
                     if std::mem::replace(&mut has_tracker_list, self.session.has_tracker_list()) != has_tracker_list {
@@ -316,6 +329,8 @@ impl Actor {
                 _ = save.tick(), if save_minutes.is_some() => self.session.save_changed(),
                 _ = measure.tick() => self.session.measure_space(),
                 _ = tracker_list.tick() => self.session.update_tracker_list(),
+                _ = share_limits.tick() => self.session.check_share_limits(),
+                _ = schedule.tick() => self.session.follow_schedule(),
             }
             if self.restoring.is_none() && !self.view.load().is_restored && !self.session.has_pending_adds() {
                 self.session.finish_restoring();
@@ -323,6 +338,13 @@ impl Actor {
             self.end_turn();
         }
         self.shut_down().await;
+    }
+
+    /// Waits for nothing but the end of a task that has nothing left to do.
+    async fn run_tracker(&mut self) {
+        if let Some(port) = self.session.take_tracker_request() {
+            self.tracker.listen(port).await;
+        }
     }
 
     /// Carries out what the last change to the session left behind.
@@ -358,6 +380,13 @@ impl Actor {
                     tokio::spawn(async move {
                         let answer = fetch_tracker_list(&downloader, &url, file).await;
                         drop(results.send(JobResult::TrackerList(answer)));
+                    });
+                }
+                Job::ReadFilter(path) => {
+                    let log = Arc::clone(&self.log);
+                    spawn_blocking(move || {
+                        let filter = filter_file::read(&path, &log);
+                        drop(results.send(JobResult::Filter { path, filter }));
                     });
                 }
                 Job::DeleteTrackerList(file) => {
