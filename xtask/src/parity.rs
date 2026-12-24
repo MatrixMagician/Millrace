@@ -147,6 +147,42 @@ fn copy_new(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Has upstream move the torrents of the recorded profile to its database, and keeps the file.
+pub fn record_database(port: u16) -> Result<()> {
+    let corpus = repo_root().join("crates/mr-core/tests/corpus/upstream-profile");
+    let mut upstream = Instance::boot(port)?;
+    upstream.restart_with(|profile| {
+        let base = profile.join("qBittorrent");
+        fs::remove_dir_all(&base)?;
+        copy_tree(&corpus, &base)?;
+        let settings = base.join("config/qBittorrent.conf");
+        let text = fs::read_to_string(&settings)?;
+        let port = format!("[WebUI]\nPort={port}\n");
+        let text = text.replacen("[BitTorrent]\n", "[BitTorrent]\nSession\\ResumeDataStorageType=SQLite\n", 1);
+        let text = text.replacen("[WebUI]\n", &port, 1).replace("\nPort=18084\n", "\n");
+        Ok(fs::write(settings, text)?)
+    })?;
+    let expected: Vec<Value> = serde_json::from_str(&fs::read_to_string(corpus.join("torrents.json"))?)?;
+    let deadline = Instant::now() + BOOT_TIMEOUT;
+    loop {
+        let infos: Vec<Value> = serde_json::from_str(&upstream.get("torrents/info")?)?;
+        if infos.len() == expected.len() {
+            break;
+        }
+        ensure!(Instant::now() < deadline, "upstream has {} of {} torrents", infos.len(), expected.len());
+        sleep(Duration::from_millis(200));
+    }
+    // The queue is saved after a refresh. A clean exit then puts everything into the one file.
+    sleep(Duration::from_secs(4));
+    upstream.post("app/shutdown", &[])?;
+    upstream.wait_until_stopped()?;
+    let database = upstream.profile.join("qBittorrent/data/torrents.db");
+    ensure!(!database.with_extension("db-wal").exists(), "upstream left a write-ahead log");
+    copy_new(&database, &repo_root().join("crates/mr-core/tests/corpus/torrents.db"))?;
+    println!("recorded a database of {} torrents", expected.len());
+    Ok(())
+}
+
 /// The generated checklist 7.2 and the running program must name the same readable keys.
 fn compare_with_inventory(preferences: &Value) -> Result<()> {
     let served: BTreeSet<&str> =

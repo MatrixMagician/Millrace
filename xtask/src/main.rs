@@ -79,6 +79,11 @@ enum Command {
         #[arg(long, default_value_t = 18084)]
         port: u16,
     },
+    /// Record the database that upstream makes of that profile.
+    RecordDatabase {
+        #[arg(long, default_value_t = 18087)]
+        port: u16,
+    },
 }
 
 fn main() -> Result<()> {
@@ -97,5 +102,6 @@ fn main() -> Result<()> {
         Command::CoverageApi => api::coverage(),
         Command::RecordPreferences { port } => preferences::record(port),
         Command::RecordProfile { port } => parity::record_profile(port),
+        Command::RecordDatabase { port } => parity::record_database(port),
     }
 }
