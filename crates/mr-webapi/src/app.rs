@@ -149,7 +149,7 @@ impl App {
             _ => None,
         };
         // Without a session the program is ending.
-        let _ = self.context.config.core.call(move |session| session.forward_web_port(forwarded)).await;
+        let _ = self.context.config.core.call(move |session| session.forward_port("webui", forwarded)).await;
         let status = match plan {
             Plan::Disabled => {
                 self.end(&mut slot);

@@ -245,24 +245,32 @@ fn port_forwarding_follows_its_setting() {
 }
 
 #[test]
-fn the_port_of_the_webui_is_forwarded_while_forwarding_is_on() {
+fn ports_of_services_are_forwarded_while_forwarding_is_on() {
     let mut rig = Rig::new();
     let mapped = |rig: &Rig| -> Vec<String> {
         take(&rig.calls).into_iter().filter(|call| call.contains("port_mapping")).collect()
     };
-    rig.session.forward_web_port(Some(8080));
-    rig.session.forward_web_port(Some(8080));
+    rig.session.forward_port("webui", Some(8080));
+    rig.session.forward_port("webui", Some(8080));
     assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8080"]);
-    rig.session.forward_web_port(Some(8081));
+    rig.session.forward_port("webui", Some(8081));
     assert_eq!(mapped(&rig), ["delete_port_mapping 8080", "add_port_mapping Tcp 8081"]);
+
+    // The router knows a port once, whoever wants it.
+    rig.session.forward_port("tracker", Some(9000));
+    assert_eq!(mapped(&rig), ["add_port_mapping Tcp 9000"]);
+    rig.session.forward_port("tracker", Some(8081));
+    assert_eq!(mapped(&rig), ["delete_port_mapping 9000"]);
+    rig.session.forward_port("webui", None);
+    assert!(mapped(&rig).is_empty());
 
     rig.settings.set("Network/PortForwardingEnabled", &false);
     rig.session.apply_settings();
-    rig.session.forward_web_port(Some(8082));
+    rig.session.forward_port("webui", Some(8082));
     assert!(mapped(&rig).is_empty());
     rig.settings.set("Network/PortForwardingEnabled", &true);
     rig.session.apply_settings();
-    assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8082"]);
-    rig.session.forward_web_port(None);
+    assert_eq!(mapped(&rig), ["add_port_mapping Tcp 8081", "add_port_mapping Tcp 8082"]);
+    rig.session.forward_port("webui", None);
     assert_eq!(mapped(&rig), ["delete_port_mapping 8082"]);
 }

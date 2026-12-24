@@ -30,6 +30,7 @@ use crate::{
 mod control;
 mod edit;
 mod metadata;
+mod ports;
 mod statistics;
 #[cfg(test)]
 mod tests;
@@ -38,6 +39,7 @@ mod trackers;
 
 use control::Applied;
 use metadata::{MetadataDownload, Successor};
+use ports::Ports;
 use statistics::Statistics;
 pub(crate) use tracker_list::fetch_tracker_list;
 use trackers::TrackerUpdate;
@@ -202,9 +204,7 @@ pub struct Session {
     tracker_updates: HashMap<Slot, TrackerUpdate>,
     /// Trackers from the downloaded list.
     listed_trackers: Vec<TrackerSpec>,
-    /// The port of the WebUI, if it is to be forwarded.
-    web_port: Option<u16>,
-    web_mappings: Vec<i32>,
+    ports: Ports,
     /// One runs at a time, the first.
     moves: VecDeque<MoveJob>,
     removing: HashMap<TorrentId, Removing>,
@@ -259,8 +259,7 @@ impl Session {
             successors: Vec::new(),
             tracker_updates: HashMap::new(),
             listed_trackers: Vec::new(),
-            web_port: None,
-            web_mappings: Vec::new(),
+            ports: Ports::default(),
             moves: VecDeque::new(),
             removing: HashMap::new(),
             saves_outstanding: 0,
