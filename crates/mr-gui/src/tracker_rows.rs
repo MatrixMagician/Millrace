@@ -1,5 +1,6 @@
 //! What the list of trackers shows. Ported from upstream's `trackerlistmodel.cpp` and `trackerlistitemdelegate.cpp`.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use mr_core::{AnnounceStatus, TorrentView, TrackerState};
@@ -135,7 +136,7 @@ impl Row for TrackerRow {
     ];
     const IS_TREE: bool = true;
 
-    fn title(column: Column) -> &'static str {
+    fn title(column: Column) -> Cow<'static, str> {
         match column {
             Column::Url => "URL/Announce Endpoint",
             Column::Tier => "Tier",
@@ -149,6 +150,7 @@ impl Row for TrackerRow {
             Column::NextAnnounce => "Next Announce",
             Column::MinAnnounce => "Min Announce",
         }
+        .into()
     }
 
     fn is_number(column: Column) -> bool {

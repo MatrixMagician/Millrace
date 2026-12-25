@@ -1,5 +1,6 @@
 //! The dialog with the Lua plugins. Ported from upstream's `pluginsdialog.cpp`.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::cmp::Ordering;
 use std::rc::Rc;
@@ -46,7 +47,7 @@ impl Row for PluginRow {
     type Column = Column;
     const COLUMNS: &'static [Column] = &[Column::Id, Column::Name, Column::Version, Column::Invocable, Column::Enabled];
 
-    fn title(column: Column) -> &'static str {
+    fn title(column: Column) -> Cow<'static, str> {
         match column {
             Column::Id => "ID",
             Column::Name => "Name",
@@ -54,6 +55,7 @@ impl Row for PluginRow {
             Column::Invocable => "Invocable",
             Column::Enabled => "Enabled",
         }
+        .into()
     }
 
     fn width(column: Column) -> i32 {

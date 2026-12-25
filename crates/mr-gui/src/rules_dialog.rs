@@ -1,5 +1,6 @@
 //! Edits the rules that download from feeds. Ported from upstream's `automatedrssdownloader.cpp`.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -80,8 +81,8 @@ impl Row for Match {
     const IS_TREE: bool = true;
     const IS_OPEN_AT_FIRST: bool = true;
 
-    fn title(_column: Column) -> &'static str {
-        ""
+    fn title(_column: Column) -> Cow<'static, str> {
+        "".into()
     }
 
     fn key(&self) -> String {

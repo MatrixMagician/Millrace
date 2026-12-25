@@ -1,5 +1,6 @@
 //! The web seeds of a torrent. Ported from the page of HTTP sources in upstream's `propertieswidget.cpp`.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::rc::Rc;
@@ -40,8 +41,8 @@ impl Row for WebSeed {
     type Column = Column;
     const COLUMNS: &'static [Column] = &[Column::Url];
 
-    fn title(_column: Column) -> &'static str {
-        "URL"
+    fn title(_column: Column) -> Cow<'static, str> {
+        "URL".into()
     }
 
     fn key(&self) -> String {

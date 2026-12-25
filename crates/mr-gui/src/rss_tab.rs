@@ -1,5 +1,6 @@
 //! The RSS reader. Ported from upstream's `rsswidget.cpp` and `articlelistwidget.cpp`.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashSet;
@@ -53,8 +54,8 @@ impl Row for ArticleRow {
     type Column = Column;
     const COLUMNS: &'static [Column] = &[Column::Icon, Column::Title];
 
-    fn title(_column: Column) -> &'static str {
-        ""
+    fn title(_column: Column) -> Cow<'static, str> {
+        "".into()
     }
 
     fn has_icons(column: Column) -> bool {

@@ -1,5 +1,6 @@
 //! What a list of search results shows and which of them pass its filters. Ported from upstream's `searchsortmodel.cpp`.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::rc::Rc;
 
@@ -44,7 +45,7 @@ impl Row for ResultRow {
         Column::PublishedOn,
     ];
 
-    fn title(column: Column) -> &'static str {
+    fn title(column: Column) -> Cow<'static, str> {
         match column {
             Column::Name => "Name",
             Column::Size => "Size",
@@ -54,6 +55,7 @@ impl Row for ResultRow {
             Column::EngineUrl => "Engine URL",
             Column::PublishedOn => "Published On",
         }
+        .into()
     }
 
     fn is_number(column: Column) -> bool {

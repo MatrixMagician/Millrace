@@ -1,5 +1,6 @@
 //! What the list of peers shows. Ported from upstream's `peerlistwidget.cpp` and `peerlistsortmodel.cpp`.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use mr_core::PeerView;
@@ -75,7 +76,7 @@ impl Row for PeerRow {
         Column::Contribution,
     ];
 
-    fn title(column: Column) -> &'static str {
+    fn title(column: Column) -> Cow<'static, str> {
         match column {
             Column::Country => "Country/Region",
             Column::Address => "IP/Address",
@@ -93,6 +94,7 @@ impl Row for PeerRow {
             Column::Contribution => "Contribution",
             Column::Files => "Files",
         }
+        .into()
     }
 
     fn is_number(column: Column) -> bool {
