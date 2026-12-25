@@ -271,6 +271,19 @@ async fn a_magnet_link_changes_its_id_and_lays_out_its_files() -> Result<()> {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_magnet_link_downloads_only_the_files_that_it_selects() -> Result<()> {
+    let source = Seed::start("v1-multi", 0)?;
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let link = format!("{}&tr={}&so=2,4", source.magnet()?, source.tracker);
+    let id = running.add(AddParams::from_magnet(&link)?, AddOptions::default()).await?.id;
+    let torrent = running.state(id, TorrentState::StalledUploading).await?;
+    let is_wanted: Vec<_> = torrent.files.iter().map(|file| file.priority > 0).collect();
+    assert_eq!(is_wanted, [false, false, true, false, true]);
+    running.stop().await
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_category_moves_its_torrents() -> Result<()> {
     let source = Seed::start("v2-multi", 0)?;
     let rig = Rig::new(

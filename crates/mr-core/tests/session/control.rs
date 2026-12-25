@@ -1,13 +1,17 @@
 //! What changed settings do to the running session.
 
 use std::fs;
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use mr_config::{Value, Variant};
-use mr_core::{AddOptions, CategoryOptions, Event, OperatingMode, Tag, TorrentId, TorrentState};
+use mr_core::{
+    AddOptions, CategoryOptions, Event, OperatingMode, Tag, TorrentId, TorrentState, TorrentView, TrackerState,
+};
 use mr_engine::AddParams;
 use mr_swarm::{LIMITS, Seed};
 
+use crate::tracker_list::serve_once;
 use crate::{Rig, Running, fixture};
 
 const KEY: &str = "BitTorrent/Session/";
@@ -211,6 +215,28 @@ async fn duplicates_bring_their_trackers() -> Result<()> {
     );
     assert!(running.log_text().contains(&text), "{}", running.log_text());
     running.stop().await
+}
+
+/// The session tells its trackers that it stops, and this one does not answer.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_end_waits_no_longer_than_the_user_wants() -> Result<()> {
+    for (settings, text) in [
+        ("", "BitTorrent session successfully finished."),
+        ("Session\\ShutdownTimeout=0\n", "Session shutdown timed out."),
+    ] {
+        let (tracker, _) = serve_once("d8:intervali1800e5:peers0:e")?;
+        let rig = Rig::new(settings)?;
+        let mut running = rig.start().await?;
+        let torrent = fixture("v1").create(rig.path("complete").as_std_path(), &tracker, None)?;
+        let options = AddOptions { save_path: rig.path("complete"), ..AddOptions::default() };
+        let id = running.add(AddParams::from_torrent(&torrent, LIMITS)?, options).await?.id;
+        let is_working = |torrent: &TorrentView| torrent.trackers[0].status.state == TrackerState::Working;
+        running.until(id, "answer of the tracker", is_working).await?;
+        let log = Arc::clone(&running.log);
+        running.stop().await?;
+        assert_eq!(log.since(None).pop().map(|message| message.text).as_deref(), Some(text));
+    }
+    Ok(())
 }
 
 #[tokio::test(flavor = "multi_thread")]

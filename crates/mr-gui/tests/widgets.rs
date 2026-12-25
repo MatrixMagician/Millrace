@@ -3078,6 +3078,9 @@ fn the_options_reach_the_settings() -> Outcome {
     choices[0].set_selected(2);
     choices[1].set_selected(1);
     click(&window, "Calculate number of pieces:")?;
+    // The window goes on while the files are read.
+    let is_calculating = |label: &Label| label.text() == "Calculating...";
+    assert!(find::<Label>(window.upcast_ref(), &is_calculating).is_some());
     let has = |wanted: &str| find::<Label>(window.upcast_ref(), &|label: &Label| label.text() == wanted).is_some();
     wait_for("the count", || has("3").then_some(()))?;
     let mut texts = Vec::new();
@@ -3255,6 +3258,33 @@ fn option_buttons_work(
     let mut checks = Vec::new();
     all::<CheckButton>(group.upcast_ref(), &mut checks);
     assert_eq!(checks.iter().map(check_text).collect::<Vec<_>>(), ["Show free disk space", "Show external IP"]);
+    let siblings = |frame: &gtk4::Frame| -> Vec<String> {
+        let first = frame.parent().and_then(|parent| parent.first_child());
+        let frames = std::iter::successors(first, |widget| widget.next_sibling());
+        frames.filter_map(|widget| Some(widget.downcast::<gtk4::Frame>().ok()?.label()?.into())).collect()
+    };
+    let groups = ["Interface", "Transfer List", "Torrent Content View", "Status Bar", "Desktop", "Power Management"];
+    assert_eq!(siblings(&group)[..6], groups);
+    let is_group = |frame: &gtk4::Frame| frame.label().as_deref() == Some("When adding a duplicate torrent");
+    let group = find::<gtk4::Frame>(window.upcast_ref(), &is_group).ok_or("no group for duplicates")?;
+    let mut checks = Vec::new();
+    all::<CheckButton>(group.upcast_ref(), &mut checks);
+    let duplicates = ["Merge trackers to existing torrent", "Ask to merge trackers for manually added torrent"];
+    assert_eq!(checks.iter().map(check_text).collect::<Vec<_>>(), duplicates);
+
+    // Quotes around the path of a program are no part of it, so no file has that name.
+    let python = hinted(&window, "(Auto detect if empty)")?;
+    let warning = || python.icon_tooltip_text(gtk4::EntryIconPosition::Secondary).map(String::from);
+    let file = filter.to_str().ok_or("no path")?;
+    for (path, expected) in [
+        (format!("\"{file}\""), Some("Path does not exist")),
+        (folder.to_string_lossy().into_owned(), Some("Path does not point to a file")),
+        (file.to_owned(), None),
+    ] {
+        python.set_text(&path);
+        assert_eq!(warning().as_deref(), expected, "{path}");
+    }
+    python.set_text("");
     let port =
         field(&window, "Port used for incoming connections:")?.downcast::<SpinButton>().map_err(|_| "no number")?;
     port.set_value(0.0);
@@ -3821,6 +3851,13 @@ fn the_toolbar_shows_icons_or_text() -> Outcome {
     let looks =
         [(true, false, false), (false, true, false), (true, true, false), (true, true, true), (true, false, false)];
     assert_eq!(shown("Open Destination Folder"), Some(looks[4]));
+    let buttons = ["Add Torrent File...", "Add Torrent Link...", "Remove", "Start", "Stop", "Open Destination Folder"];
+    let first = |button: &Button| button.tooltip_text().as_deref() == Some(buttons[0]);
+    let first = find::<Button>(main.window.upcast_ref(), &first).ok_or("no button to add a file")?;
+    let row = std::iter::successors(Some(first.upcast::<Widget>()), |widget| widget.next_sibling());
+    let hints: Vec<_> = row.filter_map(|widget| widget.downcast::<Button>().ok()?.tooltip_text()).collect();
+    assert_eq!(hints[..6], buttons);
+    assert_eq!(hints[6..], ["Torrent Creator", "Preferences"]);
     for (style, look) in (0_i32..).zip(looks) {
         main.window.activate_action("win.toolbar-style", Some(&style.to_variant()))?;
         // The second one is in the group that only shows with a queue.
@@ -3842,6 +3879,7 @@ fn statistics_and_speed_limits_open() -> Outcome {
     let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
     let sent = Rc::clone(&commands);
     let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let store = Arc::clone(&settings);
     let main = MainWindow::new(settings, session, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let mut view = view(Vec::new());
@@ -3857,6 +3895,19 @@ fn statistics_and_speed_limits_open() -> Outcome {
         find::<Label>(window.upcast_ref(), &is_wanted).is_some()
     };
     assert!(has("3.0 MiB") && has("1.50"));
+
+    // The status bar has these only if the user wants them.
+    (view.status.free_disk_space, view.status.external_ipv4) = (2048, "192.0.2.1".to_owned());
+    for is_on in [false, true] {
+        store.set("Preferences/General/StatusbarFreeDiskSpaceDisplayed", &is_on);
+        store.set("Preferences/General/StatusbarExternalIPDisplayed", &is_on);
+        main.update(&view);
+        for text in ["Free space: 2.0 KiB", "External IP: 192.0.2.1"] {
+            let is_wanted = |label: &Label| label.is_mapped() && label.text().replace('\u{a0}', " ") == text;
+            let is_shown = || (find::<Label>(main.window.upcast_ref(), &is_wanted).is_some() == is_on).then_some(());
+            wait_for(&format!("{text}: {is_on}"), is_shown)?;
+        }
+    }
     view.status.peers = 4;
     view.status.disk_read_queue = 1;
     view.status.queued_tracker_announces = 17;
@@ -4028,6 +4079,14 @@ fn the_add_dialog_collects_options() -> Outcome {
     click(&dialog.window, "Cancel")?;
     assert_eq!(answers.take(), [None]);
 
+    // A magnet link can say which files it is for.
+    let some = AddParams::from_magnet(&format!("magnet:?xt=urn:btih:{hash}&so=1"))?;
+    let dialog = open(some, AddOptions::default());
+    dialog.set_metadata(&whole.metadata().ok_or("no metadata")?);
+    click(&dialog.window, "OK")?;
+    let priorities = answers.take().pop().flatten().ok_or("no options")?.file_priorities;
+    assert!(priorities[0] == 0 && priorities[1] > 0, "{priorities:?}");
+
     // The metadata arrives while the dialog is open.
     settings.set("BitTorrent/Session/TorrentStopCondition", &StopCondition::MetadataReceived);
     let given = AddOptions { category: "films".to_owned(), seed_mode: true, ..AddOptions::default() };
@@ -4051,7 +4110,7 @@ fn the_add_dialog_collects_options() -> Outcome {
     assert_eq!((options.sequential, &options.file_priorities[..]), (true, &[0, 0][..]));
     assert_eq!(options.file_paths, ["t/a.txt", "t/sub/b.txt"]);
     assert_eq!((options.category.as_str(), options.seed_mode), ("films", true));
-    assert_eq!(settings.get("AddNewTorrentDialog/SavePathHistory", Vec::<String>::new()), ["/films"]);
+    assert_eq!(settings.get("AddNewTorrentDialog/SavePathHistory", Vec::<String>::new()), ["/films", "/downloads"]);
     assert!(!settings.get("AddNewTorrentDialog/Enabled", true));
     Ok(())
 }

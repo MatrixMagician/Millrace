@@ -12,7 +12,7 @@ use tokio::sync::oneshot::error::TryRecvError;
 use super::{Job, JobResult};
 use crate::testing::{Rig, magnet_params, take};
 use crate::view::Event;
-use crate::{AddOptions, CategoryOptions, ContentLayout, StopCondition, Tag, TrackerState};
+use crate::{AddOptions, CategoryOptions, ContentLayout, LogKind, StopCondition, Tag, TrackerState};
 
 const A: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000a&tr=http://a/";
 const B: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000b&tr=http://a/";
@@ -244,6 +244,14 @@ fn refused_peers_are_logged_with_the_reason() {
     rig.alert(AlertBody::Session(SessionEvent::PeerBanned(peer)));
     let logged = rig.log.peers_since(None).pop().unwrap();
     assert_eq!((logged.id, logged.blocked, logged.reason.as_str()), (6, false, ""));
+}
+
+#[test]
+fn an_address_that_the_engine_bans_is_logged() {
+    let mut rig = Rig::new();
+    rig.alert(AlertBody::Session(SessionEvent::IpBanned("1.2.3.4".to_owned())));
+    let logged = rig.log.since(None).pop().unwrap();
+    assert_eq!((logged.kind, logged.text.as_str()), (LogKind::Info, "IP banned by libtorrent. IP: 1.2.3.4."));
 }
 
 #[test]

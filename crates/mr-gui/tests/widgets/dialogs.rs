@@ -152,6 +152,9 @@ fn fill_in_the_creator(program: &Program, folder: &std::path::Path) -> Outcome {
 
     let window = open()?;
     let progress = found::<ProgressBar>(&window).pop().ok_or("no progress")?;
+    let sizes = found::<DropDown>(&window)[1].model().ok_or("no sizes")?;
+    let size = |index| sizes.item(index).and_downcast::<gtk4::StringObject>().map(|size| size.string());
+    assert_eq!(size(sizes.n_items() - 1).map(|size| size.replace('\u{a0}', " ")).as_deref(), Some("128 MiB"));
     choose(&window, "Select file", &single)?;
     assert_eq!(progress.fraction(), 0.0);
     let plain = create(&window, "plain")?;
