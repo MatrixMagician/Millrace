@@ -1,4 +1,4 @@
-<rss><channel><title>Dates</title>
+<rss><channel><title>Dates</title>{padding}
 <item><title>sat, 01 Dec 2001 10:00:00 GMT</title><guid>sat, 01 Dec 2001 10:00:00 GMT</guid><pubDate>sat, 01 Dec 2001 10:00:00 GMT</pubDate></item>
 <item><title>01-Dec 2001 10:00:00 GMT</title><guid>01-Dec 2001 10:00:00 GMT</guid><pubDate>01-Dec 2001 10:00:00 GMT</pubDate></item>
 <item><title>01 December 2001 10:00:00 GMT</title><guid>01 December 2001 10:00:00 GMT</guid><pubDate>01 December 2001 10:00:00 GMT</pubDate></item>

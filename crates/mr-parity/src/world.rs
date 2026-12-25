@@ -3,7 +3,8 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
-use std::thread;
+use std::thread::{self, sleep};
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use rustls::crypto::ring;
@@ -99,13 +100,15 @@ fn send(mut stream: impl Write, path: &str, fixtures: &Path, world: &str) -> Res
     Ok(stream.write_all(&body)?)
 }
 
-/// A feed, in which `{world}` stands for this server.
+/// A feed, in which `{world}` stands for this server and `{padding}` for spaces that take some milliseconds to read.
+/// Upstream orders articles by the time at which it began to read the feed and by the time at which it had read it, and
+/// the order varies if both are the same.
 fn feed(path: &Path, world: &str) -> Answer {
     match fs::read(path) {
         Ok(bytes) => {
             // Not every feed is UTF-8.
-            let body = String::from_utf8(bytes)
-                .map_or_else(|error| error.into_bytes(), |text| text.replace("{world}", world).into_bytes());
+            let fill = |text: String| text.replace("{world}", world).replace("{padding}", &" ".repeat(1 << 20));
+            let body = String::from_utf8(bytes).map_or_else(|error| error.into_bytes(), |text| fill(text).into_bytes());
             Answer { status: "200 OK", headers: "", body }
         }
         Err(_) => Answer { status: "404 Not Found", headers: "", body: Vec::new() },
@@ -116,7 +119,12 @@ fn answer(path: &str, fixtures: &Path) -> Answer {
     let found = |body: &[u8]| Answer { status: "200 OK", headers: "", body: body.to_vec() };
     match path {
         // libtorrent only announces to trackers on this machine if the path starts like this.
-        "/announce" => {
+        "/announce" | "/announce-later" => {
+            // Upstream can lose an answer that comes while it handles what another tracker said, and then shows
+            // this one as updating until the next announcement.
+            if path == "/announce-later" {
+                sleep(Duration::from_millis(200));
+            }
             found(b"d8:completei3e10:downloadedi7e10:incompletei2e8:intervali1800e12:min intervali900e5:peers0:e")
         }
         "/announce-with-warning" => {

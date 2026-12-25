@@ -2,7 +2,7 @@
   "about": "A tracker that nobody runs, in front of one that answers.",
   "steps": [
     {"do": "POST app/setPreferences", "form": {"json": {"announce_to_all_tiers": true}}},
-    {"do": "POST torrents/add", "form": {"urls": "magnet:?xt=urn:btih:{id:v1}&tr=http://127.0.0.1:9/announce&tr={world}/announce"}},
+    {"do": "POST torrents/add", "form": {"urls": "magnet:?xt=urn:btih:{id:v1}&tr=http://127.0.0.1:9/announce&tr={world}/announce-later"}},
     {"do": "GET torrents/trackers", "query": {"hash": "{id:v1}"}, "until": {"/3/status": 4, "/3/updating": false, "/4/status": 2, "/4/updating": false}},
     {"do": "sleep 700"},
     {"do": "GET torrents/info", "query": {"hashes": "{id:v1}"}},
