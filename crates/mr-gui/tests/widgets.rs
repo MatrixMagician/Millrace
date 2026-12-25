@@ -9,9 +9,10 @@ use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, CheckButton, ColumnView, ColumnViewColumn, DrawingArea, DropDown, EditableLabel, Entry, Expander,
-    GestureClick, IconTheme, Image, Label, ListBox, ListBoxRow, ListView, Notebook, PopoverMenu, PositionType,
-    ProgressBar, SortType, SpinButton, StringObject, TextView, TreeListRow, Widget, Window, gdk, gio, glib,
+    Button, CheckButton, ColumnView, ColumnViewColumn, DrawingArea, DropDown, DropTarget, EditableLabel, Entry,
+    Expander, GestureClick, IconTheme, Image, Label, ListBox, ListBoxRow, ListView, Notebook, PopoverMenu,
+    PositionType, ProgressBar, SortType, SpinButton, StringObject, TextView, TreeListRow, Widget, Window, gdk, gio,
+    glib,
 };
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{
@@ -26,8 +27,8 @@ use mr_engine::{
 };
 use mr_gui::{
     AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, CreatorDialog, Edit, Favicons, FileList,
-    Images, MainWindow, OptionsEngine, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar,
-    SpeedLimits, TorrentOptions, TransferList, follow_downloads, icons,
+    Images, MainWindow, OptionsEngine, PatternFormat, Peer, PluginEngine, Priority, Question, RssEngine, SearchEngine,
+    Sidebar, SpeedLimits, TorrentOptions, TransferList, follow_downloads, icons,
 };
 use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
@@ -35,6 +36,9 @@ use mr_webapi::{WebConfig, WebUi};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
+
+const OFFLINE: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\nSession\\InterfaceAddress=127.0.0.1\n\
+    Session\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n";
 
 const INSIDE: &str = "MILLRACE_TEST_DISPLAY";
 
@@ -76,7 +80,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 26] = [
+    let tests: [(&str, Test); 27] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -103,6 +107,7 @@ fn run_tests() -> Outcome {
         ("the_manager_looks_after_its_dialogs", the_manager_looks_after_its_dialogs),
         ("the_window_acts_when_downloads_finish", the_window_acts_when_downloads_finish),
         ("statistics_and_speed_limits_open", statistics_and_speed_limits_open),
+        ("lua_plugins_can_be_managed_and_run", lua_plugins_can_be_managed_and_run),
     ];
     for (name, test) in tests {
         test().map_err(|error| format!("{name}: {error}"))?;
@@ -2034,12 +2039,10 @@ fn dismiss(message: &str) -> Result<(), String> {
 }
 
 fn the_options_reach_the_settings() -> Outcome {
-    const SETTINGS: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\nSession\\InterfaceAddress=127.0.0.1\n\
-        Session\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n";
     let folder = tempfile::tempdir()?;
     let root = Utf8PathBuf::try_from(folder.path().to_owned())?;
     std::fs::create_dir_all(root.join("test/config"))?;
-    std::fs::write(root.join("test/config/test.conf"), SETTINGS)?;
+    std::fs::write(root.join("test/config/test.conf"), OFFLINE)?;
     let options = ProfileOptions { root: Some(root), ..ProfileOptions::default() };
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
@@ -2218,7 +2221,6 @@ fn the_options_reach_the_settings() -> Outcome {
     assert_eq!(texts.len(), 3);
     assert!(starts(0, "I would first like to thank") && starts(1, "I would like to thank the people"));
     assert!(starts(2, "GNU GENERAL PUBLIC LICENSE"));
-    // PICTURE
     window.close();
 
     main.window.activate_action("win.create-torrent", None)?;
@@ -2251,7 +2253,6 @@ fn the_options_reach_the_settings() -> Outcome {
     assert!(!limits.is_sensitive());
     find_check(&window, "Start seeding immediately")?.set_active(true);
     limits.set_active(true);
-    // PICTURE CREATOR
     creator.create(source.with_file_name("made"));
     let file = source.with_file_name("made.torrent");
     dismiss(&format!("Torrent created:\n{file}"))?;
@@ -2469,6 +2470,99 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
 fn find_check(window: &Window, title: &str) -> Result<CheckButton, String> {
     let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(title);
     find::<CheckButton>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no check button {title}"))
+}
+
+fn lua_plugins_can_be_managed_and_run() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let root = Utf8PathBuf::try_from(folder.path().to_owned())?;
+    std::fs::create_dir_all(root.join("test/config"))?;
+    std::fs::write(root.join("test/config/test.conf"), OFFLINE)?;
+    let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
+    let profile = Arc::new(Profile::open("test", &options)?);
+    let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
+    let runtime = tokio::runtime::Runtime::new()?;
+    let _guard = runtime.enter();
+    let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
+    let core = runtime.block_on(Core::start(CoreConfig {
+        profile: Arc::clone(&profile),
+        settings: Arc::clone(&settings),
+        log: Arc::clone(&log),
+        identity: Identity { fingerprint: "-MR0100-".to_owned(), user_agent: "Millrace/test".to_owned() },
+        downloader: downloader.clone(),
+        torrenting_port: None,
+    }))?;
+    let sites = mr_net::Sites::at("http://127.0.0.1:1");
+    let data = profile.directories.data.clone();
+    let services = mr_net::Services::new(Arc::clone(&settings), downloader, log.reporter(), sites, data);
+    let services = mr_plugins::Services {
+        core: core.handle.clone(),
+        log: Arc::clone(&log),
+        mailer: services.mailer.clone(),
+        execute: |_| false,
+    };
+    let plugins = mr_plugins::Plugins::start(services, profile)?;
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, |_| ());
+    main.window.present();
+    main.offer_plugins(PluginEngine { plugins: plugins.clone(), runtime: runtime.handle().clone() });
+    wait_for("the session", || core.handle.view().is_restored.then_some(()))?;
+
+    let file = root.join("hello.lua");
+    let write = |version: &str| {
+        let text = "function invoke() qBittorrent.log('hello from Lua') end";
+        std::fs::write(&file, format!("NAME = 'Say_hello'\nVERSION = '{version}'\n{text}\n"))
+    };
+    main.window.activate_action("win.plugins", None)?;
+    let window = wait_for("the plugins", || dialog("Plugins"))?;
+    let drop_file = || {
+        let controllers = window.observe_controllers();
+        let target =
+            controllers.iter::<glib::Object>().flatten().find_map(|object| object.downcast::<DropTarget>().ok());
+        let value = glib::BoxedValue(file.as_str().to_value());
+        target.is_some_and(|target| target.emit_by_name::<bool>("drop", &[&value, &0.0, &0.0]))
+    };
+    write("1.0")?;
+    assert!(drop_file());
+    dismiss("Plugin 'hello' installed.")?;
+    assert!(drop_file());
+    let same = "The same version of plugin 'hello' is already installed.";
+    dismiss(&format!("Couldn't update plugin 'hello' from file '{file}'.\n{same}"))?;
+    write("1.1")?;
+    assert!(drop_file());
+    dismiss("Plugin 'hello' updated to version 1.1.")?;
+    let has = |wanted: &str| find::<Label>(window.upcast_ref(), &|label: &Label| label.text() == wanted).is_some();
+    wait_for("the new version", || (has("1.1") && has("Say_hello") && has("No")).then_some(()))?;
+
+    // It only shows in the menu while it is enabled.
+    let bar = find::<gtk4::PopoverMenuBar>(main.window.upcast_ref(), &|_| true).ok_or("no menu bar")?;
+    let bar = bar.menu_model().ok_or("no menus")?;
+    let label = |menu: &gio::MenuModel, item: i32| {
+        menu.item_attribute_value(item, "label", None).and_then(|label| label.get::<String>())
+    };
+    let place = (0..bar.n_items()).find(|item| label(&bar, *item).as_deref() == Some("_Plugins")).ok_or("no menu")?;
+    let menu = bar.item_link(place, "submenu").and_then(|menu| menu.item_link(1, "section")).ok_or("no section")?;
+    assert_eq!(menu.n_items(), 0);
+    let table = find::<ColumnView>(window.upcast_ref(), &|_| true).ok_or("no table")?;
+    table.model().ok_or("no rows")?.select_item(0, true);
+    table.emit_by_name::<()>("activate", &[&0_u32]);
+    // GTK does not check the place of an entry.
+    let has_entry = || menu.n_items() == 1 && label(&menu, 0).as_deref() == Some("Say__hello");
+    wait_for("the entry", || has_entry().then_some(()))?;
+    main.window.activate_action("win.invoke-plugin", Some(&"hello".to_variant()))?;
+    let said = || log.since(None).iter().any(|message| message.text.contains("hello from Lua")).then_some(());
+    wait_for("the message", said)?;
+
+    let scrolled = table.parent().ok_or("no parent")?;
+    scrolled.activate_action("table.uninstall", None)?;
+    dismiss("Plugin 'hello' uninstalled.")?;
+    wait_for("the end of the entry", || (menu.n_items() == 0).then_some(()))?;
+    window.close();
+    main.window.destroy();
+    runtime.block_on(async {
+        plugins.stop().await;
+        core.shut_down().await;
+    });
+    Ok(())
 }
 
 fn statistics_and_speed_limits_open() -> Outcome {

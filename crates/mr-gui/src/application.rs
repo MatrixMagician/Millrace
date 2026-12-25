@@ -19,6 +19,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use crate::add_manager::AddManager;
 use crate::after_download::follow_downloads;
 use crate::favicons::{Favicons, Fetched};
+use crate::lua_plugins_dialog::PluginEngine;
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
 use crate::{
     Answer, Command, Edit, MainWindow, OptionsEngine, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons,
@@ -46,6 +47,7 @@ pub struct Engines {
     pub search: SearchEngine,
     pub rss: RssEngine,
     pub options: OptionsEngine,
+    pub plugins: PluginEngine,
 }
 
 /// Connects to the display.
@@ -72,7 +74,7 @@ pub fn run(
     quit: impl Fn() + 'static,
 ) {
     let context = glib::MainContext::default();
-    let Engines { lookups, search, rss, options } = engines;
+    let Engines { lookups, search, rss, options, plugins } = engines;
     let session = core.clone();
     let runtime = search.runtime.clone();
     let (downloader, network) = (core.downloader().clone(), runtime.clone());
@@ -142,6 +144,7 @@ pub fn run(
     main.offer_search(search);
     main.offer_rss(rss);
     main.offer_options(options);
+    main.offer_plugins(plugins);
     adding.set_parent(&main.window);
     main.window.present();
     if shows_splash {

@@ -33,6 +33,7 @@ use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, 
 use crate::drops::accept_drops;
 use crate::icons::titled;
 use crate::log_tab::LogTab;
+use crate::lua_plugins_dialog::{PluginEngine, manage_plugins};
 use crate::options_dialog::{Links, OptionsEngine, Target, open_options};
 use crate::properties::{Answer, Properties, Question, TABS};
 use crate::rss_engine::RssEngine;
@@ -126,6 +127,8 @@ pub struct Inner {
     rss: RefCell<Option<Rc<RssTab>>>,
     rss_engine: OnceCell<RssEngine>,
     options_engine: OnceCell<OptionsEngine>,
+    plugin_engine: OnceCell<PluginEngine>,
+    plugin_menu: Menu,
     /// The settings are read before the options show, and the user may ask again in the meantime.
     is_opening_options: Cell<bool>,
     status: RefCell<SessionStatus>,
@@ -168,6 +171,7 @@ impl MainWindow {
             queue_buttons.append(&button(action, icon, tooltip));
         }
         let toolbar = gtk4::Box::new(Orientation::Horizontal, 0);
+        let plugin_menu = Menu::new();
         toolbar.append(&button("win.open", "list-add", "Add Torrent File..."));
         toolbar.append(&button("win.open-links", "insert-link", "Add Torrent Link..."));
         toolbar.append(&button("win.remove", "list-remove", "Remove"));
@@ -215,7 +219,7 @@ impl MainWindow {
         // The filter is for the list of torrents, which is always the first tab.
         tabs.connect_switch_page(move |_, _, tab| filter.set_visible(tab == 0));
         let column = gtk4::Box::new(Orientation::Vertical, 0);
-        column.append(&PopoverMenuBar::from_model(Some(&menus())));
+        column.append(&PopoverMenuBar::from_model(Some(&menus(&plugin_menu))));
         column.append(&toolbar);
         column.append(&tabs);
         column.append(&status_bar.widget);
@@ -245,6 +249,8 @@ impl MainWindow {
             rss: RefCell::default(),
             rss_engine: OnceCell::new(),
             options_engine: OnceCell::new(),
+            plugin_engine: OnceCell::new(),
+            plugin_menu,
             is_opening_options: Cell::default(),
             status: RefCell::default(),
             statistics: RefCell::default(),
@@ -335,6 +341,30 @@ impl MainWindow {
     pub fn offer_options(&self, engine: OptionsEngine) {
         // The first one stays.
         let _ = self.inner.options_engine.set(engine);
+    }
+
+    /// The same for the Lua plugins.
+    pub fn offer_plugins(&self, engine: PluginEngine) {
+        let (mut plugins, menu) = (engine.plugins.subscribe(), self.inner.plugin_menu.clone());
+        if self.inner.plugin_engine.set(engine).is_err() {
+            return;
+        }
+        // This ends with the plugins.
+        glib::spawn_future_local(async move {
+            loop {
+                menu.remove_all();
+                for plugin in
+                    plugins.borrow_and_update().iter().filter(|plugin| plugin.is_enabled && plugin.is_invocable)
+                {
+                    let item = MenuItem::new(Some(&plugin.name.replace('_', "__")), None);
+                    item.set_action_and_target_value(Some("win.invoke-plugin"), Some(&plugin.id.to_variant()));
+                    menu.append_item(&item);
+                }
+                if plugins.changed().await.is_err() {
+                    return;
+                }
+            }
+        });
     }
 
     /// Follows settings that can change elsewhere.
@@ -470,6 +500,17 @@ impl Inner {
         self.on("rss-rules", |inner| inner.open_rules(&inner.window));
         self.on("options", |inner| inner.open_options(None));
         self.on("statistics", Self::open_statistics);
+        self.on("plugins", |inner| {
+            inner.plugin_engine.get().inspect(|engine| manage_plugins(&inner.window, &inner.settings, engine));
+        });
+        let invoke = SimpleAction::new("invoke-plugin", Some(glib::VariantTy::STRING));
+        let weak = Rc::downgrade(self);
+        invoke.connect_activate(move |_, id| {
+            let (Some(inner), Some(id)) = (weak.upgrade(), id.and_then(|id| id.get::<String>())) else { return };
+            let Some(PluginEngine { plugins, runtime }) = inner.plugin_engine.get().cloned() else { return };
+            runtime.spawn(async move { plugins.invoke(id).await });
+        });
+        self.actions.add_action(&invoke);
         self.on("create-torrent", |inner| inner.open_creator(None));
         self.on("about", |inner| show_about(&inner.window, &inner.settings));
         self.on("cookies", |inner| {
@@ -830,7 +871,8 @@ fn button(action: &str, icon: &str, tooltip: &str) -> Button {
         .build()
 }
 
-fn menus() -> Menu {
+/// `plugins` holds those that the user can run.
+fn menus(plugins: &Menu) -> Menu {
     let menu = |sections: &[&[(&str, &str)]]| {
         let menu = Menu::new();
         for entries in sections {
@@ -887,6 +929,9 @@ fn menus() -> Menu {
     tools.append_section(None, &menu(&[&[("Manage Cookies...", "cookies"), ("Preferences", "options")]]));
     tools.append_section(None, &done);
     bar.append_submenu(Some("_Tools"), &tools);
+    let lua = menu(&[&[("Manage Plugins...", "plugins")]]);
+    lua.append_section(None, plugins);
+    bar.append_submenu(Some("_Plugins"), &lua);
     let help =
         menu(&[&[("_Documentation", "documentation")], &[("Do_nate to qBittorrent", "donate"), ("_About", "about")]]);
     bar.append_submenu(Some("_Help"), &help);
@@ -894,12 +939,6 @@ fn menus() -> Menu {
 }
 
 const WHEN_DONE: &str = "when-done";
-/// `Utils::Misc::isTorrentLink`
-fn is_torrent(source: &str) -> bool {
-    let source = source.to_ascii_lowercase();
-    source.starts_with("magnet:") || source.ends_with(".torrent") || Downloader::supports(&source)
-}
-
 const NOTHING: &str = "nothing";
 const EXIT: &str = "exit";
 
@@ -941,6 +980,12 @@ pub fn shortcuts(keys: &[(&str, &str)], scope: ShortcutScope) -> ShortcutControl
         controller.add_shortcut(Shortcut::new(trigger, Some(NamedAction::new(action))));
     }
     controller
+}
+
+/// `Utils::Misc::isTorrentLink`
+fn is_torrent(source: &str) -> bool {
+    let source = source.to_ascii_lowercase();
+    source.starts_with("magnet:") || source.ends_with(".torrent") || Downloader::supports(&source)
 }
 
 fn title(status: &SessionStatus, shows_speed: bool) -> String {

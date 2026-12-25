@@ -41,6 +41,8 @@ pub struct Running {
     pub log: Arc<Log>,
     pub rss: Rss,
     pub preferences: Preferences,
+    /// Those in Lua.
+    pub plugins: Plugins,
     /// The cache folder of the profile.
     pub cache: Utf8PathBuf,
     /// Torrents from the command line and from other instances.
@@ -318,6 +320,7 @@ async fn serve(
             log: Arc::clone(&log),
             rss: rss.clone(),
             preferences: prepared.web.preferences(),
+            plugins: plugins.clone(),
             cache: profile.directories.cache.clone(),
             additions,
             runtime: tokio::runtime::Handle::current(),
