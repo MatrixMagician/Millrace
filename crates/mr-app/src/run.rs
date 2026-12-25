@@ -240,8 +240,11 @@ async fn serve(
     })
     .await?;
     let (sender, mut requests) = mpsc::unbounded_channel();
-    // The receiver is still here.
-    let _ = sender.send(options.add.clone());
+    // Without torrents, a request asks to show the window. Only another instance does that.
+    if !options.add.sources.is_empty() {
+        // The receiver is still here.
+        let _ = sender.send(options.add.clone());
+    }
     match listener {
         Ok(listener) => drop(tokio::spawn(receive_requests(listener, sender, Arc::clone(&log)))),
         // Some network and container file systems have no sockets. Everything else works there.

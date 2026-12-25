@@ -403,14 +403,16 @@ pub fn search_tabs_have_a_menu() -> Outcome {
     assert!(shows(&rig.main.window, "3: show in books"));
 
     // The program tells of the end if the user looks at something else.
-    assert!(!rig.commands.borrow().iter().any(|command| matches!(command, Asked::SearchEnded(_))));
+    assert!(!rig.commands.borrow().iter().any(|command| matches!(command, Asked::Notify(..))));
     rig.main.window.activate_action("win.show-transfers", None)?;
     rig.main.window.activate_action("win.show-search", None)?;
     run("slow", "Stop search")?;
     assert!(rig.commands.take().is_empty());
     run("show", "Refresh tab")?;
     rig.main.window.activate_action("win.show-transfers", None)?;
-    wait_for("the news", || (*rig.commands.borrow() == [Asked::SearchEnded(false)]).then_some(()))?;
+    wait_for("the news", || {
+        (*rig.commands.borrow() == [Asked::Notify("Search Engine", "Search has finished")]).then_some(())
+    })?;
     rig.main.window.activate_action("win.show-search", None)?;
     pause()?;
 

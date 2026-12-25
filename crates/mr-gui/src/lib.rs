@@ -75,6 +75,8 @@ mod torrent_options;
 mod tracker_rows;
 mod trackers_tab;
 mod transfer_list;
+mod tray;
+mod visibility;
 mod watched_list;
 mod web_options;
 mod web_seeds_tab;

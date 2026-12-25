@@ -21,6 +21,7 @@ tokio = { version = "1.55", features = ["rt-multi-thread"] }
 futures-util = { version = "0.3", default-features = false }
 mr-swarm = { path = "../mr-swarm" }
 nix = { version = "0.31", features = ["signal"] }
+serde = "1"
 tempfile = "3"
 tokio = { version = "1.55", features = ["rt-multi-thread", "time"] }
 zbus = { version = "6.8", default-features = false, features = ["tokio"] }

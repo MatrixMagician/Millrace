@@ -18,7 +18,7 @@ use nix::unistd::Pid;
 use rig::{Rig, Running};
 use zbus::connection::Builder;
 use zbus::message::Type;
-use zbus::{Connection, Message, MessageStream, OwnedVariant};
+use zbus::{Connection, Message, MessageStream, OwnedVariant, Variant};
 
 /// The program looks at its torrents once a minute.
 const PATIENCE: Duration = Duration::from_secs(90);
@@ -95,6 +95,12 @@ async fn answer(bus: &Connection, call: &Message, calls: &Calls) -> zbus::Result
             note(method);
             bus.reply(&header, &7_u32).await
         }
+        // Of the notification area: an icon, and whether anything shows it.
+        "RegisterStatusNotifierItem" => {
+            note(body.deserialize::<String>()?);
+            bus.reply(&header, &()).await
+        }
+        "Get" => bus.reply(&header, &Variant::from(true)).await,
         _ => {
             note(method);
             // Whoever waits for this has not done anything else in the meantime.
@@ -165,5 +171,186 @@ fn the_desktop_hears_of_downloads_and_goes_to_sleep() -> Result<()> {
     // The program waits for the answer. Otherwise the computer could not sleep right after it.
     ensure!(session.calls() == ["Inhibit", "Uninhibit", "Uninhibit is done"], "{:?}", session.calls());
     ensure!(system.calls() == ["Suspend"], "{:?}", system.calls());
+    Ok(())
+}
+
+/// The icon of the program, as the notification area sees it.
+struct Icon {
+    runtime: tokio::runtime::Runtime,
+    bus: Connection,
+    name: String,
+}
+
+/// An entry of a menu: the number, the properties and the entries below it.
+type Entry = (i32, HashMap<String, OwnedVariant>, Vec<OwnedVariant>);
+
+impl Icon {
+    fn call<B, R>(&self, path: &str, interface: &str, method: &str, body: &B) -> Result<R>
+    where
+        B: serde::Serialize + zbus::DynamicType,
+        R: serde::de::DeserializeOwned + zbus::Type,
+    {
+        let call = self.bus.call_method(Some(self.name.as_str()), path, Some(interface), method, body);
+        Ok(self.runtime.block_on(call)?.body().deserialize()?)
+    }
+
+    fn property<R: TryFrom<OwnedVariant>>(&self, name: &str) -> Result<R> {
+        let arguments = ("org.kde.StatusNotifierItem", name);
+        let value: OwnedVariant =
+            self.call("/StatusNotifierItem", "org.freedesktop.DBus.Properties", "Get", &arguments)?;
+        value.try_into().map_err(|_| anyhow::anyhow!("another type of {name}"))
+    }
+
+    /// The number, the label, whether it is enabled and whether it is checked. A separator has no label.
+    fn entries(&self) -> Result<Vec<(i32, String, bool, bool)>> {
+        let arguments = (0_i32, -1_i32, Vec::<String>::new());
+        let (_, (_, _, entries)): (u32, Entry) =
+            self.call("/MenuBar", "com.canonical.dbusmenu", "GetLayout", &arguments)?;
+        let entry = |entry: OwnedVariant| -> Result<_> {
+            let (id, mut properties, _) = Entry::try_from(entry)?;
+            let label = properties.remove("label").map(String::try_from).transpose()?.unwrap_or_default();
+            let is_enabled = properties.remove("enabled").map(bool::try_from).transpose()?.unwrap_or(true);
+            let state = properties.remove("toggle-state").map(i32::try_from).transpose()?.unwrap_or(0);
+            Ok((id, label, is_enabled, state == 1))
+        };
+        entries.into_iter().map(entry).collect()
+    }
+
+    fn labels(&self) -> Result<Vec<String>> {
+        Ok(self.entries()?.into_iter().map(|(_, label, ..)| label).collect())
+    }
+
+    fn choose(&self, label: &str) -> Result<()> {
+        let entries = self.entries()?;
+        let (id, ..) = entries.iter().find(|(_, known, ..)| known == label).context("no such entry")?;
+        self.call("/MenuBar", "com.canonical.dbusmenu", "Event", &(*id, "clicked", Variant::from(0_i32), 0_u32))
+    }
+
+    fn click(&self) -> Result<()> {
+        self.call("/StatusNotifierItem", "org.kde.StatusNotifierItem", "Activate", &(0_i32, 0_i32))
+    }
+
+    fn wait_for(&self, what: &str, is_there: impl Fn(&[(i32, String, bool, bool)]) -> bool) -> Result<()> {
+        let end = Instant::now() + Duration::from_secs(20);
+        loop {
+            let entries = self.entries()?;
+            if is_there(&entries) {
+                return Ok(());
+            }
+            ensure!(Instant::now() < end, "no {what}: {entries:?}");
+            sleep(Duration::from_millis(20));
+        }
+    }
+
+    /// The first entry names what a click would do.
+    fn wait_for_first(&self, label: &str) -> Result<()> {
+        self.wait_for(label, |entries| entries.first().is_some_and(|(_, first, ..)| first == label))
+    }
+}
+
+/// Starts the program on this bus, and waits for its icon if it has one.
+fn start_with_icon(rig: &Rig, session: &Bus, arguments: &[&str]) -> Result<(Running, Icon)> {
+    session.calls.lock().unwrap().clear();
+    let mut command = rig.command(&[&["--confirm-legal-notice"], arguments].concat());
+    command.env("DBUS_SESSION_BUS_ADDRESS", &session.address).env("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/nowhere");
+    let program = Running(command.spawn()?);
+    let end = Instant::now() + Duration::from_secs(30);
+    let name = loop {
+        if let Some(name) = session.calls().into_iter().find(|call| call.contains("StatusNotifierItem")) {
+            break name;
+        }
+        ensure!(Instant::now() < end, "no icon in {:?}. Log:\n{}", session.calls(), rig.log());
+        sleep(Duration::from_millis(10));
+    };
+    let runtime = tokio::runtime::Runtime::new()?;
+    let bus = runtime.block_on(Builder::address(session.address.as_str()).build())?;
+    Ok((program, Icon { runtime, bus, name }))
+}
+
+#[test]
+fn an_icon_in_the_notification_area_controls_the_program() -> Result<()> {
+    let rig = Rig::new()?;
+    let session = Bus::start(&rig, "session")?;
+    let runtime = tokio::runtime::Runtime::new()?;
+    runtime.block_on(session.serve(&["org.kde.StatusNotifierWatcher"]))?;
+
+    let (mut program, icon) = start_with_icon(&rig, &session, &[])?;
+    icon.wait_for_first("Hide")?;
+    let expected = [
+        "Hide",
+        "",
+        "_Add Torrent File...",
+        "Add Torrent _Link...",
+        "",
+        "Alternative Speed Limits",
+        "Set Global Speed Limits...",
+        "",
+        "Pau_se Session",
+        "",
+        "E_xit",
+    ];
+    ensure!(icon.labels()? == expected, "{:?}", icon.labels()?);
+    type Pictures = Vec<(i32, i32, Vec<u8>)>;
+    let normal: Pictures = icon.property("IconPixmap")?;
+    ensure!(
+        normal.iter().map(|(width, height, _)| (*width, *height)).eq([16, 22, 32, 48, 64].map(|size| (size, size)))
+    );
+    // Something is drawn, and around it the picture is transparent.
+    ensure!(normal.iter().all(|(width, _, argb)| {
+        argb.len() == usize::try_from(width * width * 4).unwrap()
+            && argb.chunks(4).any(|pixel| pixel[0] == 255)
+            && argb[0] == 0
+    }));
+    let tooltip = || -> Result<String> {
+        let (_, _, title, _): (String, Pictures, String, String) = icon.property("ToolTip")?;
+        Ok(title.replace('\u{a0}', " "))
+    };
+    ensure!(tooltip()? == "DL speed: 0 B/s\nUP speed: 0 B/s", "{}", tooltip()?);
+
+    // A click hides the window, the next one shows it, and so does another start of the program.
+    icon.click()?;
+    icon.wait_for_first("Show")?;
+    icon.click()?;
+    icon.wait_for_first("Hide")?;
+    icon.choose("Hide")?;
+    icon.wait_for_first("Show")?;
+    ensure!(rig.command(&[]).status()?.success());
+    icon.wait_for_first("Hide")?;
+
+    icon.choose("Pau_se Session")?;
+    icon.wait_for("a paused session", |entries| entries.iter().any(|(_, label, ..)| label == "R_esume Session"))?;
+    ensure!(tooltip()? == "Paused", "{}", tooltip()?);
+    icon.choose("Alternative Speed Limits")?;
+    icon.wait_for("the other limits", |entries| entries[5].3)?;
+    icon.choose("E_xit")?;
+    ensure!(program.0.wait()?.success());
+
+    // A locked window stays hidden, and its menu does nothing.
+    let settings = rig.path("config/millrace.conf");
+    let saved = fs::read_to_string(&settings)?;
+    fs::write(&settings, format!("{saved}\n[Appearance]\nTrayIconStyle=Monochrome\n\n[Locking]\nlocked=true\n"))?;
+    let (mut program, icon) = start_with_icon(&rig, &session, &[])?;
+    icon.wait_for_first("Show")?;
+    let entries = icon.entries()?;
+    ensure!(entries.iter().all(|(_, label, is_enabled, _)| label.is_empty() || !is_enabled), "{entries:?}");
+    ensure!(icon.property::<Pictures>("IconPixmap")? != normal);
+    kill(Pid::from_raw(program.0.id().try_into()?), Signal::SIGTERM)?;
+    ensure!(program.0.wait()?.success());
+
+    // Without the option there is no icon, and nothing hides the window.
+    fs::write(&settings, format!("{saved}\n[Preferences]\nGeneral\\SystrayEnabled=false\n"))?;
+    session.calls.lock().unwrap().clear();
+    let mut command = rig.command(&[]);
+    let mut program = Running(command.env("DBUS_SESSION_BUS_ADDRESS", &session.address).spawn()?);
+    let started = rig.log().matches("Peer ID").count();
+    let end = Instant::now() + Duration::from_secs(30);
+    while rig.log().matches("Peer ID").count() == started {
+        ensure!(Instant::now() < end, "{}", rig.log());
+        sleep(Duration::from_millis(10));
+    }
+    sleep(Duration::from_secs(1));
+    ensure!(!session.calls().iter().any(|call| call.contains("StatusNotifierItem")), "{:?}", session.calls());
+    kill(Pid::from_raw(program.0.id().try_into()?), Signal::SIGTERM)?;
+    ensure!(program.0.wait()?.success());
     Ok(())
 }

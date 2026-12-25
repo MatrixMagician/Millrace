@@ -39,6 +39,8 @@ use mr_webapi::{WebConfig, WebUi};
 mod dialogs;
 #[path = "widgets/search_and_panel.rs"]
 mod search_and_panel;
+#[path = "widgets/visibility.rs"]
+mod visibility;
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -118,7 +120,7 @@ fn wait_for_link(link: &str) -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 47] = [
+    let tests: [(&str, Test); 49] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -166,6 +168,8 @@ fn run_tests() -> Outcome {
         ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
         ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
         ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
+        ("the_window_hides_in_the_notification_area", visibility::the_window_hides_in_the_notification_area),
+        ("the_window_can_be_locked", visibility::the_window_can_be_locked),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();
@@ -3093,6 +3097,45 @@ fn option_buttons_work(
     watched.update(|folders| {
         folders.insert(monitored.clone(), Default::default());
     });
+
+    // What these do is up to other tests.
+    for (title, key, is_on) in [
+        ("Inhibit system sleep when torrents are downloading", "General/PreventFromSuspendWhenDownloading", false),
+        ("Inhibit system sleep when torrents are seeding", "General/PreventFromSuspendWhenSeeding", false),
+        ("Minimize Millrace to notification area", "General/MinimizeToTray", false),
+        ("Close Millrace to notification area", "General/CloseToTray", true),
+        ("Show Millrace in notification area", "General/SystrayEnabled", true),
+        ("Bring torrent dialog to the front", "", true),
+        ("Display notifications", "", true),
+        ("Display notifications for added torrents", "", false),
+    ] {
+        let key = match title {
+            "Bring torrent dialog to the front" => "AddNewTorrentDialog/TopLevel".to_owned(),
+            "Display notifications" => "GUI/Notifications/Enabled".to_owned(),
+            "Display notifications for added torrents" => "GUI/Notifications/TorrentAdded".to_owned(),
+            _ => format!("Preferences/{key}"),
+        };
+        for is_on in [!is_on, is_on] {
+            let window = open("options")?;
+            let field = field(&window, title).or_else(|_| find_check(&window, title).map(|check| check.upcast()))?;
+            let check = field.downcast::<CheckButton>().map_err(|_| format!("{title} is no check button"))?;
+            assert_eq!(check.is_active(), !is_on, "{title}");
+            check.set_active(is_on);
+            close(&window, "OK")?;
+            wait_for(title, || (settings.get(&key, !is_on) == is_on).then_some(()))?;
+        }
+    }
+    let window = open("options")?;
+    let timeout = field(&window, "Notification timeout [0: infinite, -1: system default]")?;
+    timeout.downcast::<SpinButton>().map_err(|_| "no number")?.set_value(7000.0);
+    let style = field(&window, "Tray icon style:")?;
+    style.downcast::<DropDown>().map_err(|_| "no choice")?.set_selected(1);
+    close(&window, "OK")?;
+    let is_saved = || {
+        let style = settings.get("Appearance/TrayIconStyle", String::new());
+        (settings.get("GUI/Notifications/Timeout", -1) == 7000 && style == "Monochrome").then_some(())
+    };
+    wait_for("the timeout and the style", is_saved)?;
 
     let window = open("options")?;
     let port =

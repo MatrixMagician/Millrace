@@ -26,7 +26,7 @@ use mr_search::SearchJobs;
 pub use api::{ApiError, interfaces, normal_subnet};
 pub use app::{Preferences, WebUi, WebUiStatus};
 pub use languages::LANGUAGES;
-pub use password::{generate_password, hash_password, is_valid_api_key};
+pub use password::{generate_password, hash_password, is_valid_api_key, verify_password};
 pub use tls::{has_certificates, has_private_key};
 
 /// What the Web API needs from the rest of the program.

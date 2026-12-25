@@ -24,6 +24,7 @@ use crate::lua_plugins_dialog::PluginEngine;
 use crate::notices::Notices;
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
 use crate::sleep::keep_awake;
+use crate::tray::Tray;
 use crate::{
     Answer, Command, Edit, MainWindow, OptionsEngine, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons,
     splash,
@@ -103,7 +104,7 @@ pub fn run(
             }
         })
     });
-    let (exporting, ending) = (runtime.clone(), runtime.clone());
+    let (exporting, ending, showing) = (runtime.clone(), runtime.clone(), runtime.clone());
     let adding = AddManager::new(core.clone(), Arc::clone(&settings), runtime);
     let manager = Rc::clone(&adding);
     let (ask, mut questions) = tokio::sync::mpsc::unbounded_channel();
@@ -114,9 +115,7 @@ pub fn run(
     let told = Rc::clone(&notices);
     let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
         Command::Quit => quit(None),
-        Command::SearchEnded(has_failed) => {
-            told.show("Search Engine", if has_failed { "Search has failed" } else { "Search has finished" });
-        }
+        Command::Notify(title, text) => told.show(title, text),
         // The receiver ends with the window.
         Command::Ask(question) => drop(ask.send(question)),
         Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
@@ -165,6 +164,7 @@ pub fn run(
     main.offer_options(options);
     main.offer_plugins(plugins);
     adding.set_parent(&main.window);
+    let tray = Tray::new(&main, Arc::clone(&own_settings), showing);
     main.start();
     if shows_splash {
         splash::show(&main.window);
@@ -172,10 +172,10 @@ pub fn run(
     let parent = main.window.clone().upcast();
     let finishing = follow_downloads(core.clone(), own_settings, Rc::clone(&adding), parent, notices, exit);
     let finishing = glib::spawn_future_local(finishing);
-    let clicked = main.window.downgrade();
+    let clicked = main.clone();
     glib::spawn_future_local(async move {
         while clicks.recv().await.is_some() {
-            clicked.upgrade().inspect(|window| window.present());
+            clicked.activate();
         }
     });
     let answered = main.clone();
@@ -186,8 +186,13 @@ pub fn run(
             glib::spawn_future_local(async move { answered.answer(answers.find(question).await) });
         }
     });
+    let shown = main.clone();
     glib::spawn_future_local(async move {
         while let Some(addition) = additions.recv().await {
+            if addition.sources.is_empty() {
+                // The user has started the program once more.
+                shown.activate();
+            }
             adding.add(addition);
         }
     });
@@ -196,6 +201,7 @@ pub fn run(
         loop {
             logging.update_log(log.log());
             logging.configure();
+            tray.update();
             glib::timeout_future(LOG_PAUSE).await;
         }
     });
@@ -439,7 +445,7 @@ fn apply(session: &mut Session, command: Command) {
         | Command::Ban(_)
         | Command::Export(..)
         | Command::RemoveTracker(_)
-        | Command::SearchEnded(_)
+        | Command::Notify(..)
         | Command::Quit => {}
     }
 }
