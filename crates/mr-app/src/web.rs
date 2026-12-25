@@ -5,9 +5,12 @@ use std::sync::Arc;
 use mr_config::{Profile, SettingsStore};
 use mr_core::{CoreHandle, Log, WatchedFolders};
 use mr_net::{Downloader, Services};
+use mr_rss::Rss;
+use mr_search::SearchJobs;
 use mr_webapi::{WebConfig, WebUi, WebUiStatus, generate_password};
 use tokio::sync::mpsc::UnboundedSender;
 
+use crate::file_log::LogFile;
 use crate::{UPSTREAM_API_VERSION, UPSTREAM_VERSION};
 
 pub struct Parts {
@@ -18,6 +21,9 @@ pub struct Parts {
     pub watched_folders: WatchedFolders,
     pub downloader: Downloader,
     pub services: Arc<Services>,
+    pub rss: Rss,
+    pub log_file: Arc<LogFile>,
+    pub search: SearchJobs,
     pub launch_time: u64,
     /// Gets a message when a client asks the program to end.
     pub quit: UnboundedSender<()>,
@@ -25,13 +31,27 @@ pub struct Parts {
 
 /// Waits for the saved torrents first. Returns `None` if the session ended before.
 pub async fn start(parts: Parts) -> Option<WebUi> {
-    let Parts { core, settings, profile, log, watched_folders, downloader, services, launch_time, quit } = parts;
+    let Parts {
+        core,
+        settings,
+        profile,
+        log,
+        watched_folders,
+        downloader,
+        services,
+        rss,
+        search,
+        log_file,
+        launch_time,
+        quit,
+    } = parts;
     if !core.restored().await {
         return None;
     }
     let has_password = !settings.get("WebUI/Password_PBKDF2", Vec::<u8>::new()).is_empty();
     let temporary_password = (!has_password).then(|| generate_password(9));
     let user = settings.get("WebUI/Username", "admin".to_owned());
+    let messages = Arc::clone(&log);
     let web = WebUi::start(WebConfig {
         core,
         settings,
@@ -40,9 +60,12 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
         watched_folders,
         downloader,
         services,
+        rss,
+        search,
         upstream_version: UPSTREAM_VERSION,
         upstream_api_version: UPSTREAM_API_VERSION,
         launch_time,
+        apply_log_settings: Box::new(move || log_file.apply_settings(&messages)),
         // The program may be ending already.
         shut_down: Box::new(move || {
             let _ = quit.send(());

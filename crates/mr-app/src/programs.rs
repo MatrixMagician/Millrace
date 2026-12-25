@@ -24,15 +24,23 @@ fn run(template: &str, log: &Log, torrent: &TorrentView) {
     let fill = |text: &str| fill(text, |letter| value(torrent, letter));
     let mut arguments = split(template).into_iter().map(|argument| fill(without_quotes(&argument)));
     let Some(program) = arguments.next() else { return };
+    let what = if start(&program, arguments) { "Running external program" } else { "Failed to run external program" };
+    log.add(LogKind::Normal, format!("{what}. Torrent: \"{}\". Command: `{}`", torrent.name, fill(template)));
+}
+
+/// Runs a command of a plugin. Returns false if it did not start.
+pub fn execute(command: &str) -> bool {
+    let mut arguments = split(command).into_iter().map(|argument| without_quotes(&argument).to_owned());
+    arguments.next().is_some_and(|program| start(&program, arguments))
+}
+
+fn start(program: &str, arguments: impl Iterator<Item = String>) -> bool {
     close_descriptors_on_exec();
     // In a group of its own, Ctrl+C in our terminal does not end it.
-    let started = Command::new(program).args(arguments).process_group(0).spawn();
-    let what = if started.is_ok() { "Running external program" } else { "Failed to run external program" };
-    log.add(LogKind::Normal, format!("{what}. Torrent: \"{}\". Command: `{}`", torrent.name, fill(template)));
-    if let Ok(mut program) = started {
-        // Only to clear it from the list of processes.
-        tokio::spawn(async move { program.wait().await });
-    }
+    let Ok(mut program) = Command::new(program).args(arguments).process_group(0).spawn() else { return false };
+    // Only to clear it from the list of processes.
+    tokio::spawn(async move { program.wait().await });
+    true
 }
 
 fn value(torrent: &TorrentView, letter: char) -> Option<String> {

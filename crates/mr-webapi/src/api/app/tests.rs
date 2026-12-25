@@ -9,6 +9,7 @@ use std::time::Duration;
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{Core, CoreConfig, Identity, Log, SessionSettings, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
+use mr_search::{SearchJobs, SearchPlugins};
 use serde_json::{Map, Value, json};
 
 use super::preferences::{self, Access, PREFERENCES};
@@ -408,6 +409,18 @@ impl Live {
             Sites::at("http://127.0.0.1:1"),
             profile.directories.data.clone(),
         ));
+        let rss = mr_rss::Rss::start(
+            core.handle.clone(),
+            &profile,
+            Arc::clone(&settings),
+            downloader.clone(),
+            Arc::clone(&log),
+        )
+        .await
+        .unwrap();
+        let search =
+            SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), &profile.directories.data);
+        let search = SearchJobs::load(search, Arc::clone(&settings), Arc::clone(&log), &profile.directories.data);
         let config = WebConfig {
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
@@ -416,9 +429,12 @@ impl Live {
             log,
             downloader,
             services,
+            rss,
+            search,
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
             launch_time: 1_700_000_000,
+            apply_log_settings: Box::new(|| ()),
             shut_down: Box::new(move || stop.store(true, Ordering::SeqCst)),
             temporary_password: None,
         };

@@ -1,0 +1,15 @@
+{
+  "about": "Every kind of line that a plugin can print.",
+  "settings": {"Search/StoreSearchJobs": "true", "Search/StoreSearchJobResults": "true"},
+  "steps": [
+    {"do": "POST search/installPlugin", "form": {"sources": "{fixtures}/search/fixture.py"}},
+    {"do": "POST search/start", "form": {"pattern": "raw", "category": "all", "plugins": "fixture"}, "capture": {"job": "/id"}},
+    {"do": "GET search/status", "query": {"id": "{job}"}, "until": {"/0/status": "Stopped"}},
+    {"do": "GET search/results", "query": {"id": "{job}"}},
+    {"do": "POST app/shutdown"},
+    {"do": "restart"},
+    {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}},
+    {"do": "GET search/status", "note": "after a restart"},
+    {"do": "GET search/results", "note": "after a restart", "query": {"id": "{job}"}}
+  ]
+}

@@ -1,0 +1,987 @@
+{
+  "steps": [
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/refreshItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/refreshItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/refreshItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/refreshItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/matchingArticles",
+      "note": "dates that cannot be read, so the time of the download stands in",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "atom-wrong-dates": [
+          "yesterday",
+          "2001-12-01T10:00:00 Z",
+          "2001-13-01T10:00:00Z",
+          "2001-12-01T25:00:00Z"
+        ],
+        "rss-wrong-dates": [
+          "01 Dec 2001 10:00:00 +0160",
+          "01 Dec 2001 10:00:00 +01:00",
+          "yesterday",
+          "2001-12-01T10:00:00Z",
+          "Sat Dec 1 10:00:00 2001",
+          "01 Dec 2001 10:00:00",
+          "01 Dec 2001 22:59:60 GMT",
+          "31 Nov 2001 10:00:00 GMT",
+          "01 dec 2001 10:00:00 GMT",
+          "01 December 2001 10:00:00 GMT",
+          "01-Dec 2001 10:00:00 GMT",
+          "sat, 01 Dec 2001 10:00:00 GMT"
+        ]
+      }
+    },
+    {
+      "do": "POST rss/removeItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/removeItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/removeRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/items",
+      "note": "dates that can",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "atom-dates": {
+          "articles": [
+            {
+              "date": "01 Dec 2001 00:00:00 +0000",
+              "id": "2001-12-01",
+              "title": "2001-12-01",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "2001-12-01 10:00:00Z",
+              "title": "2001-12-01 10:00:00Z",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "2001-12-01T10:00:00",
+              "title": "2001-12-01T10:00:00",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "2001-12-01T10:00:00.123Z",
+              "title": "2001-12-01T10:00:00.123Z",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "2001-12-01T10:00:00Z",
+              "title": "2001-12-01T10:00:00Z",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "2001-12-01T10:00Z",
+              "title": "2001-12-01T10:00Z",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "2001-12-01t10:00:00z",
+              "title": "2001-12-01t10:00:00z",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0200",
+              "id": "2001-12-01T10:00:00+02",
+              "title": "2001-12-01T10:00:00+02",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0200",
+              "id": "2001-12-01T10:00:00+0200",
+              "title": "2001-12-01T10:00:00+0200",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0200",
+              "id": "2001-12-01T10:00:00+02:00",
+              "title": "2001-12-01T10:00:00+02:00",
+              "torrentURL": null
+            },
+            {
+              "date": "02 Dec 2001 00:00:00 +0000",
+              "id": "2001-12-01T24:00:00Z",
+              "title": "2001-12-01T24:00:00Z",
+              "torrentURL": null
+            }
+          ],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "",
+          "title": "Dates",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/atom-dates.xml"
+        },
+        "rss-dates": {
+          "articles": [
+            {
+              "date": "01 Dec 2001 00:00:00 +0000",
+              "id": "01 Dec 2001 10:61:00 GMT",
+              "title": "01 Dec 2001 10:61:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 00:00:00 +0000",
+              "id": "01 Dec 2001 25:00:00 GMT",
+              "title": "01 Dec 2001 25:00:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "01 Dec 01 10:00:00 GMT",
+              "title": "01 Dec 01 10:00:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "01 Dec 101 10:00:00 GMT",
+              "title": "01 Dec 101 10:00:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "01 Dec 2001 10:00 GMT",
+              "title": "01 Dec 2001 10:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "01 Dec 2001 10:00:00 A",
+              "title": "01 Dec 2001 10:00:00 A",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "01 Dec 2001 10:00:00 CEST",
+              "title": "01 Dec 2001 10:00:00 CEST",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "01 Dec 2001 10:00:00 J",
+              "title": "01 Dec 2001 10:00:00 J",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "01-Dec-2001 10:00:00 GMT",
+              "title": "01-Dec-2001 10:00:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "1 Dec 2001 10:00:00 GMT",
+              "title": "1 Dec 2001 10:00:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "Foo, 01 Dec 2001 10:00:00 GMT",
+              "title": "Foo, 01 Dec 2001 10:00:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "Mon, 01 Dec 2001 10:00:00 GMT",
+              "title": "Mon, 01 Dec 2001 10:00:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "Sat Dec 01 10:00:00 2001",
+              "title": "Sat Dec 01 10:00:00 2001",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 10:00:00 +0000",
+              "id": "Sat, 01 Dec 2001 10:00:00 GMT",
+              "title": "Sat, 01 Dec 2001 10:00:00 GMT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 13:30:00 +0000",
+              "id": "01 Dec 2001 10:00:00 -0330",
+              "title": "01 Dec 2001 10:00:00 -0330",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 14:00:00 +0000",
+              "id": "01 Dec 2001 10:00:00 EDT",
+              "title": "01 Dec 2001 10:00:00 EDT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 16:00:00 +0000",
+              "id": "01 Dec 2001 10:00:00 CST",
+              "title": "01 Dec 2001 10:00:00 CST",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 17:00:00 +0000",
+              "id": "01 Dec 2001 10:00:00 PDT",
+              "title": "01 Dec 2001 10:00:00 PDT",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 23:59:59 +0000",
+              "id": "01 Dec 2001 18:59:60 EST",
+              "title": "01 Dec 2001 18:59:60 EST",
+              "torrentURL": null
+            },
+            {
+              "date": "01 Dec 2001 23:59:59 +0000",
+              "id": "01 Dec 2001 23:59:60 GMT",
+              "title": "01 Dec 2001 23:59:60 GMT",
+              "torrentURL": null
+            }
+          ],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "",
+          "title": "Dates",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/rss-dates.xml"
+        }
+      }
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setRule",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/rules",
+      "note": "the dates of rules",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "01 Dec 01 10:00:00 +0000": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 0001 10:00:00 +0000",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "01 Dec 2001": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "01 Dec 2001 10:00 +0000": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2001 10:00:00 +0000",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "01 Dec 2001 10:00:00": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2001 10:00:00 +0000",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "01 Dec 2001 10:00:00 +0000": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2001 10:00:00 +0000",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "01 Dec 2001 10:00:00 -0330": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2001 10:00:00 -0330",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "01 Dec 2001 10:00:00 GMT": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "1 Dec 2001 10:00:00 +0000": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2001 10:00:00 +0000",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "2001-12-01T10:00:00Z": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "Mon, 01 Dec 2001 10:00:00 +0100": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "Sat Dec 01 10:00:00 2001": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2001 10:00:00 +0000",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "Sat Dec 01 10:00:00 2001 +0100": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2001 10:00:00 +0100",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "Sat, 01 Dec 2001 10:00:00 +0100": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "01 Dec 2001 10:00:00 +0100",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        },
+        "x": {
+          "addPaused": null,
+          "affectedFeeds": [],
+          "assignedCategory": "",
+          "enabled": true,
+          "episodeFilter": "",
+          "ignoreDays": 0,
+          "lastMatch": "",
+          "mustContain": "",
+          "mustNotContain": "",
+          "previouslyMatchedEpisodes": [],
+          "priority": 0,
+          "savePath": "",
+          "smartFilter": false,
+          "torrentContentLayout": null,
+          "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [],
+            "upload_limit": -1
+          },
+          "useRegex": false
+        }
+      }
+    }
+  ]
+}

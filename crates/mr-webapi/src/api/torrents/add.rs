@@ -9,21 +9,22 @@ use mr_engine::AddParams;
 use serde_json::{Value, json};
 
 use super::edit::parse_priority;
-use super::metadata::MetadataCache;
+use super::metadata::{MetadataCache, is_plugin};
 use super::{ApiError, bad_params, labels, split, ssl};
+use crate::api::search::add_through_plugin;
 use crate::api::{Answer, Context, Request, Result, SessionState, parse};
 
 pub async fn add(context: &Context, session: &SessionState, request: &Request) -> Result {
     let urls: Vec<&str> = split(request.text("urls"), '\n').collect();
     let priorities = file_priorities(request, urls.len())?;
-    // There are no search plugins yet.
-    if !request.text("downloader").is_empty() {
+    let downloader = request.text("downloader");
+    if !downloader.is_empty() && !is_plugin(context, downloader).await {
         return Err(bad_params("`downloader` must be a valid search plugin"));
     }
     let options = add_options(request);
     let mut results = Results::default();
     for url in urls.into_iter().map(str::trim).filter(|url| !url.is_empty()) {
-        add_url(context, session, url, &options, &priorities, &mut results).await?;
+        add_url(context, session, url, downloader, &options, &priorities, &mut results).await?;
     }
     let limits = context.config.core.load_limits();
     for (name, data) in &request.files {
@@ -44,6 +45,7 @@ async fn add_url(
     context: &Context,
     session: &SessionState,
     url: &str,
+    downloader: &str,
     options: &AddOptions,
     priorities: &[u8],
     results: &mut Results,
@@ -68,8 +70,14 @@ async fn add_url(
             let text = "`filePriorities` may only be specified when metadata has already been fetched";
             return Err(bad_params(text));
         }
+        if !downloader.is_empty() && id.is_none() {
+            add_through_plugin(context, downloader, url, options.clone());
+            results.pending += 1;
+            MetadataCache::lock(session).forget(url, id);
+            return Ok(());
+        }
         match (context.config.core.add_source(url, options).await, id) {
-            (AddOutcome::Refused, _) => results.failed += 1,
+            (AddOutcome::Refused | AddOutcome::Duplicate, _) => results.failed += 1,
             (_, Some(id)) => results.added.push(id),
             // Upstream counts every source as pending whose hash it cannot tell from its text.
             (_, None) => results.pending += 1,

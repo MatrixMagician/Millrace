@@ -1,0 +1,400 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "note": "it runs",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Running",
+          "total": 1
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "note": "what has come so far",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "before the wait",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Running",
+        "total": 1
+      }
+    },
+    {
+      "do": "POST search/stop",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "stopped",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 1
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "before the wait",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 1
+      }
+    },
+    {
+      "do": "POST search/stop",
+      "note": "again",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Running",
+          "total": 1
+        }
+      ]
+    },
+    {
+      "do": "POST search/delete",
+      "note": "while it runs",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "only the first is left",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 1
+        }
+      ]
+    },
+    {
+      "do": "POST search/start",
+      "note": "number 1",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "number 2",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "number 3",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "number 4",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "number 5",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "one too many",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unable to create more than 5 concurrent searches."
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Running",
+          "total": 1
+        }
+      ]
+    },
+    {
+      "do": "POST search/stop",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "slow",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 1
+        }
+      ]
+    },
+    {
+      "do": "POST search/start",
+      "note": "there is room again",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "none",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "POST search/delete",
+      "note": "makes room at once",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "none",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    }
+  ]
+}

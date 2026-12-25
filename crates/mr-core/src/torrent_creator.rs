@@ -175,7 +175,8 @@ async fn seed(core: &CoreHandle, torrent: &Utf8Path, source: &Utf8Path) -> bool 
         auto_tmm: Some(false),
         ..AddOptions::default()
     };
-    core.add_source(torrent.as_str(), &options).await != AddOutcome::Refused
+    let outcome = core.add_source(torrent.as_str(), &options).await;
+    !matches!(outcome, AddOutcome::Refused | AddOutcome::Duplicate)
 }
 
 #[derive(Default)]

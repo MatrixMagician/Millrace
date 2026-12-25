@@ -373,6 +373,66 @@ deviation = "V2 in `docs/spec.md`"
 items = "7.3/BitTorrent/Session/CoalesceReadWrite"
 deviation = "V2 in `docs/spec.md`"
 
+[[covered]]
+items = "7.1/rss/*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.7/rule:*"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/file:qBittorrent-rss"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/AutoDownloader/EnableProcessing"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/AutoDownloader/SmartEpisodeFilter"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/AutoDownloader/DownloadRepacks"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/Session/EnableProcessing"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:RSS/Session/MaxArticlesPerFeed"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:Rss/streamList"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:Rss/streamAlias"
+by = "`tests/parity/scenarios/api`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Profiles/RSS"
+by = "`crates/mr-net/src/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/Enabled"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/Path"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/Backup"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/MaxSizeBytes"
+by = "`crates/millrace-nox/tests/services.rs`"
+
 # What is left. The tests there compare each key and field with its value in upstream.
 
 [[covered]]
@@ -382,3 +442,191 @@ by = "`crates/mr-core/src/settings.rs`"
 [[covered]]
 items = "7.3/settings_pack::*"
 by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.1/search/*"
+by = "`tests/parity/scenarios/api/search-*.json`"
+
+[[covered]]
+items = "7.5/file:Session.json"
+by = "`tests/parity/scenarios/api/search-store.json`"
+
+[[covered]]
+items = "7.5/key:Search/StoreSearchJobs"
+by = "`tests/parity/scenarios/api/search-store.json`"
+
+[[covered]]
+items = "7.5/key:Search/StoreSearchJobResults"
+by = "`tests/parity/scenarios/api/search-store.json`"
+
+[[covered]]
+items = "7.5/key:Preferences/Search/pythonExecutablePath"
+by = "`tests/parity/scenarios/api/search-python.json`"
+
+[[covered]]
+items = "7.5/key:SearchEngines/disabledEngines"
+by = "`crates/mr-search/src/plugins.rs`"
+
+[[covered]]
+items = "7.5/file:plugins.json"
+by = "`crates/mr-plugins/src/tests.rs`"
+
+[[covered]]
+items = "7.6/lua:*"
+by = "`crates/mr-plugins/src/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Type"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/IP"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Port"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/AuthEnabled"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Username"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Password"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/HostnameLookupEnabled"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Profiles/Misc"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.7/nova3/helpers.py"
+by = "`crates/mr-search/src/nova.rs`"
+
+[[covered]]
+items = "7.7/nova3/nova2.py"
+by = "`crates/mr-search/src/nova.rs`"
+
+[[covered]]
+items = "7.7/nova3/nova2dl.py"
+by = "`crates/mr-search/src/nova.rs`"
+
+[[covered]]
+items = "7.7/nova3/novaprinter.py"
+by = "`crates/mr-search/src/nova.rs`"
+
+[[covered]]
+items = "7.7/nova3/socks.py"
+by = "`crates/mr-search/src/nova.rs`"
+
+[[covered]]
+items = "7.6/signal:duplicateTorrentDetected"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentsUpdated"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentAdded"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentMetadataReceived"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentFinished"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentStarted"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentStopped"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentSavePathChanged"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentSavingModeChanged"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentCategoryChanged"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentTagAdded"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentTagRemoved"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentContentFileRenamed"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentContentFolderRenamed"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentAboutToBeRemoved"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:trackersAdded"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:trackersRemoved"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:trackerSuccess"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:trackerError"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:trackerEntryStatusesUpdated"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentContentFolderRenamingFailed"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:trackersReset"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:trackerWarning"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentInfoHashChanged"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentFinishedChecking"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.6/signal:tagRemoved"
+by = "`crates/mr-core/tests/session/control.rs`"

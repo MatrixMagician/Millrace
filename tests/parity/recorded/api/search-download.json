@@ -1,0 +1,199 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "a magnet link, which needs no plugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "added",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "name": "direct",
+          "state": "stoppedDL"
+        }
+      ]
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "the search engine downloads it",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "added",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "hash": "2222222222222222222222222222222222222222",
+          "name": "direct"
+        },
+        {
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "name": "single.bin"
+        }
+      ]
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "the plugin has a magnet link",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "added",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "hash": "2222222222222222222222222222222222222222",
+          "name": "direct"
+        },
+        {
+          "hash": "1111111111111111111111111111111111111111",
+          "name": "from a plugin"
+        },
+        {
+          "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+          "name": "single.bin"
+        }
+      ]
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "with a capital letter",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Failed to add torrent. Source: \"Magnet:?xt=urn:btih:3333333333333333333333333333333333333333\". Reason: \"unsupported URL protocol [libtorrent:24]\"",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "the plugin fails",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Error occurred when downloading torrent via search engine. Engine: \"other\". URL: \"x/fail\". Error: \"Traceback (most recent call last):\n  File \"{profile}/{application}/data/nova3/nova2dl.py\", line 64, in <module>\n    engine.download_torrent(download_param)\n    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\n  File \"{profile}/{application}/data/nova3/engines/other.py\", line 26, in download_torrent\n    raise ValueError('the fixture fails')\nValueError: the fixture fails\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "one word is no answer",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/downloadTorrent",
+      "note": "a file that is not there",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Failed to add torrent. Source: \"/nowhere/a.torrent\". Reason: \"No such file or directory [generic:2]\"",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    }
+  ]
+}

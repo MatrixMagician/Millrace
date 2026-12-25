@@ -1,24 +1,27 @@
 use std::io::{self, BufRead, IsTerminal, stdin, stdout};
 use std::process::ExitCode;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
+use mr_plugins::Plugins;
+use mr_rss::Rss;
+use mr_search::{SearchJobs, SearchPlugins};
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::mpsc;
 
 use crate::UPSTREAM_VERSION;
-use crate::file_log::FileLog;
+use crate::file_log::LogFile;
 use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
 use crate::upgrade::upgrade;
-use crate::{events, web};
+use crate::{events, programs, web};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The environment variable with a server that stands in for all that the network services ask.
@@ -143,29 +146,6 @@ fn raise_file_limit() {
     }
 }
 
-fn open_log(settings: &SettingsStore, profile: &Profile) -> Arc<Log> {
-    match FileLog::open(settings, profile) {
-        Ok(Some(file)) => {
-            let file = Mutex::new(file);
-            Arc::new(Log::with_listener(move |message| {
-                let mut file = file.lock().unwrap_or_else(PoisonError::into_inner);
-                if let Err(error) = file.write(message) {
-                    eprintln!("cannot write the log file: {error}");
-                }
-            }))
-        }
-        Ok(None) => Arc::default(),
-        Err(error) => {
-            let log = Log::default();
-            let text = format!(
-                "An error occurred while trying to open the log file. Logging to file is disabled. Error: \"{error}\"."
-            );
-            log.add(LogKind::Critical, text);
-            Arc::new(log)
-        }
-    }
-}
-
 async fn serve(
     options: &Options,
     profile: Profile,
@@ -177,7 +157,10 @@ async fn serve(
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let profile = Arc::new(profile);
-    let log = open_log(&settings, &profile);
+    let log_file = Arc::new(LogFile::new(Arc::clone(&settings), &profile));
+    let listener_file = Arc::clone(&log_file);
+    let log = Arc::new(Log::with_listener(move |message| listener_file.write(message)));
+    log_file.apply_settings(&log);
     log.add(LogKind::Normal, format!("Millrace v{VERSION} started. Process ID: {}", std::process::id()));
     log.add(LogKind::Info, format!("Using config directory: {}", profile.directories.config));
     for (kind, text) in notes {
@@ -215,6 +198,13 @@ async fn serve(
     ));
     let (torrents, own_settings) = (core.handle.clone(), Arc::clone(&settings));
     tokio::spawn(events::follow(torrents, own_settings, Arc::clone(&services), Arc::clone(&log)));
+    let plugin_services = mr_plugins::Services {
+        core: core.handle.clone(),
+        log: Arc::clone(&log),
+        mailer: services.mailer.clone(),
+        execute: programs::execute,
+    };
+    let plugins = Plugins::start(plugin_services, Arc::clone(&profile)).context("cannot start the plugins")?;
     let handle = core.handle.clone();
     tokio::spawn(async move {
         // Torrents that arrive earlier wait in the channel.
@@ -228,6 +218,12 @@ async fn serve(
     let watched_folders = WatchedFolders::load(&profile, &settings, Arc::clone(&log));
     tokio::spawn(watched_folders.clone().watch(core.handle.clone()));
 
+    let rss =
+        Rss::start(core.handle.clone(), &profile, Arc::clone(&settings), downloader.clone(), Arc::clone(&log)).await?;
+    let data = &profile.directories.data;
+    let search_plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), data);
+    let search = SearchJobs::load(Arc::clone(&search_plugins), Arc::clone(&settings), Arc::clone(&log), data);
+
     let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let parts = web::Parts {
         core: core.handle.clone(),
@@ -237,6 +233,9 @@ async fn serve(
         watched_folders,
         downloader,
         services: Arc::clone(&services),
+        rss: rss.clone(),
+        log_file,
+        search,
         launch_time,
         quit,
     };
@@ -258,6 +257,9 @@ async fn serve(
     if let Ok(Some(web)) = web.await {
         web.stop().await;
     }
+    rss.stop().await;
+    search_plugins.stop().await;
+    plugins.stop().await;
     services.stop();
     core.shut_down().await;
     save(&settings, &log).await;

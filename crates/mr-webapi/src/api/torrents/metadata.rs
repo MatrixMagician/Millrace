@@ -10,10 +10,12 @@ use mr_net::{Downloaded, Downloader};
 use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
 use tokio::sync::oneshot::error::TryRecvError;
+use tokio::task::spawn_blocking;
 
 use super::query::{shown_url, torrent_file};
 use super::{ApiError, bad_params, conflict, not_found};
 use crate::WebConfig;
+use crate::api::torrentcreator::read as read_file;
 use crate::api::{Answer, Context, Request, Result, SessionState, serialize};
 
 /// Torrents that this web session has looked at before adding them.
@@ -141,8 +143,8 @@ impl MetadataCache {
 
 pub async fn fetch(context: &Context, session: &SessionState, request: &Request) -> Result {
     let source = required_source(request)?;
-    // There are no search plugins yet.
-    if !request.text("downloader").is_empty() {
+    let downloader = request.text("downloader");
+    if !downloader.is_empty() && !is_plugin(context, downloader).await {
         return Err(bad_params("downloader must be a valid search plugin"));
     }
     let parsed = parse_magnet(source).ok();
@@ -175,8 +177,16 @@ pub async fn fetch(context: &Context, session: &SessionState, request: &Request)
     if !cache.downloads.contains_key(source) {
         let (sender, receiver) = oneshot::channel();
         let (config, url) = (Arc::clone(&context.config), source.to_owned());
+        let plugin = downloader.to_owned();
         // The web session may be gone when the download ends.
-        tokio::spawn(async move { drop(sender.send(download(&config, &url).await)) });
+        tokio::spawn(async move {
+            let fetched = if plugin.is_empty() {
+                download(&config, &url).await
+            } else {
+                download_through_plugin(&config, &plugin, &url).await
+            };
+            drop(sender.send(fetched));
+        });
         cache.downloads.insert(source.to_owned(), receiver);
     }
     Ok(accepted(json!({})))
@@ -206,32 +216,61 @@ async fn request_metadata(context: &Context, session: &SessionState, params: Add
     Ok(())
 }
 
+pub async fn is_plugin(context: &Context, name: &str) -> bool {
+    context.config.search.plugins().all().await.iter().any(|plugin| plugin.name == name)
+}
+
 async fn download(config: &WebConfig, url: &str) -> Fetched {
     let limits = config.core.load_limits();
     let warn = |text| config.log.add(LogKind::Warning, text);
     match config.downloader.download(url, u64::try_from(limits.max_buffer_size).unwrap_or(0)).await {
-        Ok(Downloaded::Data(data)) => match AddParams::from_torrent(&data, limits) {
-            Ok(params) => Fetched::Torrent(Box::new(params.into())),
+        Ok(Downloaded::Data(data)) => read_torrent(config, url, &data),
+        Ok(Downloaded::Magnet(uri)) => match parse_magnet(&uri) {
+            Ok(params) => follow_magnet(config, params).await,
             Err(error) => {
-                warn(format!("Parse torrent failed. URL: \"{url}\". Error: \"{error}\"."));
-                Fetched::Invalid
+                warn(format!("Parse magnet URI failed. URI: \"{uri}\". Error: \"{error}\"."));
+                Fetched::Failed
             }
         },
-        Ok(Downloaded::Magnet(uri)) => {
-            let params = match parse_magnet(&uri) {
-                Ok(params) => params,
-                Err(error) => {
-                    warn(format!("Parse magnet URI failed. URI: \"{uri}\". Error: \"{error}\"."));
-                    return Fetched::Failed;
-                }
-            };
-            let wanted = params.clone();
-            match config.core.call(move |session| session.download_metadata(wanted)).await.flatten() {
-                Some(metadata) => Fetched::Torrent(Box::new(Cached { params, metadata: Some(metadata) })),
-                None => Fetched::Known(params.info().info_hashes),
-            }
-        }
         Err(_) => Fetched::Failed,
+    }
+}
+
+fn read_torrent(config: &WebConfig, url: &str, data: &[u8]) -> Fetched {
+    match AddParams::from_torrent(data, config.core.load_limits()) {
+        Ok(params) => Fetched::Torrent(Box::new(params.into())),
+        Err(error) => {
+            let text = format!("Parse torrent failed. URL: \"{url}\". Error: \"{error}\".");
+            config.log.add(LogKind::Warning, text);
+            Fetched::Invalid
+        }
+    }
+}
+
+async fn follow_magnet(config: &WebConfig, params: AddParams) -> Fetched {
+    let wanted = params.clone();
+    match config.core.call(move |session| session.download_metadata(wanted)).await.flatten() {
+        Some(metadata) => Fetched::Torrent(Box::new(Cached { params, metadata: Some(metadata) })),
+        None => Fetched::Known(params.info().info_hashes),
+    }
+}
+
+/// The plugin answers with a magnet link or the path of a file.
+async fn download_through_plugin(config: &WebConfig, plugin: &str, url: &str) -> Fetched {
+    let answer = config.search.plugins().download(plugin, url).await;
+    if let Ok(params) = parse_magnet(&answer) {
+        return follow_magnet(config, params).await;
+    }
+    let limit = i64::from(config.core.load_limits().max_buffer_size);
+    let path = Utf8PathBuf::from(&answer);
+    let read = spawn_blocking(move || read_file(&path, limit)).await;
+    match read.unwrap_or_else(|error| Err(error.to_string())) {
+        Ok(data) => read_torrent(config, url, &data),
+        Err(error) => {
+            let text = format!("Reading downloaded torrent data failed. Data: \"{answer}\". Error: \"{error}\".");
+            config.log.add(LogKind::Warning, text);
+            Fetched::Failed
+        }
     }
 }
 

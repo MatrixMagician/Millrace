@@ -1,0 +1,6 @@
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Dates</title>
+<entry><title>2001-12-01T25:00:00Z</title><id>2001-12-01T25:00:00Z</id><updated>2001-12-01T25:00:00Z</updated></entry>
+<entry><title>2001-13-01T10:00:00Z</title><id>2001-13-01T10:00:00Z</id><updated>2001-13-01T10:00:00Z</updated></entry>
+<entry><title>2001-12-01T10:00:00 Z</title><id>2001-12-01T10:00:00 Z</id><updated>2001-12-01T10:00:00 Z</updated></entry>
+<entry><title>yesterday</title><id>yesterday</id><updated>yesterday</updated></entry>
+</feed>

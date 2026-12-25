@@ -121,19 +121,21 @@ impl Shared {
         let mut json: Value = json.collect::<Map<_, _>>().into();
         // As Qt writes objects.
         json.sort_all_objects();
-        if let Err(error) = write_json(&self.file, &json) {
+        if let Err(error) = write_atomic(&self.file, &pretty_json(&json)) {
             let text = format!("Couldn't store Watched Folders configuration to {}. Error: {error}", self.file);
             self.log.add(LogKind::Warning, text);
         }
     }
 }
 
-fn write_json(path: &Utf8Path, json: &Value) -> io::Result<()> {
+/// As Qt indents.
+pub fn pretty_json(json: &Value) -> Vec<u8> {
     let mut text = Vec::new();
     let formatter = serde_json::ser::PrettyFormatter::with_indent(b"    ");
-    serde::Serialize::serialize(json, &mut serde_json::Serializer::with_formatter(&mut text, formatter))?;
+    let mut serializer = serde_json::Serializer::with_formatter(&mut text, formatter);
+    serde::Serialize::serialize(json, &mut serializer).expect("a JSON value always serialises");
     text.push(b'\n');
-    write_atomic(path, &text)
+    text
 }
 
 /// `None` if there is no file.

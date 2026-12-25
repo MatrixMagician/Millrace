@@ -1,0 +1,5 @@
+<rss><channel><title>Entity</title>
+<item><title>A&nbsp;B &hearts;</title><guid>known</guid><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>A &nothing; B</title><guid>unknown</guid><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>After</title><guid>after</guid><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate></item>
+</channel></rss>

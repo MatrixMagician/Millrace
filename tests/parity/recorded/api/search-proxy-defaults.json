@@ -1,0 +1,91 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is socks5h://127.0.0.1:8080",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    }
+  ]
+}

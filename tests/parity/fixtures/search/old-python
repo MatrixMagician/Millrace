@@ -1,0 +1,3 @@
+#!/bin/sh
+# An interpreter below the least version that is supported.
+if [ "$1" = --version ]; then echo "Python 3.12.9+"; else exec python3 "$@"; fi

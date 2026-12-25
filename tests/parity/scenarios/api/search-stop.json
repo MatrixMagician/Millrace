@@ -1,0 +1,33 @@
+{
+  "about": "Stops running searches.",
+  "steps": [
+    {"do": "POST search/installPlugin", "form": {"sources": "{fixtures}/search/fixture.py"}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST search/start", "form": {"pattern": "slow", "category": "all", "plugins": "fixture"}, "capture": {"job": "/id"}},
+    {"do": "GET search/status", "note": "it runs", "query": {"id": "{job}"}, "until": {"/0/status": "Running", "/0/total": 1}},
+    {"do": "GET search/results", "note": "what has come so far", "query": {"id": "{job}"}},
+    {"do": "POST search/stop", "form": {"id": "{job}"}},
+    {"do": "GET search/status", "note": "stopped", "query": {"id": "{job}"}, "until": {"/0/status": "Stopped"}},
+    {"do": "GET search/results", "query": {"id": "{job}"}},
+    {"do": "POST search/stop", "note": "again", "form": {"id": "{job}"}},
+    {"do": "POST search/start", "form": {"pattern": "slow", "category": "all", "plugins": "fixture"}, "capture": {"second": "/id"}},
+    {"do": "GET search/status", "query": {"id": "{second}"}, "until": {"/0/status": "Running", "/0/total": 1}},
+    {"do": "POST search/delete", "note": "while it runs", "form": {"id": "{second}"}},
+    {"do": "GET search/status", "note": "only the first is left"},
+    {"do": "POST search/start", "note": "number 1", "form": {"pattern": "slow", "category": "all", "plugins": "fixture"}, "capture": {"j1": "/id"}},
+    {"do": "POST search/start", "note": "number 2", "form": {"pattern": "slow", "category": "all", "plugins": "fixture"}, "capture": {"j2": "/id"}},
+    {"do": "POST search/start", "note": "number 3", "form": {"pattern": "slow", "category": "all", "plugins": "fixture"}, "capture": {"j3": "/id"}},
+    {"do": "POST search/start", "note": "number 4", "form": {"pattern": "slow", "category": "all", "plugins": "fixture"}, "capture": {"j4": "/id"}},
+    {"do": "POST search/start", "note": "number 5", "form": {"pattern": "slow", "category": "all", "plugins": "fixture"}, "capture": {"j5": "/id"}},
+    {"do": "POST search/start", "note": "one too many", "form": {"pattern": "slow", "category": "all", "plugins": "fixture"}},
+    {"do": "GET search/status", "query": {"id": "{j3}"}, "until": {"/0/status": "Running", "/0/total": 1}},
+    {"do": "POST search/stop", "form": {"id": "{j3}"}},
+    {"do": "GET search/status", "query": {"id": "{j3}"}, "until": {"/0/status": "Stopped"}},
+    {"do": "POST search/start", "note": "there is room again", "form": {"pattern": "none", "category": "all", "plugins": "fixture"}, "capture": {"j6": "/id"}},
+    {"do": "GET search/status", "query": {"id": "{j6}"}, "until": {"/0/status": "Stopped"}},
+    {"do": "POST search/delete", "note": "makes room at once", "form": {"id": "{j1}"}},
+    {"do": "POST search/start", "form": {"pattern": "none", "category": "all", "plugins": "fixture"}, "capture": {"j7": "/id"}},
+    {"do": "GET search/status", "query": {"id": "{j7}"}, "until": {"/0/status": "Stopped"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}}
+  ]
+}

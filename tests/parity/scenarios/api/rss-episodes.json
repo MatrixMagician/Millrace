@@ -1,0 +1,20 @@
+{
+  "about": "The settings that tell episodes apart decide what a smart rule takes.",
+  "settings": {"RSS/Session/FetchDelay": "0"},
+  "steps": [
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/rss.xml", "path": "Shows"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/Shows/isLoading": false}, "silent": true},
+    {"do": "POST rss/refreshItem", "form": {"itemPath": "Shows"}},
+    {"do": "GET rss/items", "query": {"withData": "true"}, "until": {"/Shows/isLoading": false, "/Shows/title": "Shows & more"}, "silent": true},
+    {"do": "POST rss/setRule", "form": {"ruleName": "smart", "ruleDef": {"affectedFeeds": ["{world}/feeds/rss.xml"], "smartFilter": true, "previouslyMatchedEpisodes": ["1x1"]}}},
+    {"do": "GET rss/matchingArticles", "note": "a repack of a known episode is taken", "query": {"ruleName": "smart"}},
+    {"do": "POST app/setPreferences", "form": {"json": {"rss_download_repack_proper_episodes": false}}},
+    {"do": "GET rss/matchingArticles", "note": "no repacks", "query": {"ruleName": "smart"}},
+    {"do": "POST app/setPreferences", "form": {"json": {"rss_smart_episode_filters": "(\\d+)x(\\d+)\nonly (a)"}}},
+    {"do": "GET rss/matchingArticles", "note": "own patterns", "query": {"ruleName": "smart"}},
+    {"do": "POST app/setPreferences", "form": {"json": {"rss_smart_episode_filters": "s(\\d+"}}},
+    {"do": "GET rss/matchingArticles", "note": "a pattern that is not valid", "query": {"ruleName": "smart"}},
+    {"do": "POST app/setPreferences", "form": {"json": {"rss_smart_episode_filters": ""}}},
+    {"do": "GET rss/matchingArticles", "note": "no patterns", "query": {"ruleName": "smart"}}
+  ]
+}

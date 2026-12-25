@@ -80,6 +80,7 @@ pub fn torrent(name: &str) -> TorrentView {
         has_first_last_piece_priority: false,
         files: files.into(),
         metadata: Some(Arc::new(metadata)),
+        error: None,
         status: TorrentStatus::default(),
     }
 }

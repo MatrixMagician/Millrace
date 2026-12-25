@@ -43,6 +43,7 @@ enum Step {
 
 pub(crate) async fn download(downloader: &Downloader, request: &Request<'_>) -> Result<Downloaded, DownloadError> {
     let first = parse(request.url).ok_or_else(|| text(error::HOST_NOT_FOUND))?;
+    let _turn = downloader.turns.wait(&first).await;
     let mut url = first.clone();
     for _ in 0..=MAX_REDIRECTIONS {
         let credentials = request.credentials.filter(|_| url.origin() == first.origin());
@@ -81,7 +82,7 @@ fn follow(url: &Url, location: String) -> Result<Target, DownloadError> {
 /// Sends one request with the settings of this moment.
 async fn step(downloader: &Downloader, url: &Url, options: &Request<'_>) -> Result<Step, DownloadError> {
     let _place = downloader.hosts.enter(url).await;
-    let proxy = proxy::from_settings(&downloader.settings);
+    let proxy = proxy::from_settings(&downloader.settings, if options.is_feed { "RSS" } else { "Misc" });
     let kind = proxy.as_ref().map(|proxy| proxy.kind);
     let client = client(downloader, proxy.as_ref(), options.user_agent)?;
     let mut request = client

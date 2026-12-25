@@ -16,6 +16,9 @@ mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }
 mr-engine = { path = "../mr-engine" }
 mr-net = { path = "../mr-net" }
+mr-plugins = { path = "../mr-plugins" }
+mr-rss = { path = "../mr-rss" }
+mr-search = { path = "../mr-search" }
 mr-webapi = { path = "../mr-webapi" }
 nix = { version = "0.31", features = ["fs", "hostname", "process", "resource", "signal"] }
 serde = { version = "1", features = ["derive"] }

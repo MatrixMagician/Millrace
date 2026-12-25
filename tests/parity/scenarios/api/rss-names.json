@@ -1,0 +1,9 @@
+{
+  "about": "A feed that is named after its address takes the title of the feed.",
+  "settings": {"RSS/Session/FetchDelay": "0", "RSS/Session/EnableProcessing": "true", "RSS/Session/MaxArticlesPerFeed": "3"},
+  "steps": [
+    {"do": "POST rss/addFeed", "form": {"url": "{world}/feeds/rss.xml", "path": ""}},
+    {"do": "GET rss/items", "silent": true, "query": {"withData": "true"}, "until": {"/Shows & more/isLoading": false}},
+    {"do": "GET rss/items", "note": "the three newest articles", "query": {"withData": "true"}}
+  ]
+}

@@ -203,7 +203,7 @@ async fn duplicates_bring_their_trackers() -> Result<()> {
     let id = running.add_stopped(&rig, "v1", AddOptions::default()).await?;
     let magnet = running.torrent(id)?.magnet_uri() + "&tr=http%3A%2F%2Fnew%2F&tr=ftp%3A%2F%2Fbad%2F";
     let outcome = running.handle().add_source(&magnet, &AddOptions::default()).await;
-    assert_eq!(outcome, mr_core::AddOutcome::Refused);
+    assert_eq!(outcome, mr_core::AddOutcome::Duplicate);
     let urls: Vec<_> = running.torrent(id)?.trackers.iter().map(|tracker| tracker.url.clone()).collect();
     assert_eq!(urls, ["http://127.0.0.1:9/announce", "http://new/"]);
     let text = format!(

@@ -1,0 +1,508 @@
+{
+  "steps": [
+    {
+      "do": "POST app/setPreferences",
+      "note": "nothing is there",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "it cannot be checked",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/start",
+      "note": "no interpreter",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Python must be installed to use the Search Engine."
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Failed to find Python executable. Path: \"/nowhere/python3\".",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "Failed to find Python executable. Path: \"/nowhere/python3\".",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "Search plugin installation failed. Plugin name: \"fixture\"",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Failed to find Python executable. Path: \"/nowhere/python3\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "another program",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "note": "no interpreter",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": "Python must be installed to use the Search Engine."
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Failed to find Python executable. Path: \"{fixtures}/search/no-python\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "in quotation marks",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "note": "no interpreter",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": "Python must be installed to use the Search Engine."
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Failed to find Python executable. Path: \"\"/usr/bin/python3\"\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "too old",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/installPlugin",
+      "note": "it is used all the same",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "anime",
+              "name": "Anime"
+            },
+            {
+              "id": "books",
+              "name": "Books"
+            },
+            {
+              "id": "tv",
+              "name": "TV shows"
+            }
+          ],
+          "url": "http://fixture.example",
+          "version": "1.2"
+        }
+      ]
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Found Python executable. Name: \"{fixtures}/search/old-python\". Version: \"3.12.9\"",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Python failed to meet minimum version requirement. Path: \"{fixtures}/search/old-python\". Found version: \"3.12.9\". Minimum supported version: \"3.13\".",
+          "timestamp": "<time>",
+          "type": 4
+        },
+        {
+          "id": "<integer>",
+          "message": "Search plugin has been updated. Plugin name: \"fixture\". Version: 1.2.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "found by its name",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Found Python executable. Name: \"python3\". Version: \"3.13.5\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "empty, so the last one stays",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "note": "found by itself",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "a",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Found Python executable. Name: \"python3\". Version: \"3.13.5\"",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    }
+  ]
+}

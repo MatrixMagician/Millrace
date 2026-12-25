@@ -1,0 +1,10 @@
+{
+  "about": "The index of plugins cannot be reached.",
+  "settings": {"Network/Proxy/Profiles/Misc": "true", "Network/Proxy/IP": "127.0.0.1", "Network/Proxy/Type": "HTTP", "Network/Proxy/Port": "1"},
+  "steps": [
+    {"do": "GET search/plugins"},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST search/updatePlugins"},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}, "until": {"/0/type": 2}}
+  ]
+}

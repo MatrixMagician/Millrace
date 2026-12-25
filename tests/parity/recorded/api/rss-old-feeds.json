@@ -1,0 +1,58 @@
+{
+  "steps": [
+    {
+      "do": "GET rss/items",
+      "note": "from the old settings",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Folder": {
+          "Other": {
+            "uid": "<text>",
+            "url": "http://127.0.0.1:{world_port}/feeds/image.xml"
+          },
+          "Sub": {
+            "Named": {
+              "uid": "<text>",
+              "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+            }
+          }
+        },
+        "http://127.0.0.1:{world_port}/feeds/atom.xml": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/atom.xml"
+        }
+      }
+    },
+    {
+      "do": "GET rss/items",
+      "note": "from the new file",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Folder": {
+          "Other": {
+            "uid": "<text>",
+            "url": "http://127.0.0.1:{world_port}/feeds/image.xml"
+          },
+          "Sub": {
+            "Named": {
+              "uid": "<text>",
+              "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+            }
+          }
+        },
+        "http://127.0.0.1:{world_port}/feeds/atom.xml": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/atom.xml"
+        }
+      }
+    }
+  ]
+}

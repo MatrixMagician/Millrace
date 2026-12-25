@@ -1,0 +1,1027 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "two words",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: two%20words in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: two%20words in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: two%20words in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: two%20words in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "the first two",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: two%20words in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: two%20words in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "from the third",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: two%20words in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: two%20words in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "one from the middle",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: two%20words in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "from the end",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: two%20words in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "one from the end",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "at the end",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "behind the end",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Offset is out of range"
+    },
+    {
+      "do": "GET search/results",
+      "note": "far before the start",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Offset is out of range"
+    },
+    {
+      "do": "GET search/results",
+      "note": "the start, counted from the end",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: two%20words in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: two%20words in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: two%20words in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: two%20words in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "negative limit",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: two%20words in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: two%20words in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: two%20words in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "not numbers",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: two%20words in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: two%20words in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: two%20words in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: two%20words in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "GET search/results",
+      "note": "more than there are",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: two%20words in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: two%20words in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: two%20words in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: two%20words in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "POST search/results",
+      "note": "by POST",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: two%20words in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "books",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture",
+            "other"
+          ],
+          "status": "Stopped",
+          "total": 7
+        }
+      ]
+    },
+    {
+      "do": "POST search/start",
+      "note": "only one plugin has the category",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "games",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture",
+            "other"
+          ],
+          "status": "Stopped",
+          "total": 2
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "-1",
+            "engineName": "other",
+            "fileName": "x",
+            "fileSize": -1,
+            "fileUrl": "magnet:?xt=0",
+            "nbLeechers": -1,
+            "nbSeeders": -1,
+            "pubDate": -1,
+            "siteUrl": "http://other.example/?a=1&b=2"
+          },
+          {
+            "descrLink": "-1",
+            "engineName": "other",
+            "fileName": "x",
+            "fileSize": -1,
+            "fileUrl": "magnet:?xt=1",
+            "nbLeechers": -1,
+            "nbSeeders": -1,
+            "pubDate": -1,
+            "siteUrl": "http://other.example/?a=1&b=2"
+          }
+        ],
+        "status": "Stopped",
+        "total": 2
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "an unknown category",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "nonsense",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [],
+        "status": "Stopped",
+        "total": 0
+      }
+    },
+    {
+      "do": "POST search/start",
+      "note": "a plugin that fails",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "fail",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "POST search/start",
+      "note": "nothing is found",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "none",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [],
+        "status": "Stopped",
+        "total": 0
+      }
+    },
+    {
+      "do": "GET search/status",
+      "note": "all of them, in order",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "two words",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        },
+        {
+          "category": "books",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture",
+            "other"
+          ],
+          "status": "Stopped",
+          "total": 7
+        },
+        {
+          "category": "games",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture",
+            "other"
+          ],
+          "status": "Stopped",
+          "total": 2
+        },
+        {
+          "category": "nonsense",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "fail",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "none",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "POST search/stop",
+      "note": "one that has ended",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/delete",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/delete",
+      "note": "again",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET search/results",
+      "note": "gone",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "GET search/status",
+      "note": "the others",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "pattern": "two words"
+        },
+        {
+          "category": "books",
+          "pattern": "x"
+        },
+        {
+          "category": "games",
+          "pattern": "x"
+        },
+        {
+          "category": "nonsense",
+          "pattern": "x"
+        },
+        {
+          "category": "all",
+          "pattern": "fail"
+        }
+      ]
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says, without the paths of Python",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/status",
+      "note": "a restart forgets them",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    }
+  ]
+}

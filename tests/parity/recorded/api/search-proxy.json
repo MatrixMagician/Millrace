@@ -1,0 +1,1741 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "not for general purposes",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "HTTP",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "with a password",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://me%40home:a:b%2Fc%25d é%3F%23@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://me%40home:a:b%2Fc%25d é%3F%23@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "every sign",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http:// !%22%23$%25&'()*+,-.%2F0123456789%3A;%3C=%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7C~%7B %7D%7Fé中 : !%22%23$%25&'()*+,-.%2F0123456789:;%3C=%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7C~%7B %7D%7Fé中 @127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http:// !%22%23$%25&'()*+,-.%2F0123456789%3A;%3C=%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7C~%7B %7D%7Fé中 : !%22%23$%25&'()*+,-.%2F0123456789:;%3C=%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7C~%7B %7D%7Fé中 @127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "a control character and spaces",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http:// a%09%01 : @127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http:// a%09%01 : @127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "no password",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://me:@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://me:@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "neither name nor password",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://:@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://:@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "only a password",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://:secret@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://:secret@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "SOCKS5",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is socks5h://me:secret@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "SOCKS5, and names are looked up here",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is socks5://me:secret@127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "SOCKS4 has no password",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is socks4://127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "SOCKS4, and the proxy looks names up",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is socks4a://127.0.0.3:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "IPv6",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://[::1]:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://[::1]:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "a name",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://proxy.example:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://proxy.example:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "a name in another script",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://xn--bcher-kva.example:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://xn--bcher-kva.example:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "not a host",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "no host",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is http://:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is http://:9",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    },
+    {
+      "do": "POST app/setPreferences",
+      "note": "none",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/start",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": {
+        "id": "<integer>"
+      }
+    },
+    {
+      "do": "GET search/status",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "environment",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 3
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "http_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "https_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "qbt_socks_proxy is None",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 3
+      }
+    }
+  ]
+}

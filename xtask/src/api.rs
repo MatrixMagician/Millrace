@@ -21,7 +21,11 @@ use crate::upstream::repo_root;
 const PARITY: &str = "/parity";
 
 /// The controllers that the scenarios cover.
-const CONTROLLERS: &[&str] = &["app", "auth", "clientdata", "log", "sync", "torrentcreator", "torrents", "transfer"];
+const CONTROLLERS: &[&str] =
+    &["app", "auth", "clientdata", "log", "rss", "search", "sync", "torrentcreator", "torrents", "transfer"];
+/// How often a scenario may differ from its recording before the check fails. Some answers of upstream depend on how
+/// busy the machine is, and a recording is wrong only if upstream never gives it.
+const ATTEMPTS: usize = 3;
 /// Needs a mail server.
 const EXCLUDED: &[&str] = &["app/sendTestEmail"];
 
@@ -54,7 +58,13 @@ pub fn record(names: &[String], jobs: usize, check: bool) -> Result<()> {
         for _ in 0..jobs.min(names.len()) {
             threads.spawn(|| {
                 while let Some(name) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    match record_one(&container, name, check) {
+                    let mut outcome = record_one(&container, name, check);
+                    for _ in 1..if check { ATTEMPTS } else { 1 } {
+                        let Err(error) = &outcome else { break };
+                        println!("{name}: another attempt, because of this: {error:#}");
+                        outcome = record_one(&container, name, check);
+                    }
+                    match outcome {
                         Ok(steps) => println!("{name}: {steps} answers"),
                         Err(error) => {
                             failures.lock().unwrap_or_else(|lock| lock.into_inner()).push(format!("{name}: {error:#}"))
@@ -98,19 +108,25 @@ fn readable(step: &Value) -> Value {
     fields.iter().filter_map(|name| Some(((*name).to_owned(), step.get(name)?.clone()))).collect()
 }
 
-/// Gives a scenario its own network, processes and `/profile`, starts upstream and replays the scenario.
-/// $0 is its name, $1 the port of the WebUI and $2 the script that runs upstream.
+/// Gives a scenario its own network, processes, `/profile` and `/tmp`, starts upstream and replays the scenario.
+/// Upstream deletes `/tmp/.qBittorrent` when it ends, also if another one still uses it.
+/// $0 is its name, $1 the port of the WebUI, $2 the script that runs upstream and
+/// the others pairs of a suffix and a fixture for further settings files.
 const ISOLATED: &str = r#"set -e
+    rm -rf "/profiles/$0"
     mkdir -p /profile /profiles/$0/qBittorrent/config
     cat > /profiles/$0/qBittorrent/config/qBittorrent.conf
+    name=$0; port=$1; script=$2; shift 2
+    while [ $# -gt 0 ]; do cp "/parity/fixtures/$2" "/profiles/$name/qBittorrent/config/qBittorrent$1.conf"; shift 2; done
     exec unshare --mount --net --pid --fork --kill-child --mount-proc sh -ec '
         mount --bind /profiles/$0 /profile
+        mount -t tmpfs tmpfs /tmp
         python3 -c "import fcntl, socket, struct
 fcntl.ioctl(socket.socket(), 0x8914, struct.pack(\"16sH14s\", b\"lo\", 0x49, b\"\"))"
         /swarm/mr-fixtures /tmp/torrents-$0 http://127.0.0.1:9/announce /profile/content
         sh -c "$2" $1 > /profile/output 2>&1 &
         exec /swarm/mr-parity /parity/scenarios/api/$0.json /parity/fixtures
-    ' $0 "$1" "$2""#;
+    ' $name "$port" "$script""#;
 
 /// One container for all scenarios.
 struct Container {
@@ -145,6 +161,7 @@ impl Container {
         let mut child = Command::new(&self.runtime)
             .args(["exec", "--interactive", &self.name, "sh", "-c", ISOLATED])
             .args([name, &site.ports.web.to_string(), RUN])
+            .args(scenario.named_settings.iter().flat_map(|(suffix, fixture)| [suffix, fixture]))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

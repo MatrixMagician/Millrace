@@ -98,6 +98,9 @@ const VOLATILE_AT: &[(&str, &str, Kind)] = &[
     ("app/getFreeSpaceAtPath", "", Kind::Digits),
     ("log/main", "id", Kind::Integer),
     ("log/peers", "id", Kind::Integer),
+    ("rss/items", "uid", Kind::Text),
+    ("search/start", "id", Kind::Integer),
+    ("search/status", "id", Kind::Integer),
     ("torrentcreator/addTask", "taskID", Kind::Text),
     ("torrentcreator/status", "taskID", Kind::Text),
     ("torrentcreator/status", "timeAdded", Kind::Time),
@@ -111,6 +114,9 @@ const NEW_TORRENTS: &[&str] = &["torrentcreator/torrentFile"];
 /// Lists without an order, because upstream fills them from a hash table or a directory. `*` is any name.
 const UNORDERED: &[(&str, &str)] = &[
     ("app/getDirectoryContent", ""),
+    ("rss/items", "/*"),
+    ("search/plugins", ""),
+    ("search/status", "/plugins"),
     ("sync/maindata", "/categories_removed"),
     ("sync/maindata", "/tags"),
     ("sync/maindata", "/tags_removed"),

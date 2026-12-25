@@ -17,6 +17,7 @@ A scenario has these fields:
 |---|---|
 | `about` | What it shows. |
 | `settings` | Entries of the settings file, for example `"WebUI/BanDuration": "2"`. |
+| `named_settings` | Further settings files, for example `{"-rss": "old-rss/rules.conf"}` with a file below `fixtures`. |
 | `login` | `false` if the client `main` should not log in before the first step. |
 | `seeder` | Another peer, `{"torrent": "v1", "rate": 20000}` with bytes per second. |
 | `steps` | The requests, in order. |

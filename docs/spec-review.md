@@ -45,6 +45,7 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | V12 | A plugin can still change a torrent while handling `onTorrentAboutToBeRemoved`. | The change gets an error. See A3. |
 | V13 | With a network interface and "all IPv6 addresses" configured, and no IPv6 address on that interface, upstream listens on every interface. The same holds for IPv4. | Listens on the configured interface only, so a profile tied to a VPN does not leak. |
 | V14 | The WebUI's server takes request lines of up to 70 MB and characters that HTTP does not allow in them. | A request line over 64 KiB gets status 414, and one that is not valid HTTP gets 400. Forms sent with `POST` have upstream's limits. |
+| V15 | Release 5.3.1 calls only the Lua handlers whose arguments are all single torrents, because a header is missing. It never sends the signals for the answers of trackers. | Every handler is called with the arguments that upstream declares. |
 
 ## Corrections
 
@@ -67,13 +68,9 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C15 | 8 | `multer` parses forms and `cookie_store` keeps cookies. | Both are our own code. Upstream's form parser and cookie format differ from what these crates do. |
 | C16 | 6.10 | The code that finds the changes for `sync/maindata` is ported exactly. | The answers are upstream's, but the changes come from comparing two snapshots and not from signals. |
 
-## Open after M4
+## Open after M7
 
-These features have settings that Millrace reads, corrects and returns as upstream does, but that have no effect yet:
-
-- RSS (M5), search (M6) and plugins (M7)
-
-A change to the settings of the log file takes effect with the next start. Upstream applies it at once. Upstream also announces again after the computer wakes up, which Millrace does not do yet.
+The GUI (M8 and M9), the desktop integration (M10) and the packages (M11) do not exist yet. Settings for them are kept, but have no effect.
 
 `tests/parity/known-differences.json` lists the differences that the recorded scenarios show. No scenario shows these:
 
@@ -85,6 +82,7 @@ A change to the settings of the log file takes effect with the next start. Upstr
 - If the file system of a deleted file cannot hold a trash folder, Millrace copies the file to the trash in the user's home. Upstream leaves the file in place and logs an error.
 - An HTTPS key that does not match its certificate makes the WebUI fall back to HTTP. Upstream then answers nobody.
 - A magnet link to a torrent with a v2 part gets its `.torrent` backup when the download is finished. Upstream fails to write that file.
+- `formatDateTime` in a Lua plugin writes `tttt` as the name of the time zone, such as `Europe/Berlin`. Upstream writes a long name in words.
 - The `.torrent` backup of a torrent stays known when the torrent's ID changes. Upstream loses track of it.
 
 ## Open questions

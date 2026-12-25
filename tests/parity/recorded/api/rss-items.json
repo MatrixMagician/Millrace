@@ -1,0 +1,500 @@
+{
+  "steps": [
+    {
+      "do": "GET rss/items",
+      "note": "nothing yet",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "POST rss/addFolder",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFolder",
+      "note": "a subfolder",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFolder",
+      "note": "exists",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "RSS item with given path already exists: Folder."
+    },
+    {
+      "do": "POST rss/addFolder",
+      "note": "no parent",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Parent folder doesn't exist: None."
+    },
+    {
+      "do": "POST rss/addFolder",
+      "note": "not a path",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Incorrect RSS Item path: \\a."
+    },
+    {
+      "do": "POST rss/addFolder",
+      "note": "empty",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Incorrect RSS Item path: ."
+    },
+    {
+      "do": "POST rss/addFolder",
+      "note": "no parameter",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: path"
+    },
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "note": "without a path the address is the name",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "note": "the same address",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "RSS feed with given URL already exists: http://127.0.0.1:{world_port}/feeds/rss.xml."
+    },
+    {
+      "do": "POST rss/addFeed",
+      "note": "the same path",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "RSS item with given path already exists: Folder\\Shows."
+    },
+    {
+      "do": "POST rss/addFeed",
+      "note": "a bad interval",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "note": "no address",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Missing required parameters: url"
+    },
+    {
+      "do": "GET rss/items",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Folder": {
+          "Shows": {
+            "refreshInterval": 3600,
+            "uid": "<text>",
+            "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+          },
+          "Sub": {}
+        },
+        "Interval": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:9/c"
+        },
+        "http://127.0.0.1:{world_port}/feeds/none/a": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/none/a"
+        }
+      }
+    },
+    {
+      "do": "GET rss/items",
+      "note": "with data",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Folder": {
+          "Shows": {
+            "articles": [],
+            "hasError": false,
+            "isLoading": false,
+            "lastBuildDate": "",
+            "refreshInterval": 3600,
+            "title": "",
+            "uid": "<text>",
+            "url": "http://127.0.0.1:{world_port}/feeds/rss.xml"
+          },
+          "Sub": {}
+        },
+        "Interval": {
+          "articles": [],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "",
+          "title": "",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:9/c"
+        },
+        "http://127.0.0.1:{world_port}/feeds/none/a": {
+          "articles": [],
+          "hasError": false,
+          "isLoading": false,
+          "lastBuildDate": "",
+          "title": "",
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/none/a"
+        }
+      }
+    },
+    {
+      "do": "POST rss/setFeedURL",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setFeedURL",
+      "note": "in use",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "RSS feed with given URL already exists: http://127.0.0.1:9/c."
+    },
+    {
+      "do": "POST rss/setFeedURL",
+      "note": "a folder",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Feed doesn't exist: Folder."
+    },
+    {
+      "do": "POST rss/setFeedRefreshInterval",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setFeedRefreshInterval",
+      "note": "negative",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid 'refreshInterval' value"
+    },
+    {
+      "do": "POST rss/setFeedRefreshInterval",
+      "note": "not a number",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Invalid 'refreshInterval' value"
+    },
+    {
+      "do": "POST rss/setFeedRefreshInterval",
+      "note": "no feed",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Feed doesn't exist: Folder."
+    },
+    {
+      "do": "GET rss/items",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Folder": {
+          "Shows": {
+            "refreshInterval": 60,
+            "uid": "<text>",
+            "url": "http://127.0.0.1:{world_port}/feeds/atom.xml"
+          },
+          "Sub": {}
+        },
+        "Interval": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:9/c"
+        },
+        "http://127.0.0.1:{world_port}/feeds/none/a": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/none/a"
+        }
+      }
+    },
+    {
+      "do": "POST rss/moveItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/moveItem",
+      "note": "onto itself",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/moveItem",
+      "note": "into itself",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Can't move a folder into itself or its subfolders."
+    },
+    {
+      "do": "POST rss/moveItem",
+      "note": "taken",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "RSS item with given path already exists: Folder."
+    },
+    {
+      "do": "POST rss/moveItem",
+      "note": "unknown",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Item doesn't exist: Nothing."
+    },
+    {
+      "do": "POST rss/moveItem",
+      "note": "the root",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Cannot move root folder."
+    },
+    {
+      "do": "GET rss/items",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Folder": {
+          "Sub": {}
+        },
+        "Interval": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:9/c"
+        },
+        "Shows": {
+          "refreshInterval": 60,
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/atom.xml"
+        },
+        "http://127.0.0.1:{world_port}/feeds/none/a": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/none/a"
+        }
+      }
+    },
+    {
+      "do": "POST rss/refreshItem",
+      "note": "unknown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/markAsRead",
+      "note": "unknown",
+      "status": 204,
+      "headers": {
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/removeItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/removeItem",
+      "note": "unknown",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Item doesn't exist: Interval."
+    },
+    {
+      "do": "POST rss/removeItem",
+      "note": "the root",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Cannot delete root folder."
+    },
+    {
+      "do": "GET rss/items",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Folder": {
+          "Sub": {}
+        },
+        "Shows": {
+          "refreshInterval": 60,
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/atom.xml"
+        },
+        "http://127.0.0.1:{world_port}/feeds/none/a": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/none/a"
+        }
+      }
+    },
+    {
+      "do": "GET rss/addFolder",
+      "note": "the wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/items",
+      "note": "after a restart",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "Folder": {
+          "Sub": {}
+        },
+        "Shows": {
+          "refreshInterval": 60,
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/atom.xml"
+        },
+        "http://127.0.0.1:{world_port}/feeds/none/a": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/none/a"
+        }
+      }
+    }
+  ]
+}

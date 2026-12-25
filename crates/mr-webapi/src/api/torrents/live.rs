@@ -8,6 +8,7 @@ use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{Core, CoreConfig, Identity, Log, LogKind, WatchedFolders};
 use mr_engine::AddParams;
 use mr_net::{Downloader, Services, Sites};
+use mr_search::{SearchJobs, SearchPlugins};
 use mr_swarm::{FileServer, Seed};
 use serde_json::{Value, json as object};
 use tempfile::TempDir;
@@ -66,6 +67,18 @@ impl Rig {
             Sites::at("http://127.0.0.1:1"),
             profile.directories.data.clone(),
         ));
+        let rss = mr_rss::Rss::start(
+            core.handle.clone(),
+            &profile,
+            Arc::clone(&settings),
+            downloader.clone(),
+            Arc::clone(&log),
+        )
+        .await
+        .unwrap();
+        let search =
+            SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), &profile.directories.data);
+        let search = SearchJobs::load(search, Arc::clone(&settings), Arc::clone(&log), &profile.directories.data);
         let config = WebConfig {
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
@@ -74,9 +87,12 @@ impl Rig {
             log,
             downloader,
             services,
+            rss,
+            search,
             upstream_version: "5.3.1",
             upstream_api_version: "2.16.2",
             launch_time: 0,
+            apply_log_settings: Box::new(|| ()),
             shut_down: Box::new(|| ()),
             temporary_password: None,
         };
@@ -273,7 +289,14 @@ async fn a_magnet_link_is_looked_at_and_then_downloaded() {
     assert_eq!(wrong, answer(400, "Length of filePriorities must equal number of files in torrent"));
     let options = [("urls", link.as_str()), ("filePriorities", "0,1,1,1,1"), ("stopped", "false")];
     assert_eq!(rig.ok("torrents/add", &options).await["added_torrent_ids"], object!([id]));
-    rig.until("torrents/info", &[], |_, torrents| torrents[0]["progress"] == 1).await;
+    let finished = rig.until("torrents/info", &[], |_, torrents| torrents[0]["progress"] == 1).await;
+    // libtorrent counts a piece before it is on the disk.
+    let file = Utf8PathBuf::from(finished[0]["save_path"].as_str().unwrap()).join("multi/z.bin");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while fs::metadata(&file).map_or(0, |metadata| metadata.len()) < 40000 {
+        assert!(Instant::now() < deadline, "{file} is not complete");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     let (status, content) = rig.send("torrents/downloadFile", &request(&[("hash", id), ("file", "multi/z.bin")])).await;
     assert_eq!((status, content.len()), (200, 40000));
     let refused = rig.text("torrents/downloadFile", &[("hash", id), ("file", "0")]).await;

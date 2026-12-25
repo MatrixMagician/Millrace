@@ -8,8 +8,9 @@ use mr_config::{Utf8Path, Utf8PathBuf, clean_path};
 use mr_engine::{Endpoint, TorrentFlags, TrackerSpec};
 
 use super::{Session, Slot};
-use crate::torrent::{IGNORED, NORMAL, Torrent, clean_limit};
+use crate::torrent::{IGNORED, NORMAL, Rename, Torrent, clean_limit};
 use crate::tracker::endpoint_name;
+use crate::view::FolderRename;
 use crate::{LogKind, ShareLimits, SslParameters, Tag, TorrentId};
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -167,7 +168,7 @@ impl Session {
             return Err(RenameError::Refused(format!("The file already exists: '{new}'.")));
         }
         let index = index.ok_or_else(|| RenameError::Refused(format!("No such file: '{old}'.")))?;
-        self.rename_files(slot, &[(index, new)]);
+        self.rename_files(slot, &[(index, new)], false);
         Ok(())
     }
 
@@ -185,16 +186,23 @@ impl Session {
         if renames.is_empty() {
             return Err(RenameError::Refused(format!("No such folder: '{old}'.")));
         }
-        self.rename_files(slot, &renames);
+        if let Some(torrent) = self.torrents.get_mut(&slot) {
+            torrent.folder_renames.push_back(FolderRename { old_path: old, new_path: new, ..FolderRename::default() });
+        }
+        self.rename_files(slot, &renames, true);
         Ok(())
     }
 
-    fn rename_files(&mut self, slot: Slot, renames: &[(usize, Utf8PathBuf)]) {
+    fn rename_files(&mut self, slot: Slot, renames: &[(usize, Utf8PathBuf)], is_folder: bool) {
         let (append_extension, unwanted_folder) = (self.applied.append_extension, self.applied.unwanted_folder);
-        for (index, path) in renames {
+        for (position, (index, path)) in renames.iter().enumerate() {
             let file = &self.torrents[&slot].files()[*index];
             let (engine_index, target) = (file.engine_index, file.disk_path(path, append_extension, unwanted_folder));
-            self.rename_on_disk(slot, engine_index, &target);
+            let kind = match is_folder {
+                true => Rename::InFolder { is_last: position + 1 == renames.len() },
+                false => Rename::File,
+            };
+            self.rename_on_disk(slot, engine_index, &target, kind);
         }
     }
 

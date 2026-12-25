@@ -167,6 +167,9 @@ fn replay_once(name: &str) -> Result<Run> {
     let site = Site { application: "millrace", profile: profile.clone(), fixtures: parity()?.join("fixtures"), ports };
     fs::create_dir_all(profile.join("millrace/config"))?;
     fs::write(profile.join("millrace/config/millrace.conf"), mr_parity::settings(&scenario, &site)?)?;
+    for (suffix, fixture) in &scenario.named_settings {
+        fs::copy(site.fixtures.join(fixture), profile.join(format!("millrace/config/millrace{suffix}.conf")))?;
+    }
 
     let mut rig = Rig { root, ports, program: None, seeder: None };
     rig.start_program()?;
@@ -246,6 +249,33 @@ scenarios! {
     proxy_headers_ignored: "proxy-headers-ignored",
     proxy_headers_unprotected: "proxy-headers-unprotected",
     proxy_untrusted: "proxy-untrusted",
+    rss_auto_download: "rss-auto-download",
+    rss_damaged: "rss-damaged",
+    rss_dates: "rss-dates",
+    rss_episodes: "rss-episodes",
+    rss_feeds: "rss-feeds",
+    rss_items: "rss-items",
+    rss_matching: "rss-matching",
+    rss_names: "rss-names",
+    rss_old_feeds: "rss-old-feeds",
+    rss_old_rules: "rss-old-rules",
+    rss_rules: "rss-rules",
+    rss_settings: "rss-settings",
+    search_download: "search-download",
+    search_downloader: "search-downloader",
+    search_errors: "search-errors",
+    search_install_url: "search-install-url",
+    search_jobs: "search-jobs",
+    search_plugins: "search-plugins",
+    search_proxy: "search-proxy",
+    search_proxy_defaults: "search-proxy-defaults",
+    search_python: "search-python",
+    search_requests: "search-requests",
+    search_results: "search-results",
+    search_stop: "search-stop",
+    search_store: "search-store",
+    search_update: "search-update",
+    search_update_failed: "search-update-failed",
     sync_categories_tags: "sync-categories-tags",
     sync_sessions: "sync-sessions",
     sync_states: "sync-states",

@@ -1,0 +1,26 @@
+{
+  "about": "Downloads torrents through a plugin.",
+  "settings": {"BitTorrent/Session/AddTorrentStopped": "true"},
+  "steps": [
+    {"do": "POST search/installPlugin", "form": {"sources": "{fixtures}/search/fixture.py|{fixtures}/search/other.py"}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST search/downloadTorrent", "note": "a magnet link, which needs no plugin", "form": {"torrentUrl": "magnet:?xt=urn:btih:2222222222222222222222222222222222222222&dn=direct", "pluginName": "nothing"}},
+    {"do": "GET torrents/info", "note": "added", "until": {"/0/name": "direct"}, "pick": ["name", "state"]},
+    {"do": "POST search/downloadTorrent", "note": "the search engine downloads it", "form": {"torrentUrl": "{world}/v1.torrent", "pluginName": "fixture"}},
+    {"do": "GET torrents/info", "note": "added", "query": {"sort": "name"}, "until": {"/1/hash": "{id:v1}"}, "pick": ["name", "hash"]},
+    {"do": "POST search/downloadTorrent", "note": "the plugin has a magnet link", "form": {"torrentUrl": "x/magnet", "pluginName": "other"}},
+    {"do": "GET torrents/info", "note": "added", "query": {"sort": "name"}, "until": {"/1/name": "from a plugin"}, "pick": ["name", "hash"]},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST search/downloadTorrent", "note": "with a capital letter", "form": {"torrentUrl": "Magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "pluginName": "nothing"}},
+    {"do": "GET log/main", "query": {"last_known_id": "{last}"}, "until": {"/0/type": 4}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST search/downloadTorrent", "note": "the plugin fails", "form": {"torrentUrl": "x/fail", "pluginName": "other"}},
+    {"do": "GET log/main", "query": {"last_known_id": "{last}"}, "until": {"/0/type": 4}},
+    {"do": "GET log/main", "capture": {"last": "/-1/id"}, "silent": true},
+    {"do": "POST search/downloadTorrent", "note": "one word is no answer", "form": {"torrentUrl": "x/one-word", "pluginName": "other"}},
+    {"do": "sleep 1000"},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}},
+    {"do": "POST search/downloadTorrent", "note": "a file that is not there", "form": {"torrentUrl": "x/no-file", "pluginName": "other"}},
+    {"do": "GET log/main", "note": "what the log says", "query": {"last_known_id": "{last}"}, "until": {"/-1/message": "Failed to add torrent. Source: \"/nowhere/a.torrent\". Reason: \"No such file or directory [generic:2]\""}}
+  ]
+}

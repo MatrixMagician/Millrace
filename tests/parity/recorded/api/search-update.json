@@ -1,0 +1,456 @@
+{
+  "steps": [
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/updatePlugins",
+      "note": "installs what is missing",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Plugin \"fixture\" is outdated, updating to version 2",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Updating 1 plugins",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Updating plugin fixture",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Search plugin has been updated. Plugin name: \"fixture\". Version: 2.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": true,
+          "fullName": "Fixture Search (from the index)",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "games",
+              "name": "Games"
+            }
+          ],
+          "url": "http://fixture.example/updates",
+          "version": "2"
+        },
+        {
+          "enabled": true,
+          "fullName": "Other & <Söhne>",
+          "name": "other",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            }
+          ],
+          "url": "http://other.example/?a=1&b=2",
+          "version": "3"
+        }
+      ]
+    },
+    {
+      "do": "POST search/uninstallPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST search/enablePlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": false,
+          "fullName": "Fixture Search",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "anime",
+              "name": "Anime"
+            },
+            {
+              "id": "books",
+              "name": "Books"
+            },
+            {
+              "id": "tv",
+              "name": "TV shows"
+            }
+          ],
+          "url": "http://fixture.example",
+          "version": "1.2"
+        },
+        {
+          "enabled": true,
+          "fullName": "Other & <Söhne>",
+          "name": "other",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            }
+          ],
+          "url": "http://other.example/?a=1&b=2",
+          "version": "3"
+        }
+      ]
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": false,
+          "fullName": "Fixture Search",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "anime",
+              "name": "Anime"
+            },
+            {
+              "id": "books",
+              "name": "Books"
+            },
+            {
+              "id": "tv",
+              "name": "TV shows"
+            }
+          ],
+          "url": "http://fixture.example",
+          "version": "1.2"
+        },
+        {
+          "enabled": true,
+          "fullName": "Other & <Söhne>",
+          "name": "other",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            }
+          ],
+          "url": "http://other.example/?a=1&b=2",
+          "version": "3"
+        }
+      ]
+    },
+    {
+      "do": "POST search/updatePlugins",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Plugin \"fixture\" is outdated, updating to version 2",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Updating 1 plugins",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Updating plugin fixture",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "Search plugin has been updated. Plugin name: \"fixture\". Version: 2.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "GET search/plugins",
+      "note": "the new version",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": false,
+          "fullName": "Fixture Search (from the index)",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "games",
+              "name": "Games"
+            }
+          ],
+          "url": "http://fixture.example/updates",
+          "version": "2"
+        },
+        {
+          "enabled": true,
+          "fullName": "Other & <Söhne>",
+          "name": "other",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            }
+          ],
+          "url": "http://other.example/?a=1&b=2",
+          "version": "3"
+        }
+      ]
+    },
+    {
+      "do": "POST app/shutdown",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST auth/login",
+      "status": 204,
+      "headers": {
+        "set-cookie": {
+          "expires": 3600,
+          "httponly": true,
+          "name": "QBT_SID_{web_port}",
+          "path": "/",
+          "samesite": "Lax",
+          "value": "<text>"
+        },
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "enabled": false,
+          "fullName": "Fixture Search (from the index)",
+          "name": "fixture",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            },
+            {
+              "id": "games",
+              "name": "Games"
+            }
+          ],
+          "url": "http://fixture.example/updates",
+          "version": "2"
+        },
+        {
+          "enabled": true,
+          "fullName": "Other & <Söhne>",
+          "name": "other",
+          "supportedCategories": [
+            {
+              "id": "all",
+              "name": "All categories"
+            }
+          ],
+          "url": "http://other.example/?a=1&b=2",
+          "version": "3"
+        }
+      ]
+    },
+    {
+      "do": "POST search/updatePlugins",
+      "note": "nothing is new",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "All plugins are already up to date.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    },
+    {
+      "do": "POST search/updatePlugins",
+      "note": "for the second time in this session",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "All plugins are already up to date.",
+          "timestamp": "<time>",
+          "type": 2
+        },
+        {
+          "id": "<integer>",
+          "message": "All plugins are already up to date.",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    }
+  ]
+}

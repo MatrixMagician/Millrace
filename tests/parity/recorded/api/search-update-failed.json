@@ -1,0 +1,39 @@
+{
+  "steps": [
+    {
+      "do": "GET search/plugins",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": []
+    },
+    {
+      "do": "POST search/updatePlugins",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET log/main",
+      "note": "what the log says",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Failed to check for plugin updates: Update server is temporarily unavailable. The connection to the proxy server was refused",
+          "timestamp": "<time>",
+          "type": 2
+        }
+      ]
+    }
+  ]
+}

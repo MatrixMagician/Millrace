@@ -1,0 +1,264 @@
+{
+  "steps": [
+    {
+      "do": "POST torrents/add",
+      "note": "no such plugin",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "`downloader` must be a valid search plugin"
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "no such plugin",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "downloader must be a valid search plugin"
+    },
+    {
+      "do": "POST search/installPlugin",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "neither a hash nor an address",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unable to parse 'x'"
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "it is there",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "comment": "v1",
+        "created_by": "mr-swarm",
+        "creation_date": 1798039873,
+        "hash": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+        "info": {
+          "files": [
+            {
+              "length": 1500000,
+              "path": "single.bin"
+            }
+          ],
+          "length": 1500000,
+          "name": "single.bin",
+          "piece_length": 65536,
+          "pieces_num": 23,
+          "private": false
+        },
+        "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
+        "infohash_v2": "",
+        "trackers": [
+          {
+            "tier": 0,
+            "url": "http://127.0.0.1:9/announce"
+          }
+        ],
+        "webseeds": []
+      }
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "the plugin has a magnet link",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "hash": "1111111111111111111111111111111111111111",
+        "infohash_v1": "1111111111111111111111111111111111111111",
+        "infohash_v2": ""
+      }
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "the plugin has no answer",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "GET log/main",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Reading downloaded torrent data failed. Data: \"\". Error: \"File open error. File: \"\". Error: \"No file name specified\"\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "a file that is not there",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "GET log/main",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Reading downloaded torrent data failed. Data: \"/nowhere/a.torrent\". Error: \"File open error. File: \"/nowhere/a.torrent\". Error: \"No such file or directory\"\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {}
+    },
+    {
+      "do": "GET log/main",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "id": "<integer>",
+          "message": "Parse torrent failed. URL: \"http://127.0.0.1:{world_port}/broken.torrent\". Error: \"expected value (list, dict, int or string) in bencoded string [bdecode:4]\".",
+          "timestamp": "<time>",
+          "type": 4
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
+      "note": "not a torrent",
+      "status": 415,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "'http://127.0.0.1:{world_port}/broken.torrent' is not a valid torrent file."
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "through a plugin",
+      "status": 202,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "2222222222222222222222222222222222222222"
+        ],
+        "failure_count": 0,
+        "pending_count": 1,
+        "success_count": 1
+      }
+    },
+    {
+      "do": "GET torrents/info",
+      "note": "added",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "hash": "2222222222222222222222222222222222222222",
+          "name": "named",
+          "tags": "a"
+        },
+        {
+          "hash": "9e10cb9aa6293f55a3cffd1934dc64a9b37904c0",
+          "name": "named",
+          "tags": "a"
+        }
+      ]
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "priorities need metadata",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "`filePriorities` may only be specified when metadata has already been fetched"
+    },
+    {
+      "do": "POST torrents/add",
+      "note": "from the metadata",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "added_torrent_ids": [
+          "82fedc2d5cde21e83894b38534a26d02d00dc323"
+        ],
+        "failure_count": 0,
+        "pending_count": 0,
+        "success_count": 1
+      }
+    }
+  ]
+}

@@ -35,7 +35,7 @@ mod watcher;
 pub use actor::{Core, CoreConfig, CoreError, CoreHandle, Identity};
 pub use categories::{Categories, DefaultPaths};
 pub use category::{CategoryOptions, DownloadPathOption};
-pub use content::FoundFiles;
+pub use content::{ExcludedNames, FoundFiles};
 pub use id::TorrentId;
 pub use log::{Log, LogKind, LogMessage, LoggedPeer};
 pub use params::{
@@ -51,5 +51,5 @@ pub use tag::Tag;
 pub use torrent::TorrentState;
 pub use torrent_creator::{CreatedFile, CreatorParams, CreatorTask, TorrentCreator};
 pub use tracker::{AnnounceStatus, TrackerEndpoint, TrackerState, TrackerStatus};
-pub use view::{Event, FileView, MAX_ETA, SessionView, TorrentView};
-pub use watcher::{WatchedFolderOptions, WatchedFolders};
+pub use view::{Event, FileView, FolderRename, MAX_ETA, SessionView, TorrentView, TrackerAnswer};
+pub use watcher::{WatchedFolderOptions, WatchedFolders, pretty_json};
