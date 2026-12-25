@@ -18,16 +18,17 @@ use mr_core::{SessionView, StatusFilter, TorrentFilter};
 use crate::context_menu::pop_up;
 use crate::favicons::site;
 use crate::icons;
+use crate::menus::section;
 use crate::sidebar_rows::{Key, Options, Row, Section};
 
 const SELECTED_STATUS: &str = "TransferListFilters/selectedFilterIndex";
 const INDENT: i32 = 16;
 /// Of every section, for the torrents that the list shows.
-const TORRENT_ENTRIES: [(&str, &str); 4] = [
-    ("Start torrents", "win.start-shown"),
-    ("Force start torrents", "win.force-start-shown"),
-    ("Stop torrents", "win.stop-shown"),
-    ("Remove torrents", "win.remove-shown"),
+const TORRENT_ENTRIES: [(&str, &str, &str); 4] = [
+    ("Start torrents", "win.start-shown", "torrent-start"),
+    ("Force start torrents", "win.force-start-shown", "torrent-start-forced"),
+    ("Stop torrents", "win.stop-shown", "torrent-stop"),
+    ("Remove torrents", "win.remove-shown", "list-remove"),
 ];
 
 #[derive(Clone)]
@@ -235,11 +236,7 @@ impl List {
     fn menu(&self) -> Menu {
         let menu = Menu::new();
         for entries in [&self.section.entries(&self.selected.borrow())[..], &TORRENT_ENTRIES] {
-            let section = Menu::new();
-            for (label, action) in entries {
-                section.append(Some(label), Some(action));
-            }
-            menu.append_section(None, &section);
+            menu.append_section(None, &section(entries));
         }
         menu
     }

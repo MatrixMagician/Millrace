@@ -9,9 +9,10 @@ use walkdir::WalkDir;
 
 use crate::upstream::repo_root;
 
-/// Upstream directories and files the build consumes. `src/lang` (38 MB) joins when `mr-i18n` needs it.
+/// Upstream directories and files the build consumes.
 const ASSETS: &[&str] = &[
     "src/icons",
+    "src/lang",
     "src/webui/www",
     "src/searchengine/nova3",
     "test/testdata",

@@ -2,23 +2,26 @@
 //! `mainwindow.cpp` and `uithememanager.cpp` about it.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
 use gtk4::prelude::*;
-use gtk4::{gdk_pixbuf, glib};
+use gtk4::{IconLookupFlags, IconTheme, TextDirection, gdk, gdk_pixbuf, gio, glib};
 use mr_config::SettingsStore;
 use mr_core::SessionStatus;
 use mr_desktop::{Picture, TrayEntry, TrayEvent, TrayIcon, TrayLook};
 use mr_net::friendly_unit;
 use tokio::runtime::Handle;
 
-use crate::{MainWindow, icons};
+use crate::{MainWindow, icons, menus};
 
 const ENABLED: &str = "Preferences/General/SystrayEnabled";
 const STYLE: &str = "Appearance/TrayIconStyle";
 /// In pixels. The desktop takes the one that suits it.
 const SIZES: [i32; 5] = [16, 22, 32, 48, 64];
+/// In pixels, as in the menus of the window.
+const MENU_ICON_SIZE: i32 = 16;
 /// How long the start of the program waits to hear whether there is a notification area.
 const FIRST_WAIT: Duration = Duration::from_secs(2);
 
@@ -30,6 +33,8 @@ pub struct Tray {
     /// The name of the icon that was drawn last.
     drawn: Cell<&'static str>,
     pictures: RefCell<Vec<Picture>>,
+    /// The icons of the menu by their names, as PNG.
+    menu_icons: RefCell<HashMap<&'static str, Vec<u8>>>,
 }
 
 impl Tray {
@@ -42,6 +47,7 @@ impl Tray {
             icon: RefCell::default(),
             drawn: Cell::default(),
             pictures: RefCell::default(),
+            menu_icons: RefCell::default(),
         };
         tray.update();
         if let Some(answer) = tray.icon.borrow().as_ref().map(TrayIcon::first_answer) {
@@ -90,31 +96,46 @@ impl Tray {
 
     fn entries(&self, status: &SessionStatus) -> Vec<TrayEntry> {
         let is_enabled = !self.main.is_locked();
-        let entry = |id, label: &str| TrayEntry::Action { id, label: label.to_owned(), is_enabled, is_checked: None };
+        let entry = |id, label: &str, icon| TrayEntry::Action {
+            id,
+            label: label.to_owned(),
+            is_enabled,
+            is_checked: None,
+            icon: self.menu_icon(icon),
+        };
         let limits = TrayEntry::Action {
             id: "alternative-limits",
             label: "Alternative Speed Limits".to_owned(),
             is_enabled,
             is_checked: Some(status.uses_alternative_limits),
+            icon: Vec::new(),
         };
         let session = if status.is_paused {
-            entry("resume-session", "R_esume Session")
+            entry("resume-session", "R_esume Session", "torrent-start")
         } else {
-            entry("pause-session", "Pau_se Session")
+            entry("pause-session", "Pau_se Session", "pause-session")
         };
         vec![
-            entry("toggle-visibility", if self.main.window.is_visible() { "Hide" } else { "Show" }),
+            entry("toggle-visibility", if self.main.window.is_visible() { "Hide" } else { "Show" }, ""),
             TrayEntry::Separator,
-            entry("open", "_Add Torrent File..."),
-            entry("open-links", "Add Torrent _Link..."),
+            entry("open", "_Add Torrent File...", "list-add"),
+            entry("open-links", "Add Torrent _Link...", "insert-link"),
             TrayEntry::Separator,
             limits,
-            entry("speed-limits", "Set Global Speed Limits..."),
+            entry("speed-limits", "Set Global Speed Limits...", "speedometer"),
             TrayEntry::Separator,
             session,
             TrayEntry::Separator,
-            entry("quit", "E_xit"),
+            entry("quit", "E_xit", "application-exit"),
         ]
+    }
+
+    /// Empty if `name` is, or if the user wants no icons in menus.
+    fn menu_icon(&self, name: &'static str) -> Vec<u8> {
+        if name.is_empty() || !menus::shows_icons() {
+            return Vec::new();
+        }
+        self.menu_icons.borrow_mut().entry(name).or_insert_with(|| draw_for_menu(name).unwrap_or_default()).clone()
     }
 }
 
@@ -160,6 +181,18 @@ fn draw(name: &str, size: i32) -> Option<Picture> {
     let rows = bytes.chunks(stride).take(height).flat_map(|row| row[..width * 4].as_chunks::<4>().0);
     let argb = rows.flat_map(|[red, green, blue, alpha]| [*alpha, *red, *green, *blue]).collect();
     Some(Picture { width: picture.width(), height: picture.height(), argb })
+}
+
+/// The icon that GTK would show, because the desktop draws this menu and does not know the icons of the program.
+fn draw_for_menu(name: &str) -> Option<Vec<u8>> {
+    let theme = IconTheme::for_display(&gdk::Display::default()?);
+    let (direction, flags) = (TextDirection::None, IconLookupFlags::empty());
+    let icon = theme.lookup_icon(&icons::name(name), &[], MENU_ICON_SIZE, 1, direction, flags);
+    let (data, _) = icon.file()?.load_bytes(gio::Cancellable::NONE).ok()?;
+    let data = gio::MemoryInputStream::from_bytes(&data);
+    let size = MENU_ICON_SIZE;
+    let icon = gdk_pixbuf::Pixbuf::from_stream_at_scale(&data, size, size, true, gio::Cancellable::NONE).ok()?;
+    icon.save_to_bufferv("png", &[]).ok()
 }
 
 #[cfg(test)]

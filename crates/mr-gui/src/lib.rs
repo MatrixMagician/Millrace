@@ -37,6 +37,7 @@ pub mod icons;
 mod log_tab;
 mod lua_plugins_dialog;
 mod main_window;
+mod menus;
 mod notices;
 mod number_field;
 mod option_fields;

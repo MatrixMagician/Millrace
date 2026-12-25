@@ -18,6 +18,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::columns::INFINITY;
 use crate::main_window::Command;
+use crate::menus::{append, append_submenu};
 use crate::number_field::name_least;
 use crate::row_table::RowTable;
 use crate::search_results::{Column, ResultFilter, ResultRow, size_in_bytes};
@@ -452,13 +453,13 @@ fn describe_problems(without: &[String], local: &[String]) -> Option<String> {
 
 fn menu() -> Menu {
     let (menu, first, last, copy) = (Menu::new(), Menu::new(), Menu::new(), Menu::new());
-    first.append(Some("Open download window"), Some("table.open-download"));
-    first.append(Some("Download"), Some("table.skip-dialog"));
-    last.append(Some("Open description page"), Some("table.open-page"));
-    copy.append(Some("Name"), Some("table.copy-name"));
-    copy.append(Some("Download link"), Some("table.copy-link"));
-    copy.append(Some("Description page URL"), Some("table.copy-page"));
-    last.append_submenu(Some("Copy"), &copy);
+    append(&first, "Open download window", "table.open-download", "download");
+    append(&first, "Download", "table.skip-dialog", "downloading");
+    append(&last, "Open description page", "table.open-page", "application-url");
+    append(&copy, "Name", "table.copy-name", "name");
+    append(&copy, "Download link", "table.copy-link", "insert-link");
+    append(&copy, "Description page URL", "table.copy-page", "application-url");
+    append_submenu(&last, "Copy", "edit-copy", &copy);
     menu.append_section(None, &first);
     menu.append_section(None, &last);
     menu

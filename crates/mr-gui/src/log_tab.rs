@@ -16,6 +16,7 @@ use crate::columns::date;
 use crate::context_menu::pop_up;
 use crate::icons::titled;
 use crate::main_window::shortcuts;
+use crate::menus::append;
 use crate::row_style::follow_darkness;
 
 /// As many as the log itself keeps.
@@ -173,9 +174,9 @@ impl Lines {
     fn menu(&self) -> Menu {
         let menu = Menu::new();
         if self.list.model().is_some_and(|model| !model.selection().is_empty()) {
-            menu.append(Some("Copy"), Some("log.copy"));
+            append(&menu, "Copy", "log.copy", "edit-copy");
         }
-        menu.append(Some("Clear"), Some("log.clear"));
+        append(&menu, "Clear", "log.clear", "edit-clear");
         menu
     }
 }

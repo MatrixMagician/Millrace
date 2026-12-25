@@ -34,6 +34,7 @@ use crate::drops::accept_drops;
 use crate::icons::titled;
 use crate::log_tab::LogTab;
 use crate::lua_plugins_dialog::{PluginEngine, manage_plugins};
+use crate::menus::append_submenu;
 use crate::options_dialog::{Links, OptionsEngine, Target, open_options};
 use crate::properties::{Answer, Properties, Question, TABS};
 use crate::rss_engine::RssEngine;
@@ -49,7 +50,7 @@ use crate::torrent_actions::{self, Edit};
 use crate::torrent_menu::torrent_menu;
 use crate::torrent_offer::Offer;
 use crate::visibility::Visibility;
-use crate::{FILTER_COLUMNS, Sidebar, StatusBar, TextFilter, TransferList, icons};
+use crate::{FILTER_COLUMNS, Sidebar, StatusBar, TextFilter, TransferList, icons, menus};
 
 const TITLE: &str = concat!("Millrace ", env!("CARGO_PKG_VERSION"));
 const SIDEBAR_WIDTH: &str = "GUI/MainWindow/FiltersSidebarWidth";
@@ -240,7 +241,10 @@ impl MainWindow {
         // The filter is for the list of torrents, which is always the first tab.
         tabs.connect_switch_page(move |_, _, tab| filter.set_visible(tab == 0));
         let column = gtk4::Box::new(Orientation::Vertical, 0);
-        column.append(&PopoverMenuBar::from_model(Some(&menus(&plugin_menu, &lock_menu))));
+        menus::read_option(&settings);
+        let menu_bar = PopoverMenuBar::from_model(Some(&menu_bar(&plugin_menu, &lock_menu)));
+        menus::show_icons(&menu_bar);
+        column.append(&menu_bar);
         column.append(&toolbar);
         column.append(&tabs);
         column.append(&status_bar.widget);
@@ -372,7 +376,7 @@ impl MainWindow {
             let choices = Menu::new();
             choices.append(Some("_Set Password"), Some("win.set-lock-password"));
             choices.append(Some("_Clear Password"), Some("win.clear-lock-password"));
-            inner.lock_menu.append_submenu(Some("L_ock Millrace"), &choices);
+            append_submenu(&inner.lock_menu, "L_ock Millrace", "object-locked", &choices);
         }
     }
 
@@ -1016,13 +1020,13 @@ fn button(action: &str, icon: &str, text: &str, tooltip: &str) -> Button {
 }
 
 /// `plugins` holds those that the user can run.
-fn menus(plugins: &Menu, lock: &Menu) -> Menu {
-    let menu = |sections: &[&[(&str, &str)]]| {
+fn menu_bar(plugins: &Menu, lock: &Menu) -> Menu {
+    let menu = |sections: &[&[(&str, &str, &str)]]| {
         let menu = Menu::new();
         for entries in sections {
             let section = Menu::new();
-            for (label, action) in *entries {
-                let item = MenuItem::new(Some(label), Some(&format!("win.{action}")));
+            for (label, action, icon) in *entries {
+                let item = menus::entry(label, &format!("win.{action}"), icon);
                 // Of pausing and resuming, only the one that is possible shows.
                 item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
                 section.append_item(&item);
@@ -1032,36 +1036,38 @@ fn menus(plugins: &Menu, lock: &Menu) -> Menu {
         menu
     };
     let bar = Menu::new();
-    let file =
-        menu(&[&[("_Add Torrent File...", "open"), ("Add Torrent _Link...", "open-links")], &[("E_xit", "quit")]]);
+    let file = menu(&[
+        &[("_Add Torrent File...", "open", "list-add"), ("Add Torrent _Link...", "open-links", "insert-link")],
+        &[("E_xit", "quit", "application-exit")],
+    ]);
     bar.append_submenu(Some("_File"), &file);
     let edit = menu(&[
-        &[("Sta_rt", "start"), ("Sto_p", "stop")],
+        &[("Sta_rt", "start", "torrent-start"), ("Sto_p", "stop", "torrent-stop")],
         &[
-            ("_Remove", "remove"),
-            ("Top of Queue", "queue-top"),
-            ("Move Up Queue", "queue-up"),
-            ("Move Down Queue", "queue-down"),
-            ("Bottom of Queue", "queue-bottom"),
+            ("_Remove", "remove", "list-remove"),
+            ("Top of Queue", "queue-top", "go-top"),
+            ("Move Up Queue", "queue-up", "go-up"),
+            ("Move Down Queue", "queue-down", "go-down"),
+            ("Bottom of Queue", "queue-bottom", "go-bottom"),
         ],
-        &[("Pau_se Session", "pause-session"), ("R_esume Session", "resume-session")],
+        &[("Pau_se Session", "pause-session", "pause-session"), ("R_esume Session", "resume-session", "torrent-start")],
     ]);
     bar.append_submenu(Some("_Edit"), &edit);
     let view = menu(&[&[
-        ("_Top Toolbar", TOOLBAR.0),
-        ("Status _Bar", STATUS_BAR.0),
-        ("Filters Sidebar", SIDEBAR.0),
-        ("S_peed in Title Bar", SPEED_IN_TITLE.0),
+        ("_Top Toolbar", TOOLBAR.0, ""),
+        ("Status _Bar", STATUS_BAR.0, ""),
+        ("Filters Sidebar", SIDEBAR.0, ""),
+        ("S_peed in Title Bar", SPEED_IN_TITLE.0, ""),
     ]]);
-    let (log, kinds) = (menu(&[&[("Show", LOG.0)]]), Menu::new());
+    let (log, kinds) = (menu(&[&[("Show", LOG.0, "")]]), Menu::new());
     for (title, name, _) in KINDS {
         kinds.append(Some(title), Some(&format!("win.{name}")));
     }
     log.append_section(None, &kinds);
-    let tabs = menu(&[&[("Search _Engine", SEARCH.0), ("_RSS Reader", RSS.0)]]);
-    tabs.append_submenu(Some("_Log"), &log);
+    let tabs = menu(&[&[("Search _Engine", SEARCH.0, ""), ("_RSS Reader", RSS.0, "")]]);
+    append_submenu(&tabs, "_Log", "help-contents", &log);
     view.append_section(None, &tabs);
-    view.append_section(None, &menu(&[&[("_Statistics", "statistics")]]));
+    view.append_section(None, &menu(&[&[("_Statistics", "statistics", "view-statistics")]]));
     view.append_section(None, lock);
     bar.append_submenu(Some("_View"), &view);
     let (tools, when_done) = (Menu::new(), Menu::new());
@@ -1069,16 +1075,21 @@ fn menus(plugins: &Menu, lock: &Menu) -> Menu {
         when_done.append(Some(title), Some(&format!("win.{WHEN_DONE}::{choice}")));
     }
     let done = Menu::new();
-    done.append_submenu(Some("On Downloads _Done"), &when_done);
-    tools.append_section(None, &menu(&[&[("Torrent _Creator", "create-torrent")]]));
-    tools.append_section(None, &menu(&[&[("Manage Cookies...", "cookies"), ("Preferences", "options")]]));
+    append_submenu(&done, "On Downloads _Done", "task-complete", &when_done);
+    tools.append_section(None, &menu(&[&[("Torrent _Creator", "create-torrent", "torrent-creator")]]));
+    tools.append_section(
+        None,
+        &menu(&[&[("Manage Cookies...", "cookies", "browser-cookies"), ("Preferences", "options", "configure")]]),
+    );
     tools.append_section(None, &done);
     bar.append_submenu(Some("_Tools"), &tools);
-    let lua = menu(&[&[("Manage Plugins...", "plugins")]]);
+    let lua = menu(&[&[("Manage Plugins...", "plugins", "plugins")]]);
     lua.append_section(None, plugins);
     bar.append_submenu(Some("_Plugins"), &lua);
-    let help =
-        menu(&[&[("_Documentation", "documentation")], &[("Do_nate to qBittorrent", "donate"), ("_About", "about")]]);
+    let help = menu(&[
+        &[("_Documentation", "documentation", "help-contents")],
+        &[("Do_nate to qBittorrent", "donate", "wallet-open"), ("_About", "about", "help-about")],
+    ]);
     bar.append_submenu(Some("_Help"), &help);
     bar
 }

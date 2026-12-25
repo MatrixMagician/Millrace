@@ -181,6 +181,8 @@ struct Icon {
     name: String,
 }
 
+/// The width and the height of a picture.
+type Size = (u32, u32);
 /// An entry of a menu: the number, the properties and the entries below it.
 type Entry = (i32, HashMap<String, OwnedVariant>, Vec<OwnedVariant>);
 
@@ -201,19 +203,33 @@ impl Icon {
         value.try_into().map_err(|_| anyhow::anyhow!("another type of {name}"))
     }
 
-    /// The number, the label, whether it is enabled and whether it is checked. A separator has no label.
-    fn entries(&self) -> Result<Vec<(i32, String, bool, bool)>> {
+    fn layout(&self) -> Result<Vec<Entry>> {
         let arguments = (0_i32, -1_i32, Vec::<String>::new());
         let (_, (_, _, entries)): (u32, Entry) =
             self.call("/MenuBar", "com.canonical.dbusmenu", "GetLayout", &arguments)?;
-        let entry = |entry: OwnedVariant| -> Result<_> {
-            let (id, mut properties, _) = Entry::try_from(entry)?;
+        entries.into_iter().map(|entry| Ok(Entry::try_from(entry)?)).collect()
+    }
+
+    /// The labels with the width and the height of the icon beside them. Separators are left out.
+    fn menu_icons(&self) -> Result<Vec<(String, Option<Size>)>> {
+        let mut icons = Vec::new();
+        for (_, mut properties, _) in self.layout()? {
+            let Some(label) = properties.remove("label") else { continue };
+            let data = properties.remove("icon-data").map(Vec::<u8>::try_from).transpose()?;
+            icons.push((String::try_from(label)?, data.map(|data| png_size(&data)).transpose()?));
+        }
+        Ok(icons)
+    }
+
+    /// The number, the label, whether it is enabled and whether it is checked. A separator has no label.
+    fn entries(&self) -> Result<Vec<(i32, String, bool, bool)>> {
+        let entry = |(id, mut properties, _): Entry| -> Result<_> {
             let label = properties.remove("label").map(String::try_from).transpose()?.unwrap_or_default();
             let is_enabled = properties.remove("enabled").map(bool::try_from).transpose()?.unwrap_or(true);
             let state = properties.remove("toggle-state").map(i32::try_from).transpose()?.unwrap_or(0);
             Ok((id, label, is_enabled, state == 1))
         };
-        entries.into_iter().map(entry).collect()
+        self.layout()?.into_iter().map(entry).collect()
     }
 
     fn labels(&self) -> Result<Vec<String>> {
@@ -246,6 +262,13 @@ impl Icon {
     fn wait_for_first(&self, label: &str) -> Result<()> {
         self.wait_for(label, |entries| entries.first().is_some_and(|(_, first, ..)| first == label))
     }
+}
+
+fn png_size(data: &[u8]) -> Result<Size> {
+    ensure!(data.starts_with(b"\x89PNG\r\n\x1a\n"), "not a PNG picture");
+    let number =
+        |at: usize| Ok::<_, anyhow::Error>(u32::from_be_bytes(data.get(at..at + 4).context("cut off")?.try_into()?));
+    Ok((number(16)?, number(20)?))
 }
 
 /// Starts the program on this bus, and waits for its icon if it has one.
@@ -353,4 +376,65 @@ fn an_icon_in_the_notification_area_controls_the_program() -> Result<()> {
     kill(Pid::from_raw(program.0.id().try_into()?), Signal::SIGTERM)?;
     ensure!(program.0.wait()?.success());
     Ok(())
+}
+
+#[test]
+fn the_menu_of_the_icon_has_icons_too() -> Result<()> {
+    let rig = Rig::new()?;
+    let session = Bus::start(&rig, "session")?;
+    let runtime = tokio::runtime::Runtime::new()?;
+    runtime.block_on(session.serve(&["org.kde.StatusNotifierWatcher"]))?;
+    let stop = |mut program: Running| -> Result<()> {
+        kill(Pid::from_raw(program.0.id().try_into()?), Signal::SIGTERM)?;
+        ensure!(program.0.wait()?.success());
+        Ok(())
+    };
+    let expect = |icon: &Icon, session: &str, heights: [Option<u32>; 5]| -> Result<()> {
+        let [open, link, limits, pause, exit] = heights.map(|height| height.map(|height| (16, height)));
+        let expected = [
+            ("Hide", None),
+            ("_Add Torrent File...", open),
+            ("Add Torrent _Link...", link),
+            ("Alternative Speed Limits", None),
+            ("Set Global Speed Limits...", limits),
+            (session, pause),
+            ("E_xit", exit),
+        ];
+        let shown = icon.menu_icons()?;
+        ensure!(shown.iter().map(|(label, size)| (label.as_str(), *size)).eq(expected), "{shown:?}");
+        Ok(())
+    };
+
+    let (program, icon) = start_with_icon(&rig, &session, &[])?;
+    icon.wait_for_first("Hide")?;
+    expect(&icon, "Pau_se Session", [Some(16); 5])?;
+    stop(program)?;
+
+    // Each icon of this theme has a height of its own, which tells them apart.
+    let theme = rig.path("config/themes/default/icons/light");
+    fs::create_dir_all(&theme)?;
+    let names = ["list-add", "insert-link", "speedometer", "pause-session", "application-exit", "torrent-start"];
+    for (name, height) in names.into_iter().zip(5..) {
+        let picture = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"{height}\"><path d=\"M0 0h16v{height}H0z\"/></svg>"
+        );
+        fs::write(theme.join(format!("{name}.svg")), picture)?;
+    }
+    let (program, icon) = start_with_icon(&rig, &session, &[])?;
+    icon.wait_for_first("Hide")?;
+    expect(&icon, "Pau_se Session", [5, 6, 7, 8, 9].map(Some))?;
+    icon.choose("Pau_se Session")?;
+    icon.wait_for("a paused session", |entries| entries.iter().any(|(_, label, ..)| label == "R_esume Session"))?;
+    expect(&icon, "R_esume Session", [5, 6, 7, 10, 9].map(Some))?;
+    icon.choose("R_esume Session")?;
+    icon.wait_for("a running session", |entries| entries.iter().any(|(_, label, ..)| label == "Pau_se Session"))?;
+    stop(program)?;
+
+    let settings = rig.path("config/millrace.conf");
+    let saved = fs::read_to_string(&settings)?;
+    fs::write(&settings, format!("{saved}\n[Preferences]\nAdvanced\\EnableIconsInMenus=false\n"))?;
+    let (program, icon) = start_with_icon(&rig, &session, &[])?;
+    icon.wait_for_first("Hide")?;
+    expect(&icon, "Pau_se Session", [None; 5])?;
+    stop(program)
 }

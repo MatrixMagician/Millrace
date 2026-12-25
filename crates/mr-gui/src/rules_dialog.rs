@@ -27,6 +27,7 @@ use crate::context_menu::{pop_up, select_in_list};
 use crate::dialogs::{ask_for_text, new_dialog};
 use crate::icons;
 use crate::main_window::shortcuts;
+use crate::menus::section;
 use crate::number_field::name_least;
 use crate::row_table::{Row, RowTable};
 use crate::rss_engine::RssEngine;
@@ -762,26 +763,22 @@ fn file_chooser(title: &str) -> FileDialog {
 
 /// Ported from `AutomatedRssDownloader::displayRulesListMenu`.
 fn rule_menu(selected: usize) -> Menu {
-    let sections: &[&[(&str, &str)]] = match selected {
-        0 => &[&[("Add new rule...", "new")]],
+    let sections: &[&[(&str, &str, &str)]] = match selected {
+        0 => &[&[("Add new rule...", "rules.new", "list-add")]],
         1 => &[
-            &[("Add new rule...", "new"), ("Delete rule", "delete")],
-            &[("Rename rule...", "rename")],
-            &[("Clone rule...", "clone")],
-            &[("Clear downloaded episodes...", "forget")],
+            &[("Add new rule...", "rules.new", "list-add"), ("Delete rule", "rules.delete", "edit-clear")],
+            &[("Rename rule...", "rules.rename", "edit-rename")],
+            &[("Clone rule...", "rules.clone", "edit-copy")],
+            &[("Clear downloaded episodes...", "rules.forget", "edit-clear")],
         ],
         _ => &[
-            &[("Add new rule...", "new"), ("Delete selected rules", "delete")],
-            &[("Clear downloaded episodes...", "forget")],
+            &[("Add new rule...", "rules.new", "list-add"), ("Delete selected rules", "rules.delete", "edit-clear")],
+            &[("Clear downloaded episodes...", "rules.forget", "edit-clear")],
         ],
     };
     let menu = Menu::new();
     for entries in sections {
-        let section = Menu::new();
-        for (title, action) in *entries {
-            section.append(Some(title), Some(&format!("rules.{action}")));
-        }
-        menu.append_section(None, &section);
+        menu.append_section(None, &section(entries));
     }
     menu
 }

@@ -12,13 +12,13 @@ workspace = true
 [dependencies]
 arc-swap = "1"
 base64 = "0.22"
-flate2 = "1"
 httpdate = "1"
 hyper = { version = "1.13", features = ["http1", "server"] }
 mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }
 mr-engine = { path = "../mr-engine" }
 mr-http = { path = "../mr-http" }
+mr-linguist = { path = "../mr-linguist" }
 mr-net = { path = "../mr-net" }
 mr-rss = { path = "../mr-rss" }
 mr-search = { path = "../mr-search" }
@@ -37,11 +37,11 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["ring",
 
 [build-dependencies]
 anyhow = "1"
-flate2 = "1"
-quick-xml = "0.43"
+mr-linguist = { path = "../mr-linguist" }
 
 [dev-dependencies]
 anyhow = "1"
+flate2 = "1"
 mr-swarm = { path = "../mr-swarm" }
 serde = { version = "1", features = ["derive"] }
 tempfile = "3"

@@ -41,6 +41,8 @@ mod appearance;
 mod crash;
 #[path = "widgets/dialogs.rs"]
 mod dialogs;
+#[path = "widgets/menu_icons.rs"]
+mod menu_icons;
 #[path = "widgets/search_and_panel.rs"]
 mod search_and_panel;
 #[path = "widgets/visibility.rs"]
@@ -124,7 +126,7 @@ fn wait_for_link(link: &str) -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 54] = [
+    let tests: [(&str, Test); 58] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -173,6 +175,10 @@ fn run_tests() -> Outcome {
         ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
         ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
         ("the_crash_dialog_shows_the_report", crash::the_crash_dialog_shows_the_report),
+        ("the_menu_bar_shows_icons", menu_icons::the_menu_bar_shows_icons),
+        ("the_torrent_menu_shows_icons", menu_icons::the_torrent_menu_shows_icons),
+        ("the_sidebar_menu_shows_icons", menu_icons::the_sidebar_menu_shows_icons),
+        ("the_icons_can_be_turned_off", menu_icons::the_icons_can_be_turned_off),
         ("the_window_hides_in_the_notification_area", visibility::the_window_hides_in_the_notification_area),
         ("the_window_can_be_locked", visibility::the_window_can_be_locked),
         ("the_color_scheme_follows_its_setting", appearance::the_color_scheme_follows_its_setting),

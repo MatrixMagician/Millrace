@@ -17,6 +17,7 @@ use tokio::sync::broadcast::error::RecvError;
 use crate::compare::ignoring_case;
 use crate::dialogs::{ask_for_text, new_dialog};
 use crate::drops::accept_drops;
+use crate::menus::append;
 use crate::row_table::{Row, RowTable};
 use crate::saved_size::keep_size;
 use crate::search_page::SearchEngine;
@@ -297,7 +298,7 @@ impl Dialog {
             if let Some(plugin) = selected.first() {
                 enabled.set_state(&plugin.is_enabled.to_variant());
                 first.append(Some("Enabled"), Some("plugin.enabled"));
-                last.append(Some("Uninstall"), Some("table.uninstall"));
+                append(&last, "Uninstall", "table.uninstall", "list-remove");
             }
             menu.append_section(None, &first);
             menu.append_section(None, &last);

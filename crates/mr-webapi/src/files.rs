@@ -10,8 +10,9 @@ use std::time::SystemTime;
 use hyper::body::Bytes;
 use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_http::{describe, mime};
+use mr_linguist::Catalogue;
 
-use crate::translation::{Catalogue, language_options, translate};
+use crate::translation::{language_options, load, translate};
 
 mod embedded {
     include!(concat!(env!("OUT_DIR"), "/www.rs"));
@@ -62,7 +63,7 @@ pub struct Files {
 
 impl Files {
     pub fn new(root: Root, locale: String, cache_id: String) -> Self {
-        let catalogue = Catalogue::load(&root, &locale);
+        let catalogue = load(&root, &locale);
         Self { root, locale, catalogue, cache_id, translated: Mutex::default() }
     }
 

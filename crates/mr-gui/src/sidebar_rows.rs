@@ -66,27 +66,27 @@ impl Section {
         }
     }
 
-    /// The entries of the context menu above those for the torrents, with their actions.
-    pub fn entries(self, selected: &Key) -> Vec<(&'static str, &'static str)> {
+    /// The entries of the context menu above those for the torrents, with their actions and icons.
+    pub fn entries(self, selected: &Key) -> Vec<(&'static str, &'static str, &'static str)> {
         let has_name = selected.name().is_some();
-        let entries: &[(&str, &str, bool)] = match self {
+        let entries: &[(&str, &str, &str, bool)] = match self {
             Self::Status | Self::TrackerStatus => &[],
             Self::Categories => &[
-                ("Add category...", "win.add-category", false),
-                ("Add subcategory...", "win.add-subcategory", true),
-                ("Edit category...", "win.edit-category", true),
-                ("Remove category", "win.remove-category", true),
-                ("Remove unused categories", "win.remove-unused-categories", false),
+                ("Add category...", "win.add-category", "list-add", false),
+                ("Add subcategory...", "win.add-subcategory", "list-add", true),
+                ("Edit category...", "win.edit-category", "edit-rename", true),
+                ("Remove category", "win.remove-category", "edit-clear", true),
+                ("Remove unused categories", "win.remove-unused-categories", "edit-clear", false),
             ],
             Self::Tags => &[
-                ("Add tag...", "win.add-tag", false),
-                ("Remove tag", "win.remove-tag", true),
-                ("Remove unused tags", "win.remove-unused-tags", false),
+                ("Add tag...", "win.add-tag", "list-add", false),
+                ("Remove tag", "win.remove-tag", "edit-clear", true),
+                ("Remove unused tags", "win.remove-unused-tags", "edit-clear", false),
             ],
-            Self::Trackers => &[("Remove tracker", "win.remove-tracker", true)],
+            Self::Trackers => &[("Remove tracker", "win.remove-tracker", "edit-clear", true)],
         };
-        let is_shown = |(_, _, needs_name): &&(&str, &str, bool)| has_name || !needs_name;
-        entries.iter().filter(is_shown).map(|(label, action, _)| (*label, *action)).collect()
+        let is_shown = |(.., needs_name): &&(&str, &str, &str, bool)| has_name || !needs_name;
+        entries.iter().filter(is_shown).map(|(label, action, icon, _)| (*label, *action, *icon)).collect()
     }
 
     /// The first row, which accepts any torrent.
@@ -381,7 +381,7 @@ mod tests {
     #[test]
     fn only_named_rows_can_be_removed() {
         let labels = |section: Section, key: Key| -> Vec<&str> {
-            section.entries(&key).into_iter().map(|(label, _)| label).collect()
+            section.entries(&key).into_iter().map(|(label, ..)| label).collect()
         };
         let tag = |name: &str| Key::Tag(Some(name.to_owned()));
         assert_eq!(labels(Section::Tags, tag("a")), ["Add tag...", "Remove tag", "Remove unused tags"]);
