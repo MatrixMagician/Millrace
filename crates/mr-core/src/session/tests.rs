@@ -12,7 +12,7 @@ use tokio::sync::oneshot::error::TryRecvError;
 use super::{Job, JobResult};
 use crate::testing::{Rig, magnet_params, take};
 use crate::view::Event;
-use crate::{AddOptions, ContentLayout, StopCondition, TrackerState};
+use crate::{AddOptions, CategoryOptions, ContentLayout, StopCondition, Tag, TrackerState};
 
 const A: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000a&tr=http://a/";
 const B: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000b&tr=http://a/";
@@ -567,4 +567,65 @@ fn the_port_of_the_embedded_tracker_is_forwarded_while_it_runs() {
     let moved = ["delete_port_mapping 9000", "add_port_mapping Tcp 9001"].map(str::to_owned).to_vec();
     assert_eq!(apply(&mut rig, 9001, true, true), (Some(9001), moved));
     assert_eq!(apply(&mut rig, 9001, true, false), (None, vec!["delete_port_mapping 9001".to_owned()]));
+}
+
+#[test]
+fn changes_to_categories_and_tags_say_which() {
+    type Change<'a> = &'a dyn Fn(&mut crate::Session) -> bool;
+    let mut rig = Rig::new();
+    let mut change = |change: Change| {
+        rig.session.events.clear();
+        let is_done = change(&mut rig.session);
+        let name = |event: &Event| match event {
+            Event::CategoryAdded(name) => format!("+{name}"),
+            Event::CategoryRemoved(name) => format!("-{name}"),
+            Event::CategoryOptionsChanged(name) => format!("={name}"),
+            Event::TagAdded(tag) => format!("#{}", tag.as_str()),
+            other => panic!("{other:?}"),
+        };
+        (is_done, rig.session.events.iter().map(name).collect::<Vec<_>>().join(" "))
+    };
+    let is = |is_done: bool, names: &str| (is_done, names.to_owned());
+    // A parent that is missing comes first.
+    let add: Change = &|session| session.add_category("a/b", CategoryOptions::default());
+    assert_eq!(change(add), is(true, "+a +a/b"));
+    assert_eq!(change(add), is(false, ""));
+    let options = CategoryOptions { save_path: "/a".into(), ..CategoryOptions::default() };
+    let edit: Change = &|session| session.edit_category("a", options.clone());
+    assert_eq!(change(edit), is(true, "=a"));
+    // The same options again are no change.
+    assert_eq!(change(edit), is(true, ""));
+    assert_eq!(change(&|session| session.remove_category("a")), is(true, "-a -a/b"));
+    let tag: Change = &|session| session.create_tag(&Tag::new("x").unwrap());
+    assert_eq!(change(tag), is(true, "#x"));
+    assert_eq!(change(tag), is(false, ""));
+}
+
+#[test]
+fn a_torrent_that_the_engine_refuses_is_announced() {
+    let mut rig = Rig::new();
+    rig.session.add_torrent(magnet_params(A), &AddOptions::default()).unwrap();
+    rig.session.events.clear();
+    let key = *rig.session.pending_adds.keys().next().unwrap();
+    let result = Err(AddFailure::Error(ErrorInfo { value: 1, ..ErrorInfo::default() }));
+    rig.session.handle_alert(mr_engine::Alert { message: "no".to_owned(), body: AlertBody::Added { key, result } });
+    let [Event::AddTorrentFailed { hashes, reason }] = &rig.session.events[..] else {
+        panic!("{:?}", rig.session.events)
+    };
+    assert_eq!((*hashes, reason.as_str()), (magnet_params(A).info().info_hashes, "no"));
+}
+
+#[test]
+fn a_file_error_is_announced_with_its_torrent() {
+    let mut rig = Rig::new();
+    let key = rig.add(A);
+    rig.view();
+    rig.session.events.clear();
+    let event = TorrentEvent::FileError { path: "/f".to_owned(), error: ErrorInfo::default() };
+    let body = AlertBody::Torrent { key: Some(key), event };
+    rig.session.handle_alert(mr_engine::Alert { message: "disk full".to_owned(), body });
+    let [Event::TorrentIoError { torrent, message }] = &rig.session.events[..] else {
+        panic!("{:?}", rig.session.events)
+    };
+    assert_eq!((torrent.hashes, message.as_str()), (magnet_params(A).info().info_hashes, "disk full"));
 }

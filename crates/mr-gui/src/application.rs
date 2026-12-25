@@ -21,6 +21,7 @@ use crate::add_manager::AddManager;
 use crate::after_download::{Quit, follow_downloads};
 use crate::appearance::{apply_color_scheme, apply_theme};
 use crate::favicons::{Favicons, Fetched};
+use crate::loading_dialog::show_loading;
 use crate::lua_plugins_dialog::PluginEngine;
 use crate::notices::Notices;
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
@@ -61,6 +62,8 @@ pub struct Engines {
 
 /// Connects to the display.
 pub fn open() -> Result<(), glib::Error> {
+    // The desktop finds the entry of a window by this name.
+    glib::set_prgname(Some(mr_desktop::ID));
     gtk4::init().map_err(|error| glib::Error::new(glib::FileError::Failed, &error.message))?;
     let display = gdk::Display::default();
     display.map_or(Ok(()), |display| icons::install(&display))
@@ -184,7 +187,13 @@ pub fn run(
     if shows_splash {
         splash::show(&main.window);
     }
-    let parent = main.window.clone().upcast();
+    let parent: Window = main.window.clone().upcast();
+    let (restoring, stop) = (core.clone(), Rc::clone(&exit));
+    let progress = move || {
+        let view = restoring.view();
+        (!view.is_restored).then_some(view.restore_progress)
+    };
+    let loading = glib::spawn_future_local(show_loading(parent.clone(), progress, move || stop(None)));
     let finishing = follow_downloads(core.clone(), own_settings, Rc::clone(&adding), parent, notices, exit);
     let finishing = glib::spawn_future_local(finishing);
     let clicked = main.clone();
@@ -232,6 +241,7 @@ pub fn run(
             }
         }
     });
+    loading.abort();
     finishing.abort();
     answering.abort();
     logging.abort();
