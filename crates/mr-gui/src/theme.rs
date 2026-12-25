@@ -103,24 +103,29 @@ impl Theme {
         (Self { own, custom }, warnings)
     }
 
-    /// Nothing if the desktop decides. The names that start with `Palette.` only have a color in the user's file.
-    pub fn color(&self, id: &str, mode: Mode) -> Option<RGBA> {
+    /// Nothing for a color that is as the program has it. The names that start with `Palette.` only have a color in the
+    /// theme from a file.
+    pub fn changed_color(&self, id: &str, mode: Mode) -> Option<RGBA> {
         let custom = self.custom.as_ref().and_then(|theme| {
             let dark = theme.dark.get(id).filter(|_| mode == Mode::Dark);
             dark.or_else(|| theme.light.get(id)).copied()
         });
-        custom.or_else(|| self.own_color(id, mode))
+        custom.or_else(|| self.own_change(id, mode))
     }
 
     /// The color without the theme from a file, as the dialog shows it.
     pub fn own_color(&self, id: &str, mode: Mode) -> Option<RGBA> {
+        self.own_change(id, mode).or_else(|| default_color(id, mode))
+    }
+
+    fn own_change(&self, id: &str, mode: Mode) -> Option<RGBA> {
         // Only known names count here, and none of the palette.
-        let (_, default) = COLORS.iter().find(|(name, _)| *name == id)?;
-        let (own, default) = match mode {
-            Mode::Light => (&self.own.light, default.map(|(light, _)| light)),
-            Mode::Dark => (&self.own.dark, default.map(|(_, dark)| dark)),
+        COLORS.iter().find(|(name, _)| *name == id)?;
+        let own = match mode {
+            Mode::Light => &self.own.light,
+            Mode::Dark => &self.own.dark,
         };
-        own.get(id).copied().or_else(|| parse_color(default?))
+        own.get(id).copied()
     }
 
     /// The file that takes the place of an icon of the program.
@@ -142,6 +147,12 @@ impl Theme {
     pub fn style_sheet(&self) -> Option<Utf8PathBuf> {
         self.custom.as_ref().map(|theme| theme.folder.join(STYLE_SHEET)).filter(|path| path.is_file())
     }
+}
+
+/// Nothing if the desktop decides.
+pub fn default_color(id: &str, mode: Mode) -> Option<RGBA> {
+    let (light, dark) = COLORS.iter().find(|(name, _)| *name == id)?.1?;
+    parse_color(if mode == Mode::Light { light } else { dark })
 }
 
 /// Where the changes of the user are.
@@ -215,7 +226,11 @@ mod tests {
     use gtk4::gdk::RGBA;
     use mr_config::{Utf8Path, Utf8PathBuf};
 
-    use super::{COLORS, Mode, Theme, parse_color};
+    use super::{COLORS, Mode, Theme, default_color, parse_color};
+
+    fn color(theme: &Theme, id: &str, mode: Mode) -> Option<RGBA> {
+        theme.changed_color(id, mode).or_else(|| default_color(id, mode))
+    }
 
     fn write(folder: &Utf8Path, name: &str, text: &str) {
         let path = folder.join(name);
@@ -255,7 +270,7 @@ mod tests {
             r##"{"colors": {"Log.Info": "#555555", "Palette.Window": "#666666"},
             "colors.dark": {"Log.Critical": "#777777"}}"##,
         );
-        let hex = |theme: &Theme, id, mode| theme.color(id, mode).map(|color| color.to_string());
+        let hex = |theme: &Theme, id, mode| color(theme, id, mode).map(|color| color.to_string());
         let expected = |text| parse_color(text).map(|color| color.to_string());
 
         let (theme, warnings) = Theme::load(&folder, None);
@@ -316,7 +331,7 @@ mod tests {
                 "Invalid color for ID \"Log.Normal\" is provided by theme",
             ]
         );
-        assert_eq!(theme.color("Log.Info", Mode::Light), parse_color("#0969da"));
+        assert_eq!(color(&theme, "Log.Info", Mode::Light), parse_color("#0969da"));
 
         write(&folder, "themes/default/config.json", "{");
         let (_, warnings) = Theme::load(&folder, Some("old.qbtheme".into()));

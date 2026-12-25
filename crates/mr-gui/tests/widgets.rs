@@ -124,7 +124,7 @@ fn wait_for_link(link: &str) -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 52] = [
+    let tests: [(&str, Test); 53] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -177,6 +177,7 @@ fn run_tests() -> Outcome {
         ("the_window_can_be_locked", visibility::the_window_can_be_locked),
         ("the_color_scheme_follows_its_setting", appearance::the_color_scheme_follows_its_setting),
         ("icons_come_from_the_desktop_or_the_theme", appearance::icons_come_from_the_desktop_or_the_theme),
+        ("a_theme_colors_the_window", appearance::a_theme_colors_the_window),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();

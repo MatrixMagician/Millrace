@@ -61,6 +61,21 @@ pub fn style() -> String {
     style
 }
 
+/// Every state that has a color.
+pub fn states() -> impl Iterator<Item = TorrentState> {
+    COLORS.iter().flat_map(|(states, ..)| *states).copied()
+}
+
+/// The texts of torrents with this class.
+pub fn text_of(class: &str) -> String {
+    format!("columnview.state-colors row:not(:selected) label.{class}")
+}
+
+/// The filled part of their progress bars.
+pub fn bar_of(class: &str) -> String {
+    format!("columnview.bar-colors progressbar.{class} > trough > progress")
+}
+
 pub fn set_class(widget: &impl IsA<Widget>, class: &str, is_set: bool) {
     if is_set {
         widget.add_css_class(class);

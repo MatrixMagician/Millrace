@@ -69,3 +69,75 @@ pub fn icons_come_from_the_desktop_or_the_theme() -> Outcome {
     assert_eq!(icons::name("speedometer"), "mr-speedometer");
     Ok(())
 }
+
+pub fn a_theme_colors_the_window() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, |_| ());
+    main.window.present();
+    main.update(&view(vec![torrent(1, |_| ()), torrent(2, |torrent| torrent.state = TorrentState::Error)]));
+    let color = |text: &str| {
+        let is_wanted = |label: &Label| label.is_mapped() && label.text() == text;
+        let color = find::<Label>(main.window.upcast_ref(), &is_wanted)?.color();
+        Some([color.red(), color.green(), color.blue()].map(|part| (part * 255.0).round() as u8))
+    };
+    let wait_for_color = |text: &str, wanted: [u8; 3]| {
+        wait_for(&format!("{text} in {wanted:?}"), || (color(text) == Some(wanted)).then_some(()))
+            .map_err(|error| format!("{error}, but it is {:?}", color(text)))
+    };
+    const GREEN: [u8; 3] = [0x1a, 0x7f, 0x37];
+    const RED: [u8; 3] = [0xcf, 0x22, 0x2e];
+    wait_for_color("torrent 1", GREEN)?;
+    wait_for_color("torrent 2", RED)?;
+
+    // Changes of the user are for one background each, and the other colors stay.
+    let own = folder.path().join("themes/default");
+    std::fs::create_dir_all(&own)?;
+    let changes = r##"{"colors.light": {"TransferList.Downloading": "#010203", "Log.BannedPeer": "#040506"},
+        "colors.dark": {"TransferList.Error": "#070809"}}"##;
+    std::fs::write(own.join("config.json"), changes)?;
+    assert_eq!(apply_theme(&settings), Vec::<String>::new());
+    wait_for_color("torrent 1", [1, 2, 3])?;
+    wait_for_color("torrent 2", RED)?;
+
+    // A light text makes the background of this theme a dark one.
+    let theme = folder.path().join("mine");
+    std::fs::create_dir(&theme)?;
+    let colors = r##"{"colors": {"Palette.Window": "#000000", "Palette.WindowText": "#fefdfc", "Log.Info": "#0a0b0c"},
+        "colors.dark": {"Log.Critical": "#0d0e0f"}}"##;
+    std::fs::write(theme.join("config.json"), colors)?;
+    std::fs::write(theme.join("stylesheet.css"), "label.normal { color: #101112; }\nnonsense\n")?;
+    settings.set("Preferences/General/UseCustomUITheme", &true);
+    settings.set("Preferences/General/CustomUIThemePath", &"mine/config.json".to_owned());
+    let warnings = apply_theme(&settings);
+    assert!(
+        matches!(&warnings[..], [warning] if warning.starts_with("Failed to load custom theme style sheet. Line ")),
+        "{warnings:?}"
+    );
+    assert_eq!(mode(), Mode::Dark);
+    wait_for_color("torrent 2", [7, 8, 9])?;
+    let log = Log::default();
+    for (kind, text) in [(LogKind::Info, "info"), (LogKind::Critical, "critical"), (LogKind::Normal, "normal")] {
+        log.add(kind, text);
+    }
+    log.add_peer("10.0.0.2", false, "");
+    main.window.activate_action("win.show-log", None)?;
+    main.update_log(&log);
+    wait_for_color("info", [10, 11, 12])?;
+    wait_for_color("critical", [13, 14, 15])?;
+    wait_for_color("normal", [16, 17, 18])?;
+
+    // Without the theme only the changes of the user are left.
+    settings.set("Preferences/General/UseCustomUITheme", &false);
+    assert_eq!(apply_theme(&settings), Vec::<String>::new());
+    assert_eq!(mode(), Mode::Light);
+    let is_side = |book: &Notebook| book.tab_pos() == PositionType::Right;
+    find::<Notebook>(main.window.upcast_ref(), &is_side).ok_or("no pages")?.set_current_page(Some(1));
+    wait_for_color("10.0.0.2 was banned", [4, 5, 6])?;
+    std::fs::remove_dir_all(own)?;
+    assert_eq!(apply_theme(&settings), Vec::<String>::new());
+    wait_for_color("10.0.0.2 was banned", RED)?;
+    main.window.destroy();
+    Ok(())
+}

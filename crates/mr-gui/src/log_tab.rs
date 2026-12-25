@@ -55,7 +55,7 @@ impl From<LoggedPeer> for Line {
         } else {
             format!("{} was banned", peer.address)
         };
-        Self { unix_seconds: peer.unix_seconds, text, kind: LogKind::Normal, class: "critical" }
+        Self { unix_seconds: peer.unix_seconds, text, kind: LogKind::Normal, class: "banned" }
     }
 }
 
