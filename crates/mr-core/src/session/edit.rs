@@ -200,7 +200,7 @@ impl Session {
     /// Ported from `TorrentContentHandler::renameFile`.
     pub fn rename_file(&mut self, id: TorrentId, old: &Utf8Path, new: &Utf8Path) -> Result<(), RenameError> {
         let slot = self.slot(id).ok_or(RenameError::UnknownTorrent)?;
-        let paths = self.torrents[&slot].files().iter().map(|file| file.path.as_path());
+        let paths = self.torrents[&slot].files().iter().map(|file| &*file.path);
         let rename = plan_file_rename(paths, old, new).map_err(RenameError::Refused)?;
         self.rename_files(slot, &[rename], false);
         Ok(())
@@ -209,7 +209,7 @@ impl Session {
     /// Ported from `TorrentContentHandler::renameFolder`.
     pub fn rename_folder(&mut self, id: TorrentId, old: &Utf8Path, new: &Utf8Path) -> Result<(), RenameError> {
         let slot = self.slot(id).ok_or(RenameError::UnknownTorrent)?;
-        let paths = self.torrents[&slot].files().iter().map(|file| file.path.as_path());
+        let paths = self.torrents[&slot].files().iter().map(|file| &*file.path);
         let renames = plan_folder_rename(paths, old, new).map_err(RenameError::Refused)?;
         let (old_path, new_path) = (clean_path(old.as_str()), clean_path(new.as_str()));
         if let Some(torrent) = self.torrents.get_mut(&slot) {

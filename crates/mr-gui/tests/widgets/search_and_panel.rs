@@ -866,11 +866,11 @@ fn with_files(location: &str, files: &[(&str, i64, u8)]) -> SessionView {
         files: Vec::new(),
     };
     let file = |(index, (path, size, priority)): (i32, &(&str, i64, u8))| FileView {
-        path: (*path).into(),
+        path: mr_config::Utf8Path::new(path).into(),
         size: size << 20,
         priority: *priority,
         progress: 1.0,
-        disk_path: format!("{path}.part").into(),
+        disk_path: mr_config::Utf8PathBuf::from(format!("{path}.part")).into(),
         engine_index: index,
     };
     view(vec![torrent(1, |torrent| {

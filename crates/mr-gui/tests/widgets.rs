@@ -864,11 +864,11 @@ fn the_menus_do_what_they_say() -> Outcome {
     let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let file = |path: &str| FileView {
-        path: path.into(),
+        path: mr_config::Utf8Path::new(path).into(),
         size: 1,
         priority: 1,
         progress: 0.0,
-        disk_path: path.into(),
+        disk_path: mr_config::Utf8Path::new(path).into(),
         engine_index: 0,
     };
     let mut session = view(vec![
@@ -1546,11 +1546,11 @@ fn the_panel_shows_files_and_speeds() -> Outcome {
             files: (0..).zip(&files).map(entry).collect(),
         };
         let file = |(index, (path, priority, progress)): (i32, (&str, u8, f64))| FileView {
-            path: path.into(),
+            path: mr_config::Utf8Path::new(path).into(),
             size: 1 << 20,
             priority,
             progress,
-            disk_path: format!("{path}.!qB").into(),
+            disk_path: mr_config::Utf8PathBuf::from(format!("{path}.!qB")).into(),
             engine_index: index,
         };
         let mut session = view(vec![torrent(1, |torrent| {
@@ -1774,11 +1774,11 @@ fn a_file_can_be_previewed() -> Outcome {
     let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let file = |path: &str, size| FileView {
-        path: path.into(),
+        path: mr_config::Utf8Path::new(path).into(),
         size,
         priority: 1,
         progress: 0.5,
-        disk_path: format!("{path}.!qB").into(),
+        disk_path: mr_config::Utf8PathBuf::from(format!("{path}.!qB")).into(),
         engine_index: 0,
     };
     let metadata = Metadata {

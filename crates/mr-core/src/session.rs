@@ -20,7 +20,7 @@ use crate::categories::Categories;
 use crate::content::{self, FileSearch, FoundFiles};
 use crate::resume::{ResumeError, ResumeStore};
 use crate::settings::SessionSettings;
-use crate::torrent::{IGNORED, Maintenance, NORMAL, Rename, Torrent, Trigger};
+use crate::torrent::{IGNORED, Maintenance, NORMAL, Rename, Torrent, Trigger, shared_path};
 use crate::tracker::endpoint_name;
 use crate::view::{Event, Inherited, SessionView, TorrentView, TrackerAnswer};
 use crate::{
@@ -1648,7 +1648,7 @@ impl Session {
         let targets =
             torrent.files().iter().map(|file| (file, file.disk_path(&file.path, append_extension, unwanted_folder)));
         let renames: Vec<_> = targets
-            .filter(|(file, target)| file.actual != *target)
+            .filter(|(file, target)| *file.actual != **target)
             .map(|(file, target)| (file.engine_index, target))
             .collect();
         for (index, target) in renames {
@@ -1666,12 +1666,12 @@ impl Session {
         let mut renamed_from = None;
         if let (Some(index), Some(actual)) = (index, actual) {
             let file = &mut torrent.files_mut()[index];
-            let old_actual = std::mem::replace(&mut file.actual, actual);
-            let new_path = content::user_path(&file.actual);
-            if new_path != file.path {
-                let old_path = std::mem::replace(&mut file.path, new_path);
+            let old_actual = std::mem::replace(&mut file.actual, actual.into());
+            let new_path = shared_path(content::user_path(&file.actual), &file.actual);
+            let old_path = std::mem::replace(&mut file.path, new_path);
+            if old_path != file.path {
                 remove_empty_folders(&location, &old_path, &file.path);
-                renamed_from = Some(old_path);
+                renamed_from = Some(old_path.to_path_buf());
             } else if content::is_in_unwanted_folder(&old_actual)
                 && !content::is_in_unwanted_folder(&file.actual)
                 && let Some(folder) = old_actual.parent()
@@ -1976,8 +1976,11 @@ impl Session {
         self.tracker_updates.remove(&slot);
         self.views.remove(&id);
         self.view_changed = true;
-        let files =
-            if delete_content { torrent.files().iter().map(|file| file.actual.clone()).collect() } else { Vec::new() };
+        let files = if delete_content {
+            torrent.files().iter().map(|file| file.actual.to_path_buf()).collect()
+        } else {
+            Vec::new()
+        };
         self.removing.insert(id, Removing { name: name.clone(), location: torrent.location().to_owned(), files });
 
         // A running move has to end first. Waiting ones are dropped.

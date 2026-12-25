@@ -27,11 +27,11 @@ pub fn torrent(name: &str) -> TorrentView {
     for (path, size) in sizes {
         let path = format!("multi/{path}");
         files.push(FileView {
-            path: path.clone().into(),
+            path: mr_config::Utf8Path::new(&path).into(),
             size,
             priority: 1,
             progress: if size == 0 { 1.0 } else { 0.0 },
-            disk_path: path.clone().into(),
+            disk_path: mr_config::Utf8Path::new(&path).into(),
             engine_index: i32::try_from(entries.len()).unwrap(),
         });
         entries.push(FileEntry { path, size, offset, is_pad: false });

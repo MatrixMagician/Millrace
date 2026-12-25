@@ -110,7 +110,7 @@ async fn a_check_finds_files_without_the_extension() -> Result<()> {
 
     // The names change while the torrent is there.
     running.set(&[("AddExtensionToIncompleteFiles", "true")]).await?;
-    running.until(id, "extension", |torrent| torrent.files[2].disk_path == "multi/one.!qB").await?;
+    running.until(id, "extension", |torrent| torrent.files[2].disk_path.as_str() == "multi/one.!qB").await?;
     fs::write(&complete, "other data")?;
     fs::write(folder.join("one"), "x")?;
     running.call(move |session| session.recheck(id)).await?;
@@ -126,7 +126,7 @@ async fn a_check_finds_files_without_the_extension() -> Result<()> {
 
     // A file that lost the extension keeps its name.
     running.set(&[("AddExtensionToIncompleteFiles", "false")]).await?;
-    running.until(id, "no extension", |torrent| torrent.files[0].disk_path == "multi/a.bin").await?;
+    running.until(id, "no extension", |torrent| torrent.files[0].disk_path.as_str() == "multi/a.bin").await?;
     fs::copy(rig.path("source/multi/a.bin"), &complete)?;
     running.call(move |session| session.recheck(id)).await?;
     running.until(id, "found data", |torrent| torrent.files[0].progress > 0.0).await?;
