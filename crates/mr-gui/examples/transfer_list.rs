@@ -146,9 +146,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             list.table.sort_by_column(Some(sorted_by(column)), order);
             println!("sort by {column:?} {order:?}: {:.1} ms", start.elapsed().as_secs_f64() * 1000.0);
             run_for(Duration::from_millis(300), || ());
+            report("    frames after it", &mut frames.borrow_mut());
         }
     }
-    report("frames after sorting", &mut frames.borrow_mut());
 
     let adjustment = list.widget.vadjustment();
     let scroll = |step: f64| {
