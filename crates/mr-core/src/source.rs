@@ -13,7 +13,7 @@ use tokio::task::spawn_blocking;
 
 use crate::backup::Original;
 use crate::params::AutoDelete;
-use crate::{AddError, AddOptions, CoreHandle, Event, LogKind, TorrentId};
+use crate::{AddError, AddOptions, CoreHandle, Event, LogKind, Session, TorrentId};
 
 enum Source {
     Magnet(String),
@@ -203,22 +203,32 @@ impl CoreHandle {
                 (read.unwrap_or_else(|error| Err(error.to_string())), Original::File(file))
             }
         };
-        self.loaded(source, loaded, original)
+        self.loaded(source, loaded, original).await
     }
 
-    fn loaded(&self, source: &str, result: Result<AddParams, String>, original: Original) -> Option<LoadedTorrent> {
+    async fn loaded(
+        &self,
+        source: &str,
+        result: Result<AddParams, String>,
+        original: Original,
+    ) -> Option<LoadedTorrent> {
         match result {
             Ok(params) => Some(LoadedTorrent { params, keeps_file: false, source: source.to_owned(), original }),
             Err(reason) => {
-                self.log_refusal(source, &reason);
+                self.refuse(source, &reason).await;
                 None
             }
         }
     }
 
-    fn log_refusal(&self, source: &str, reason: &str) {
+    async fn refuse(&self, source: &str, reason: &str) {
         let text = format!("Failed to add torrent. Source: \"{source}\". Reason: \"{reason}\"");
         self.log.add(LogKind::Warning, text);
+        if !source.is_empty() {
+            let event = Event::SourceRefused { source: source.to_owned(), reason: reason.to_owned() };
+            // Without a session nobody listens.
+            self.call(move |session| session.events.push(event)).await;
+        }
     }
 
     /// As `add_source`, but waits for a download. The answer is `Pending` if one of the same URL is under way.
@@ -267,7 +277,7 @@ impl CoreHandle {
             Ok(Downloaded::Magnet(uri)) => Original::Magnet(uri.clone()),
             _ => Original::Data,
         };
-        self.loaded(url, read_download(answer, limits), original)
+        self.loaded(url, read_download(answer, limits), original).await
     }
 
     /// For a torrent that the user does not want after all. Deletes its file if the settings say so.
@@ -283,10 +293,6 @@ impl CoreHandle {
 
     pub async fn add_loaded(&self, torrent: LoadedTorrent, options: &AddOptions) -> AddOutcome {
         let LoadedTorrent { params, keeps_file, source, original } = torrent;
-        let fail = |reason: &str| {
-            self.log_refusal(&source, reason);
-            AddOutcome::Refused
-        };
         let hashes = params.info().info_hashes;
         let mode = self.settings.auto_delete();
         let file = match &original {
@@ -296,23 +302,29 @@ impl CoreHandle {
         // Before the command, so that the answer cannot be missed.
         let events = file.map(|file| (file, self.subscribe()));
         let (options, origin) = (options.clone(), source.clone());
-        match self.call(move |session| session.add_torrent_from(params, &options, Some(&origin), original)).await {
+        let add = move |session: &mut Session| {
+            let origin = Some(origin.as_str()).filter(|origin| !origin.is_empty());
+            session.add_torrent_from(params, &options, origin, original)
+        };
+        let reason = match self.call(add).await {
             Some(Ok(())) => {
                 if let Some((file, events)) = events {
                     tokio::spawn(delete_when_added(file, hashes, events));
                 }
-                AddOutcome::Added(TorrentId::new(&hashes))
+                return AddOutcome::Added(TorrentId::new(&hashes));
             }
             Some(Err(AddError::Duplicate(_))) => {
                 if let Some((file, _)) = events.filter(|_| mode == AutoDelete::Always) {
                     // As in upstream, a file that cannot be deleted stays.
                     let _ = fs::remove_file(file);
                 }
-                AddOutcome::Duplicate
+                return AddOutcome::Duplicate;
             }
-            Some(Err(error)) => fail(&error.to_string()),
-            None => fail("the session has ended"),
-        }
+            Some(Err(error)) => error.to_string(),
+            None => "the session has ended".to_owned(),
+        };
+        self.refuse(&source, &reason).await;
+        AddOutcome::Refused
     }
 }
 

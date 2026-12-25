@@ -145,7 +145,7 @@ pub(crate) type Slot = u64;
 
 /// What an `Added` alert completes.
 enum PendingAdd {
-    New { params: Box<TorrentParams>, to_queue_top: bool, backup: Option<NewBackup> },
+    New { params: Box<TorrentParams>, to_queue_top: bool, origin: Option<String>, backup: Option<NewBackup> },
     Restored { params: Box<TorrentParams> },
     Reload(Slot),
     Metadata,
@@ -160,6 +160,8 @@ struct NewTorrent {
     token: u64,
     params: TorrentParams,
     to_queue_top: bool,
+    /// The file or link that the user named.
+    origin: Option<String>,
     /// `None` if backups are off.
     backup: Option<NewBackup>,
     /// `None` while the search runs.
@@ -768,7 +770,7 @@ impl Session {
         self.add_torrent_from(source, options, None, Original::from_link(link))
     }
 
-    /// `origin` is the file or link that the user named, for the log.
+    /// `origin` is the file or link that the user named.
     pub(crate) fn add_torrent_from(
         &mut self,
         source: AddParams,
@@ -853,7 +855,14 @@ impl Session {
         } else {
             Some(FoundFiles { save_path, paths })
         };
-        self.new_torrents.push_back(NewTorrent { token, params, to_queue_top, backup, found });
+        self.new_torrents.push_back(NewTorrent {
+            token,
+            params,
+            to_queue_top,
+            origin: origin.map(str::to_owned),
+            backup,
+            found,
+        });
         self.pass_new_torrents();
         Ok(())
     }
@@ -861,9 +870,9 @@ impl Session {
     /// Hands new torrents to the engine, up to the first one whose files are not found yet.
     fn pass_new_torrents(&mut self) {
         while let Some(new) = self.new_torrents.pop_front_if(|new| new.found.is_some()) {
-            let hashes = new.params.engine.info().info_hashes;
+            let (hashes, origin) = (new.params.engine.info().info_hashes, new.origin.clone());
             if let Err(error) = self.wait_for_predecessor(new) {
-                self.add_failed(hashes, &error.to_string());
+                self.add_failed(hashes, origin, &error.to_string());
             }
         }
     }
@@ -943,13 +952,13 @@ impl Session {
     }
 
     fn add_to_engine(&mut self, new: NewTorrent) -> mr_engine::Result<()> {
-        let NewTorrent { mut params, to_queue_top, backup, found, .. } = new;
+        let NewTorrent { mut params, to_queue_top, origin, backup, found, .. } = new;
         if let Some(found) = &found {
             place_files(&mut params.engine, found);
         }
         let key = self.new_key();
         self.engine.add_torrent(&params.engine, key)?;
-        self.pending_adds.insert(key, PendingAdd::New { params: Box::new(params), to_queue_top, backup });
+        self.pending_adds.insert(key, PendingAdd::New { params: Box::new(params), to_queue_top, origin, backup });
         Ok(())
     }
 
@@ -963,9 +972,10 @@ impl Session {
         }
     }
 
-    fn add_failed(&mut self, hashes: InfoHashes, reason: &str) {
+    fn add_failed(&mut self, hashes: InfoHashes, origin: Option<String>, reason: &str) {
         self.log.add(LogKind::Warning, format!("Failed to add torrent. Reason: \"{reason}\""));
         self.events.push(Event::AddTorrentFailed { hashes, reason: reason.to_owned() });
+        self.events.extend(origin.map(|source| Event::SourceRefused { source, reason: reason.to_owned() }));
     }
 
     fn added(&mut self, key: TorrentKey, result: Result<Added, AddFailure>, message: &str) {
@@ -977,15 +987,15 @@ impl Session {
             Ok(added) => added,
             Err(_) => return self.not_added(pending, message),
         };
-        let (params, is_new, backup) = match pending {
+        let (params, is_new, origin, backup) = match pending {
             PendingAdd::Reload(slot) => return self.reloaded(slot, key, added),
-            PendingAdd::New { params, to_queue_top, backup } => {
+            PendingAdd::New { params, to_queue_top, origin, backup } => {
                 if to_queue_top {
                     self.report(added.handle.queue_position_top());
                 }
-                (params, true, backup)
+                (params, true, origin, backup)
             }
-            PendingAdd::Restored { params } => (params, false, None),
+            PendingAdd::Restored { params } => (params, false, None, None),
             PendingAdd::Metadata => return,
         };
         self.queue_changed |= is_new;
@@ -1009,6 +1019,9 @@ impl Session {
             self.save(slot, ResumeFlags::SAVE_INFO_DICT);
             self.log.add(LogKind::Normal, format!("Added new torrent. Torrent: \"{name}\""));
             self.emit(slot, Event::TorrentAdded);
+            if let Some(source) = origin {
+                self.emit(slot, |torrent| Event::SourceAdded { source, torrent });
+            }
             if let (Some((params, original)), Some(directory)) = (backup, self.settings.backups()) {
                 self.back_up(slot, backup::Job::Add { params, original, directory });
             }
@@ -1019,13 +1032,13 @@ impl Session {
 
     fn not_added(&mut self, pending: PendingAdd, message: &str) {
         match pending {
-            PendingAdd::New { params, .. } => {
+            PendingAdd::New { params, origin, .. } => {
                 let hashes = params.engine.info().info_hashes;
                 match self.slot(TorrentId::new(&hashes)) {
                     Some(slot) => {
                         self.emit(slot, |torrent| Event::DuplicateTorrent { torrent, message: message.to_owned() })
                     }
-                    None => self.add_failed(hashes, message),
+                    None => self.add_failed(hashes, origin, message),
                 }
             }
             PendingAdd::Restored { .. } => {

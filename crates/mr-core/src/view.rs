@@ -281,6 +281,16 @@ pub enum Event {
         message: String,
     },
     TorrentAdded(Arc<TorrentView>),
+    /// Comes after `TorrentAdded` if somebody named a file or a link.
+    SourceAdded {
+        source: String,
+        torrent: Arc<TorrentView>,
+    },
+    /// The same for a file or a link that did not lead to a torrent.
+    SourceRefused {
+        source: String,
+        reason: String,
+    },
     TorrentAboutToBeRemoved(Arc<TorrentView>),
     TorrentCategoryChanged {
         torrent: Arc<TorrentView>,

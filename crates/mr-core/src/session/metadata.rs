@@ -131,9 +131,9 @@ impl Session {
         let is_gone = |key| !self.metadata_downloads.iter().any(|download| download.key == key);
         let ready: Vec<_> = self.successors.extract_if(.., |successor| is_gone(successor.predecessor)).collect();
         for Successor { new, .. } in ready {
-            let hashes = new.params.engine.info().info_hashes;
+            let (hashes, origin) = (new.params.engine.info().info_hashes, new.origin.clone());
             if let Err(error) = self.add_to_engine(new) {
-                self.add_failed(hashes, &error.to_string());
+                self.add_failed(hashes, origin, &error.to_string());
             }
         }
     }

@@ -384,10 +384,9 @@ impl CreatorDialog {
         }
         let (core, file) = (self.core.clone(), created.path.clone());
         let adding = self.runtime.spawn(async move {
-            let Some(mut torrent) = core.load_source(file.as_str()).await else { return AddOutcome::Refused };
-            // The user has just made it, so it must not go like one that was downloaded.
-            torrent.keeps_file = true;
-            core.add_loaded(torrent, &options).await
+            let Some(torrent) = core.load_source(file.as_str()).await else { return AddOutcome::Refused };
+            // The user has just made it, so the file must not go like one that was downloaded, and it is no news.
+            core.add_loaded(torrent.params.into(), &options).await
         });
         let window = self.window.downgrade();
         glib::spawn_future_local(async move {

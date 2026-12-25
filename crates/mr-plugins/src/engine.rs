@@ -286,6 +286,8 @@ impl Engine {
             | Event::TagAdded(_)
             | Event::TagRemoved(_)
             | Event::IpFilterParsed(_)
+            | Event::SourceAdded { .. }
+            | Event::SourceRefused { .. }
             | Event::TorrentChecked(_)
             | Event::TorrentIdChanged { .. }
             | Event::TrackersReset(_) => {}
