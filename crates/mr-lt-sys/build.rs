@@ -12,7 +12,11 @@ fn main() {
 
     let mut build = cxx_build::bridge("src/lib.rs");
     build.files(["shim/alerts.cpp", "shim/crash.cpp", "shim/disk_io.cpp", "shim/session.cpp", "shim/torrent.cpp"]);
-    build.std("c++20").flag("-Wall").flag("-Wextra").flag("-Wno-deprecated-declarations");
+    build.std("c++20").flag("-Wall").flag("-Wextra");
+    // Our own builds must not use what libtorrent is about to remove. A release may meet a newer libtorrent.
+    if std::env::var("PROFILE").is_ok_and(|profile| profile == "debug") {
+        build.flag("-Werror=deprecated-declarations");
+    }
     // Naming the default directory again would break the compiler's own search order.
     let paths = library.include_paths.iter().filter(|path| *path != Path::new("/usr/include"));
     for path in paths {
