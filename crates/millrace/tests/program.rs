@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use std::{fs, thread};
 
 use anyhow::{Context, Result, ensure};
-use mr_swarm::fixtures;
+use mr_swarm::{crash_main_thread, fixtures};
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
 use rig::{Rig, Running};
@@ -92,7 +92,7 @@ fn a_crash_shows_a_dialog() -> Result<()> {
     rig.wait_for_log("Peer ID")?;
     let (display, _) = x11rb::connect(Some(&rig.display))?;
     ensure!(find_window(&display, "Absturzinformationen")?.is_none());
-    kill(Pid::from_raw(program.0.id().try_into()?), Signal::SIGSEGV)?;
+    crash_main_thread(program.0.id(), Signal::SIGSEGV)?;
     let end = Instant::now() + Duration::from_secs(30);
     let window = loop {
         if let Some(window) = find_window(&display, "Absturzinformationen")? {

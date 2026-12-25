@@ -18,3 +18,7 @@ cxx = "1.0.206"
 [build-dependencies]
 cxx-build = "1.0.206"
 pkg-config = "0.3"
+
+[[test]]
+name = "crash"
+harness = false
