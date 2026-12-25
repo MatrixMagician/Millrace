@@ -2010,3 +2010,259 @@ by = "`crates/mr-gui/tests/widgets.rs`"
 [[covered]]
 items = "7.9/optionsdialog/btnWebUIAPIKeyDelete"
 by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog/treeView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog/buttonAdd"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog/buttonDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_NAME"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_EXPDATE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/textBrowserThanks"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/textBrowserTranslation"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/textBrowserLicense"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/txtIP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/buttonBanIP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/txtIPSubnet"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/buttonWhitelistIPSubnet"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/watchedfolderoptionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/watchedfolderoptionsdialog/checkBoxRecursive"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/watchedfolderoptionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/executionlogwidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/executionlogwidget/tabConsole"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/executionlogwidget#Copy"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/executionlogwidget#Clear"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionExecutionLogs"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionInformationMessages"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionManageCookies"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAbout"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionCreateTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionOptions"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog/previewList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog:NAME"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/trackerUpButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/listWebSeeds"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/filesList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/selectNoneButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:IP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:COUNTRY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peersadditiondialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peersadditiondialog/textEditPeers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peersadditiondialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_URL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog/textEditTrackersList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog/lineEditListURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog/downloadButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerentriesdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerentriesdialog/plainTextEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerentriesdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrenttagsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrenttagsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget#Add peers..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget#Ban peer permanently"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget#Edit web seed URL..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Add trackers..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Edit tracker URL..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Remove tracker"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Force reannounce to selected trackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
