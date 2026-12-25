@@ -1921,7 +1921,9 @@ fn press_keys(window: &Window, keys: &str) -> Outcome {
         .flat_map(|controller| controller.iter::<glib::Object>().flatten().collect::<Vec<_>>())
         .filter_map(|found| found.downcast::<gtk4::Shortcut>().ok())
         .collect();
-    let has_keys = |shortcut: &&gtk4::Shortcut| shortcut.trigger().is_some_and(|trigger| trigger == wanted);
+    // Two triggers with the same keys are not equal.
+    let has_keys =
+        |shortcut: &&gtk4::Shortcut| shortcut.trigger().is_some_and(|trigger| trigger.to_str() == wanted.to_str());
     let action = shortcuts.iter().find(has_keys).and_then(|shortcut| shortcut.action());
     let action = action.ok_or_else(|| format!("nothing listens to {keys}"))?;
     assert!(action.activate(gtk4::ShortcutActionFlags::empty(), window, None), "{keys}");
@@ -3537,11 +3539,12 @@ fn the_rows_follow_the_options() -> Outcome {
         let mut shown = bars.iter().filter(|bar| bar.is_mapped()).filter_map(|bar| pixels(bar).ok());
         shown.any(|data| data.chunks_exact(4).any(|pixel| [pixel[2], pixel[1], pixel[0]] == wanted))
     };
-    const ERROR: [u8; 3] = [0xcf, 0x22, 0x2e];
-    assert!(!bar_has(ERROR));
+    // The bar of an error would be paler than its text, because such a torrent does nothing.
+    const COMPLETED: [u8; 3] = [0x82, 0x50, 0xdf];
+    assert!(!bar_has(COMPLETED));
     settings.set("GUI/TransferList/ProgressBarFollowsTextColor", &true);
     list.configure();
-    wait_for("a bar in the color of its state", || bar_has(ERROR).then_some(()))?;
+    wait_for("a bar in the color of its state", || bar_has(COMPLETED).then_some(()))?;
     // There is a gap between the bars of two rows.
     let is_bar = |bar: &ProgressBar| bar.is_mapped();
     let bar = find::<ProgressBar>(list.table.upcast_ref(), &is_bar).ok_or("no bar")?;
@@ -3864,8 +3867,8 @@ fn statistics_and_speed_limits_open() -> Outcome {
     window.set_default_size(360, 200);
     let area = find::<gtk4::ScrolledWindow>(window.upcast_ref(), &|_| true).ok_or("nothing scrolls")?;
     let scrolls = || (area.vadjustment().upper() > area.vadjustment().page_size()).then_some(());
+    wait_for("the small window", || (window.height() <= 200).then_some(()))?;
     wait_for("the scroll bar", scrolls)?;
-    assert!(window.height() <= 200, "{}", window.height());
     click(&window, "Close")?;
     run("statistics")?;
     wait_for("new statistics", || dialog("Statistics"))?.close();

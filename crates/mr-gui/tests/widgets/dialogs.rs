@@ -234,6 +234,7 @@ pub fn every_torrent_option_reaches_the_torrents() -> Outcome {
     // On a small screen the options scroll, and the buttons below them stay.
     let area = found::<gtk4::ScrolledWindow>(&asking).into_iter().next().ok_or("nothing scrolls")?;
     asking.set_default_size(500, 200);
+    wait_for("the small window", || (asking.height() <= 200).then_some(()))?;
     let scrolls = || (area.vadjustment().upper() > area.vadjustment().page_size()).then_some(());
     wait_for("the scroll bar", scrolls)?;
     assert!(!button(&asking, "OK")?.is_ancestor(&area));
