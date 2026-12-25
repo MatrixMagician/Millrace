@@ -19,6 +19,7 @@ use mr_net::Url;
 use crate::dialogs::{add_buttons, ask_for_text, new_dialog};
 use crate::icons;
 use crate::main_window::Command;
+use crate::menus::append;
 use crate::properties::Question;
 use crate::row_table::RowTable;
 use crate::saved_size::keep_size;
@@ -180,18 +181,18 @@ impl TrackersTab {
     fn menu(&self) -> Menu {
         let is_stopped = self.torrent.borrow().as_ref().is_none_or(|torrent| torrent.is_stopped);
         let (menu, first, all) = (Menu::new(), Menu::new(), Menu::new());
-        first.append(Some("Add trackers..."), Some("table.add"));
+        append(&first, "Add trackers...", "table.add", "list-add");
         if !self.selected().is_empty() {
-            first.append(Some("Edit tracker URL..."), Some("table.edit"));
-            first.append(Some("Remove tracker"), Some("table.remove"));
-            first.append(Some("Copy tracker URL"), Some("table.copy"));
+            append(&first, "Edit tracker URL...", "table.edit", "edit-rename");
+            append(&first, "Remove tracker", "table.remove", "edit-clear");
+            append(&first, "Copy tracker URL", "table.copy", "edit-copy");
             if !is_stopped {
-                first.append(Some("Force reannounce to selected trackers"), Some("table.reannounce"));
+                append(&first, "Force reannounce to selected trackers", "table.reannounce", "reannounce");
             }
         }
         menu.append_section(None, &first);
         if !is_stopped {
-            all.append(Some("Force reannounce to all trackers"), Some("table.reannounce-all"));
+            append(&all, "Force reannounce to all trackers", "table.reannounce-all", "reannounce");
             menu.append_section(None, &all);
         }
         menu
