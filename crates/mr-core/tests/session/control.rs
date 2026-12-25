@@ -134,6 +134,23 @@ async fn a_check_finds_files_without_the_extension() -> Result<()> {
     running.stop().await
 }
 
+/// The engine pauses a torrent that leaves the check it waits for.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_asked_for_during_the_check_at_the_start_ends() -> Result<()> {
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let id = running.add_stopped(&rig, "v1-multi", AddOptions::default()).await?;
+    fs::create_dir_all(rig.path("test/downloads/multi"))?;
+    fs::copy(rig.path("source/multi/a.bin"), rig.path("test/downloads/multi/a.bin"))?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.stop().await?;
+
+    let running = rig.start().await?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.until(id, "end of the check", |torrent| torrent.is_stopped && torrent.progress > 0.0).await?;
+    running.stop().await
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn limits_and_switches_show_at_once() -> Result<()> {
     let rig = Rig::new("Session\\AlternativeGlobalUPSpeedLimit=7\n")?;
