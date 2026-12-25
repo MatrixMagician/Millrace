@@ -4,8 +4,10 @@ use std::fs;
 
 use anyhow::{Context, Result};
 use mr_config::{Value, Variant};
-use mr_core::{AddOptions, CategoryOptions, Event, OperatingMode, Tag, TorrentId, TorrentState};
-use mr_engine::AddParams;
+use mr_core::{
+    AddOptions, CategoryOptions, CreatorParams, Event, OperatingMode, Tag, TorrentCreator, TorrentId, TorrentState,
+};
+use mr_engine::{AddParams, TorrentFormat};
 use mr_swarm::{LIMITS, Seed};
 
 use crate::{Rig, Running, fixture};
@@ -422,5 +424,42 @@ async fn old_categories_that_cannot_be_read_are_kept() -> Result<()> {
     assert!(running.log_text().contains("Failed to load Categories."), "{}", running.log_text());
     running.stop().await?;
     assert!(!rig.path("test/config/categories.json").exists());
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn as_many_torrents_are_created_at_once_as_the_settings_say() -> Result<()> {
+    for (setting, expected) in [("", 1), ("\n[TorrentCreator]\nManager\\NumThreads=2\n", 2)] {
+        let rig = Rig::new(setting)?;
+        // Large enough that the tasks overlap.
+        let source = rig.path("large");
+        fs::File::create(&source)?.set_len(256 << 20)?;
+        let running = rig.start().await?;
+        let creator = TorrentCreator::new(running.handle().clone(), &running.settings);
+        for number in 0..3 {
+            let params = CreatorParams {
+                source: source.clone(),
+                torrent_file: rig.path(&format!("{number}.torrent")),
+                format: TorrentFormat::V1,
+                piece_size: 0,
+                is_private: false,
+                ignore_dotfiles: false,
+                comment: String::new(),
+                source_tag: String::new(),
+                trackers: Vec::new(),
+                url_seeds: Vec::new(),
+            };
+            creator.create(params, false).context("no room for the task")?;
+        }
+        let mut most = 0;
+        let all_finished = |_: &mr_core::CoreHandle| {
+            let tasks = creator.tasks();
+            most = most.max(tasks.iter().filter(|task| task.started.is_some() && task.finished.is_none()).count());
+            tasks.iter().all(|task| task.finished.is_some()).then_some(())
+        };
+        running.wait("the torrents", all_finished).await?;
+        assert_eq!(most, expected, "{setting}");
+        running.stop().await?;
+    }
     Ok(())
 }

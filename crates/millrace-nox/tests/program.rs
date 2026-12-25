@@ -398,6 +398,8 @@ fn options_also_come_from_the_environment() -> Result<()> {
     output.read_to_string(&mut text)?;
     assert!(text.contains("*** Rechtshinweis ***\nMillrace ist ein Filesharing Programm."), "{text}");
     assert_eq!(run(&["--confirm-legal-notice"])?, "");
+    let settings = fs::read_to_string(rig.path("millrace_two/config/millrace.conf"))?;
+    assert!(settings.contains("[LegalNotice]\nAccepted=true\n"), "{settings}");
     assert_eq!(run(&[])?, "");
     Ok(())
 }

@@ -706,6 +706,11 @@ mod tests {
         let ((our_schema, ours), (schema, theirs)) =
             (rows(&database_path(&root)), rows(Utf8Path::from_path(&copy).unwrap()));
         assert_eq!(our_schema, schema);
+        let version = |path: &Utf8Path| -> (String, Value) {
+            let read = |row: &rusqlite::Row| Ok((row.get(0)?, row.get(1)?));
+            Connection::open(path).unwrap().query_row("SELECT name, value FROM meta", [], read).unwrap()
+        };
+        assert_eq!(version(&database_path(&root)), version(Utf8Path::from_path(&copy).unwrap()));
         assert_eq!((ours.len(), theirs.len()), (13, 13));
         for (ours, theirs) in ours.iter().zip(&theirs) {
             let Value::Text(id) = &theirs[1].1 else { panic!("{:?}", theirs[1]) };
