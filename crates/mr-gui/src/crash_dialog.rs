@@ -8,10 +8,11 @@ use gtk4::{Window, glib};
 
 use crate::about_dialog::{html_page, versions};
 use crate::dialogs::close_on_escape;
-use crate::texts::tr;
+use crate::texts::{follow_direction, tr};
 
 /// Returns once the user has closed the dialog.
 pub fn show_crash(signal: &str, trace: &str) {
+    follow_direction();
     let window = crash_window(signal, trace);
     let shown = glib::MainLoop::new(None, false);
     let closed = shown.clone();

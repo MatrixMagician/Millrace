@@ -25,7 +25,7 @@ use crate::lua_plugins_dialog::PluginEngine;
 use crate::notices::Notices;
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
 use crate::sleep::keep_awake;
-use crate::texts::{choose_language, tr};
+use crate::texts::{choose_language, follow_direction, tr};
 use crate::tray::Tray;
 use crate::{
     Answer, Command, Edit, MainWindow, OptionsEngine, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons,
@@ -68,6 +68,7 @@ pub fn open() -> Result<(), glib::Error> {
 
 /// Returns once the user has closed the text.
 pub fn show_notice(title: &str, text: &str) {
+    follow_direction();
     let dialog = AlertDialog::builder().message(title).detail(text).buttons(["OK"]).modal(true).build();
     // However the dialog closes, the user has seen it.
     let _ = glib::MainContext::default().block_on(dialog.choose_future(None::<&Window>));

@@ -9,8 +9,10 @@ use std::os::unix::process::parent_id;
 use std::process::ExitCode;
 
 use addr2line::{Loader, demangle_auto};
+use mr_config::SettingsStore;
 
-use crate::run::Interface;
+use crate::options::Options;
+use crate::run::{Interface, open_profile};
 use crate::{UPSTREAM_VERSION, VERSION};
 
 /// Followed by the name of the signal and the addresses of the stack. Only for the program itself.
@@ -38,9 +40,20 @@ pub fn finish_report(arguments: &[String], interface: Option<&dyn Interface>) ->
     // The program may run without a terminal.
     let _ = write!(stderr(), "\n```\n{trace}```\n\n");
     if let Some(interface) = interface.filter(|interface| interface.open().is_ok()) {
+        mr_i18n::init(&language().unwrap_or_default());
         interface.show_crash(signal, &trace);
     }
     Some(ExitCode::SUCCESS)
+}
+
+/// What the user has set in the program that crashed. Its arguments tell which profile it uses.
+fn language() -> Option<String> {
+    let arguments = fs::read(format!("/proc/{}/cmdline", parent_id())).ok()?;
+    let arguments = String::from_utf8_lossy(&arguments);
+    let arguments = arguments.split_terminator('\0').skip(1).map(str::to_owned);
+    let options = Options::parse(arguments, |name| std::env::var(name).ok(), true).ok()?;
+    let settings = SettingsStore::peek(open_profile(&options).ok()?.settings_path()).ok()?;
+    Some(settings.get(mr_i18n::LOCALE, String::new()))
 }
 
 /// One line for each function, the innermost first, in the form of Boost. `maps` are those of the process.

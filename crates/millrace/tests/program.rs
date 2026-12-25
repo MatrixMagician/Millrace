@@ -81,17 +81,18 @@ fn find_window(display: &impl Connection, title: &str) -> Result<Option<Window>>
 
 #[test]
 fn a_crash_shows_a_dialog() -> Result<()> {
-    let rig = Rig::new()?;
+    // The process that shows it finds the language of the user by itself.
+    let rig = Rig::with_settings("\n[Preferences]\nGeneral\\Locale=de\n")?;
     let errors = rig.root.path().join("errors");
     let mut command = rig.command(&["--confirm-legal-notice"]);
     let mut program = Running(command.stderr(fs::File::create(&errors)?).spawn()?);
     rig.wait_for_log("Peer ID")?;
     let (display, _) = x11rb::connect(Some(&rig.display))?;
-    ensure!(find_window(&display, "Crash info")?.is_none());
+    ensure!(find_window(&display, "Absturzinformationen")?.is_none());
     kill(Pid::from_raw(program.0.id().try_into()?), Signal::SIGSEGV)?;
     let end = Instant::now() + Duration::from_secs(30);
     let window = loop {
-        if let Some(window) = find_window(&display, "Crash info")? {
+        if let Some(window) = find_window(&display, "Absturzinformationen")? {
             break window;
         }
         ensure!(Instant::now() < end, "no dialog:\n{}", fs::read_to_string(&errors)?);

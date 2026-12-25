@@ -7,6 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOptions, Addition, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
+use mr_i18n::{renamed, tr};
 use mr_net::{Downloader, Services, Sites};
 use mr_plugins::Plugins;
 use mr_rss::Rss;
@@ -105,16 +106,17 @@ pub fn run(program: &str, interface: Option<&dyn Interface>) -> ExitCode {
     }
 }
 
+pub fn open_profile(options: &Options) -> io::Result<Profile> {
+    let options = ProfileOptions {
+        root: options.profile.clone(),
+        configuration: options.configuration.clone(),
+        relative_paths: options.relative_fastresume,
+    };
+    Profile::open(APP_NAME, &options)
+}
+
 fn start(program: &str, options: &Options, interface: Option<&dyn Interface>) -> Result<()> {
-    let profile = Profile::open(
-        APP_NAME,
-        &ProfileOptions {
-            root: options.profile.clone(),
-            configuration: options.configuration.clone(),
-            relative_paths: options.relative_fastresume,
-        },
-    )
-    .context("cannot open the profile")?;
+    let profile = open_profile(options).context("cannot open the profile")?;
     let mut instance = match Instance::acquire(&profile.directories.config).context("cannot lock the profile")? {
         Acquired::First(instance) => instance,
         Acquired::AnotherRuns => {
@@ -146,6 +148,7 @@ fn start(program: &str, options: &Options, interface: Option<&dyn Interface>) ->
     if let Some(port) = options.webui_port {
         settings.set("WebUI/Port", &port);
     }
+    mr_i18n::init(&settings.get(mr_i18n::LOCALE, String::new()));
     legal_notice(options, &settings, interface);
     settings.save().context("cannot save the settings")?;
 
@@ -182,9 +185,6 @@ fn start(program: &str, options: &Options, interface: Option<&dyn Interface>) ->
 }
 
 fn legal_notice(options: &Options, settings: &SettingsStore, interface: Option<&dyn Interface>) {
-    const TITLE: &str = "Legal Notice";
-    const NOTICE: &str = "Millrace is a file sharing program. When you run a torrent, its data will be made available to others by means of upload. \
-        Any content you share is your sole responsibility.\n\nNo further notices will be issued.";
     const KEY: &str = "LegalNotice/Accepted";
     if options.confirm_legal_notice {
         settings.set(KEY, &true);
@@ -192,20 +192,29 @@ fn legal_notice(options: &Options, settings: &SettingsStore, interface: Option<&
     if settings.get(KEY, false) {
         return;
     }
+    let title = tr("LegalNotice", "Legal Notice");
+    let notice = renamed(tr(
+        "LegalNotice",
+        "qBittorrent is a file sharing program. When you run a torrent, its data will be made available to others by means of upload. Any content you share is your sole responsibility.",
+    ));
+    let end = tr("LegalNotice", "No further notices will be issued.");
     if let Some(interface) = interface {
-        interface.show_notice(TITLE, NOTICE);
+        interface.show_notice(&title, &format!("{notice}\n\n{end}"));
         settings.set(KEY, &true);
         return;
     }
     // In the background nobody can answer, so the notice comes again on the next start.
     if !options.daemon && stdin().is_terminal() && stdout().is_terminal() {
-        println!("\n*** {TITLE} ***\n{NOTICE}\n\nPress 'Enter' key to continue...");
+        let wait = tr("LegalNotice", "Press 'Enter' key to continue...");
+        println!("\n*** {title} ***\n{notice}\n\n{end}\n\n{wait}");
         let _ = stdin().lock().read_line(&mut String::new());
         settings.set(KEY, &true);
     } else {
-        println!(
-            "\n*** {TITLE} ***\n{NOTICE}\n\nIf you have read the legal notice, you can use command line option `--confirm-legal-notice` to suppress this message."
+        let hint = tr(
+            "LegalNotice",
+            "If you have read the legal notice, you can use command line option `--confirm-legal-notice` to suppress this message.",
         );
+        println!("\n*** {title} ***\n{notice}\n\n{hint}");
     }
 }
 

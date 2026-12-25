@@ -39,6 +39,12 @@ impl SettingsStore {
         Ok(Self { path, state: Mutex::new(state) })
     }
 
+    /// Reads the file and leaves everything as it is, for a process beside the one that the file belongs to.
+    pub fn peek(path: Utf8PathBuf) -> io::Result<Self> {
+        let state = State { values: read(&path)?, ..State::default() };
+        Ok(Self { path, state: Mutex::new(state) })
+    }
+
     // Every change is a single map operation, so a panic elsewhere cannot leave it half done.
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)

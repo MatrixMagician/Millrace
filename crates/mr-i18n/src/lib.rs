@@ -16,6 +16,9 @@ mod embedded {
 
 static TRANSLATOR: OnceLock<Translator> = OnceLock::new();
 
+/// The setting with the language of the user.
+pub const LOCALE: &str = "Preferences/General/Locale";
+
 /// What [`init`] found, for the log.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Loaded {
@@ -52,6 +55,22 @@ pub fn tr_plural(context: &str, source: &'static str, comment: &str, n: usize) -
         Some(translator) => translator.plural(context, source, comment, n),
         None => with_number(source, n),
     }
+}
+
+/// Puts the name of this program in place of upstream's, of which the translations speak.
+pub fn renamed(text: Cow<'static, str>) -> Cow<'static, str> {
+    const NAME: &str = "qBittorrent";
+    // Some languages have the mnemonic inside the name, as in `qBitt_orrent`. It moves to the front.
+    let marked = (1..NAME.len()).map(|at| format!("{}_{}", &NAME[..at], &NAME[at..])).find(|name| text.contains(name));
+    let text = marked.map_or(text.clone(), |name| text.replace(&name, "_Millrace").into());
+    // Two translations spell it in their own way. The one in small letters is part of links.
+    let spellings = [NAME, "qBitTorrent", "qBIttorrent"];
+    spellings.into_iter().fold(
+        text,
+        |text, name| {
+            if text.contains(name) { text.replace(name, "Millrace").into() } else { text }
+        },
+    )
 }
 
 /// Whether the windows are mirrored.
@@ -116,7 +135,7 @@ impl Translator {
 
 #[cfg(test)]
 mod tests {
-    use super::{Translator, embedded, fill, init, is_right_to_left, tr, tr_as, tr_plural};
+    use super::{Translator, embedded, fill, init, is_right_to_left, renamed, tr, tr_as, tr_plural};
 
     fn translator(locale: &str) -> &'static Translator {
         Box::leak(Box::new(Translator::new(locale)))
@@ -134,6 +153,20 @@ mod tests {
             assert_eq!(translator(locale).text("AboutDialog", "About qBittorrent", ""), text, "{locale}");
         }
         assert_eq!(translator("de").text("NoSuchContext", "About qBittorrent", ""), "About qBittorrent");
+    }
+
+    #[test]
+    fn the_name_changes_with_a_mnemonic_inside_too() {
+        let cases = [
+            ("_qBittorrent", "_Millrace"),
+            ("qBitt_orrent sperren", "_Millrace sperren"),
+            ("_Lock", "_Lock"),
+            ("O qBitTorrent", "O Millrace"),
+            ("github.com/qbittorrent", "github.com/qbittorrent"),
+        ];
+        for (text, expected) in cases {
+            assert_eq!(renamed(text.into()), expected);
+        }
     }
 
     #[test]

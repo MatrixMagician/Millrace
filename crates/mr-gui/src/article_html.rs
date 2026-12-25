@@ -159,7 +159,7 @@ fn replace(text: &str, pattern: &Regex, with: &dyn Fn(&Captures) -> String) -> S
 }
 
 /// Replaces the entities. What is none stays as it is.
-fn decode(text: &str) -> String {
+pub fn decode(text: &str) -> String {
     let mut decoded = String::new();
     let mut rest = text;
     while let Some((before, after)) = rest.split_once('&') {

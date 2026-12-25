@@ -7,6 +7,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use jiff::ZonedDateTime;
 use mr_config::SettingsStore;
+use mr_i18n::{renamed, tr};
 use rustls::ClientConfig;
 
 use crate::smtp::{Encryption, Envelope, Server, deliver};
@@ -48,7 +49,9 @@ impl Mailer {
     /// Does nothing while notifications are off, as upstream.
     pub fn send_test(&self) {
         if self.is_enabled() {
-            self.send("Test email", "This is a test email.\nThank you for using Millrace.\n");
+            let (test, thanks) =
+                (tr("Application", "This is a test email."), tr("Application", "Thank you for using qBittorrent."));
+            self.send(&tr("Application", "Test email"), &format!("{test}\n{}\n", renamed(thanks)));
         }
     }
 

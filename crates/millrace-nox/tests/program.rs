@@ -387,6 +387,16 @@ fn options_also_come_from_the_environment() -> Result<()> {
     for _ in 0..2 {
         assert!(run(&[])?.contains("*** Legal Notice ***"));
     }
+    // The system tells the language as long as the settings do not. The notice names this program.
+    let mut german = rig.command(&["--configuration=three"]);
+    let mut german = Running(german.env("LC_ALL", "de_DE.UTF-8").stdout(Stdio::piped()).spawn()?);
+    let mut output = german.0.stdout.take().context("the output is piped")?;
+    let log = rig.path("millrace_three/data/logs/millrace.log");
+    wait("the start", || fs::read_to_string(&log).is_ok_and(|text| text.contains("Peer ID")))?;
+    german.stop(Signal::SIGTERM)?;
+    let mut text = String::new();
+    output.read_to_string(&mut text)?;
+    assert!(text.contains("*** Rechtshinweis ***\nMillrace ist ein Filesharing Programm."), "{text}");
     assert_eq!(run(&["--confirm-legal-notice"])?, "");
     assert_eq!(run(&[])?, "");
     Ok(())

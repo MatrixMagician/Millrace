@@ -121,7 +121,7 @@ impl RssTab {
             "RSSWidget",
             "<html><head/><body><p><a href=\"#\"><span style=\" text-decoration: none; color:#ff0000;\">Fetching of RSS feeds is disabled now! You can enable it in application settings.</span></a></p></body></html>",
         );
-        let disabled = format!("<a href=\"options\">{}</a>", without_tags(&disabled));
+        let disabled = format!("<a href=\"options\">{}</a>", glib::markup_escape_text(&without_tags(&disabled)));
         let warning =
             Label::builder().label(disabled).use_markup(true).css_classes(["error"]).wrap(true).visible(false).build();
         opens(&warning, "win.rss-options");

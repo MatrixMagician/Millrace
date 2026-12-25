@@ -3,39 +3,26 @@
 //! Contexts, sources and comments are those of upstream, `&` and `%1` included, or its translations would not be found.
 //! The test below looks up every use of [`tr`], [`tr_as`], [`tr_plural`] and [`phrase`], so all have to be literals.
 
-// Goes once every file uses these.
-#![allow(dead_code, unused_imports)]
-
 use std::borrow::Cow;
 
 use gtk4::{TextDirection, Widget};
 use mr_config::SettingsStore;
 
-pub use mr_i18n::fill;
+use crate::article_html::decode;
 
-const LOCALE: &str = "Preferences/General/Locale";
+pub use mr_i18n::fill;
+use mr_i18n::renamed;
 
 /// Has to run before the first widget exists, because a window keeps its language and direction.
 pub fn choose_language(settings: &SettingsStore) {
-    mr_i18n::init(&settings.get(LOCALE, String::new()));
-    let is_mirrored = mr_i18n::is_right_to_left();
-    Widget::set_default_direction(if is_mirrored { TextDirection::Rtl } else { TextDirection::Ltr });
+    mr_i18n::init(&settings.get(mr_i18n::LOCALE, String::new()));
+    follow_direction();
 }
 
-/// The translations speak of the program that they were written for.
-fn renamed(text: Cow<'static, str>) -> Cow<'static, str> {
-    const NAME: &str = "qBittorrent";
-    // Some languages have the mnemonic inside the name, as in `qBitt_orrent`. It moves to the front.
-    let marked = (1..NAME.len()).map(|at| format!("{}_{}", &NAME[..at], &NAME[at..])).find(|name| text.contains(name));
-    let text = marked.map_or(text.clone(), |name| text.replace(&name, "_Millrace").into());
-    // Two translations spell it in their own way. The one in small letters is part of links.
-    let spellings = [NAME, "qBitTorrent", "qBIttorrent"];
-    spellings.into_iter().fold(
-        text,
-        |text, name| {
-            if text.contains(name) { text.replace(name, "Millrace").into() } else { text }
-        },
-    )
+/// Lets the windows run in the direction of the language, which has been chosen already.
+pub fn follow_direction() {
+    let is_mirrored = mr_i18n::is_right_to_left();
+    Widget::set_default_direction(if is_mirrored { TextDirection::Rtl } else { TextDirection::Ltr });
 }
 
 /// If `source` has a mnemonic, then the widget needs `use_underline`.
@@ -76,7 +63,8 @@ pub fn plain(text: &str) -> String {
 /// Upstream has HTML in a few texts, of which GTK knows only little. Paragraphs get an empty line between them.
 pub fn without_tags(text: &str) -> String {
     let text = text.replace("</p><p>", "\n\n");
-    text.split('<').map(|part| part.split_once('>').map_or(part, |(_, text)| text)).collect()
+    let text: String = text.split('<').map(|part| part.split_once('>').map_or(part, |(_, text)| text)).collect();
+    decode(&text)
 }
 
 /// A text in a constant, which is translated when it is shown.
@@ -106,7 +94,7 @@ mod tests {
 
     use pcre2::bytes::Regex;
 
-    use super::{phrase, plain, renamed, tr, without_tags};
+    use super::{phrase, plain, tr, without_tags};
 
     const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -117,22 +105,9 @@ mod tests {
     }
 
     #[test]
-    fn the_name_changes_with_a_mnemonic_inside_too() {
-        let cases = [
-            ("_qBittorrent", "_Millrace"),
-            ("qBitt_orrent sperren", "_Millrace sperren"),
-            ("_Lock", "_Lock"),
-            ("O qBitTorrent", "O Millrace"),
-            ("github.com/qbittorrent", "github.com/qbittorrent"),
-        ];
-        for (text, expected) in cases {
-            assert_eq!(renamed(text.into()), expected);
-        }
-    }
-
-    #[test]
     fn tags_go_and_paragraphs_stay() {
         assert_eq!(without_tags("<html><p>One <b>two</b></p><p>three</p></html>"), "One two\n\nthree");
+        assert_eq!(without_tags("<p>&lt;b&gt; &ldquo;c&rdquo; & d</p>"), "<b> \u{201c}c\u{201d} & d");
     }
 
     #[test]
@@ -175,8 +150,8 @@ mod tests {
         let call = format!(r"\b(tr|tr_as|tr_plural|phrase)\(\s*{LITERAL},\s*{LITERAL}(?:,\s*{LITERAL})?");
         let call = Regex::new(&call)?;
         let (mut found, mut unknown) = (0, Vec::new());
-        let folders =
-            ["src", "../mr-net/src", "../mr-search/src"].map(|folder| fs::read_dir(Path::new(ROOT).join(folder)));
+        let folders = ["src", "../mr-app/src", "../mr-net/src", "../mr-search/src"]
+            .map(|folder| fs::read_dir(Path::new(ROOT).join(folder)));
         for file in folders.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter().flatten() {
             let path = file?.path();
             if path.extension().is_none_or(|extension| extension != "rs") {
