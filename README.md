@@ -39,6 +39,7 @@ The program targets Linux. `xtask` also runs on macOS.
 
 ```sh
 cargo xtask vendor      # copy upstream assets into vendor/
+cargo xtask install --prefix /usr --destdir package  # put the programs from target/release and their files into a folder
 cargo xtask inventory   # regenerate docs/parity
 cargo xtask parity      # boot upstream in a container and record its responses
 cargo xtask record-states    # record the torrent states that upstream reports
