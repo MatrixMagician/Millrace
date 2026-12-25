@@ -2970,3 +2970,279 @@ by = "`crates/mr-gui/src/search_results.rs`"
 [[covered]]
 items = "7.9/search/searchsortmodel:PUB_DATE"
 by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menubar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuHelp"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuOptions"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuAutoShutdownOnDownloadsCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuFile"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuLog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionBottomQueuePos"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDecreaseQueuePos"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionIncreaseQueuePos"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionUseAlternativeSpeedLimits"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionShowStatusbar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionShowFiltersSidebar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionSpeedInTitleBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoExit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoShutdownDisabled"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionNormalMessages"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionWarningMessages"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionCriticalMessages"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutdialog/pathListView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutmodel:COL_INDEX"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutmodel:COL_PATH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Total Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Total Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Payload Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Payload Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Overhead Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Overhead Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#DHT Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#DHT Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Tracker Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Tracker Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/statusfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/statusfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/statusfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/statusfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackerstatusfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackerstatusfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackerstatusfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackerstatusfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Start"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Sto&p"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Force Star&t"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Remove"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Move &up"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Move &down"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Move to &top"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Move to &bottom"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Magnet link"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Name"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Info &hash v1"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Info h&ash v2"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Content &Path"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Manage content..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&New..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Categor&y"
+by = "`crates/mr-gui/src/torrent_menu.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Ta&gs"
+by = "`crates/mr-gui/src/torrent_menu.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Queue"
+by = "`crates/mr-gui/src/torrent_menu.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Copy"
+by = "`crates/mr-gui/src/torrent_menu.rs`"
