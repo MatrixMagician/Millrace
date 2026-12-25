@@ -6,7 +6,7 @@ use std::sync::Arc;
 use gtk4::gio::{Cancellable, File, SimpleAction};
 use gtk4::glib::{self, Variant, VariantTy};
 use gtk4::prelude::*;
-use gtk4::{AlertDialog, FileDialog, FileLauncher, Window};
+use gtk4::{AlertDialog, DialogError, FileDialog, FileLauncher, Window};
 use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_core::{Tag, TorrentId, TorrentView, plan_file_rename};
 use mr_engine::TrackerSpec;
@@ -316,12 +316,18 @@ pub fn open_path(window: &Window, path: &Utf8Path) {
 }
 
 pub fn open_containing_folder(window: &Window, path: &Utf8Path) {
-    if path.exists() {
-        let launcher = FileLauncher::new(Some(&File::for_path(path)));
-        launcher.open_containing_folder(Some(window), None::<&Cancellable>, |_| ());
-    } else {
-        open_path(window, path.parent().unwrap_or(path));
+    let folder = path.parent().unwrap_or(path).to_owned();
+    if !path.exists() {
+        return open_path(window, &folder);
     }
+    let launcher = FileLauncher::new(Some(&File::for_path(path)));
+    let parent = window.clone();
+    launcher.open_containing_folder(Some(window), None::<&Cancellable>, move |result| {
+        // Without a file manager that can select the file, its folder still opens.
+        if result.is_err_and(|error| error.matches(DialogError::Failed)) {
+            open_path(&parent, &folder);
+        }
+    });
 }
 
 fn set_location(inner: &Rc<Inner>) {

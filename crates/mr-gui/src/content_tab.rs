@@ -71,6 +71,7 @@ impl ContentTab {
     }
 
     pub fn show(&self, torrent: Option<&Arc<TorrentView>>) {
+        self.files.set_has_location(torrent.is_some_and(|torrent| !torrent.location.as_str().is_empty()));
         let shown = self.torrent.borrow().clone();
         let is_same = shown.as_ref().map(|torrent| torrent.id) == torrent.map(|torrent| torrent.id);
         if is_same && shown.zip(torrent).is_some_and(|(shown, torrent)| Arc::ptr_eq(&shown.files, &torrent.files)) {

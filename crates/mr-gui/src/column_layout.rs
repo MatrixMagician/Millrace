@@ -18,6 +18,15 @@ const WIDTH: &str = "width";
 const IS_VISIBLE: &str = "visible";
 const IS_DESCENDING: &str = "descending";
 
+/// Which columns the menu of the headers can hide. It always offers to fit them to what they show.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Hides {
+    /// All but the last one that shows.
+    Any,
+    AnyButMain,
+    None,
+}
+
 /// The ID of a column, and whether it sorts in descending order.
 type Sorting = (String, bool);
 
@@ -32,10 +41,25 @@ impl ColumnLayout {
     /// Every column needs an ID. Call this once the table has all of them. The main column shows if no other does, and
     /// sorts what is equal in a new profile. There the first column sorts, in the given `order`.
     pub fn new(table: &ColumnView, settings: &Arc<SettingsStore>, name: &str, main: &str, order: SortType) -> Self {
+        Self::with_menu(table, settings, name, main, order, Hides::Any)
+    }
+
+    pub fn with_menu(
+        table: &ColumnView,
+        settings: &Arc<SettingsStore>,
+        name: &str,
+        main: &str,
+        order: SortType,
+        hides: Hides,
+    ) -> Self {
         let key = format!("GUI/Layout/{name}");
         let layout: Value = serde_json::from_str(&settings.get(&key, String::new())).unwrap_or_default();
         restore(table, &layout, order);
         ensure_visible(table, main);
+        let stays = |id: &str| hides == Hides::None || (hides == Hides::AnyButMain && id == main);
+        for column in columns(table).filter(|column| column.id().is_some_and(|id| stays(&id))) {
+            column.set_visible(true);
+        }
         let second = sorting(table, &layout["sort"][1]).unwrap_or_else(|| (main.to_owned(), false));
 
         let actions = SimpleActionGroup::new();
@@ -55,9 +79,16 @@ impl ColumnLayout {
             column.connect_visible_notify(move |column| {
                 shown.upgrade().inspect(|action| action.set_state(&column.is_visible().to_variant()));
             });
+            if hides == Hides::None {
+                continue;
+            }
             actions.add_action(&action);
             let item = MenuItem::new(column.title().as_deref(), Some(&format!("columns.{id}")));
-            item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
+            if stays(&id) {
+                action.set_enabled(false);
+            } else {
+                item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
+            }
             entries.append_item(&item);
         }
         menu.append_section(None, &entries);

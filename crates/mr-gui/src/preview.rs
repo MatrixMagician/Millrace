@@ -14,7 +14,7 @@ use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_core::TorrentView;
 use mr_net::friendly_unit;
 
-use crate::column_layout::ColumnLayout;
+use crate::column_layout::{ColumnLayout, Hides};
 use crate::columns::percent;
 use crate::compare::natural;
 use crate::dialogs::{add_buttons, new_dialog};
@@ -74,7 +74,8 @@ pub fn preview(parent: &Window, settings: &Arc<SettingsStore>, torrent: &Torrent
     for column in columns() {
         table.append_column(&column);
     }
-    let layout = ColumnLayout::new(&table, settings, "PreviewSelectDialogColumns", "Name", SortType::Ascending);
+    let (name, order) = ("PreviewSelectDialogColumns", SortType::Ascending);
+    let layout = ColumnLayout::with_menu(&table, settings, name, "Name", order, Hides::None);
     let store: ListStore = rows.into_iter().map(BoxedAnyObject::new).collect();
     let selection = SingleSelection::new(Some(SortListModel::new(Some(store), Some(layout.sorter()))));
     selection.set_selected(0);
