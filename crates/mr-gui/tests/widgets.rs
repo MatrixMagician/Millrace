@@ -178,6 +178,7 @@ fn run_tests() -> Outcome {
         ("the_preview_lists_files", search_and_panel::the_preview_lists_files),
         ("the_desktop_opens_files_and_pages", search_and_panel::the_desktop_opens_files_and_pages),
         ("the_creator_writes_what_was_filled_in", dialogs::the_creator_writes_what_was_filled_in),
+        ("the_options_of_the_window_have_upstreams_keys", dialogs::the_options_of_the_window_have_upstreams_keys),
         ("every_torrent_option_reaches_the_torrents", dialogs::every_torrent_option_reaches_the_torrents),
         ("small_dialogs_keep_what_they_are_told", dialogs::small_dialogs_keep_what_they_are_told),
         ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
@@ -672,7 +673,27 @@ fn the_menu_changes_the_selected_torrents() -> Outcome {
     model.select_item(u32::try_from(position)?, true);
 
     // The enter key and a double click stop a torrent that is not finished.
-    main.list().table.emit_by_name::<()>("activate", &[&0_u32]);
+    let activate = || main.list().table.emit_by_name::<()>("activate", &[&0_u32]);
+    activate();
+    assert_eq!(commands.take(), [Asked::Stop(vec![ids[0]])]);
+
+    // The user can choose something else, with upstream's numbers.
+    settings.set("Preferences/Downloads/DblClOnTorDl", &3);
+    activate();
+    pause()?;
+    assert!(commands.take().is_empty() && dialog("Torrent Options").is_none());
+    settings.set("Preferences/Downloads/DblClOnTorDl", &4);
+    activate();
+    wait_for("the options of the torrent", || dialog("Torrent Options"))?.close();
+    wait_for("their end", || dialog("Torrent Options").is_none().then_some(()))?;
+    // A finished torrent has a choice of its own.
+    let mut finished = (*session.torrents[&ids[0]]).clone();
+    finished.status.state = 5;
+    let mut session = session.clone();
+    session.torrents.insert(ids[0], Arc::new(finished));
+    main.update(&session);
+    settings.set("Preferences/Downloads/DblClOnTorFn", &0);
+    activate();
     assert_eq!(commands.take(), [Asked::Stop(vec![ids[0]])]);
     main.window.destroy();
     Ok(())
