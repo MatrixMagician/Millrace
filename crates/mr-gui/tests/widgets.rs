@@ -2371,12 +2371,185 @@ fn the_options_reach_the_settings() -> Outcome {
     close(&window, "Cancel")?;
 
     // The session has to end before an error can be shown, because dropping it while it runs blocks.
-    let outcome = options_come_back(&open, &close);
+    main.offer_rss(RssEngine {
+        rss: rss.clone(),
+        images: Arc::new(Images::new(&profile.directories.cache, core.handle.downloader().clone())),
+        log: Arc::clone(&log),
+        runtime: runtime.handle().clone(),
+    });
+    let read = || runtime.block_on(web.preferences().read()).map_err(|error| error.to_string());
+    let watched = web.preferences().watched_folders().clone();
+    let outcome = option_buttons_work(&open, &close, &settings, &read, &watched, folder.path())
+        .and_then(|()| options_come_back(&open, &close));
     main.window.destroy();
     runtime.block_on(web.stop());
     runtime.block_on(rss.stop());
     runtime.block_on(core.shut_down());
     outcome
+}
+
+type ReadPreferences<'a> = &'a dyn Fn() -> Result<serde_json::Map<String, serde_json::Value>, String>;
+
+/// Accepts one connection after the other. Returns the address and how often a client came.
+fn serve(answer: &'static str) -> Result<(String, Arc<std::sync::atomic::AtomicUsize>), std::io::Error> {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+    let address = listener.local_addr()?.to_string();
+    let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = Arc::clone(&count);
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if answer.starts_with("HTTP") {
+                BufReader::new(&stream)
+                    .lines()
+                    .map_while(Result::ok)
+                    .take_while(|line| !line.is_empty())
+                    .for_each(drop);
+            }
+            // The program may have given up.
+            let _ = stream.write_all(answer.as_bytes());
+        }
+    });
+    Ok((address, count))
+}
+
+/// The buttons that act at once, and what the round trip cannot compare.
+fn option_buttons_work(
+    open: OpenWindow,
+    close: &dyn Fn(&Window, &str) -> Outcome,
+    settings: &SettingsStore,
+    read: ReadPreferences,
+    watched: &WatchedFolders,
+    folder: &std::path::Path,
+) -> Outcome {
+    let field = |window: &Window, title: &str| {
+        let mut fields = Vec::new();
+        inputs(window.upcast_ref(), &mut fields);
+        fields.into_iter().find(|field| title_of(field) == title).ok_or_else(|| format!("no field {title}"))
+    };
+    let hinted = |window: &Window, hint: &str| {
+        let is_wanted = |entry: &Entry| entry.placeholder_text().as_deref() == Some(hint);
+        find::<Entry>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no entry {hint}"))
+    };
+
+    let (mail_server, mails) = serve("554 no\r\n")?;
+    settings.set("Preferences/MailNotification/enabled", &true);
+    settings.set("Preferences/MailNotification/smtp_server", &mail_server);
+    settings.set("Preferences/MailNotification/SMTPEncryptionType", &"None".to_owned());
+    settings.set("Preferences/MailNotification/email", &"you@example.org".to_owned());
+    let filter = folder.join("filter.p2p");
+    std::fs::write(&filter, "bad:1.2.3.4-1.2.3.5\n")?;
+    let monitored = Utf8PathBuf::try_from(folder.join("monitored"))?;
+    std::fs::create_dir(&monitored)?;
+    watched.update(|folders| {
+        folders.insert(monitored.clone(), Default::default());
+    });
+
+    let window = open("options")?;
+    let port =
+        field(&window, "Port used for incoming connections:")?.downcast::<SpinButton>().map_err(|_| "no number")?;
+    port.set_value(0.0);
+    click(&window, "Random")?;
+    assert!((1024.0..=65_535.0).contains(&port.value()));
+
+    window.activate_action("options.test-mail", None)?;
+    dismiss(
+        "Attempted to send test email.\nCheck your inbox to confirm success.\nCheck the Execution Log for errors.",
+    )?;
+    wait_for("the mail", || (mails.load(std::sync::atomic::Ordering::SeqCst) > 0).then_some(()))?;
+
+    let mut entries = Vec::new();
+    all::<Entry>(window.upcast_ref(), &mut entries);
+    let is_filter = |entry: &&Entry| title_of(entry.upcast_ref()) == "Filter path (.dat, .p2p, .p2b):";
+    entries.iter().find(is_filter).ok_or("no filter")?.set_text(filter.to_str().ok_or("no path")?);
+    window.activate_action("options.reload-filter", None)?;
+    dismiss("Successfully parsed the provided IP filter: 1 rules were applied.")?;
+
+    window.activate_action("options.rss-rules", None)?;
+    wait_for("the rules", || dialog("RSS Downloader"))?.close();
+    wait_for("their end", || dialog("RSS Downloader").is_none().then_some(()))?;
+
+    // The key counts at once, and the user sees only its ends.
+    let key = hinted(&window, "Generate a key")?;
+    let saved = || -> Result<String, String> {
+        Ok(read()?.get("web_ui_api_key").and_then(|key| key.as_str()).unwrap_or_default().to_owned())
+    };
+    let answer = |action: &str, question: &str| -> Outcome {
+        window.activate_action(&format!("options.{action}"), None)?;
+        Ok(click(&wait_for(question, || window_with(question))?, "Yes")?)
+    };
+    assert!(key.text().is_empty());
+    answer("renew-api-key", "Generate an API key? This key can be used to interact with Millrace's API.")?;
+    wait_for("the key", || (!key.text().is_empty()).then_some(()))?;
+    let (first, shown) = (saved()?, key.text());
+    assert!(
+        !first.is_empty() && shown != first && shown[..4] == first[..4] && shown.ends_with(&first[first.len() - 6..])
+    );
+    window.activate_action("options.copy-api-key", None)?;
+    let copied = glib::MainContext::default().block_on(window.clipboard().read_text_future())?;
+    assert_eq!(copied.as_deref(), Some(first.as_str()));
+    let question =
+        "Rotate this API key? The current key will immediately stop working and a new key will be generated.";
+    answer("renew-api-key", question)?;
+    wait_for("another key", || (key.text() != shown).then_some(()))?;
+    assert_ne!(saved()?, first);
+    answer("delete-api-key", "Delete this API key? The current key will immediately stop working.")?;
+    wait_for("no key", || key.text().is_empty().then_some(()))?;
+    assert_eq!(saved()?, "");
+
+    let (list, _) = serve("HTTP/1.1 200 OK\r\nContent-Length: 22\r\nConnection: close\r\n\r\nhttp://127.0.0.1:1/ann")?;
+    find_check(&window, "Automatically append trackers from URL to new downloads:")?.set_active(true);
+    let url = field(&window, "URL:")?.downcast::<Entry>().map_err(|_| "no entry")?;
+    url.set_text(&format!("http://{list}/"));
+
+    let password = || settings.get("WebUI/Password_PBKDF2", Vec::<u8>::new());
+    let old = password();
+    let typed = hinted(&window, "Change current password")?;
+    typed.set_text("long password");
+
+    let row = |window: &Window| -> Option<ListBoxRow> {
+        let is_wanted = |label: &Label| label.text() == monitored.as_str();
+        find::<Label>(window.upcast_ref(), &is_wanted)?.ancestor(ListBoxRow::static_type()).and_downcast()
+    };
+    let choose = |window: &Window| -> Outcome {
+        let row = row(window).ok_or("no watched folder")?;
+        row.parent().and_downcast::<ListBox>().ok_or("no list")?.select_row(Some(&row));
+        Ok(())
+    };
+    choose(&window)?;
+    click(&window, "Options..")?;
+    let asking = wait_for("the options of the folder", || dialog("Watched Folder Options"))?;
+    find_check(&asking, "Recursive mode")?.set_active(true);
+    click(&asking, "OK")?;
+    click(&window, "Apply")?;
+    wait_for("the password", || (password() != old).then_some(()))?;
+    let new = password();
+    // An empty field leaves the password as it is.
+    typed.set_text("");
+    close(&window, "OK")?;
+    wait_for("the watched folder", || {
+        watched.folders().get(&monitored).is_some_and(|options| options.recursive).then_some(())
+    })?;
+    let fetched = || {
+        Some(read().ok()?.get("add_trackers_url_list")?.as_str()?.contains("127.0.0.1:1/ann")).filter(|found| *found)
+    };
+    wait_for("the fetched trackers", fetched)?;
+
+    let window = open("options")?;
+    let is_fetched = |text: &TextView| {
+        let buffer = text.buffer();
+        buffer.text(&buffer.start_iter(), &buffer.end_iter(), false).contains("127.0.0.1:1/ann")
+    };
+    find::<TextView>(window.upcast_ref(), &is_fetched).ok_or("the fetched trackers do not show")?;
+    find_check(&window, "Automatically append trackers from URL to new downloads:")?.set_active(false);
+    choose(&window)?;
+    let is_remove = |button: &Button| button.label().as_deref() == Some("Remove");
+    find::<Button>(window.upcast_ref(), &is_remove).ok_or("no button")?.emit_clicked();
+    assert!(row(&window).is_none());
+    close(&window, "OK")?;
+    wait_for("the end of the watched folder", || watched.folders().is_empty().then_some(()))?;
+    assert_eq!(password(), new);
+    Ok(())
 }
 
 /// Every field shows again what the user left there.
