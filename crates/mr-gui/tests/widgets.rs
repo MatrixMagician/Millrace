@@ -237,9 +237,10 @@ fn run_tests() -> Outcome {
         std::process::exit(101);
     }));
     let only = std::env::var("MILLRACE_TEST_ONLY").ok();
+    let opened = note_windows();
     let mut passed = 0;
     for (name, test) in tests.iter().filter(|(name, _)| only.as_deref().is_none_or(|only| only == *name)) {
-        test().map_err(|error| format!("{name}: {error}"))?;
+        test().and_then(|()| closed_windows_are_freed(&opened)).map_err(|error| format!("{name}: {error}"))?;
         println!("test {name} ... ok");
         passed += 1;
     }
@@ -247,6 +248,34 @@ fn run_tests() -> Outcome {
         return Err("no test has this name".into());
     }
     println!("test result: ok. {passed} passed");
+    Ok(())
+}
+
+type Opened = Rc<RefCell<Vec<glib::WeakRef<Window>>>>;
+
+/// Lists every window that opens.
+fn note_windows() -> Opened {
+    let opened = Opened::default();
+    let list = Rc::clone(&opened);
+    Window::toplevels().connect_items_changed(move |windows, position, _, added| {
+        let added = (position..position + added).filter_map(|index| windows.item(index).and_downcast::<Window>());
+        list.borrow_mut().extend(added.map(|window| window.downgrade()));
+    });
+    opened
+}
+
+/// GTK 4.14 crashes when a dialog that is closed but still held goes after its parent.
+fn closed_windows_are_freed(opened: &Opened) -> Outcome {
+    let held = || -> Vec<String> {
+        let windows = Window::toplevels();
+        let is_open = |window: &Window| windows.iter::<glib::Object>().flatten().any(|open| open == *window);
+        let known = opened.borrow();
+        let left = known.iter().filter_map(glib::WeakRef::upgrade).filter(|window| !is_open(window));
+        left.map(|window| window.title().unwrap_or_default().into()).collect()
+    };
+    wait_for("the end of closed windows", || held().is_empty().then_some(()))
+        .map_err(|error| format!("{error}, still held: {:?}", held()))?;
+    opened.borrow_mut().clear();
     Ok(())
 }
 
@@ -4067,7 +4096,11 @@ fn lua_plugins_can_be_managed_and_run() -> Outcome {
     scrolled.activate_action("table.uninstall", None)?;
     dismiss("Plugin 'hello' uninstalled.")?;
     wait_for("the end of the entry", || (menu.n_items() == 0).then_some(()))?;
+    let closed = window.downgrade();
     window.close();
+    drop(window);
+    // The engine still runs, and must not hold the dialog.
+    wait_for("the end of the dialog", || closed.upgrade().is_none().then_some(()))?;
     main.window.destroy();
     runtime.block_on(async {
         plugins.stop().await;
