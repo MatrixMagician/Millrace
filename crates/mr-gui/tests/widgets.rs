@@ -3781,10 +3781,20 @@ fn the_manager_looks_after_its_dialogs() -> Outcome {
     let runtime = tokio::runtime::Runtime::new()?;
     let core = runtime.block_on(Core::start(config))?;
     let handle = core.handle.clone();
-    let manager = AddManager::new(handle.clone(), settings, runtime.handle().clone());
+    let manager = AddManager::new(handle.clone(), Arc::clone(&settings), runtime.handle().clone());
     let add = |source: &str, skips_dialog: Option<bool>| {
         manager.add(Addition { sources: vec![source.to_owned()], skips_dialog, ..Addition::default() });
     };
+
+    // A new dialog takes the focus only if the user wants that.
+    for (comes_to_front, digit) in [(false, "2"), (true, "3")] {
+        settings.set("AddNewTorrentDialog/TopLevel", &comes_to_front);
+        add(&format!("magnet:?xt=urn:btih:{}&dn=placed", digit.repeat(40)), None);
+        let placed = wait_for("the dialog", || dialog("placed"))?;
+        pause()?;
+        assert_eq!(placed.is_active(), comes_to_front);
+        click(&placed, "Cancel")?;
+    }
 
     // Only one dialog opens for a torrent, and to close it ends the search for its metadata.
     let magnet = format!("magnet:?xt=urn:btih:{}&dn=linked", "1".repeat(40));
