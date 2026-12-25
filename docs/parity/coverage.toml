@@ -4849,19 +4849,19 @@ by = "`crates/mr-core/src/resume.rs`"
 
 [[covered]]
 items = "7.5/key:WebUI/Enabled"
-by = "`crates/mr-webapi/tests/upstream/main.rs`"
+by = "`crates/mr-webapi/tests/upstream/main.rs` and `crates/mr-gui/tests/widgets.rs`"
 
 [[covered]]
 items = "7.5/key:WebUI/Password_PBKDF2"
-by = "`crates/mr-webapi/tests/upstream/main.rs`"
+by = "`crates/mr-webapi/tests/upstream/main.rs` and `crates/mr-webapi/src/api/app/tests.rs`"
 
 [[covered]]
 items = "7.5/key:WebUI/APIKey"
-by = "`crates/mr-webapi/tests/upstream/main.rs`"
+by = "`crates/mr-webapi/tests/upstream/main.rs` and `crates/mr-webapi/src/api/app/tests.rs`"
 
 [[covered]]
 items = "7.5/key:WebUI/HTTPS/Enabled"
-by = "`crates/mr-webapi/tests/upstream/main.rs`"
+by = "`crates/mr-webapi/tests/upstream/main.rs` and `crates/mr-webapi/src/api/app/tests.rs`"
 
 [[covered]]
 items = "7.5/key:Network/Cookies"
@@ -5081,4 +5081,120 @@ deviation = "V7 in `docs/spec.md`"
 
 [[excluded]]
 items = "7.5/key:WatchedFolderOptionsDialog/DialogSize"
+deviation = "V7 in `docs/spec.md`"
+
+[[covered]]
+items = "7.5/key:LegalNotice/Accepted"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/Manager/MaxTasks"
+by = "`crates/millrace-nox/tests/webapi.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/Manager/NumThreads"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:value"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/MinimizeToTrayNotified"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/CloseToTrayNotified"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/SpeedInTitleBar"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/ToolbarDisplayed"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/StatusbarDisplayed"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/MainWindow/FiltersSidebarVisible"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentProperties/SplitterSizes"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:SearchTab/UseRegexAsFilteringPattern"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:TransferList/UseRegexAsFilteringPattern"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:Toolbar/textPosition"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/Log/Enabled"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/Log/Types"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:PluginsDialog/LastUsedPath"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/ScanDirsLastPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:MainWindow/LastDir"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/RSSWidget/OpenedFolders"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/selectedFilterIndex"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/AddNewTorrentDialog/FilterPatternFormat"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:OptionsDialog/LastViewedPage"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Search/FilteringMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddTrackersDialog/TrackersListURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferList/SubSortColumn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferList/SubSortOrder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.5/key:SearchPluginSourceDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/TorrentContentLayoutDialog/ViewState"
 deviation = "V7 in `docs/spec.md`"
