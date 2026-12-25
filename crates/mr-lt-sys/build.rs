@@ -11,7 +11,7 @@ fn main() {
     }
 
     let mut build = cxx_build::bridge("src/lib.rs");
-    build.files(["shim/alerts.cpp", "shim/disk_io.cpp", "shim/session.cpp", "shim/torrent.cpp"]);
+    build.files(["shim/alerts.cpp", "shim/crash.cpp", "shim/disk_io.cpp", "shim/session.cpp", "shim/torrent.cpp"]);
     build.std("c++20").flag("-Wall").flag("-Wextra").flag("-Wno-deprecated-declarations");
     // Naming the default directory again would break the compiler's own search order.
     let paths = library.include_paths.iter().filter(|path| *path != Path::new("/usr/include"));

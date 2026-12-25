@@ -221,6 +221,7 @@ namespace mr
 
     Versions versions();
     void close_descriptors_on_exec();
+    void report_crashes(rust::Str heading, rust::Str option);
     std::int64_t clock_now();
     rust::Vec<Metric> session_metrics();
     std::unique_ptr<SettingsPack> new_settings_pack();

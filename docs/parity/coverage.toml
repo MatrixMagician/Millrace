@@ -3950,3 +3950,11 @@ by = "`crates/millrace/tests/desktop.rs`"
 [[covered]]
 items = "7.9/advancedsettings:NOTIFICATION_TIMEOUT"
 by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/stacktracedialog"
+by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
+items = "7.9/stacktracedialog/errorText"
+by = "`crates/mr-gui/tests/widgets/crash.rs`"

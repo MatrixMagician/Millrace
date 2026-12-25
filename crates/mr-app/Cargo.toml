@@ -9,7 +9,13 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+default = ["stacktrace"]
+# Reports crashes with the stack.
+stacktrace = ["dep:addr2line"]
+
 [dependencies]
+addr2line = { version = "0.27", optional = true }
 anyhow = "1"
 jiff = "1"
 mr-config = { path = "../mr-config" }

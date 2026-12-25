@@ -19,8 +19,8 @@ impl Drop for Running {
 }
 
 pub struct Rig {
-    root: tempfile::TempDir,
-    display: String,
+    pub root: tempfile::TempDir,
+    pub display: String,
     _server: Running,
 }
 
