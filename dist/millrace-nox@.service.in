@@ -1,0 +1,15 @@
+[Unit]
+Description=Millrace-nox service for user %I
+Documentation=man:millrace-nox(1)
+Wants=network-online.target
+After=local-fs.target network-online.target nss-lookup.target
+
+[Service]
+Type=simple
+PrivateTmp=false
+User=%i
+ExecStart=@BINDIR@/millrace-nox
+TimeoutStopSec=1800
+
+[Install]
+WantedBy=multi-user.target

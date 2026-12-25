@@ -1,0 +1,17 @@
+#!/bin/sh
+# Builds the AppImage of `millrace` for a processor. The default is that of this machine.
+# usage: containers/appimage [arm64|amd64]
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+case "${1:-$(uname -m)}" in
+	arm64 | aarch64) arch=arm64 ;;
+	amd64 | x86_64) arch=amd64 ;;
+	*) echo "usage: containers/appimage [arm64|amd64]" >&2 && exit 2 ;;
+esac
+cache=${MR_CACHE:-$HOME/.cache/millrace}
+mkdir -p "$cache/appimage-$arch" "$cache/registry-appimage-$arch"
+"${MR_CONTAINER:-container}" run --rm --platform "linux/$arch" --cpus "${MR_CPUS:-7}" --memory "${MR_MEMORY:-16g}" \
+	--volume "$root:/work" --volume "$cache/appimage-$arch:/target" \
+	--volume "$cache/registry-appimage-$arch:/opt/cargo/registry" \
+	--env CARGO_TARGET_DIR=/target "millrace-appimage:$arch" dist/appimage/build
+echo "The AppImage is in $cache/appimage-$arch/appimage"

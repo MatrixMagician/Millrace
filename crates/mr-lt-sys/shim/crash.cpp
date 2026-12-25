@@ -26,6 +26,63 @@
 // From libgcc, whose own functions use it. Its header is not installed.
 extern "C" const void *_Unwind_Find_FDE(void *address, void *bases);
 
+#if defined(__aarch64__) || defined(__x86_64__)
+// Calls the function with the argument on another stack. The frame pointer leads back to the old one, for the unwinder
+// too.
+extern "C" void mr_call_on_stack(void *argument, void (*function)(void *), void *stack_end);
+#endif
+
+#if defined(__aarch64__)
+asm(R"(
+.pushsection .text
+.type mr_call_on_stack, %function
+.hidden mr_call_on_stack
+.globl mr_call_on_stack
+mr_call_on_stack:
+    .cfi_startproc
+    stp x29, x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset 29, -16
+    .cfi_offset 30, -8
+    mov x29, sp
+    .cfi_def_cfa_register 29
+    mov sp, x2
+    blr x1
+    mov sp, x29
+    .cfi_def_cfa_register 31
+    ldp x29, x30, [sp], #16
+    .cfi_def_cfa_offset 0
+    .cfi_restore 29
+    .cfi_restore 30
+    ret
+    .cfi_endproc
+.size mr_call_on_stack, . - mr_call_on_stack
+.popsection
+)");
+#elif defined(__x86_64__)
+asm(R"(
+.pushsection .text
+.type mr_call_on_stack, @function
+.hidden mr_call_on_stack
+.globl mr_call_on_stack
+mr_call_on_stack:
+    .cfi_startproc
+    pushq %rbp
+    .cfi_def_cfa_offset 16
+    .cfi_offset 6, -16
+    movq %rsp, %rbp
+    .cfi_def_cfa_register 6
+    movq %rdx, %rsp
+    call *%rsi
+    leave
+    .cfi_def_cfa 7, 8
+    ret
+    .cfi_endproc
+.size mr_call_on_stack, . - mr_call_on_stack
+.popsection
+)");
+#endif
+
 namespace
 {
     constexpr std::size_t MOST_FRAMES = 256;
@@ -53,6 +110,11 @@ namespace
 
     // Static, because the stack of a handler can be small.
     Trace trace {};
+    // Rust gives its threads 12 KiB for handlers with musl, and the unwinder of LLVM alone needs more.
+    alignas(16) std::array<char, 256 * 1024> report_stack;
+    // For Rust's own handler and the signal of its abort. The stack that Rust gives its threads for handlers is too small
+    // for both signals on x86_64 with musl, where the program then ended with SIGSEGV.
+    alignas(16) std::array<char, 64 * 1024> overflow_stack;
     std::atomic<bool> main_thread_waits {false};
 
     void print(const char *text)
@@ -99,6 +161,40 @@ namespace
         return _Unwind_Find_FDE(reinterpret_cast<void *>(address), bases.data()) != nullptr;
     }
 
+    // Moves the place of an interruption while a trace is made. The unwinder of LLVM, which comes with musl, takes every
+    // place for a return address and describes the stack as it was before that instruction. Right after the stack pointer
+    // has moved that is wrong, and after an overflow it leads into memory that cannot be read.
+    class PlaceForUnwinder
+    {
+    public:
+        explicit PlaceForUnwinder([[maybe_unused]] ucontext_t &context)
+#if !defined(__GLIBC__) && defined(__aarch64__)
+            : m_place {&context.uc_mcontext.pc}
+#elif !defined(__GLIBC__) && defined(__x86_64__)
+            : m_place {&context.uc_mcontext.gregs[REG_RIP]}
+#endif
+        {
+            if (m_place)
+                ++*m_place;
+        }
+
+        ~PlaceForUnwinder()
+        {
+            if (m_place)
+                --*m_place;
+        }
+
+        PlaceForUnwinder(const PlaceForUnwinder &) = delete;
+        PlaceForUnwinder &operator=(const PlaceForUnwinder &) = delete;
+
+    private:
+#if defined(__x86_64__)
+        greg_t *m_place = nullptr;
+#else
+        decltype(mcontext_t::pc) *m_place = nullptr;
+#endif
+    };
+
     // Linkers can leave the stubs that call into libraries without a description of their stack, and a wild pointer to a
     // function leads to no code at all. The trace would end there, so it goes on from the call that led there, which
     // has only stored its return address yet.
@@ -111,8 +207,13 @@ namespace
         {
             trace.place = place;
             place = trace.caller = context.uc_mcontext.regs[30] - 4;
+            _Unwind_Backtrace(add_frame, nullptr);
         }
-        _Unwind_Backtrace(add_frame, nullptr);
+        else
+        {
+            const PlaceForUnwinder moved {context};
+            _Unwind_Backtrace(add_frame, nullptr);
+        }
         // A core dump shows the place itself.
         place = old_place;
 #elif defined(__x86_64__)
@@ -120,18 +221,20 @@ namespace
         greg_t &stack = context.uc_mcontext.gregs[REG_RSP];
         const greg_t old_place = place;
         const greg_t old_stack = stack;
-        if (!can_unwind(place))
+        const greg_t caller = can_unwind(place) ? 0 : (*reinterpret_cast<const greg_t *>(stack) - 1);
+        if ((caller != 0) && can_unwind(caller))
         {
-            const greg_t caller = *reinterpret_cast<const greg_t *>(stack) - 1;
-            if (can_unwind(caller))
-            {
-                trace.place = place;
-                trace.caller = caller;
-                place = caller;
-                stack += sizeof(greg_t);
-            }
+            trace.place = place;
+            trace.caller = caller;
+            place = caller;
+            stack += sizeof(greg_t);
+            _Unwind_Backtrace(add_frame, nullptr);
         }
-        _Unwind_Backtrace(add_frame, nullptr);
+        else
+        {
+            const PlaceForUnwinder moved {context};
+            _Unwind_Backtrace(add_frame, nullptr);
+        }
         // A core dump shows the place itself.
         place = old_place;
         stack = old_stack;
@@ -233,38 +336,177 @@ namespace
         }
     }
 
-    void handle(const int signal, siginfo_t *info, void *context)
+    struct Crash
     {
-        // Rust tells of a stack that overflows and then aborts, which leads back here. Otherwise it only takes its
-        // handler off. If SIGABRT were blocked, `abort` would end the program without a report.
-        if ((signal == SIGSEGV) && (rust_action.sa_flags & SA_SIGINFO))
+        const char *signal_name;
+        ucontext_t *context;
+    };
+
+    // Only one thread ever reports, so the stack has one user.
+    void report_on_large_stack(Crash crash)
+    {
+        const auto run = [](void *argument)
         {
+            const auto *crash = static_cast<const Crash *>(argument);
+            report(crash->signal_name, *crash->context);
+        };
+#if defined(__aarch64__) || defined(__x86_64__)
+        mr_call_on_stack(&crash, run, report_stack.data() + report_stack.size());
+#else
+        run(&crash);
+#endif
+    }
+
+    // Another thread ends the program.
+    [[noreturn]] void wait_for_end()
+    {
+        if (::gettid() == ::getpid())
+            main_thread_waits = true;
+        for (;;) ::pause();
+    }
+
+    struct Fault
+    {
+        siginfo_t *info;
+        void *context;
+    };
+
+    // Rust tells of a stack that overflows and then aborts, which leads back to `handle`. Otherwise it only takes its
+    // handler off. If SIGABRT were blocked, `abort` would end the program without a report.
+    void ask_rust(Fault fault)
+    {
+        // All others wait, so the stack has one user.
+        static std::atomic<bool> is_asked {false};
+        if (is_asked.exchange(true))
+            wait_for_end();
+
+        const auto run = [](void *argument)
+        {
+#if defined(__aarch64__) || defined(__x86_64__)
+            // The next signal would start at the top of the small stack again, over what is still in use there. Without
+            // that stack it goes on here. The end of the handler brings the small one back.
+            stack_t none {};
+            none.ss_flags = SS_DISABLE;
+            ::sigaltstack(&none, nullptr);
+#endif
+            const auto *fault = static_cast<const Fault *>(argument);
             sigset_t aborts;
             sigemptyset(&aborts);
             sigaddset(&aborts, SIGABRT);
             ::pthread_sigmask(SIG_UNBLOCK, &aborts, nullptr);
-            rust_action.sa_sigaction(signal, info, context);
+            {
+                // The trace of that abort leads through this place too.
+                const PlaceForUnwinder moved {*static_cast<ucontext_t *>(fault->context)};
+                rust_action.sa_sigaction(SIGSEGV, fault->info, fault->context);
+            }
             ::pthread_sigmask(SIG_BLOCK, &aborts, nullptr);
-        }
+        };
+#if defined(__aarch64__) || defined(__x86_64__)
+        mr_call_on_stack(&fault, run, overflow_stack.data() + overflow_stack.size());
+#else
+        run(&fault);
+#endif
+    }
+
+    void handle(const int signal, siginfo_t *info, void *context)
+    {
+        if ((signal == SIGSEGV) && (rust_action.sa_flags & SA_SIGINFO))
+            ask_rust({info, context});
 
         static std::atomic<pid_t> reporter {0};
         const pid_t self = ::gettid();
         pid_t before = 0;
         if (reporter.compare_exchange_strong(before, self))
-            report(((signal == SIGABRT) ? "SIGABRT" : "SIGSEGV"), *static_cast<ucontext_t *>(context));
+            report_on_large_stack({((signal == SIGABRT) ? "SIGABRT" : "SIGSEGV"), static_cast<ucontext_t *>(context)});
         else if (before != self)
-        {
-            if (self == ::getpid())
-                main_thread_waits = true;
-            // The other thread ends the program.
-            for (;;) ::pause();
-        }
+            wait_for_end();
 
         // The signal waits until this function returns, so a core dump shows the place of the crash.
         ::signal(signal, SIG_DFL);
         ::raise(signal);
     }
 }
+
+#if !defined(__GLIBC__) && defined(__x86_64__)
+// Takes the place of the one in musl, to which a handler returns. That one does not tell where the registers of the
+// interrupted code are, so a trace would end at the handler. The stack pointer leads to an `ucontext_t`, and the numbers
+// are places in it. The unwinder looks at the byte before a return address, hence the `nop`.
+asm(R"(
+.macro mr_saved register, low, high
+    .cfi_escape 0x10, \register, 3, 0x77, \low, \high
+.endm
+.macro mr_saved_near register, place
+    .cfi_escape 0x10, \register, 2, 0x77, \place
+.endm
+.pushsection .text
+    .cfi_startproc
+    .cfi_signal_frame
+    .cfi_escape 0x0f, 4, 0x77, 0xa0, 0x01, 0x06
+    mr_saved_near 8, 0x28
+    mr_saved_near 9, 0x30
+    mr_saved_near 10, 0x38
+    mr_saved 11, 0xc0, 0x00
+    mr_saved 12, 0xc8, 0x00
+    mr_saved 13, 0xd0, 0x00
+    mr_saved 14, 0xd8, 0x00
+    mr_saved 15, 0xe0, 0x00
+    mr_saved 5, 0xe8, 0x00
+    mr_saved 4, 0xf0, 0x00
+    mr_saved 6, 0xf8, 0x00
+    mr_saved 3, 0x80, 0x01
+    mr_saved 1, 0x88, 0x01
+    mr_saved 0, 0x90, 0x01
+    mr_saved 2, 0x98, 0x01
+    mr_saved 16, 0xa8, 0x01
+    nop
+.type __restore_rt, @function
+.hidden __restore_rt
+.globl __restore_rt
+__restore_rt:
+    movq $15, %rax
+    syscall
+    .cfi_endproc
+.size __restore_rt, . - __restore_rt
+.popsection
+)");
+#endif
+
+#if !defined(__GLIBC__)
+// Sends SIGABRT to this thread. The functions of musl have no description of their stack either, so this must not be one
+// of them, or a trace would end there.
+[[gnu::always_inline]] static inline void abort_thread(const long process, const long thread)
+{
+#if defined(__x86_64__)
+    long result = SYS_tgkill;
+    asm volatile("syscall" : "+a"(result) : "D"(process), "S"(thread), "d"(static_cast<long>(SIGABRT))
+        : "rcx", "r11", "memory");
+#elif defined(__aarch64__)
+    register long number asm("x8") = SYS_tgkill;
+    register long first asm("x0") = process;
+    register long second asm("x1") = thread;
+    register long third asm("x2") = SIGABRT;
+    asm volatile("svc 0" : "+r"(first) : "r"(number), "r"(second), "r"(third) : "memory", "cc");
+#else
+    ::syscall(SYS_tgkill, process, thread, SIGABRT);
+#endif
+}
+
+// Takes the place of the one in musl, where a trace would end.
+extern "C" [[noreturn]] void abort()
+{
+    const long process = ::getpid();
+    const long thread = ::gettid();
+    abort_thread(process, thread);
+    // Something ignores or blocks the signal.
+    ::signal(SIGABRT, SIG_DFL);
+    sigset_t aborts;
+    sigemptyset(&aborts);
+    sigaddset(&aborts, SIGABRT);
+    ::pthread_sigmask(SIG_UNBLOCK, &aborts, nullptr);
+    abort_thread(process, thread);
+    ::_exit(127);
+}
+#endif
 
 namespace mr
 {

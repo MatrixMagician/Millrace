@@ -11,6 +11,7 @@ use crate::upstream::repo_root;
 
 /// Upstream directories and files the build consumes.
 const ASSETS: &[&str] = &[
+    "dist/unix/menuicons",
     "src/icons",
     "src/lang",
     "src/webui/www",

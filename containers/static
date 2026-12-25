@@ -1,0 +1,31 @@
+#!/bin/sh
+# Builds a static millrace-nox and copies it to a folder. The architecture is that of this machine by default.
+# usage: containers/static <folder> [arm64|amd64]
+set -eu
+folder=${1:?usage: containers/static <folder> [arm64|amd64]}
+case "${2:-$(uname -m)}" in
+arm64 | aarch64) arch=arm64 ;;
+amd64 | x86_64) arch=amd64 ;;
+*) echo "unknown architecture $2" >&2 && exit 1 ;;
+esac
+root=$(cd "$(dirname "$0")/.." && pwd)
+# Programs that the build itself runs are in the cache too, so each architecture needs its own.
+cache=${MR_CACHE:-$HOME/.cache/millrace}/static
+mkdir -p "$folder" "$cache/target-$arch" "$cache/registry"
+folder=$(cd "$folder" && pwd)
+container=${MR_CONTAINER:-container}
+"$container" build --platform "linux/$arch" -t "millrace-static-$arch:1" \
+	-f "$root/containers/static.Containerfile" "$root/containers"
+exec "$container" run --rm --platform "linux/$arch" --cpus "${MR_CPUS:-7}" --memory "${MR_MEMORY:-16g}" \
+	--volume "$root:/work" --volume "$cache/target-$arch:/target" --volume "$cache/registry:/opt/cargo/registry" \
+	--volume "$folder:/out" --env CARGO_TARGET_DIR=/target "millrace-static-$arch:1" sh -euc '
+	target=$(uname -m)-unknown-linux-musl
+	cargo build --locked --release --target "$target" -p millrace-nox
+	program=/target/$target/release/millrace-nox
+	# A program that needs a loader would not start on every system.
+	if readelf -lW "$program" | grep -q INTERP; then
+		echo "$program is not static" >&2
+		exit 1
+	fi
+	cp "$program" "/out/millrace-nox-$(uname -m)"
+'

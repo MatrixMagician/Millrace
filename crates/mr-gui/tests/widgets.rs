@@ -148,6 +148,7 @@ fn run_tests() -> Outcome {
     let tests: &[(&str, Test)] = &[
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
+        ("a_new_order_does_not_scroll_the_list", a_new_order_does_not_scroll_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("trackers_get_the_icons_of_their_sites", trackers_get_the_icons_of_their_sites),
         ("the_window_sends_commands", the_window_sends_commands),
@@ -371,6 +372,41 @@ fn every_icon_can_be_drawn() -> Outcome {
         let data = gio::resources_lookup_data(&format!("{folder}{name}"), gio::ResourceLookupFlags::NONE)?;
         gdk::Texture::from_bytes(&data).map_err(|error| format!("{name}: {error}"))?;
     }
+    Ok(())
+}
+
+fn a_new_order_does_not_scroll_the_list() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let list = TransferList::new(&settings(&folder)?);
+    let window = Window::builder().default_width(1000).default_height(300).child(&list.widget).build();
+    window.present();
+    // The speeds of all torrents turn around, so the first one becomes the last.
+    let speeds = |speed: fn(u8) -> i32| {
+        view(
+            (1..=200)
+                .map(|number| torrent(number, |torrent| torrent.status.download_payload_rate = speed(number)))
+                .collect(),
+        )
+    };
+    list.update(&speeds(|number| i32::from(number) * 10_000));
+    let columns = list.table.columns();
+    let speed = columns.iter::<ColumnViewColumn>().flatten().find(|column| column.id().as_deref() == Some("DownSpeed"));
+    list.table.sort_by_column(Some(&speed.ok_or("no such column")?), SortType::Descending);
+    let scroll = list.widget.vadjustment();
+    wait_for("a long list", || (scroll.upper() > scroll.page_size() * 4.0).then_some(()))?;
+    pause()?;
+    for place in [0.0, 1000.0] {
+        scroll.set_value(place);
+        pause()?;
+        for speed in [|number| 3_000_000 - i32::from(number) * 10_000, |number| i32::from(number) * 10_000] {
+            let first = list.shown().first().copied();
+            list.update(&speeds(speed));
+            pause()?;
+            assert_ne!(list.shown().first().copied(), first);
+            assert_eq!(scroll.value(), place);
+        }
+    }
+    window.destroy();
     Ok(())
 }
 

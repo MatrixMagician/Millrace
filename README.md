@@ -2,7 +2,7 @@
 
 A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 5.3.1 in Rust, for Linux. It keeps libtorrent-rasterbar as the BitTorrent engine.
 
-`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. `millrace` adds a window made with GTK 4. It has qBittorrent's dialogs, tabs and options, but there are no packages yet and nobody has tried it on a real desktop. [What is still open](docs/spec-review.md#open-after-m9) has the details. The repository holds:
+`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. `millrace` adds a window made with GTK 4. It has qBittorrent's dialogs, tabs and options, but nobody has tried it on a real desktop. [What is still open](docs/spec-review.md#open-after-m9) has the details. The repository holds:
 
 - the tooling, the vendored upstream assets and the parity checklists
 - `mr-config`, which reads and writes the settings file format
@@ -39,6 +39,7 @@ The program targets Linux. `xtask` also runs on macOS.
 
 ```sh
 cargo xtask vendor      # copy upstream assets into vendor/
+cargo xtask install --prefix /usr --destdir package  # put the programs from target/release and their files into a folder
 cargo xtask inventory   # regenerate docs/parity
 cargo xtask parity      # boot upstream in a container and record its responses
 cargo xtask record-states    # record the torrent states that upstream reports
@@ -49,6 +50,17 @@ cargo xtask record-profile   # record a profile that upstream wrote
 cargo xtask record-database  # record the database that upstream makes of that profile
 cargo xtask record-translations folder  # record what is in the .qm files that Qt's lrelease made
 cargo xtask cross-profile    # take a profile from upstream to Millrace and back
+```
+
+`containers/static folder [arm64|amd64]` builds a `millrace-nox` that needs no libraries of the system. The scripts in `containers/performance` compare the speed and memory of `millrace-nox` with upstream's.
+
+`containers/appimage [arm64|amd64]` builds the AppImage of `millrace`, which brings GTK along and needs glibc 2.34 or newer. It uses an image that has to be built first, and `tests/appimage/run` then tries the result on another distribution:
+
+```sh
+container build --platform linux/arm64 --cpus 12 --memory 32g -t millrace-appimage:arm64 \
+  -f containers/appimage.Containerfile containers
+containers/appimage arm64
+tests/appimage/run ~/.cache/millrace/appimage-arm64/appimage/millrace-0.1.0-aarch64.AppImage docker.io/library/ubuntu:22.04
 ```
 
 `record-states`, `record-api` and `cross-profile` run test programs beside upstream. Build them first with `containers/run cargo build --workspace`.

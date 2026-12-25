@@ -282,6 +282,9 @@ const SHARE_LIMITS_INTERVAL: Duration = Duration::from_secs(10);
 const SCHEDULE_INTERVAL: Duration = Duration::from_secs(30);
 const WAKE_CHECK_INTERVAL: Duration = Duration::from_secs(30);
 
+/// A turn goes through every torrent, so one for each that is restored would take far too long with thousands.
+const RESTORE_TURN_INTERVAL: Duration = Duration::from_millis(50);
+
 /// The first tick comes after one period.
 fn every(period: Duration) -> Interval {
     let mut interval = interval_at(Instant::now() + period, period);
@@ -324,6 +327,7 @@ impl Actor {
         let mut schedule = every(SCHEDULE_INTERVAL);
         let mut wake_check = every(WAKE_CHECK_INTERVAL);
         let mut last_wake_check = time_since_boot();
+        let mut last_turn = Instant::now();
         loop {
             tokio::select! {
                 // In this order, so that a stop is not kept waiting and events keep theirs.
@@ -375,9 +379,18 @@ impl Actor {
             }
             if self.restoring.is_none() && !self.view.load().is_restored && !self.session.has_pending_adds() {
                 self.session.finish_restoring();
+            } else if !self.session.is_restored()
+                && self.session.restore_progress() == self.view.load().restore_progress
+                && last_turn.elapsed() < RESTORE_TURN_INTERVAL
+            {
+                // The next percent, the last torrent or the next refresh ends the turn.
+                continue;
             }
             self.end_turn();
+            last_turn = Instant::now();
         }
+        // A stop may come while torrents are restored.
+        self.end_turn();
         self.shut_down().await;
     }
 

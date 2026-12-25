@@ -57,6 +57,7 @@ mod rss_engine;
 mod rss_tab;
 mod rules_dialog;
 mod saved_size;
+mod scroll_place;
 mod search_page;
 mod search_results;
 mod search_tab;
