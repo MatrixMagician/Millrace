@@ -4378,3 +4378,707 @@ by = "`crates/mr-rss/src/tests.rs`"
 [[covered]]
 items = "7.5/file:download_rules.json"
 by = "`crates/mr-rss/src/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/InstanceName"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/DeleteOld"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/Age"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/AgeType"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/MemoryWorkingSetLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:BitTorrent/Session/Port"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/DeleteTorrentsFilesAsDefault"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:BitTorrent/TorrentFileSizeLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:BitTorrent/BdecodeDepthLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:BitTorrent/BdecodeTokenLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/StatusbarExternalIPDisplayed"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/enabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/sender"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/email"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/smtp_server"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/SMTPEncryptionType"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/req_auth"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/username"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/password"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Scheduler/start_time"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Scheduler/end_time"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Scheduler/days"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/LocalHostAuth"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/AuthSubnetWhitelistEnabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/AuthSubnetWhitelist"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/ServerDomains"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Address"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/UseUPnP"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Username"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/MaxAuthenticationFailCount"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/BanDuration"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/SessionTimeout"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/SessionsCountLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/ClickjackingProtection"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/CSRFProtection"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/SecureCookie"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/HostHeaderValidation"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/HTTPS/CertificatePath"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/HTTPS/KeyPath"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/AlternativeUIEnabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/RootFolder"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/CustomHTTPHeadersEnabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/CustomHTTPHeaders"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/ReverseProxySupportEnabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/TrustedReverseProxiesList"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/Enabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/Service"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/DomainName"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/Username"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/Password"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:AutoRun/OnTorrentAdded/Enabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:AutoRun/OnTorrentAdded/Program"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:AutoRun/enabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:AutoRun/program"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/RecheckOnCompletion"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Connection/ResolvePeerCountries"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Connection/ResolvePeerHostNames"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/markOfTheWeb"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/IgnoreSSLErrors"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/confirmTorrentDeletion"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/confirmTorrentRecheck"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/confirmRemoveAllTags"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/ConfirmActions/RemoveTrackerFromAllTorrents"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Profiles/BitTorrent"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:RSS/Session/RefreshInterval"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:RSS/Session/FetchDelay"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Core/AutoDeleteAddedTorrentFile"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Port"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/file:watched_folders.json"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-sslCertificate"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-sslPrivateKey"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-sslDhParams"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-category"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-name"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-comment"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-seedStatus"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-firstLastPiecePriority"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-ratioLimit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-seedingTimeLimit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-inactiveSeedingTimeLimit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-shareLimitsMode"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-shareLimitAction"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-savePath"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-downloadPath"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-contentLayout"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-stopCondition"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-tags"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:id"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:torrent_id"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:queue_position"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:name"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:category"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:tags"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:comment"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:target_save_path"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:download_path"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:content_layout"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:ratio_limit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:seeding_time_limit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:inactive_seeding_time_limit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:share_limits_mode"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:share_limit_action"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:has_outer_pieces_priority"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:has_seed_status"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:operating_mode"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:stopped"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:stop_condition"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:ssl_certificate"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:ssl_private_key"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:ssl_dh_params"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:libtorrent_resume_data"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:metadata"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:queue"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:torrents.db"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:BT_backup"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:<torrent id>.fastresume"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:<torrent id>.torrent"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Enabled"
+by = "`crates/mr-webapi/tests/upstream/main.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Password_PBKDF2"
+by = "`crates/mr-webapi/tests/upstream/main.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/APIKey"
+by = "`crates/mr-webapi/tests/upstream/main.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/HTTPS/Enabled"
+by = "`crates/mr-webapi/tests/upstream/main.rs`"
+
+[[covered]]
+items = "7.5/key:Network/Cookies"
+by = "`crates/mr-net/src/tests.rs`"
+
+[[covered]]
+items = "7.5/key:DNSUpdater/lastUpdateTime"
+by = "`crates/mr-net/src/dynamic_dns_tests.rs`"
+
+[[covered]]
+items = "7.5/key:DNSUpdater/lastIP"
+by = "`crates/mr-net/src/dynamic_dns_tests.rs`"
+
+[[covered]]
+items = "7.5/file:dbip-country-lite.mmdb"
+by = "`crates/mr-net/src/countries.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/ScanDirsV2"
+by = "`crates/mr-core/src/watcher/tests.rs`"
+
+[[covered]]
+items = "7.5/file:qBittorrent-data"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.5/file:ipc-socket"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.5/file:lockfile"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.5/file:qBittorrent.conf"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoShutDownOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoRebootOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoSuspendOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoHibernateOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoShutDownqBTOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Locking/password_PBKDF2"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.5/key:Locking/locked"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[excluded]]
+items = "7.5/key:Appearance/Style"
+deviation = "V3 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:MainWindow/geometry"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/TorrentProperties/PeerListState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/TorrentProperties/FilesListState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/TorrentProperties/TrackerListState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSWidget/FeedListState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSWidget/SideSplitterState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSWidget/MainSplitterState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/SearchTab/HeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/TransferList/HeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:AboutDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:AddNewTorrentDialog/DialogSize"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/AddNewTorrentDialog/TreeHeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/AddNewTorrentDialog/SplitterState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:BanListOptionsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:CookiesDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:CookiesDialog/ViewState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:DownloadFromURLDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:IPSubnetWhitelistOptionsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:OptionsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:OptionsDialog/HorizontalSplitterSizes"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:PluginsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:PluginsDialog/HeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:PreviewSelectDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/PreviewSelectDialog/HeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:RssFeedDownloader/geometrySize"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSFeedDownloader/HSplitterSizes"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSFeedDownloader/RuleDefSplitterState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:SearchPluginSelectDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:SpeedLimitDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:StatisticsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/TorrentContentLayoutDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:TorrentCreator/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:TorrentOptionsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/TorrentTagsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:TrackerEntriesDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:AddTrackersDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/UIThemeDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:WatchedFolderOptionsDialog/DialogSize"
+deviation = "V7 in `docs/spec.md`"
