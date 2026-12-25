@@ -4114,3 +4114,267 @@ by = "`crates/mr-gui/tests/widgets/options_language.rs`"
 [[covered]]
 items = "7.5/key:Preferences/General/Locale"
 by = "`crates/mr-gui/tests/widgets/options_language.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/AlternatingRowColors"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/TransferList/UseTorrentStatesColors"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/TransferList/ProgressBarFollowsTextColor"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/HideZeroValues"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/HideZeroComboValues"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/DblClOnTorDl"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/DblClOnTorFn"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/HideZeroStatusFilters"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/SeparateTrackerStatusFilter"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/TorrentContentDragEnabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/StatusbarFreeDiskSpaceDisplayed"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/PreventFromSuspendWhenDownloading"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/PreventFromSuspendWhenSeeding"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/StartUpWindowState"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/ExitConfirm"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:ShutdownConfirmDlg/DontConfirmAutoExit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/SystrayEnabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/MinimizeToTray"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/CloseToTray"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Appearance/TrayIconStyle"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/DisableRecursiveDownload"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/TopLevel"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/ConfirmActions/MergeTrackers"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Search/HistoryLength"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Search/CloseSearchTabWithMiddleClick"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/Notifications/Enabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Application/GUI/Notifications/TorrentAdded"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/Notifications/Timeout"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/DownloadTrackerFavicon"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/SavePathHistoryLength"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:SpeedWidget/Enabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/EnableIconsInMenus"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/Attached"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/Enabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/LastAddPath"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/LastSavePath"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/TorrentFormat"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/PieceSize"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/IgnoreDotfiles"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/PrivateTorrent"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/StartSeeding"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/IgnoreRatio"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/TrackerList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/WebSeedList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/Comments"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/Source"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/statusFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/CategoryFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/TagFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/TrackerStatusFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/trackerFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/RSSWidget/Enabled"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/SavePathHistory"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/DownloadPathHistory"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/RememberLastSavePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/DefaultCategory"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Search/SearchEnabled"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/PropertiesWidget/FilterPatternFormat"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:SpeedWidget/period"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentProperties/CurrentTab"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentProperties/Visible"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/MainWindow/FiltersSidebarWidth"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-hasRootFolder"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:categories.json"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.5/file:feeds.json"
+by = "`crates/mr-rss/src/tests.rs`"
+
+[[covered]]
+items = "7.5/file:download_rules.json"
+by = "`crates/mr-rss/src/tests.rs`"
