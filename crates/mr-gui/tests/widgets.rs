@@ -34,6 +34,9 @@ use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
 use mr_webapi::{WebConfig, WebUi};
 
+#[path = "widgets/dialogs.rs"]
+mod dialogs;
+
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
 type OpenWindow<'a> = &'a dyn Fn(&str) -> Result<Window, Box<dyn std::error::Error>>;
@@ -81,7 +84,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 31] = [
+    let tests: [(&str, Test); 37] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -113,6 +116,12 @@ fn run_tests() -> Outcome {
         ("statistics_and_speed_limits_open", statistics_and_speed_limits_open),
         ("the_toolbar_shows_icons_or_text", the_toolbar_shows_icons_or_text),
         ("lua_plugins_can_be_managed_and_run", lua_plugins_can_be_managed_and_run),
+        ("the_creator_writes_what_was_filled_in", dialogs::the_creator_writes_what_was_filled_in),
+        ("every_torrent_option_reaches_the_torrents", dialogs::every_torrent_option_reaches_the_torrents),
+        ("small_dialogs_keep_what_they_are_told", dialogs::small_dialogs_keep_what_they_are_told),
+        ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
+        ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
+        ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();
