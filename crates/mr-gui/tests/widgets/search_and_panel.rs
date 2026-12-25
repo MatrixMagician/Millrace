@@ -536,6 +536,8 @@ pub fn search_plugins_come_from_files_and_links() -> Outcome {
     press(&plugins, "Check for updates")?;
     dismiss("All your plugins are already up to date.")?;
 
+    let size = rig.settings.get("GUI/Layout/SearchPluginSourceDialog", String::new());
+    assert!(size.contains("\"width\":"), "{size}");
     press(&plugins, "Close")?;
     assert!(dialog("Search plugins").is_none());
     rig.end();
@@ -593,6 +595,8 @@ fn lua_buttons_work(
     wait_text(&window, "Hello")?;
     // The next choice starts in the same folder.
     assert_eq!(settings.get("PluginsDialog/LastUsedPath", String::new()), root.as_str());
+    press(&window, "Install/Update plugins")?;
+    chooser_starts_in("Select plugins", root.as_std_path())?;
 
     let table = find::<ColumnView>(window.upcast_ref(), &|_| true).ok_or("no table")?;
     let is_enabled = || plugins.subscribe().borrow().first().map(|plugin| plugin.is_enabled);
@@ -790,6 +794,12 @@ pub fn the_window_remembers_its_state_as_upstream_does() -> Outcome {
     assert_eq!(paned.position(), 260);
     paned.set_position(300);
     assert_eq!(settings.get(WIDTH, 0), 300);
+    let list = main.list().widget.clone();
+    let panel = list.ancestor(gtk4::Paned::static_type()).and_downcast::<gtk4::Paned>().ok_or("no splitter")?;
+    assert_eq!(panel.position(), 200);
+    panel.set_position(180);
+    let sizes = settings.get("TorrentProperties/SplitterSizes", String::new());
+    assert_eq!(sizes, format!("180,{}", panel.height() - 180));
 
     // The files are the fifth tab.
     let table = panel_table(&main)?;
@@ -811,6 +821,54 @@ pub fn the_window_remembers_its_state_as_upstream_does() -> Outcome {
     assert_eq!(chosen(&period).as_deref(), Some("3 Hours"));
     pick(&period, "24 Hours")?;
     assert_eq!(settings.get(PERIOD, 0), 6);
+    main.window.destroy();
+    Ok(())
+}
+
+/// The settings of the last run, with the words of upstream.
+pub fn the_window_opens_as_it_was_left() -> Outcome {
+    const FILE: &str = "[GUI]\nLog\\Enabled=true\nLog\\Types=5\nMainWindow\\FiltersSidebarVisible=false\n\n\
+        [Preferences]\nGeneral\\SpeedInTitleBar=true\nGeneral\\StatusbarDisplayed=false\n\n\
+        [Toolbar]\ntextPosition=1\n\n[TransferList]\nUseRegexAsFilteringPattern=true\n";
+    let folder = tempfile::tempdir()?;
+    std::fs::write(folder.path().join("Millrace.conf"), FILE)?;
+    let settings = settings(&folder)?;
+    let (main, _) = window(&settings);
+    main.update(&view(vec![torrent(1, |_| ()), torrent(2, |_| ())]));
+    pause()?;
+    assert!(!main.sidebar().widget.is_mapped());
+    let limits = "Click to switch to alternative speed limits";
+    let is_limits = |button: &gtk4::ToggleButton| button.tooltip_text().is_some_and(|text| text == limits);
+    let limits = find::<gtk4::ToggleButton>(main.window.upcast_ref(), &is_limits).ok_or("no status bar")?;
+    assert!(!limits.is_mapped());
+    assert!(main.window.title().is_some_and(|title| title.starts_with("[D: ")), "{:?}", main.window.title());
+    // Text without icons.
+    let is_options = |button: &Button| button.tooltip_text().is_some_and(|text| text == "Open Destination Folder");
+    let button = find::<Button>(main.window.upcast_ref(), &is_options).ok_or("no toolbar")?;
+    let content = button.child().ok_or("an empty button")?;
+    let is_visible = |part: Option<Widget>| part.is_some_and(|part| part.get_visible());
+    assert_eq!((is_visible(content.first_child()), is_visible(content.last_child())), (false, true));
+    let is_filter = |entry: &Entry| entry.is_mapped();
+    let filter = find::<Entry>(main.window.upcast_ref(), &is_filter).ok_or("no filter")?;
+    filter.set_text("^torrent [2]$");
+    assert_eq!(main.list().shown().len(), 1);
+
+    // The log has its tab, with normal messages and warnings.
+    let log = Log::default();
+    for (kind, text) in [(LogKind::Normal, "normal"), (LogKind::Info, "info"), (LogKind::Warning, "warning")] {
+        log.add(kind, text);
+    }
+    assert!(shows(&main.window, "Execution Log"));
+    main.window.activate_action("win.show-log", None)?;
+    main.update_log(&log);
+    wait_for("the messages", || (shows(&main.window, "normal") && shows(&main.window, "warning")).then_some(()))?;
+    assert!(!shows(&main.window, "info"));
+    main.window.destroy();
+
+    settings.set("Preferences/General/ToolbarDisplayed", &false);
+    let (main, _) = window(&settings);
+    pause()?;
+    assert!(find::<Entry>(main.window.upcast_ref(), &is_filter).is_none());
     main.window.destroy();
     Ok(())
 }

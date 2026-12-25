@@ -97,6 +97,7 @@ impl Row for PluginRow {
 
 struct Dialog {
     window: Window,
+    settings: Arc<SettingsStore>,
     engine: SearchEngine,
     table: RowTable<PluginRow>,
     /// How many answers are still to come.
@@ -135,6 +136,7 @@ pub fn show_plugins(parent: &Window, settings: &Arc<SettingsStore>, engine: &Sea
 
     let dialog = Rc::new(Dialog {
         window: window.clone(),
+        settings: Arc::clone(settings),
         engine: engine.clone(),
         table,
         waiting: Cell::default(),
@@ -346,6 +348,7 @@ impl Dialog {
 
     fn ask_for_source(self: &Rc<Self>) {
         let (window, content) = new_dialog(&self.window, &tr("SearchPluginSourceDialog", "Plugin source"));
+        keep_size(&window, &self.settings, "SearchPluginSourceDialog", (-1, -1));
         content.append(
             &Label::builder()
                 .label(format!("<b>{}</b>", escape(&tr("SearchPluginSourceDialog", "Search plugin source:"))))

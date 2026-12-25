@@ -22,6 +22,10 @@ use crate::peers_tab::{HIDES_ZEROS, HIDES_ZEROS_OF};
 use crate::row_style::{self, configure_stripes, follow_darkness, set_class, state_class, stripe};
 use crate::text_filter::TextFilter;
 
+/// Upstream's keys for the column that sorts what is equal, by its number, and for its order. 1 is descending.
+const SECOND_COLUMN: &str = "TransferList/SubSortColumn";
+const SECOND_ORDER: &str = "TransferList/SubSortOrder";
+
 /// A bar is at least 150 pixels wide by default, so a narrow column would cut it off and show too much progress.
 /// The rows of the sidebar are made for few entries, and leave no room for the counts.
 const STYLE: &str = "columnview progressbar > trough, columnview progressbar > trough > progress { min-width: 0; } \
@@ -182,6 +186,15 @@ impl TransferList {
         follow_darkness(&table);
         // Qt starts in descending order.
         let layout = ColumnLayout::new(&table, settings, "TransferList", &Column::Name.id(), SortType::Descending);
+        let second = usize::try_from(settings.get(SECOND_COLUMN, Column::Name as i32)).ok();
+        let second = second.and_then(|number| Column::ALL.get(number)).unwrap_or(&Column::Name);
+        let store_second = Arc::clone(settings);
+        layout.keep_second(second.id(), settings.get(SECOND_ORDER, 0) != 0, move |id, is_descending| {
+            if let Some(column) = Column::ALL.into_iter().find(|column| column.id() == id) {
+                store_second.set(SECOND_COLUMN, &(column as i32));
+                store_second.set(SECOND_ORDER, &i32::from(is_descending));
+            }
+        });
         let filter: Rc<RefCell<TorrentFilter>> = Rc::default();
         let text_filter: Rc<RefCell<Option<TextFilter>>> = Rc::default();
         let (shown, text) = (Rc::clone(&filter), Rc::clone(&text_filter));
