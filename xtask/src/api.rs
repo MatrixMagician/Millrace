@@ -99,7 +99,8 @@ fn readable(step: &Value) -> Value {
     fields.iter().filter_map(|name| Some(((*name).to_owned(), step.get(name)?.clone()))).collect()
 }
 
-/// Gives a scenario its own network, processes and `/profile`, starts upstream and replays the scenario.
+/// Gives a scenario its own network, processes, `/profile` and `/tmp`, starts upstream and replays the scenario.
+/// Upstream deletes `/tmp/.qBittorrent` when it ends, also if another one still uses it.
 /// $0 is its name, $1 the port of the WebUI, $2 the script that runs upstream and
 /// the others pairs of a suffix and a fixture for further settings files.
 const ISOLATED: &str = r#"set -e
@@ -109,6 +110,7 @@ const ISOLATED: &str = r#"set -e
     while [ $# -gt 0 ]; do cp "/parity/fixtures/$2" "/profiles/$name/qBittorrent/config/qBittorrent$1.conf"; shift 2; done
     exec unshare --mount --net --pid --fork --kill-child --mount-proc sh -ec '
         mount --bind /profiles/$0 /profile
+        mount -t tmpfs tmpfs /tmp
         python3 -c "import fcntl, socket, struct
 fcntl.ioctl(socket.socket(), 0x8914, struct.pack(\"16sH14s\", b\"lo\", 0x49, b\"\"))"
         /swarm/mr-fixtures /tmp/torrents-$0 http://127.0.0.1:9/announce /profile/content
