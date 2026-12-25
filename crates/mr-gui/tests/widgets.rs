@@ -80,7 +80,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 27] = [
+    let tests: [(&str, Test); 28] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -107,6 +107,7 @@ fn run_tests() -> Outcome {
         ("the_manager_looks_after_its_dialogs", the_manager_looks_after_its_dialogs),
         ("the_window_acts_when_downloads_finish", the_window_acts_when_downloads_finish),
         ("statistics_and_speed_limits_open", statistics_and_speed_limits_open),
+        ("the_toolbar_shows_icons_or_text", the_toolbar_shows_icons_or_text),
         ("lua_plugins_can_be_managed_and_run", lua_plugins_can_be_managed_and_run),
     ];
     for (name, test) in tests {
@@ -2562,6 +2563,37 @@ fn lua_plugins_can_be_managed_and_run() -> Outcome {
         plugins.stop().await;
         core.shut_down().await;
     });
+    Ok(())
+}
+
+fn the_toolbar_shows_icons_or_text() -> Outcome {
+    const STYLE: &str = "Toolbar/textPosition";
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, |_| ());
+    main.window.present();
+    let shown = |tooltip: &str| {
+        let is_wanted = |button: &Button| button.tooltip_text().as_deref() == Some(tooltip);
+        let content = find::<Button>(main.window.upcast_ref(), &is_wanted)?.child().and_downcast::<gtk4::Box>()?;
+        let is_visible = |child: Option<Widget>| child.is_some_and(|child| child.get_visible());
+        let is_vertical = content.orientation() == gtk4::Orientation::Vertical;
+        Some((is_visible(content.first_child()), is_visible(content.last_child()), is_vertical))
+    };
+    let looks =
+        [(true, false, false), (false, true, false), (true, true, false), (true, true, true), (true, false, false)];
+    assert_eq!(shown("Open Destination Folder"), Some(looks[4]));
+    for (style, look) in (0_i32..).zip(looks) {
+        main.window.activate_action("win.toolbar-style", Some(&style.to_variant()))?;
+        // The second one is in the group that only shows with a queue.
+        for tooltip in ["Open Destination Folder", "Move up in the queue"] {
+            assert_eq!(shown(tooltip), Some(look), "{tooltip} {style}");
+        }
+        assert_eq!(settings.get(STYLE, -1), style);
+        // Text must not push the window off the screen.
+        assert!(main.window.measure(gtk4::Orientation::Horizontal, -1).0 <= 1024, "{style}");
+    }
+    main.window.destroy();
     Ok(())
 }
 

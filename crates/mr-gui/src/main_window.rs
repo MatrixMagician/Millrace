@@ -10,9 +10,9 @@ use gtk4::gio::{Cancellable, File, ListStore, Menu, MenuItem, SimpleAction, Simp
 use gtk4::glib::{self, Propagation};
 use gtk4::prelude::*;
 use gtk4::{
-    Button, DropDown, Entry, FileDialog, FileFilter, GestureClick, Image, Label, NamedAction, Notebook, Orientation,
-    Paned, PopoverMenuBar, Separator, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, UriLauncher,
-    Window, gdk,
+    Align, Button, DropDown, Entry, FileDialog, FileFilter, GestureClick, Image, Label, NamedAction, Notebook,
+    Orientation, Paned, PolicyType, PopoverMenuBar, ScrolledWindow, Separator, Shortcut, ShortcutController,
+    ShortcutScope, ShortcutTrigger, UriLauncher, Widget, Window, gdk,
 };
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{
@@ -139,6 +139,7 @@ pub struct Inner {
     properties: Rc<Properties>,
     status_bar: StatusBar,
     toolbar: gtk4::Box,
+    toolbar_buttons: gtk4::Box,
     /// The parts of the toolbar that only make sense with a queue.
     queue_buttons: gtk4::Box,
     filter_text: Entry,
@@ -162,28 +163,32 @@ impl MainWindow {
 
         let queue_buttons = gtk4::Box::new(Orientation::Horizontal, 0);
         queue_buttons.append(&Separator::new(Orientation::Vertical));
-        for (action, icon, tooltip) in [
-            ("win.queue-top", "go-top", "Move to the top of the queue"),
-            ("win.queue-up", "go-up", "Move up in the queue"),
-            ("win.queue-down", "go-down", "Move down in the queue"),
-            ("win.queue-bottom", "go-bottom", "Move to the bottom of the queue"),
+        for (action, icon, text, tooltip) in [
+            ("win.queue-top", "go-top", "Top of Queue", "Move to the top of the queue"),
+            ("win.queue-up", "go-up", "Move Up Queue", "Move up in the queue"),
+            ("win.queue-down", "go-down", "Move Down Queue", "Move down in the queue"),
+            ("win.queue-bottom", "go-bottom", "Bottom of Queue", "Move to the bottom of the queue"),
         ] {
-            queue_buttons.append(&button(action, icon, tooltip));
+            queue_buttons.append(&button(action, icon, text, tooltip));
         }
-        let toolbar = gtk4::Box::new(Orientation::Horizontal, 0);
+        let toolbar_buttons = gtk4::Box::new(Orientation::Horizontal, 0);
         let plugin_menu = Menu::new();
-        toolbar.append(&button("win.open", "list-add", "Add Torrent File..."));
-        toolbar.append(&button("win.open-links", "insert-link", "Add Torrent Link..."));
-        toolbar.append(&button("win.remove", "list-remove", "Remove"));
-        toolbar.append(&Separator::new(Orientation::Vertical));
-        toolbar.append(&button("win.start", "torrent-start", "Start"));
-        toolbar.append(&button("win.stop", "torrent-stop", "Stop"));
-        toolbar.append(&queue_buttons);
-        toolbar.append(&Separator::new(Orientation::Vertical));
-        toolbar.append(&button("win.create-torrent", "torrent-creator", "Torrent Creator"));
-        toolbar.append(&Separator::new(Orientation::Vertical));
-        toolbar.append(&button("win.options", "configure", "Preferences"));
-        toolbar.append(&gtk4::Box::builder().hexpand(true).build());
+        toolbar_buttons.append(&button("win.open", "list-add", "Open", "Add Torrent File..."));
+        toolbar_buttons.append(&button("win.open-links", "insert-link", "Open URL", "Add Torrent Link..."));
+        toolbar_buttons.append(&button("win.remove", "list-remove", "Remove", "Remove"));
+        toolbar_buttons.append(&Separator::new(Orientation::Vertical));
+        toolbar_buttons.append(&button("win.start", "torrent-start", "Start", "Start"));
+        toolbar_buttons.append(&button("win.stop", "torrent-stop", "Stop", "Stop"));
+        toolbar_buttons.append(&button("torrent.open-folder", "directory", "Open Folder", "Open Destination Folder"));
+        toolbar_buttons.append(&queue_buttons);
+        toolbar_buttons.append(&Separator::new(Orientation::Vertical));
+        toolbar_buttons.append(&button("win.create-torrent", "torrent-creator", "Torrent Creator", "Torrent Creator"));
+        toolbar_buttons.append(&Separator::new(Orientation::Vertical));
+        toolbar_buttons.append(&button("win.options", "configure", "Preferences", "Preferences"));
+        // With text they can need more room than the screen has.
+        let scrolled = ScrolledWindow::builder().child(&toolbar_buttons).vscrollbar_policy(PolicyType::Never);
+        let toolbar = gtk4::Box::new(Orientation::Horizontal, 0);
+        toolbar.append(&scrolled.hexpand(true).build());
         let regex_menu = Menu::new();
         regex_menu.append(Some("Use regular expressions"), Some("win.regex"));
         let filter_text =
@@ -259,6 +264,7 @@ impl MainWindow {
             properties,
             status_bar,
             toolbar,
+            toolbar_buttons,
             queue_buttons,
             filter_text,
             filter_column,
@@ -529,6 +535,7 @@ impl Inner {
         self.on("rss-options", |inner| inner.open_options(Some(Target::Rss)));
         self.on("speed-options", |inner| inner.open_options(Some(Target::SpeedGraphs)));
         self.add_exit_choice();
+        self.add_toolbar_styles();
         self.on("show-log", |inner| {
             if inner.log.borrow().is_none() {
                 inner.run(LOG.0);
@@ -815,6 +822,34 @@ impl Inner {
         self.actions.add_action(&action);
     }
 
+    /// The menu of the toolbar, which chooses between icons and text.
+    fn add_toolbar_styles(self: &Rc<Self>) {
+        let style = self.settings.get(TOOLBAR_STYLE, FOLLOWS_SYSTEM);
+        let style = if (0..FOLLOWS_SYSTEM).contains(&style) { style } else { FOLLOWS_SYSTEM };
+        style_toolbar(&self.toolbar_buttons, style);
+        let action = SimpleAction::new_stateful("toolbar-style", Some(glib::VariantTy::INT32), &style.to_variant());
+        let weak = Rc::downgrade(self);
+        action.connect_activate(move |action, style| {
+            let (Some(inner), Some(style)) = (weak.upgrade(), style.and_then(|style| style.get::<i32>())) else {
+                return;
+            };
+            action.set_state(&style.to_variant());
+            inner.settings.set(TOOLBAR_STYLE, &style);
+            style_toolbar(&inner.toolbar_buttons, style);
+        });
+        self.actions.add_action(&action);
+        let menu = Menu::new();
+        for (style, title) in (0..).zip(TOOLBAR_STYLES) {
+            menu.append(Some(title), Some(&format!("win.toolbar-style({style})")));
+        }
+        let click = GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
+        let toolbar = self.toolbar.downgrade();
+        click.connect_pressed(move |_, _, x, y| {
+            toolbar.upgrade().inspect(|toolbar| pop_up(&menu, toolbar, toolbar, x, y));
+        });
+        self.toolbar.add_controller(click);
+    }
+
     /// An entry with a check mark that a setting remembers. Applies the saved state at once.
     fn toggle(self: &Rc<Self>, (name, key): (&str, &'static str), default: bool, apply: fn(&Self, bool)) {
         let is_on = self.settings.get(key, default);
@@ -862,13 +897,12 @@ impl Inner {
     }
 }
 
-fn button(action: &str, icon: &str, tooltip: &str) -> Button {
-    Button::builder()
-        .action_name(action)
-        .child(&Image::from_icon_name(&icons::name(icon)))
-        .tooltip_text(tooltip)
-        .has_frame(false)
-        .build()
+/// `style_toolbar` decides which of the icon and the text shows.
+fn button(action: &str, icon: &str, text: &str, tooltip: &str) -> Button {
+    let content = gtk4::Box::builder().spacing(4).halign(Align::Center).build();
+    content.append(&Image::from_icon_name(&icons::name(icon)));
+    content.append(&Label::new(Some(text)));
+    Button::builder().action_name(action).child(&content).tooltip_text(tooltip).has_frame(false).build()
 }
 
 /// `plugins` holds those that the user can run.
@@ -936,6 +970,27 @@ fn menus(plugins: &Menu) -> Menu {
         menu(&[&[("_Documentation", "documentation")], &[("Do_nate to qBittorrent", "donate"), ("_About", "about")]]);
     bar.append_submenu(Some("_Help"), &help);
     bar
+}
+
+const TOOLBAR_STYLE: &str = "Toolbar/textPosition";
+/// The settings hold the place in this list, which is that of `Qt::ToolButtonStyle`.
+const TOOLBAR_STYLES: [&str; 5] =
+    ["Icons Only", "Text Only", "Text Alongside Icons", "Text Under Icons", "Follow System Style"];
+/// GTK has no such style, so this shows icons only.
+const FOLLOWS_SYSTEM: i32 = 4;
+
+fn style_toolbar(toolbar: &gtk4::Box, style: i32) {
+    let children = |parent: &Widget| std::iter::successors(parent.first_child(), Widget::next_sibling);
+    for child in children(toolbar.upcast_ref()) {
+        if let Some(button) = child.downcast_ref::<Button>() {
+            let Some(content) = button.child().and_downcast::<gtk4::Box>() else { continue };
+            content.set_orientation(if style == 3 { Orientation::Vertical } else { Orientation::Horizontal });
+            content.first_child().inspect(|icon| icon.set_visible(style != 1));
+            content.last_child().inspect(|text| text.set_visible((1..=3).contains(&style)));
+        } else if let Some(group) = child.downcast_ref::<gtk4::Box>() {
+            style_toolbar(group, style);
+        }
+    }
 }
 
 const WHEN_DONE: &str = "when-done";
