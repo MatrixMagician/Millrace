@@ -15,6 +15,7 @@ pub struct Program {
     pub main: MainWindow,
     pub settings: Arc<SettingsStore>,
     pub core: CoreHandle,
+    pub rss: RssEngine,
 }
 
 /// Runs `test` and ends the session before it returns, also after an error.
@@ -39,6 +40,12 @@ pub fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> O
     let data = &profile.directories.data;
     let start = Rss::start(core.handle.clone(), &profile, Arc::clone(&settings), downloader.clone(), Arc::clone(&log));
     let rss = runtime.block_on(start)?;
+    let engine = RssEngine {
+        rss: rss.clone(),
+        images: Arc::new(Images::new(&profile.directories.cache, downloader.clone())),
+        log: Arc::clone(&log),
+        runtime: runtime.handle().clone(),
+    };
     let plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), data);
     let web = WebUi::new(WebConfig {
         core: core.handle.clone(),
@@ -72,7 +79,7 @@ pub fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> O
         core: core.handle.clone(),
         runtime: runtime.handle().clone(),
     });
-    let program = Program { main, settings, core: core.handle.clone() };
+    let program = Program { main, settings, core: core.handle.clone(), rss: engine };
     let outcome = test(&program);
     program.main.window.destroy();
     runtime.block_on(web.stop());

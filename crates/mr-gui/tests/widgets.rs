@@ -43,6 +43,8 @@ mod crash;
 mod dialogs;
 #[path = "widgets/dialogs_language.rs"]
 mod dialogs_language;
+#[path = "widgets/feeds.rs"]
+mod feeds;
 #[path = "widgets/language.rs"]
 mod language;
 #[path = "widgets/loading.rs"]
@@ -126,6 +128,12 @@ fn add_browser(folder: &std::path::Path) -> std::io::Result<()> {
     std::fs::write(folder.join("mimeapps.list"), defaults)
 }
 
+/// How often the browser got the link.
+fn times_opened(link: &str) -> usize {
+    let opened = std::env::var_os(LINKS).and_then(|file| std::fs::read_to_string(file).ok()).unwrap_or_default();
+    opened.lines().filter(|line| *line == link).count()
+}
+
 /// Waits until the browser has got the link.
 fn wait_for_link(link: &str) -> Outcome {
     let file = std::env::var_os(LINKS).ok_or("no browser")?;
@@ -155,6 +163,8 @@ fn run_tests() -> Outcome {
         ("the_log_shows_messages_and_peers", the_log_shows_messages_and_peers),
         ("searches_run_and_come_back", searches_run_and_come_back),
         ("feeds_can_be_read_and_changed", feeds_can_be_read_and_changed),
+        ("the_warning_about_feeds_opens_the_options", feeds::the_warning_about_feeds_opens_the_options),
+        ("the_feeds_keep_their_order", feeds::the_feeds_keep_their_order),
         ("options_change_only_what_was_touched", options_change_only_what_was_touched),
         ("the_options_reach_the_settings", the_options_reach_the_settings),
         ("a_file_can_be_previewed", a_file_can_be_previewed),
@@ -2377,6 +2387,9 @@ fn feeds_and_rules_work(
         let buffer = text.buffer();
         Some(buffer.text(&buffer.start_iter(), &buffer.end_iter(), false).to_string())
     };
+    let unread = icons::name("rss_unread_article");
+    let is_unread = |image: &Image| image.is_mapped() && image.icon_name().as_deref() == Some(unread.as_str());
+    wait_for("the icon of an article", || find::<Image>(main.window.upcast_ref(), &is_unread))?;
     model.select_item(0, true);
     assert_eq!(body().as_deref(), Some("Plain"));
     model.select_item(1, true);
@@ -2387,6 +2400,17 @@ fn feeds_and_rules_work(
     let is_loaded = |picture: &gtk4::Picture| picture.paintable().is_some_and(|picture| picture.intrinsic_width() > 0);
     wait_for("the picture", || find::<gtk4::Picture>(main.window.upcast_ref(), &is_loaded))?;
     assert_eq!(std::fs::read_dir(profile.directories.cache.join("rss"))?.count(), 1);
+    wait(&format!("Date: {}", mr_net::time::short_date(1_796_119_200)))?;
+
+    // The link in the text is relative to the article, and leads to a torrent.
+    let text = find::<TextView>(main.window.upcast_ref(), &|text: &TextView| text.is_mapped()).ok_or("no text")?;
+    let place = text.iter_location(&text.buffer().iter_at_offset(8));
+    let (x, y) = text.buffer_to_window_coords(gtk4::TextWindowType::Widget, place.x() + 1, place.y() + 1);
+    let clicks = text.observe_controllers().iter::<glib::Object>().flatten().collect::<Vec<_>>();
+    let mut clicks = clicks.into_iter().filter_map(|found| found.downcast::<GestureClick>().ok());
+    let gesture = clicks.find(|click| click.button() == gdk::BUTTON_PRIMARY).ok_or("no click")?;
+    gesture.emit_by_name::<()>("released", &[&1_i32, &f64::from(x), &f64::from(y)]);
+    assert_eq!(commands.take(), [Asked::Add(vec!["http://a.example/2.torrent".to_owned()])]);
 
     // A torrent goes to the session, but a file of the user does not.
     model.select_all();
@@ -2449,6 +2473,13 @@ fn feeds_and_rules_work(
             )?,
         }
     }
+    // The header of an article has the link, too.
+    let link = "http://a.example/1";
+    model.select_item(1, true);
+    let (before, header) = (times_opened(link), wait("Open link")?);
+    assert!(header.label().contains(&format!("<a href=\"{link}\">")), "{}", header.label());
+    assert!(header.emit_by_name::<bool>("activate-link", &[&link]));
+    wait_for("the page", || (times_opened(link) > before).then_some(()))?;
     let reads = || reads.load(std::sync::atomic::Ordering::SeqCst);
     let below = || context_menu_at(&feeds, 5.0, feeds.height() as f32 - 2.0);
     for is_button in [true, false] {
@@ -2555,6 +2586,9 @@ fn rules_can_be_edited(main: &MainWindow, rss: &Rss, url: &str) -> Outcome {
     must_not_contain.set_text("new");
     let is_wanted = |list: &ListBox| list.selection_mode() == gtk4::SelectionMode::Multiple;
     let list = find::<ListBox>(window.upcast_ref(), &is_wanted).ok_or("no list of rules")?;
+    let mut checks = Vec::new();
+    all::<CheckButton>(list.upcast_ref(), &mut checks);
+    assert_eq!(checks.iter().map(CheckButton::is_active).collect::<Vec<_>>(), [false, true], "the copy is off");
     list.select_all();
     assert_eq!(rule("copy")?.must_not_contain, "new");
     assert_eq!(rule("films")?.must_not_contain, "");

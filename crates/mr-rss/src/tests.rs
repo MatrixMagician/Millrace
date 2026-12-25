@@ -24,13 +24,17 @@ fn recorded(scenario: &str, note: &str) -> Value {
 }
 
 fn parse_fixture(name: &str) -> Parsed {
+    parse_at(name, Date::now())
+}
+
+fn parse_at(name: &str, now: Date) -> Parsed {
     let data = fs::read(parity().join("fixtures/feeds").join(name).with_extension("xml")).unwrap();
     // The server of the scenarios puts its address in, too.
     let data = String::from_utf8(data).map_or_else(
         |error| error.into_bytes(),
         |text| text.replace("{world}", "http://127.0.0.1:{world_port}").into_bytes(),
     );
-    parse(&data, Channel::default(), Date::now())
+    parse(&data, Channel::default(), now)
 }
 
 /// Every article of these feeds has a date that upstream could read.
@@ -94,6 +98,19 @@ fn unreadable_dates_become_the_time_of_the_download() {
         }
     }
     assert!(compared > 10, "only {compared} dates");
+}
+
+/// Otherwise the order of the articles would depend on how long the parser takes.
+#[test]
+fn unreadable_dates_in_one_feed_are_the_same() {
+    let now = Date::now().plus_days(-3);
+    let wrong = recorded("rss-dates", "dates that cannot be read, so the time of the download stands in");
+    let titles = wrong["atom-wrong-dates"].as_array().unwrap();
+    let articles = parse_at("atom-wrong-dates", now).articles;
+    let articles = articles.iter().filter(|article| titles.iter().any(|title| article.text(key::TITLE) == title));
+    let dates: Vec<_> = articles.filter_map(|article| article.date).collect();
+    assert!(dates.len() > 1, "only {} dates", dates.len());
+    assert!(dates.iter().all(|date| *date == now), "{dates:?}");
 }
 
 #[test]

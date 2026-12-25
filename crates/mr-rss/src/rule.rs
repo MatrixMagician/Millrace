@@ -325,3 +325,47 @@ fn older_options(json: &Map<String, Value>) -> AddOptions {
         ..AddOptions::default()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::EPISODE_FILTERS;
+
+    fn smart() -> SmartFilter {
+        SmartFilter::new(&EPISODE_FILTERS.iter().map(|filter| (*filter).to_owned()).collect::<Vec<_>>(), true)
+    }
+
+    #[test]
+    fn episodes_have_one_name_however_they_are_written() {
+        for (title, episode) in [
+            ("Show S01E02 720p", Some("1x2")),
+            ("Show_s1e02_720p", Some("1x2")),
+            ("Show 01x02", Some("1x2")),
+            ("Show 2026.12.01 720p", Some("2026.12.01")),
+            ("Show 1-12-2026", Some("1-12-2026")),
+            // The patterns have to match whole words, the first and the last one, too.
+            ("Shows01e02", None),
+            ("Show 1-12-20267", None),
+            ("Show 720p", None),
+        ] {
+            assert_eq!(smart().episode(title).as_deref(), episode, "{title}");
+        }
+    }
+
+    #[test]
+    fn a_known_episode_is_not_remembered_twice() {
+        let mut rule = Rule::from_json(&Map::new(), "a");
+        rule.is_smart = true;
+        let mut take = |title: &str| {
+            let new = rule.new_episodes(title, &smart());
+            rule.matched_episodes.extend(new.clone().unwrap_or_default());
+            new
+        };
+        assert_eq!(take("Show S01E01"), Some(vec!["1x1".to_owned()]));
+        assert_eq!(take("Show 1x01"), None);
+        let both = ["1x1-REPACK-PROPER", "1x1-REPACK", "1x1-PROPER"].map(str::to_owned);
+        assert_eq!(take("Show S01E01 Proper Repack"), Some(both.to_vec()));
+        assert_eq!(take("Show S01E01 REPACK"), None);
+        assert_eq!(rule.matched_episodes, ["1x1", "1x1-REPACK-PROPER", "1x1-REPACK", "1x1-PROPER"]);
+    }
+}
