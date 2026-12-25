@@ -246,6 +246,19 @@ mod tests {
     }
 
     #[test]
+    fn the_man_pages_of_other_languages_are_about_the_same_programs() {
+        let pages = [
+            ("millrace", include_str!("../../../dist/man/ru/millrace.1")),
+            ("millrace-nox", include_str!("../../../dist/man/ru/millrace-nox.1")),
+        ];
+        for (program, page) in pages {
+            let page = page.replace("\\-", "-");
+            assert!(page.contains(&format!("\n.TH {} 1 ", program.to_uppercase())), "{program}");
+            assert!(page.contains(&format!("\n.SH НАЗВАНИЕ\n{program} - ")), "{program}");
+        }
+    }
+
+    #[test]
     fn the_man_pages_name_every_option() {
         let pages = [
             (false, include_str!("../../../dist/man/millrace-nox.1")),

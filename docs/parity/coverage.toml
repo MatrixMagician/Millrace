@@ -6390,3 +6390,7 @@ deviation = "V1 in `docs/spec.md`"
 [[excluded]]
 items = "7.8/5.2.0:106"
 deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.0.0:64"
+by = "`crates/mr-app/src/options.rs`"

@@ -114,7 +114,9 @@ fn open(parent: &Window, path: &Utf8Path) -> bool {
     }
     // The desktop tells the user what went wrong, if it can. The dialog closes, so it cannot be the parent.
     let parent = parent.transient_for().unwrap_or_else(|| parent.clone());
-    FileLauncher::new(Some(&File::for_path(path))).launch(Some(&parent), None::<&Cancellable>, |_| ());
+    let launcher = FileLauncher::new(Some(&File::for_path(path)));
+    // As in upstream, the dialog closes first. On Wayland the preview may not open while the focus still moves.
+    glib::idle_add_local_once(move || launcher.launch(Some(&parent), None::<&Cancellable>, |_| ()));
     true
 }
 

@@ -1138,7 +1138,8 @@ pub fn the_desktop_opens_files_and_pages() -> Outcome {
     std::fs::write(root.join("open.sh"), format!("echo \"$1\" >>{path}/opened\n"))?;
     let entry = format!("[Desktop Entry]\nType=Application\nName=Test\nExec=/bin/sh {path}/open.sh %u\n");
     std::fs::write(root.join("data/applications/test.desktop"), entry)?;
-    let types = ["x-scheme-handler/http", "text/plain", "inode/directory"].map(|kind| format!("{kind}=test.desktop\n"));
+    let types = ["x-scheme-handler/http", "text/plain", "inode/directory", "video/x-matroska"]
+        .map(|kind| format!("{kind}=test.desktop\n"));
     std::fs::write(root.join("config/mimeapps.list"), format!("[Default Applications]\n{}", types.concat()))?;
     let program = std::env::current_exe()?;
     let mut on_bus = Command::new("dbus-run-session");
@@ -1228,6 +1229,23 @@ fn opens_on(root: &Path) -> Outcome {
     let shown = Asked::ShowInFolder(location.join("t/a.txt").try_into()?);
     wait_for("the file manager", || commands.borrow().contains(&shown).then_some(()))?;
     assert_eq!(edits(&commands), [Asked::Edit(vec![id], Edit::FlushCache), shown]);
+
+    // A preview opens once its dialog is gone.
+    let mut session = with_files(location.to_str().ok_or("no path")?, &[("t/a.mkv", 1, 1), ("t/b.mkv", 1, 1)]);
+    for torrent in session.torrents.values_mut() {
+        let torrent = Arc::make_mut(torrent);
+        let files = torrent.files.iter().map(|file| FileView { disk_path: file.path.clone(), ..file.clone() });
+        torrent.files = files.collect();
+    }
+    for name in ["a", "b"] {
+        std::fs::write(root.join(format!("files/t/{name}.mkv")), "text")?;
+    }
+    main.update(&session);
+    main.list().table.model().ok_or("no model")?.select_all();
+    main.window.activate_action("torrent.preview", None)?;
+    click(&wait_for("the preview", || dialog("Preview selection"))?, "Preview")?;
+    assert!(dialog("Preview selection").is_none());
+    assert_eq!(Some(next()?.trim_start_matches("file://").to_owned()), path("t/a.mkv"));
     main.window.destroy();
     Ok(())
 }
