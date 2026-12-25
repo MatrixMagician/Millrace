@@ -312,8 +312,11 @@ fn differences<'a>(old: &'a Views, new: &'a Views) -> (Vec<Entry<'a>>, Vec<Chang
 /// The values of `current` that differ from `previous`, and those that are not confirmed yet. A
 /// value that changed back is one of the latter.
 fn process_map(previous: Option<&Object>, current: &Object, unconfirmed: Option<&Object>) -> Object {
+    // Both usually have the same keys in the same order, which saves looking each one up.
+    let mut in_order = previous.into_iter().flatten();
     let changed_or_unconfirmed = current.iter().filter_map(|(key, value)| {
-        let changed = previous.and_then(|previous| previous.get(key)) != Some(value);
+        let same_place = in_order.next().filter(|(before, _)| *before == key).map(|(_, value)| value);
+        let changed = same_place.or_else(|| previous?.get(key)) != Some(value);
         let value = if changed { Some(value) } else { unconfirmed.and_then(|unconfirmed| unconfirmed.get(key)) };
         value.map(|value| (key.clone(), value.clone()))
     });

@@ -16,7 +16,7 @@ use super::query::{shown_url, torrent_file};
 use super::{ApiError, bad_params, conflict, not_found};
 use crate::WebConfig;
 use crate::api::torrentcreator::read as read_file;
-use crate::api::{Answer, Context, Request, Result, SessionState, serialize};
+use crate::api::{Answer, Context, Request, Result, SessionState};
 
 /// Torrents that this web session has looked at before adding them.
 #[derive(Default)]
@@ -300,7 +300,7 @@ pub fn save(session: &SessionState, request: &Request) -> Result {
 }
 
 fn describe_hashes(hashes: &InfoHashes) -> Map<String, Value> {
-    let hex = |is_there: bool, hash: &[u8]| if is_there { serialize::hex(hash) } else { String::new() };
+    let hex = |is_there: bool, hash: &[u8]| if is_there { mr_core::hex(hash) } else { String::new() };
     let fields = [
         ("infohash_v1", hex(hashes.has_v1, &hashes.v1)),
         ("infohash_v2", hex(hashes.has_v2, &hashes.v2)),
