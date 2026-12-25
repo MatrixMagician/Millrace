@@ -152,6 +152,13 @@ impl Fields {
         (frame, switch)
     }
 
+    /// The same for a title with a mnemonic.
+    pub fn group_with_key(&self, place: Place, title: &str, content: &impl IsA<gtk4::Widget>) -> (Frame, CheckButton) {
+        let (frame, switch) = self.group(place, title, content);
+        switch.set_use_underline(true);
+        (frame, switch)
+    }
+
     pub fn number(&self, place: Place, numbers: Numbers) -> SpinButton {
         let field = spin_button(numbers, 1.0, 0);
         field.set_value((self.load(place).as_i64().unwrap_or(0) / numbers.scale) as f64);
@@ -189,14 +196,19 @@ impl Fields {
     }
 
     /// Each choice has a title and the value of its setting. An unknown value leaves the field empty.
-    pub fn choice<T: Clone + Into<Value>>(&self, place: Place, choices: &[(&str, T)]) -> DropDown {
+    pub fn choice<S: AsRef<str>, T: Clone + Into<Value>>(&self, place: Place, choices: &[(S, T)]) -> DropDown {
         self.choice_from(place, choices, self.load(place))
     }
 
     /// The same, with `shown` selected at first instead of the setting.
-    pub fn choice_from<T: Clone + Into<Value>>(&self, place: Place, choices: &[(&str, T)], shown: Value) -> DropDown {
+    pub fn choice_from<S: AsRef<str>, T: Clone + Into<Value>>(
+        &self,
+        place: Place,
+        choices: &[(S, T)],
+        shown: Value,
+    ) -> DropDown {
         let values: Vec<Value> = choices.iter().map(|(_, value)| value.clone().into()).collect();
-        let titles: Vec<_> = choices.iter().map(|(title, _)| *title).collect();
+        let titles: Vec<_> = choices.iter().map(|(title, _)| title.as_ref()).collect();
         let field = DropDown::from_strings(&titles);
         let position = values.iter().position(|value| *value == shown).and_then(|index| u32::try_from(index).ok());
         field.set_selected(position.unwrap_or(gtk4::INVALID_LIST_POSITION));

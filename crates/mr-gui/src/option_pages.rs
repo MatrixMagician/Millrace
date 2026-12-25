@@ -1,23 +1,28 @@
 //! The pages of the options. Ported from upstream's `optionsdialog.cpp` and `optionsdialog.ui`.
 
+use std::borrow::Cow;
+
+use gtk4::glib::markup_escape_text;
 use gtk4::prelude::*;
 use gtk4::{Button, DropDown, Grid, Label, Orientation, SpinButton};
 use mr_webapi::LANGUAGES;
 
 use crate::add_dialog::{framed, row};
 use crate::appearance::{THEME, USES_THEME};
+use crate::article_html::{Piece, read};
 use crate::number_field::name_least;
 use crate::option_fields::{Fields, Numbers, Place, follow, spin_button};
 use crate::path_field::PathField;
+use crate::texts::{Phrase, phrase, tr, tr_as};
 
 use Place::{Flag, Not, Number, Shared, Text};
 
-const DOUBLE_CLICKS: [(&str, i32); 5] = [
-    ("Start / stop torrent", 0),
-    ("Open destination folder", 1),
-    ("Preview file, otherwise open destination folder", 2),
-    ("Open torrent options dialog", 3),
-    ("No action", 4),
+const DOUBLE_CLICKS: [(Phrase, i32); 5] = [
+    (phrase("OptionsDialog", "Start / stop torrent", ""), 0),
+    (phrase("OptionsDialog", "Open destination folder", ""), 1),
+    (phrase("OptionsDialog", "Preview file, otherwise open destination folder", ""), 2),
+    (phrase("OptionsDialog", "Open torrent options dialog", ""), 3),
+    (phrase("OptionsDialog", "No action", ""), 4),
 ];
 const RATES: Numbers = Numbers::new(0, 2_000_000).times(1024);
 
@@ -43,8 +48,40 @@ pub fn table(lines: &[(&str, &dyn AsRef<gtk4::Widget>)]) -> Grid {
     grid
 }
 
+/// The units of upstream start with a space, because Qt shows them in the field.
 pub fn with_unit(field: &SpinButton, unit: &str) -> gtk4::Box {
-    row(&[field.upcast_ref(), label(unit).upcast_ref()])
+    row(&[field.upcast_ref(), label(unit.trim()).upcast_ref()])
+}
+
+/// The text of a tooltip that upstream writes as a whole HTML page.
+pub fn without_tags(html: &str) -> String {
+    let (start, rest) = html.split_once('<').unwrap_or((html, ""));
+    let texts = rest.split('<').map(|part| part.split_once('>').map_or("", |(_, text)| text));
+    start.to_owned() + &texts.collect::<String>()
+}
+
+/// Turns one paragraph of HTML into markup of Pango, which knows fewer tags and entities, and shows nothing at all if
+/// a translator left a tag open.
+pub fn markup(html: &str) -> String {
+    let pieces = read(&format!("<p>{html}</p>"), "").into_iter();
+    let texts = pieces.map(|piece| {
+        let Piece::Text(text, style) = piece else { return String::new() };
+        let text = markup_escape_text(&text);
+        let text = if style.is_italic { format!("<i>{text}</i>") } else { text.into() };
+        if style.is_bold { format!("<b>{text}</b>") } else { text }
+    });
+    texts.collect()
+}
+
+/// `html` is a text of upstream with one link, or without any tag. Its address is not used, because the program has
+/// put its own name there.
+pub fn link(html: &str, address: &str) -> Label {
+    let (before, rest) = html.split_once('<').unwrap_or(("", html));
+    let rest = rest.split_once('>').map_or(rest, |(_, rest)| rest);
+    let (text, after) = rest.split_once("</a>").unwrap_or((rest, ""));
+    let [before, text, after] = [before, text, after].map(markup_escape_text);
+    let markup = format!("{before}<a href=\"{address}\">{text}</a>{after}");
+    Label::builder().label(markup).use_markup(true).xalign(0.0).build()
 }
 
 /// The language that stands for a locale such as `de_DE`. Ported from `OptionsDialog::setLocale`.
@@ -69,140 +106,219 @@ pub fn behavior(fields: &Fields) -> gtk4::Box {
     let interface = column();
     let languages: Vec<_> = LANGUAGES.iter().map(|(code, name)| (*name, *code)).collect();
     let locale = fields.choice_from(Shared("locale"), &languages, language(&fields.string(Shared("locale"))).into());
-    let schemes = [("Dark", "Dark"), ("Light", "Light"), ("System", "System")];
+    let schemes = [
+        (tr_as("OptionsDialog", "Dark", "Dark color scheme"), "Dark"),
+        (tr_as("OptionsDialog", "Light", "Light color scheme"), "Light"),
+        (tr_as("OptionsDialog", "System", "System color scheme"), "System"),
+    ];
     let scheme = fields.choice(Text("Appearance/ColorScheme", "System"), &schemes);
-    let system_icons =
-        fields.check(Flag("Preferences/Advanced/useSystemIconTheme", false), "Use icons from system theme");
-    let restart = label("Changing Interface settings requires application restart");
-    let kinds = &[("Millrace UI Theme file (config.json)", &["config.json"] as &[_])];
-    let file = fields.path(Text(THEME, ""), PathField::for_file("Select Millrace UI Theme file", kinds));
-    let theme = table(&[("UI Theme file:", &file.widget)]);
-    let (theme, uses_theme) = fields.group(Flag(USES_THEME, false), "Use custom UI Theme", &theme);
-    let customize = Button::builder().label("Customize UI Theme...").action_name("options.customize-theme").build();
+    let system_icons = fields.check(
+        Flag("Preferences/Advanced/useSystemIconTheme", false),
+        &tr("OptionsDialog", "Use icons from system theme"),
+    );
+    let restart = label(&tr("OptionsDialog", "Changing Interface settings requires application restart"));
+    // The program has no bundles of themes.
+    let kind = tr("OptionsDialog", "qBittorrent UI Theme file (*.qbtheme config.json)").replace("*.qbtheme ", "");
+    let kinds = &[(kind.as_str(), &["config.json"] as &[_])];
+    let file = fields
+        .path(Text(THEME, ""), PathField::for_file(&tr("OptionsDialog", "Select qBittorrent UI Theme file"), kinds));
+    let theme = table(&[(&tr("OptionsDialog", "UI Theme file:"), &file.widget)]);
+    let (theme, uses_theme) =
+        fields.group(Flag(USES_THEME, false), &tr("OptionsDialog", "Use custom UI Theme"), &theme);
+    let customize = Button::builder()
+        .label(tr("OptionsDialog", "Customize UI Theme..."))
+        .action_name("options.customize-theme")
+        .build();
     // The action decides whether the button itself can be used.
     let customize = row(&[customize.upcast_ref()]);
     uses_theme.bind_property("active", &customize, "sensitive").sync_create().invert_boolean().build();
-    append(&interface, &[&restart, &table(&[("Language:", &locale), ("Color scheme:", &scheme)])]);
+    append(
+        &interface,
+        &[
+            &restart,
+            &table(&[(&tr("OptionsDialog", "Language:"), &locale), (&tr("OptionsDialog", "Color scheme:"), &scheme)]),
+        ],
+    );
     append(&interface, &[&theme, &system_icons, &customize]);
-    page.append(&framed("Interface", &interface));
+    page.append(&framed(&tr("OptionsDialog", "Interface"), &interface));
 
     let list = column();
-    let confirms = fields.check(Shared("confirm_torrent_deletion"), "Confirm when deleting torrents");
-    confirms.set_tooltip_text(Some("Shows a confirmation dialog upon torrent deletion"));
-    let stripes = fields.check(Flag("Preferences/General/AlternatingRowColors", true), "Use alternating row colors");
-    let colors = fields
-        .check(Flag("GUI/TransferList/UseTorrentStatesColors", true), "Use different text colors by torrent states");
-    let bars = fields
-        .check(Flag("GUI/TransferList/ProgressBarFollowsTextColor", false), "Make progress bars follow text colors");
+    let confirms =
+        fields.check(Shared("confirm_torrent_deletion"), &tr("OptionsDialog", "Confirm when deleting torrents"));
+    confirms.set_tooltip_text(Some(&tr("OptionsDialog", "Shows a confirmation dialog upon torrent deletion")));
+    let stripes = fields.check(
+        Flag("Preferences/General/AlternatingRowColors", true),
+        &tr("OptionsDialog", "Use alternating row colors"),
+    );
+    let colors = fields.check(
+        Flag("GUI/TransferList/UseTorrentStatesColors", true),
+        &tr("OptionsDialog", "Use different text colors by torrent states"),
+    );
+    let bars = fields.check(
+        Flag("GUI/TransferList/ProgressBarFollowsTextColor", false),
+        &tr("OptionsDialog", "Make progress bars follow text colors"),
+    );
     follow(&colors, &bars);
-    let hides = fields.check(Flag("Preferences/General/HideZeroValues", false), "Hide zero and infinity values");
-    let when = fields
-        .choice(Number("Preferences/General/HideZeroComboValues", 0), &[("Always", 0), ("Stopped torrents only", 1)]);
+    let hides = fields.check(
+        Flag("Preferences/General/HideZeroValues", false),
+        &tr("OptionsDialog", "Hide zero and infinity values"),
+    );
+    let when = fields.choice(
+        Number("Preferences/General/HideZeroComboValues", 0),
+        &[(&tr("OptionsDialog", "Always"), 0), (&tr("OptionsDialog", "Stopped torrents only"), 1)],
+    );
     follow(&hides, &when);
     let action = |key, default: i32| {
         let place = Number(key, default);
         let saved = fields.load(place);
         let is_known = DOUBLE_CLICKS.iter().any(|(_, action)| saved == *action);
-        fields.choice_from(place, &DOUBLE_CLICKS, if is_known { saved } else { default.into() })
+        let choices = DOUBLE_CLICKS.map(|(title, action)| (title.tr(), action));
+        fields.choice_from(place, &choices, if is_known { saved } else { default.into() })
     };
     let clicks = table(&[
-        ("Downloading torrents:", &action("Preferences/Downloads/DblClOnTorDl", 0)),
-        ("Completed torrents:", &action("Preferences/Downloads/DblClOnTorFn", 1)),
+        (&tr("OptionsDialog", "Downloading torrents:"), &action("Preferences/Downloads/DblClOnTorDl", 0)),
+        (&tr("OptionsDialog", "Completed torrents:"), &action("Preferences/Downloads/DblClOnTorFn", 1)),
     ]);
-    let empty = fields.check(Flag("TransferListFilters/HideZeroStatusFilters", false), "Auto hide zero status filters");
+    let empty = fields.check(
+        Flag("TransferListFilters/HideZeroStatusFilters", false),
+        &tr("OptionsDialog", "Auto hide zero status filters"),
+    );
     let separate = fields.check(
         Flag("TransferListFilters/SeparateTrackerStatusFilter", false),
-        "Use separate \"Tracker status\" filter",
+        &tr("OptionsDialog", "Use separate \"Tracker status\" filter"),
     );
-    separate.set_tooltip_text(Some(
+    separate.set_tooltip_text(Some(&tr(
+        "OptionsDialog",
         "Use separate \"Tracker status\" filter. Otherwise it gets merged with \"Trackers\" filter.",
-    ));
+    )));
     let zeros = row(&[hides.upcast_ref(), when.upcast_ref()]);
     append(&list, &[&confirms, &stripes, &colors, &bars, &zeros]);
-    append(&list, &[&framed("Action on double-click", &clicks), &empty, &separate]);
-    page.append(&framed("Transfer List", &list));
+    append(&list, &[&framed(&tr("OptionsDialog", "Action on double-click"), &clicks), &empty, &separate]);
+    page.append(&framed(&tr("OptionsDialog", "Transfer List"), &list));
 
-    let drag = fields.check(Flag("Preferences/General/TorrentContentDragEnabled", false), "Drag content from Millrace");
-    drag.set_tooltip_text(Some("Replaces multi-selection (hold Alt key to invert)"));
-    page.append(&framed("Torrent Content View", &drag));
+    let drag = fields.check(
+        Flag("Preferences/General/TorrentContentDragEnabled", false),
+        &tr("OptionsDialog", "Drag content from qBittorrent"),
+    );
+    drag.set_tooltip_text(Some(&tr("OptionsDialog", "Replaces multi-selection (hold Alt key to invert)")));
+    page.append(&framed(&tr("OptionsDialog", "Torrent Content View"), &drag));
 
     let status = column();
-    let space =
-        fields.check(Flag("Preferences/General/StatusbarFreeDiskSpaceDisplayed", false), "Show free disk space");
-    append(&status, &[&space, &fields.check(Shared("status_bar_external_ip"), "Show external IP")]);
-    page.append(&framed("Status Bar", &status));
-    page.append(&framed("Desktop", &desktop(fields)));
+    let space = fields.check(
+        Flag("Preferences/General/StatusbarFreeDiskSpaceDisplayed", false),
+        &tr("OptionsDialog", "Show free disk space"),
+    );
+    append(
+        &status,
+        &[&space, &fields.check(Shared("status_bar_external_ip"), &tr("OptionsDialog", "Show external IP"))],
+    );
+    page.append(&framed(&tr("OptionsDialog", "Status Bar"), &status));
+    page.append(&framed(&tr("OptionsDialog", "Desktop"), &desktop(fields)));
 
     let power = column();
     for (key, title) in [
-        ("Preferences/General/PreventFromSuspendWhenDownloading", "Inhibit system sleep when torrents are downloading"),
-        ("Preferences/General/PreventFromSuspendWhenSeeding", "Inhibit system sleep when torrents are seeding"),
+        (
+            "Preferences/General/PreventFromSuspendWhenDownloading",
+            &tr("OptionsDialog", "Inhibit system sleep when torrents are downloading"),
+        ),
+        (
+            "Preferences/General/PreventFromSuspendWhenSeeding",
+            &tr("OptionsDialog", "Inhibit system sleep when torrents are seeding"),
+        ),
     ] {
         power.append(&fields.check(Flag(key, false), title));
     }
-    page.append(&framed("Power Management", &power));
+    page.append(&framed(&tr("OptionsDialog", "Power Management"), &power));
     page.append(&log_files(fields));
-    page.append(&fields.check(Shared("performance_warning"), "Log performance warnings"));
+    page.append(&fields.check(Shared("performance_warning"), &tr("OptionsDialog", "Log performance warnings")));
     page
 }
 
 fn desktop(fields: &Fields) -> gtk4::Box {
     let desktop = column();
-    let splash = fields.check(Not("Preferences/General/NoSplashScreen", true), "Show splash screen on start up");
-    let states = [("Normal", "Normal"), ("Minimized", "Minimized"), ("Hidden", "Hidden")];
+    let splash = fields
+        .check(Not("Preferences/General/NoSplashScreen", true), &tr("OptionsDialog", "Show splash screen on start up"));
+    let states = [
+        (&tr("OptionsDialog", "Normal"), "Normal"),
+        (&tr("OptionsDialog", "Minimized"), "Minimized"),
+        (&tr("OptionsDialog", "Hidden"), "Hidden"),
+    ];
     let state = fields.choice(Text("GUI/StartUpWindowState", "Normal"), &states);
-    let exit =
-        fields.check(Flag("Preferences/General/ExitConfirm", true), "Confirmation on exit when torrents are active");
-    exit.set_tooltip_text(Some("Shows a confirmation dialog when exiting with active torrents"));
-    let auto_exit = fields
-        .check(Not("ShutdownConfirmDlg/DontConfirmAutoExit", false), "Confirmation on auto-exit when downloads finish");
+    let exit = fields.check(
+        Flag("Preferences/General/ExitConfirm", true),
+        &tr("OptionsDialog", "Confirmation on exit when torrents are active"),
+    );
+    exit.set_tooltip_text(Some(&tr("OptionsDialog", "Shows a confirmation dialog when exiting with active torrents")));
+    let auto_exit = fields.check(
+        Not("ShutdownConfirmDlg/DontConfirmAutoExit", false),
+        &tr("OptionsDialog", "Confirmation on auto-exit when downloads finish"),
+    );
     let tray = column();
-    let minimize =
-        fields.check(Flag("Preferences/General/MinimizeToTray", false), "Minimize Millrace to notification area");
-    minimize.set_tooltip_text(Some(
+    let minimize = fields.check(
+        Flag("Preferences/General/MinimizeToTray", false),
+        &tr("OptionsDialog", "Minimize qBittorrent to notification area"),
+    );
+    minimize.set_tooltip_text(Some(&tr(
+        "OptionsDialog",
         "When minimizing, the main window is closed and must be reopened from the systray icon",
-    ));
-    let close = fields.check(Flag("Preferences/General/CloseToTray", true), "Close Millrace to notification area");
-    close.set_tooltip_text(Some("The systray icon will still be visible when closing the main window"));
-    let styles = [("Normal", "Normal"), ("Monochrome", "Monochrome")];
+    )));
+    let close = fields.check(
+        Flag("Preferences/General/CloseToTray", true),
+        &tr("OptionsDialog", "Close qBittorrent to notification area"),
+    );
+    close.set_tooltip_text(Some(&tr(
+        "OptionsDialog",
+        "The systray icon will still be visible when closing the main window",
+    )));
+    let styles = [(&tr("OptionsDialog", "Normal"), "Normal"), (&tr("OptionsDialog", "Monochrome"), "Monochrome")];
     let style = fields.choice(Text("Appearance/TrayIconStyle", "Normal"), &styles);
-    append(&tray, &[&minimize, &close, &table(&[("Tray icon style:", &style)])]);
+    append(&tray, &[&minimize, &close, &table(&[(&tr("OptionsDialog", "Tray icon style:"), &style)])]);
     let shows_tray = Flag("Preferences/General/SystrayEnabled", true);
-    let (tray, _) = fields.group(shows_tray, "Show Millrace in notification area", &tray);
-    append(&desktop, &[&splash, &table(&[("Window state on start up:", &state)]), &exit, &auto_exit, &tray]);
+    let (tray, _) =
+        fields.group_with_key(shows_tray, &tr("OptionsDialog", "Show &qBittorrent in notification area"), &tray);
+    append(
+        &desktop,
+        &[&splash, &table(&[(&tr("OptionsDialog", "Window state on start up:"), &state)]), &exit, &auto_exit, &tray],
+    );
     desktop
 }
 
 fn log_files(fields: &Fields) -> gtk4::Frame {
     let files = column();
-    let path = fields.path(Shared("file_log_path"), PathField::new("Choose a save directory"));
-    let backup = fields.check(Shared("file_log_backup_enabled"), "Backup the log file after:");
-    backup.set_tooltip_text(Some("Creates an additional log file after the log file reaches the specified file size"));
+    let path = fields.path(Shared("file_log_path"), PathField::new(&tr("OptionsDialog", "Choose a save directory")));
+    let backup = fields.check(Shared("file_log_backup_enabled"), &tr("OptionsDialog", "Backup the log file after:"));
+    backup.set_tooltip_text(Some(&tr(
+        "OptionsDialog",
+        "Creates an additional log file after the log file reaches the specified file size",
+    )));
     let size = fields.number(Shared("file_log_max_size"), Numbers::new(1, 1_024_000));
     follow(&backup, &size);
-    let deletes = fields.check(Shared("file_log_delete_old"), "Delete backup logs older than:");
+    let deletes = fields.check(Shared("file_log_delete_old"), &tr("OptionsDialog", "Delete backup logs older than:"));
     let age = fields.number(Shared("file_log_age"), Numbers::new(1, 365));
-    let unit = fields.choice(Shared("file_log_age_type"), &[("days", 0), ("months", 1), ("years", 2)]);
+    let unit = fields.choice(
+        Shared("file_log_age_type"),
+        &[(&tr("OptionsDialog", "days"), 0), (&tr("OptionsDialog", "months"), 1), (&tr("OptionsDialog", "years"), 2)],
+    );
     follow(&deletes, &age);
     follow(&deletes, &unit);
     append(
         &files,
         &[
-            &table(&[("Save path:", &path.widget)]),
-            &row(&[backup.upcast_ref(), with_unit(&size, "KiB").upcast_ref()]),
+            &table(&[(&tr("OptionsDialog", "Save path:"), &path.widget)]),
+            &row(&[backup.upcast_ref(), with_unit(&size, &tr("OptionsDialog", " KiB")).upcast_ref()]),
             &row(&[deletes.upcast_ref(), age.upcast_ref(), unit.upcast_ref()]),
         ],
     );
-    fields.group(Shared("file_log_enabled"), "Log Files", &files).0
+    fields.group_with_key(Shared("file_log_enabled"), &tr("OptionsDialog", "&Log Files"), &files).0
 }
 
 fn rates(fields: &Fields, upload: &'static str, download: &'static str) -> Grid {
     let rate = |name| {
         let field = fields.number(Shared(name), RATES);
-        name_least(&field, "∞");
-        with_unit(&field, "KiB/s")
+        name_least(&field, &tr("OptionsDialog", "∞"));
+        with_unit(&field, &tr("OptionsDialog", " KiB/s"))
     };
-    table(&[("Upload:", &rate(upload)), ("Download:", &rate(download))])
+    table(&[(&tr("OptionsDialog", "Upload:"), &rate(upload)), (&tr("OptionsDialog", "Download:"), &rate(download))])
 }
 
 /// Two numbers for a time of day, which the settings only take together.
@@ -236,53 +352,60 @@ impl Schedule {
 
 pub fn speed(fields: &Fields) -> (gtk4::Box, Schedule) {
     let page = column();
-    page.append(&framed("Global Rate Limits", &rates(fields, "up_limit", "dl_limit")));
+    page.append(&framed(&tr("OptionsDialog", "Global Rate Limits"), &rates(fields, "up_limit", "dl_limit")));
 
     let alternative = column();
     alternative.append(&rates(fields, "alt_up_limit", "alt_dl_limit"));
     let (from, start) = time(fields, "schedule_from_hour", "schedule_from_min");
     let (to, end) = time(fields, "schedule_to_hour", "schedule_to_min");
-    let days: [(&str, i32); 10] = [
-        ("Every day", 0),
-        ("Weekdays", 1),
-        ("Weekends", 2),
-        ("Monday", 3),
-        ("Tuesday", 4),
-        ("Wednesday", 5),
-        ("Thursday", 6),
-        ("Friday", 7),
-        ("Saturday", 8),
-        ("Sunday", 9),
+    // Upstream has the names of the days from Qt, so there are no translations of them.
+    let days: [(Cow<str>, i32); 10] = [
+        (tr("OptionsDialog", "Every day"), 0),
+        (tr("OptionsDialog", "Weekdays"), 1),
+        (tr("OptionsDialog", "Weekends"), 2),
+        ("Monday".into(), 3),
+        ("Tuesday".into(), 4),
+        ("Wednesday".into(), 5),
+        ("Thursday".into(), 6),
+        ("Friday".into(), 7),
+        ("Saturday".into(), 8),
+        ("Sunday".into(), 9),
     ];
     let day: DropDown = fields.choice(Shared("scheduler_days"), &days);
-    let times = table(&[("From:", &from), ("To:", &to), ("When:", &day)]);
-    let title = "Schedule the use of alternative rate limits";
-    let (schedule, _) = fields.group(Shared("scheduler_enabled"), title, &times);
+    let times = table(&[
+        (&tr_as("OptionsDialog", "From:", "From start time"), &from),
+        (&tr_as("OptionsDialog", "To:", "To end time"), &to),
+        (&tr("OptionsDialog", "When:"), &day),
+    ]);
+    let title = tr("OptionsDialog", "Schedule &the use of alternative rate limits");
+    let (schedule, _) = fields.group_with_key(Shared("scheduler_enabled"), &title, &times);
     alternative.append(&schedule);
-    page.append(&framed("Alternative Rate Limits", &alternative));
+    page.append(&framed(&tr("OptionsDialog", "Alternative Rate Limits"), &alternative));
 
     let settings = column();
     for (name, title) in [
-        ("limit_utp_rate", "Apply rate limit to µTP protocol"),
-        ("limit_tcp_overhead", "Apply rate limit to transport overhead"),
-        ("limit_lan_peers", "Apply rate limit to peers on LAN"),
+        ("limit_utp_rate", &tr("OptionsDialog", "Apply rate limit to µTP protocol")),
+        ("limit_tcp_overhead", &tr("OptionsDialog", "Apply rate limit to transport overhead")),
+        ("limit_lan_peers", &tr("OptionsDialog", "Apply rate limit to peers on LAN")),
     ] {
         settings.append(&fields.check(Shared(name), title));
     }
-    page.append(&framed("Rate Limits Settings", &settings));
+    page.append(&framed(&tr("OptionsDialog", "Rate Limits Settings"), &settings));
     (page, Schedule { times: [start, end] })
 }
 
 pub fn search(fields: &Fields) -> gtk4::Box {
     let page = column();
-    let results = fields.check(Shared("store_search_job_results"), "Also store search results");
-    let (tabs, _) = fields.group(Shared("store_search_jobs"), "Store opened tabs", &results);
+    let results = fields.check(Shared("store_search_job_results"), &tr("OptionsDialog", "Also store search results"));
+    let (tabs, _) = fields.group(Shared("store_search_jobs"), &tr("OptionsDialog", "Store opened tabs"), &results);
     let length = fields.number(Number("Search/HistoryLength", 50), Numbers::new(0, 99));
-    let closes =
-        fields.check(Flag("Search/CloseSearchTabWithMiddleClick", true), "Allow closing tabs with middle-click");
+    let closes = fields.check(
+        Flag("Search/CloseSearchTabWithMiddleClick", true),
+        &tr("OptionsDialog", "Allow closing tabs with middle-click"),
+    );
     let content = column();
-    append(&content, &[&tabs, &table(&[("History length", &length)]), &closes]);
-    page.append(&framed("Search UI", &content));
+    append(&content, &[&tabs, &table(&[(&tr("OptionsDialog", "History length"), &length)]), &closes]);
+    page.append(&framed(&tr("OptionsDialog", "Search UI"), &content));
     page
 }
 
@@ -297,42 +420,54 @@ pub fn rss(fields: &Fields) -> gtk4::Box {
     append(
         &reader,
         &[
-            &fields.check(Shared("rss_processing_enabled"), "Enable fetching RSS feeds"),
+            &fields.check(Shared("rss_processing_enabled"), &tr("OptionsDialog", "Enable fetching RSS feeds")),
             &table(&[
-                ("Feeds refresh interval:", &with_unit(&interval, "min")),
-                ("Same host request delay:", &with_unit(&delay, "sec")),
-                ("Maximum number of articles per feed:", &most),
+                (&tr("OptionsDialog", "Feeds refresh interval:"), &with_unit(&interval, &tr("OptionsDialog", " min"))),
+                (&tr("OptionsDialog", "Same host request delay:"), &with_unit(&delay, &tr("OptionsDialog", " sec"))),
+                (&tr("OptionsDialog", "Maximum number of articles per feed:"), &most),
             ]),
         ],
     );
-    page.append(&framed("RSS Reader", &reader));
+    page.append(&framed(&tr("OptionsDialog", "RSS Reader"), &reader));
 
     let downloader = column();
     let edit = gtk4::Button::builder()
-        .label("Edit auto downloading rules...")
+        .label(tr("OptionsDialog", "Edit auto downloading rules..."))
         .action_name("options.rss-rules")
         .halign(gtk4::Align::Start)
         .build();
-    let enabled = fields.check(Shared("rss_auto_downloading_enabled"), "Enable auto downloading of RSS torrents");
+    let enabled = fields
+        .check(Shared("rss_auto_downloading_enabled"), &tr("OptionsDialog", "Enable auto downloading of RSS torrents"));
     append(&downloader, &[&enabled, &edit]);
-    page.append(&framed("RSS Torrent Auto Downloader", &downloader));
+    page.append(&framed(&tr("OptionsDialog", "RSS Torrent Auto Downloader"), &downloader));
 
     let episodes = column();
     append(
         &episodes,
         &[
-            &fields.check(Shared("rss_download_repack_proper_episodes"), "Download REPACK/PROPER episodes"),
-            &label("Filters:"),
+            &fields.check(
+                Shared("rss_download_repack_proper_episodes"),
+                &tr("OptionsDialog", "Download REPACK/PROPER episodes"),
+            ),
+            &label(&tr("OptionsDialog", "Filters:")),
             &fields.lines(Shared("rss_smart_episode_filters")).0,
         ],
     );
-    page.append(&framed("RSS Smart Episode Filter", &episodes));
+    page.append(&framed(&tr("OptionsDialog", "RSS Smart Episode Filter"), &episodes));
     page
 }
 
 #[cfg(test)]
 mod tests {
-    use super::language;
+    use super::{language, markup, without_tags};
+
+    #[test]
+    fn damaged_tags_of_translators_do_no_harm() {
+        assert_eq!(markup("a <strong>b</strong> &ldquo;c&rdquo; & d"), "a <b>b</b> \u{201c}c\u{201d} &amp; d");
+        assert_eq!(markup("a <strong>b<strong> <em>c"), "a <b>b</b><b> </b><b><i>c</i></b>");
+        assert_eq!(without_tags("<html><head/><body><p>a \"b\"</p></body></html>"), "a \"b\"");
+        assert_eq!(without_tags("a"), "a");
+    }
 
     #[test]
     fn a_locale_finds_its_language() {

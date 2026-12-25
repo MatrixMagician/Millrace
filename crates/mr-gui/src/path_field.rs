@@ -6,6 +6,8 @@ use gtk4::prelude::*;
 use gtk4::{Button, Entry, FileDialog, FileFilter, MenuButton, Orientation, Window};
 use mr_config::Utf8PathBuf;
 
+use crate::texts::tr_as;
+
 /// Names of kinds of files, each with its patterns, such as `*.pem`.
 pub type Kinds<'a> = &'a [(&'a str, &'a [&'a str])];
 
@@ -46,7 +48,7 @@ impl PathField {
         widget.append(&entry);
         let history_button = MenuButton::builder().menu_model(&history).visible(false).build();
         widget.append(&history_button);
-        let browse = Button::with_label("...");
+        let browse = Button::with_label(&tr_as("FileSystemPathEdit", "...", "Launch file dialog button text (brief)"));
         widget.append(&browse);
 
         let actions = SimpleActionGroup::new();
