@@ -19,7 +19,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
 use crate::after_download::{Quit, follow_downloads};
-use crate::appearance::apply_color_scheme;
+use crate::appearance::{apply_color_scheme, apply_theme};
 use crate::favicons::{Favicons, Fetched};
 use crate::lua_plugins_dialog::PluginEngine;
 use crate::notices::Notices;
@@ -85,6 +85,9 @@ pub fn run(
 ) {
     let context = glib::MainContext::default();
     apply_color_scheme(&settings);
+    for warning in apply_theme(&settings) {
+        core.log().add(LogKind::Warning, warning);
+    }
     let Engines { lookups, search, rss, options, plugins, desktop } = engines;
     let session = core.clone();
     let runtime = search.runtime.clone();

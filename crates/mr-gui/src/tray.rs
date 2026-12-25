@@ -147,8 +147,13 @@ fn picture_name(style: &str, is_dark: bool) -> &'static str {
 }
 
 fn draw(name: &str, size: i32) -> Option<Picture> {
-    let path = format!("{}/scalable/actions/{}.svg", icons::RESOURCES, icons::name(name));
-    let picture = gdk_pixbuf::Pixbuf::from_resource_at_scale(&path, size, size, true).ok()?;
+    let id = if name == "qbittorrent-tray" { name } else { icons::MONOCHROME_TRAY };
+    let themed = icons::file(id).and_then(|file| gdk_pixbuf::Pixbuf::from_file_at_scale(file, size, size, true).ok());
+    let own = || {
+        let path = format!("{}/scalable/actions/{}.svg", icons::RESOURCES, icons::own_name(name));
+        gdk_pixbuf::Pixbuf::from_resource_at_scale(&path, size, size, true).ok()
+    };
+    let picture = themed.or_else(own)?;
     let picture = if picture.has_alpha() { picture } else { picture.add_alpha(false, 0, 0, 0).ok()? };
     let (width, height) = (usize::try_from(picture.width()).ok()?, usize::try_from(picture.height()).ok()?);
     let (bytes, stride) = (picture.read_pixel_bytes(), usize::try_from(picture.rowstride()).ok()?);

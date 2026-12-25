@@ -87,7 +87,7 @@ mod web_seeds_tab;
 pub use add_dialog::AddDialog;
 pub use add_manager::AddManager;
 pub use after_download::follow_downloads;
-pub use appearance::{apply_color_scheme, mode};
+pub use appearance::{apply_color_scheme, apply_theme, mode};
 pub use application::{Engines, Lookups, open, run, show_notice};
 pub use columns::Column;
 pub use crash_dialog::{crash_window, show_crash};
