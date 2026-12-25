@@ -62,6 +62,8 @@ pub struct Engines {
 
 /// Connects to the display.
 pub fn open() -> Result<(), glib::Error> {
+    // The desktop finds the entry of a window by this name.
+    glib::set_prgname(Some(mr_desktop::ID));
     gtk4::init().map_err(|error| glib::Error::new(glib::FileError::Failed, &error.message))?;
     let display = gdk::Display::default();
     display.map_or(Ok(()), |display| icons::install(&display))

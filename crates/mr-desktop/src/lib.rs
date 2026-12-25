@@ -20,4 +20,4 @@ pub use tray::{Picture, TrayEntry, TrayEvent, TrayIcon, TrayLook};
 /// The name that the desktop shows to the user.
 const NAME: &str = "Millrace";
 /// The name of the desktop entry and of the icon.
-const ID: &str = "org.millrace.Millrace";
+pub const ID: &str = "org.millrace.Millrace";
