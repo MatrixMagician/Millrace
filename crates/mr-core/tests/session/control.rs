@@ -389,6 +389,31 @@ async fn a_session_can_start_paused() -> Result<()> {
     Ok(())
 }
 
+/// The recorded profile has a category with a path, one with a limit and one without its own download path.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_file_of_the_categories_is_upstreams() -> Result<()> {
+    let recorded = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus/upstream-profile/config/categories.json");
+    let recorded = fs::read_to_string(recorded)?;
+    let rig = Rig::new("Session\\DefaultSavePath=/default\n")?;
+    let file = rig.path("test/config/categories.json");
+    fs::write(&file, &recorded)?;
+    let running = rig.start().await?;
+    let categories = running.handle().view().categories.clone();
+    let known: Vec<_> = categories
+        .iter()
+        .map(|(name, options)| (&**name, options.save_path.as_str(), options.share_limits.ratio))
+        .collect();
+    assert_eq!(known, [("films", "/data/films", -2.0), ("films/old \u{e9}", "", 1.5), ("plain", "", -2.0)]);
+    // Another category makes the program write all of them.
+    let add = |session: &mut mr_core::Session| session.add_category("new", CategoryOptions::default());
+    assert_eq!(running.handle().call(add).await, Some(true));
+    assert_ne!(fs::read_to_string(&file)?, recorded);
+    assert_eq!(running.handle().call(|session| session.remove_category("new")).await, Some(true));
+    running.stop().await?;
+    assert_eq!(fs::read_to_string(&file)?, recorded);
+    Ok(())
+}
+
 /// An empty file would hide them from a version that can read them.
 #[tokio::test(flavor = "multi_thread")]
 async fn old_categories_that_cannot_be_read_are_kept() -> Result<()> {

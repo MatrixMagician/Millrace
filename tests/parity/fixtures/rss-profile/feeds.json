@@ -1,0 +1,15 @@
+{
+    "News": {
+        "Älter": {
+            "First": {
+                "uid": "{9bb5ae41-3b68-4a6a-8204-a5595d1b363b}",
+                "url": "http://127.0.0.1:9/a.xml"
+            }
+        }
+    },
+    "Second": {
+        "refreshInterval": 900,
+        "uid": "{fbd1ad98-8a5d-4077-a9cd-22ed287e3e21}",
+        "url": "http://127.0.0.1:9/b.xml?x=1&y=2"
+    }
+}

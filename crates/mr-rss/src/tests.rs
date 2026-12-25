@@ -3,13 +3,15 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use mr_config::NestedHash;
+use mr_config::{NestedHash, SettingsStore, Utf8PathBuf};
+use mr_core::{Log, pretty_json};
 use serde_json::Value;
 
-use crate::Rule;
 use crate::article::key;
 use crate::date::Date;
 use crate::parser::{Channel, Parsed, parse};
+use crate::state::{Config, State};
+use crate::{Rule, load, to_file};
 
 fn parity() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/parity")
@@ -137,6 +139,33 @@ fn rules_files_are_those_of_qt() {
         assert!(NestedHash::from_file(data).is_none());
     }
     assert!(NestedHash::from_file(&[0; 4]).unwrap().0.is_empty());
+}
+
+/// `fixtures/rss-profile` is what upstream 5.3.1 wrote after feeds and rules were added over its Web API.
+#[test]
+fn feeds_and_rules_are_written_as_upstream_does() {
+    let folder = Utf8PathBuf::from_path_buf(parity().join("fixtures/rss-profile")).unwrap();
+    let settings = SettingsStore::peek(folder.join("no-settings")).unwrap();
+    let log = Log::default();
+    let mut state = State::new(Config::read(&settings));
+    assert!(!load::feeds(&mut state, &folder.join("feeds.json"), &settings, &log), "nothing to upgrade");
+    load::rules(&mut state, &folder.join("download_rules.json"), &folder.join("no-old-rules"), &log);
+    assert!(log.since(None).is_empty());
+
+    let feeds: Vec<_> = state.feeds().map(|(path, feed)| (path.to_owned(), feed.url.clone())).collect();
+    let expected =
+        [("News\\\u{c4}lter\\First", "http://127.0.0.1:9/a.xml"), ("Second", "http://127.0.0.1:9/b.xml?x=1&y=2")];
+    assert_eq!(feeds, expected.map(|(path, url)| (path.to_owned(), url.to_owned())));
+    let full = state.rule("full \u{e9}").unwrap();
+    assert!(!full.is_enabled && full.uses_regex);
+    assert_eq!((full.priority, full.ignore_days, full.add.stopped), (3, 4, Some(true)));
+
+    for (name, ours) in [("feeds.json", state.items_json(false)), ("download_rules.json", state.rules_json())] {
+        // Qt breaks the line in an empty list. Everything else, such as the order, has to be the same.
+        let theirs: Value = serde_json::from_slice(&fs::read(folder.join(name)).unwrap()).unwrap();
+        let [ours, theirs] = [to_file(ours), pretty_json(&theirs)].map(|text| String::from_utf8(text).unwrap());
+        assert_eq!(ours, theirs, "{name}");
+    }
 }
 
 #[test]
