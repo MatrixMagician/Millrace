@@ -3510,3 +3510,231 @@ deviation = "V1 in `docs/spec.md`"
 [[excluded]]
 items = "7.9/mainwindow/actionCheckForUpdates"
 deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog/installButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog/closeButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog/actionEnable"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/trackerDownButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/selectAllButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/maxSeeds"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/minSize"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/minSizeUnit"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/maxSize"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/maxSizeUnit"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/installButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/updateButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/closeButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginsourcedialog"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginsourcedialog/localButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginsourcedialog/urlButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/comboCategory"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/selectPlugin"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/searchButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog:SIZE"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog:PROGRESS"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog:FILE_INDEX"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:IP_HIDDEN"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:DL_LINK"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:DESC_LINK"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:NB_SEARCH_COLUMNS"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentmodelitem:COL_SIZE"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget:Size"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget#Copy IP:port"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget#Add web seed..."
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget#Remove web seed"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget#Copy web seed URL"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Use regular expressions"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Open description page"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Copy"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Name"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Download link"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Description page URL"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget#Refresh tab"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget#Stop search"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget#Close all tabs"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutdialog#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Open"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Open containing folder"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Copy path"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Priority"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Do not download"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Normal"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#High"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#By shown file order"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Copy tracker URL"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Force reannounce to all trackers"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
