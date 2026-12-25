@@ -181,8 +181,20 @@ fn mix(from: RGBA, to: RGBA, ratio: f32) -> RGBA {
     RGBA::new(part(from.red(), to.red()), part(from.green(), to.green()), part(from.blue(), to.blue()), 1.0)
 }
 
-/// Green, with the saturation and lightness of the color for pieces.
+thread_local! {
+    static PARTIAL: Cell<Option<RGBA>> = const { Cell::new(None) };
+}
+
+/// The color of a theme for pieces that are on their way. A style sheet has no place for a second color of the text.
+pub fn set_partial_color(color: Option<RGBA>) {
+    PARTIAL.set(color);
+}
+
+/// Without a theme it is green, with the saturation and lightness of the color for pieces.
 fn partial_color(piece: RGBA) -> RGBA {
+    if let Some(color) = PARTIAL.get() {
+        return color;
+    }
     let parts = [piece.red(), piece.green(), piece.blue()];
     let (max, min) = (parts.into_iter().fold(0.0, f32::max), parts.into_iter().fold(1.0, f32::min));
     // The hue decides only which of the parts is the largest one.

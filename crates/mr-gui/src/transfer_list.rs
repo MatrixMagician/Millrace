@@ -34,10 +34,13 @@ const STYLE: &str = "columnview progressbar > trough, columnview progressbar > t
     .log.dark > row:not(:selected) .warning { color: #db6d28; } \
     .log > row:not(:selected) .critical { color: #cf222e; } \
     .log.dark > row:not(:selected) .critical { color: #f85149; } \
+    .log > row:not(:selected) .banned { color: #cf222e; } \
+    .log.dark > row:not(:selected) .banned { color: #f85149; } \
     row:not(:selected) .enabled-plugin { color: green; } row:not(:selected) .disabled-plugin { color: red; } \
     .article-title { background: @theme_selected_bg_color; color: @theme_selected_fg_color; padding: 2px 5px; } \
     .article-line { padding: 1px 5px; } \
     row:not(:selected) .unread-article { color: #3584e4; } \
+    .read-article { opacity: 0.55; } \
     window.splash { background: #2f67ba; color: white; } \
     window.splash .title { font-size: 300%; font-weight: bold; }";
 

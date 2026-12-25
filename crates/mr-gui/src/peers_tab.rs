@@ -13,6 +13,7 @@ use mr_core::{PeerAddress, TorrentState, TorrentView};
 
 use crate::dialogs::{add_buttons, new_dialog};
 use crate::main_window::Command;
+use crate::menus::append;
 use crate::peer_rows::{Column, Peer, PeerRow};
 use crate::properties::Question;
 use crate::row_table::RowTable;
@@ -79,9 +80,9 @@ impl PeersTab {
         self.table.enable("copy", has_selection);
         self.table.enable("ban", has_selection);
         let (menu, first, last) = (Menu::new(), Menu::new(), Menu::new());
-        first.append(Some("Add peers..."), Some("table.add"));
-        first.append(Some("Copy IP:port"), Some("table.copy"));
-        last.append(Some("Ban peer permanently"), Some("table.ban"));
+        append(&first, "Add peers...", "table.add", "peers-add");
+        append(&first, "Copy IP:port", "table.copy", "edit-copy");
+        append(&last, "Ban peer permanently", "table.ban", "peers-remove");
         menu.append_section(None, &first);
         menu.append_section(None, &last);
         menu

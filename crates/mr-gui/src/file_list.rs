@@ -25,6 +25,7 @@ use crate::columns::{NOT_AVAILABLE, percent};
 use crate::context_menu::pop_up;
 use crate::dialogs::ask_for_name;
 use crate::file_tree::{Check, Contents, Node, Priority, Progress};
+use crate::menus::append;
 use crate::row_style::stripe;
 use crate::text_filter::{PatternFormat, compile};
 
@@ -543,14 +544,14 @@ fn add_menu(cell: &gtk4::Widget, item: &ListItem, inner: &std::rc::Weak<Inner>, 
 fn menu(is_single: bool, has_location: bool) -> Menu {
     let menu = Menu::new();
     if is_single && has_location {
-        menu.append(Some("Open"), Some("files.open"));
-        menu.append(Some("Open containing folder"), Some("files.open-folder"));
-        menu.append(Some("Copy path"), Some("files.copy-path"));
+        append(&menu, "Open", "files.open", "folder-documents");
+        append(&menu, "Open containing folder", "files.open-folder", "directory");
+        append(&menu, "Copy path", "files.copy-path", "edit-copy");
     }
     if is_single {
-        menu.append(Some("Rename..."), Some("files.rename"));
+        append(&menu, "Rename...", "files.rename", "edit-rename");
     }
-    menu.append(Some("Batch rename..."), Some("files.batch-rename"));
+    append(&menu, "Batch rename...", "files.batch-rename", "edit-rename");
     let (priorities, by_order) = (Menu::new(), Menu::new());
     for priority in [Priority::Ignored, Priority::Normal, Priority::High, Priority::Maximum] {
         let number = priority.number().unwrap_or_default();

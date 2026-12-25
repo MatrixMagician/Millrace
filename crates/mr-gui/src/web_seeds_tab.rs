@@ -13,6 +13,7 @@ use mr_net::Url;
 
 use crate::dialogs::ask_for_text;
 use crate::main_window::Command;
+use crate::menus::append;
 use crate::row_table::{Row, RowTable};
 use crate::torrent_actions::Edit;
 use crate::trackers_tab::warn;
@@ -144,11 +145,11 @@ impl WebSeedsTab {
 
     fn menu(&self) -> Menu {
         let (menu, first, last) = (Menu::new(), Menu::new(), Menu::new());
-        first.append(Some("Add web seed..."), Some("table.add"));
+        append(&first, "Add web seed...", "table.add", "list-add");
         if !self.table.selected(|_| Some(())).is_empty() {
-            first.append(Some("Remove web seed"), Some("table.remove"));
-            last.append(Some("Copy web seed URL"), Some("table.copy"));
-            last.append(Some("Edit web seed URL..."), Some("table.edit"));
+            append(&first, "Remove web seed", "table.remove", "edit-clear");
+            append(&last, "Copy web seed URL", "table.copy", "edit-copy");
+            append(&last, "Edit web seed URL...", "table.edit", "edit-rename");
         }
         menu.append_section(None, &first);
         menu.append_section(None, &last);

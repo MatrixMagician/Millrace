@@ -6,6 +6,7 @@ use gtk4::gio::{Menu, MenuItem};
 use gtk4::prelude::*;
 use mr_core::Tag;
 
+use crate::menus::{append, append_submenu, section, with_icon};
 use crate::torrent_offer::{Mark, Offer};
 
 /// `categories` come in the order of the menu.
@@ -13,36 +14,39 @@ pub fn torrent_menu(offer: &Offer, categories: &[String], tags: &BTreeSet<Tag>, 
     let menu = Menu::new();
     let mut start = Vec::new();
     if offer.start {
-        start.push(("_Start", "win.start"));
+        start.push(("_Start", "win.start", "torrent-start"));
     }
     if offer.stop {
-        start.push(("Sto_p", "win.stop"));
+        start.push(("Sto_p", "win.stop", "torrent-stop"));
     }
     if offer.force_start {
-        start.push(("Force Star_t", "win.force-start"));
+        start.push(("Force Star_t", "win.force-start", "torrent-start-forced"));
     }
     menu.append_section(None, &section(&start));
-    menu.append_section(None, &section(&[("_Remove", "win.remove")]));
+    menu.append_section(None, &section(&[("_Remove", "win.remove", "list-remove")]));
 
-    let mut edit = vec![("Set loc_ation...", "torrent.set-location")];
+    let mut edit = vec![("Set loc_ation...", "torrent.set-location", "set-location")];
     if offer.count == 1 {
-        edit.extend([("Re_name...", "torrent.rename"), ("Manage content...", "torrent.manage-content")]);
+        edit.extend([
+            ("Re_name...", "torrent.rename", "edit-rename"),
+            ("Manage content...", "torrent.manage-content", "edit-rename"),
+        ]);
     }
-    edit.push(("Edit trac_kers...", "torrent.edit-trackers"));
+    edit.push(("Edit trac_kers...", "torrent.edit-trackers", "edit-rename"));
     let edit = section(&edit);
-    edit.append_submenu(Some("Categor_y"), &category_menu(categories));
-    edit.append_submenu(Some("Ta_gs"), &tag_menu(offer, tags));
+    append_submenu(&edit, "Categor_y", "view-categories", &category_menu(categories));
+    append_submenu(&edit, "Ta_gs", "tags", &tag_menu(offer, tags));
     edit.append_item(&marked("Automatic Torrent Management", offer.auto_tmm, "torrent.auto-tmm"));
     menu.append_section(None, &edit);
 
-    let options = section(&[("Torrent _options...", "torrent.options")]);
+    let options = section(&[("Torrent _options...", "torrent.options", "configure")]);
     if !offer.has_unfinished && offer.has_metadata {
         options.append_item(&marked("Super seeding mode", offer.super_seeding, "torrent.super-seeding"));
     }
     menu.append_section(None, &options);
     let order = Menu::new();
     if offer.has_preview {
-        order.append(Some("Pre_view file..."), Some("torrent.preview"));
+        append(&order, "Pre_view file...", "torrent.preview", "view-preview");
     }
     if offer.has_unfinished {
         order.append_item(&marked("Download in sequential order", offer.sequential, "torrent.sequential"));
@@ -52,54 +56,52 @@ pub fn torrent_menu(offer: &Offer, categories: &[String], tags: &BTreeSet<Tag>, 
 
     let mut check = Vec::new();
     if offer.has_metadata {
-        check.push(("Force rec_heck", "torrent.recheck"));
+        check.push(("Force rec_heck", "torrent.recheck", "force-recheck"));
     }
-    check.push(("Force r_eannounce", "torrent.reannounce"));
+    check.push(("Force r_eannounce", "torrent.reannounce", "reannounce"));
     menu.append_section(None, &section(&check));
-    menu.append_section(None, &section(&[("Open destination _folder", "torrent.open-folder")]));
+    menu.append_section(None, &section(&[("Open destination _folder", "torrent.open-folder", "directory")]));
 
     if is_queueing && offer.has_unfinished {
         let queue = section(&[
-            ("Move to _top", "win.queue-top"),
-            ("Move _up", "win.queue-up"),
-            ("Move _down", "win.queue-down"),
-            ("Move to _bottom", "win.queue-bottom"),
+            ("Move to _top", "win.queue-top", "go-top"),
+            ("Move _up", "win.queue-up", "go-up"),
+            ("Move _down", "win.queue-down", "go-down"),
+            ("Move to _bottom", "win.queue-bottom", "go-bottom"),
         ]);
         let holder = Menu::new();
-        holder.append_submenu(Some("_Queue"), &queue);
+        append_submenu(&holder, "_Queue", "queued", &queue);
         menu.append_section(None, &holder);
     }
     let copy = section(&[
-        ("_Name", "torrent.copy-name"),
-        ("Info _hash v1", "torrent.copy-hash-v1"),
-        ("Info h_ash v2", "torrent.copy-hash-v2"),
-        ("_Magnet link", "torrent.copy-magnet"),
-        ("Torrent _ID", "torrent.copy-id"),
-        ("_Comment", "torrent.copy-comment"),
-        ("Content _Path", "torrent.copy-path"),
+        ("_Name", "torrent.copy-name", "name"),
+        ("Info _hash v1", "torrent.copy-hash-v1", "hash"),
+        ("Info h_ash v2", "torrent.copy-hash-v2", "hash"),
+        ("_Magnet link", "torrent.copy-magnet", "torrent-magnet"),
+        ("Torrent _ID", "torrent.copy-id", "help-about"),
+        ("_Comment", "torrent.copy-comment", "edit-copy"),
+        ("Content _Path", "torrent.copy-path", "directory"),
     ]);
     let last = Menu::new();
-    last.append_submenu(Some("_Copy"), &copy);
-    last.append(Some("E_xport .torrent..."), Some("torrent.export"));
+    append_submenu(&last, "_Copy", "edit-copy", &copy);
+    append(&last, "E_xport .torrent...", "torrent.export", "edit-copy");
     menu.append_section(None, &last);
-    menu
-}
-
-fn section(entries: &[(&str, &str)]) -> Menu {
-    let menu = Menu::new();
-    for (label, action) in entries {
-        menu.append(Some(label), Some(action));
-    }
     menu
 }
 
 fn category_menu(categories: &[String]) -> Menu {
     let menu = Menu::new();
-    menu.append_section(None, &section(&[("_New...", "torrent.new-category"), ("_Reset", "torrent.reset-category")]));
+    menu.append_section(
+        None,
+        &section(&[
+            ("_New...", "torrent.new-category", "list-add"),
+            ("_Reset", "torrent.reset-category", "edit-clear"),
+        ]),
+    );
     // The state of the action is the shared category, so the menu marks that one.
     let names = Menu::new();
     for name in categories {
-        names.append_item(&with_target(&escape(name), "torrent.category", name));
+        names.append_item(&with_icon(with_target(&escape(name), "torrent.category", name), "view-categories"));
     }
     menu.append_section(None, &names);
     menu
@@ -107,7 +109,10 @@ fn category_menu(categories: &[String]) -> Menu {
 
 fn tag_menu(offer: &Offer, tags: &BTreeSet<Tag>) -> Menu {
     let menu = Menu::new();
-    menu.append_section(None, &section(&[("_Add...", "torrent.add-tags"), ("_Remove All", "torrent.clear-tags")]));
+    menu.append_section(
+        None,
+        &section(&[("_Add...", "torrent.add-tags", "list-add"), ("_Remove All", "torrent.clear-tags", "edit-clear")]),
+    );
     let names = Menu::new();
     for tag in tags {
         let mark = offer.tag(tag);

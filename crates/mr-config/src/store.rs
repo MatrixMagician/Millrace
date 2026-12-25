@@ -44,6 +44,11 @@ impl SettingsStore {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// The folder of the file, where themes are too.
+    pub fn folder(&self) -> &Utf8Path {
+        self.path.parent().unwrap_or(Utf8Path::new(""))
+    }
+
     /// The stored value, or `default` when the key is missing or holds an unrelated type.
     pub fn get<T: Setting>(&self, key: &str, default: T) -> T {
         self.state().values.get(key).and_then(T::from_value).unwrap_or(default)

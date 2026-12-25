@@ -26,6 +26,7 @@ use crate::feed_dialog::ask_for_feed;
 use crate::feed_list::{FeedList, Key};
 use crate::icons::{self, titled};
 use crate::main_window::{Command, shortcuts};
+use crate::menus::{append, section};
 use crate::row_table::{Row, RowTable};
 use crate::rss_engine::RssEngine;
 use crate::trackers_tab::warn;
@@ -82,7 +83,7 @@ impl Row for ArticleRow {
     }
 
     fn class(&self) -> Option<&'static str> {
-        Some(if self.0.is_read { "dim-label" } else { "unread-article" })
+        Some(if self.0.is_read { "read-article" } else { "unread-article" })
     }
 }
 
@@ -254,10 +255,10 @@ impl RssTab {
             let articles = weak.upgrade().map(|tab| tab.selected_articles()).unwrap_or_default();
             let menu = Menu::new();
             if articles.iter().any(|article| !article.torrent_url.is_empty()) {
-                menu.append(Some("Download torrent"), Some("table.download"));
+                append(&menu, "Download torrent", "table.download", "downloading");
             }
             if articles.iter().any(|article| !article.link.is_empty()) {
-                menu.append(Some("Open news URL"), Some("table.open-url"));
+                append(&menu, "Open news URL", "table.open-url", "application-url");
             }
             menu
         });
@@ -595,41 +596,43 @@ pub fn splitter(
 fn feed_menu(selected: &[Key], view: &RssView) -> Menu {
     let item = |key: &Key| if let Key::Item(path) = key { view.item(path) } else { None };
     let is_feed = |item: &ItemView| item.feed.is_some();
-    let sections: Vec<Vec<(&str, &str)>> = match selected {
+    let sections: Vec<Vec<(&str, &str, &str)>> = match selected {
         [] => vec![
-            vec![("New subscription...", "new-feed"), ("New folder...", "new-folder")],
-            vec![("Update all feeds", "update-all")],
+            vec![
+                ("New subscription...", "feeds.new-feed", "list-add"),
+                ("New folder...", "feeds.new-folder", "folder-new"),
+            ],
+            vec![("Update all feeds", "feeds.update-all", "view-refresh")],
         ],
         [first, more @ ..] => {
             let first = item(first);
             let is_single = more.is_empty();
             let mut change = Vec::new();
             if let Some(first) = first.filter(|_| is_single) {
-                change.push(("Rename...", "rename"));
+                change.push(("Rename...", "feeds.rename", "edit-rename"));
                 if is_feed(first) {
-                    change.push(("Feed options...", "edit"));
+                    change.push(("Feed options...", "feeds.edit", "edit-rename"));
                 }
             }
             if first.is_some() || !is_single {
-                change.push(("Delete", "delete"));
+                change.push(("Delete", "feeds.delete", "edit-clear"));
             }
             let mut add = Vec::new();
             if first.is_some_and(|first| is_single && !is_feed(first)) {
-                add.push(("New folder...", "new-folder"));
+                add.push(("New folder...", "feeds.new-folder", "folder-new"));
             }
-            add.push(("New subscription...", "new-feed"));
-            let copy = first.filter(|first| is_feed(first)).map(|_| ("Copy feed URL", "copy-url"));
-            let update = vec![("Update", "update"), ("Mark items read", "mark-read")];
+            add.push(("New subscription...", "feeds.new-feed", "list-add"));
+            let copy = first.filter(|first| is_feed(first)).map(|_| ("Copy feed URL", "feeds.copy-url", "edit-copy"));
+            let update = vec![
+                ("Update", "feeds.update", "view-refresh"),
+                ("Mark items read", "feeds.mark-read", "task-complete"),
+            ];
             vec![update, change, add, copy.into_iter().collect()]
         }
     };
     let menu = Menu::new();
     for entries in sections {
-        let section = Menu::new();
-        for (title, action) in entries {
-            section.append(Some(title), Some(&format!("feeds.{action}")));
-        }
-        menu.append_section(None, &section);
+        menu.append_section(None, &section(&entries));
     }
     menu
 }
