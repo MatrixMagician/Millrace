@@ -41,6 +41,8 @@ mod appearance;
 mod crash;
 #[path = "widgets/dialogs.rs"]
 mod dialogs;
+#[path = "widgets/dialogs_language.rs"]
+mod dialogs_language;
 #[path = "widgets/language.rs"]
 mod language;
 #[path = "widgets/menu_icons.rs"]
@@ -192,6 +194,7 @@ fn run_tests() -> Outcome {
         ("icons_come_from_the_desktop_or_the_theme", appearance::icons_come_from_the_desktop_or_the_theme),
         ("the_window_speaks_the_language_of_the_user", window_language::the_window_speaks_the_language_of_the_user),
         ("a_theme_colors_the_window", appearance::a_theme_colors_the_window),
+        ("the_dialogs_speak_the_language_of_the_user", dialogs_language::the_dialogs_speak_the_language_of_the_user),
         ("the_options_speak_the_language_of_the_user", options_language::the_options_speak_the_language_of_the_user),
         ("the_theme_dialog_saves_colors_and_icons", appearance::the_theme_dialog_saves_colors_and_icons),
     ];
@@ -516,13 +519,13 @@ fn the_window_asks_before_it_quits() -> Outcome {
     main.window.close();
     // A second request does not ask twice.
     main.window.activate_action("win.quit", None)?;
-    answer("No")?;
+    answer("_No")?;
     assert_eq!((quits.take(), window_with(QUESTION).is_none()), (0, true));
     main.window.activate_action("win.quit", None)?;
-    answer("Yes")?;
+    answer("_Yes")?;
     assert_eq!((quits.take(), settings.get("Preferences/General/ExitConfirm", true)), (1, true));
     main.window.close();
-    answer("Always Yes")?;
+    answer("_Always Yes")?;
     assert_eq!((quits.take(), settings.get("Preferences/General/ExitConfirm", true)), (1, false));
     main.window.close();
     assert_eq!((quits.take(), window_with(QUESTION).is_none()), (1, true));

@@ -5,6 +5,7 @@ use gtk4::{Entry, Grid, Label, SpinButton, Window};
 
 use crate::dialogs::{add_buttons, new_dialog};
 use crate::number_field::name_least;
+use crate::texts::tr;
 
 /// `on_accept` gets the address and the time between two updates in seconds. The dialog closes once it returns true.
 pub fn ask_for_feed(
@@ -13,16 +14,16 @@ pub fn ask_for_feed(
     refresh_interval: u64,
     on_accept: impl Fn(&Window, &str, u64) -> bool + 'static,
 ) {
-    let (window, content) = new_dialog(parent, "RSS Feed Options");
+    let (window, content) = new_dialog(parent, &tr("RSSFeedDialog", "RSS Feed Options"));
     let entry = Entry::builder().hexpand(true).width_chars(50).activates_default(true).build();
     let interval = SpinButton::with_range(0.0, f64::from(i32::MAX), 1.0);
-    name_least(&interval, "Default");
+    name_least(&interval, &tr("RSSFeedDialog", "Default"));
     interval.set_value(refresh_interval as f64);
     let line = gtk4::Box::builder().spacing(6).build();
     line.append(&interval);
-    line.append(&Label::new(Some("sec")));
+    line.append(&Label::new(Some(tr("RSSFeedDialog", " sec").trim_start())));
     let grid = Grid::builder().row_spacing(6).column_spacing(6).build();
-    for (title, row) in [("URL:", 0), ("Refresh interval:", 1)] {
+    for (title, row) in [(tr("RSSFeedDialog", "URL:"), 0), (tr("RSSFeedDialog", "Refresh interval:"), 1)] {
         grid.attach(&Label::builder().label(title).xalign(0.0).build(), 0, row, 1, 1);
     }
     grid.attach(&entry, 1, 0, 1, 1);

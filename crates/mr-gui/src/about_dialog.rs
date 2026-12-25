@@ -6,25 +6,19 @@ use std::sync::Arc;
 
 use gtk4::gio::Cancellable;
 use gtk4::prelude::*;
-use gtk4::{Align, Button, Label, Notebook, ScrolledWindow, TextView, UriLauncher, Widget, Window};
+use gtk4::{Align, Button, Label, Notebook, ScrolledWindow, TextView, UriLauncher, Widget, Window, glib};
 use mr_config::SettingsStore;
 
 use crate::add_dialog::framed;
 use crate::article_pane::ArticlePane;
-use crate::dialogs::new_dialog;
+use crate::dialogs::{close, new_dialog};
 use crate::option_pages::{append, column, label, table};
 use crate::saved_size::keep_size;
+use crate::texts::{fill, tr};
 
-const ABOUT: &str = "A BitTorrent client for Linux, written in Rust with GTK and libtorrent-rasterbar. It is a \
-    reimplementation of qBittorrent 5.3.1, and not made by the qBittorrent project.\n\n\
-    Home page: <a href=\"https://github.com/MatrixMagician/Millrace\">https://github.com/MatrixMagician/Millrace</a>\n\
-    Bug tracker: <a href=\"https://github.com/MatrixMagician/Millrace/issues\">\
-    https://github.com/MatrixMagician/Millrace/issues</a>\n\n\
-    qBittorrent: <a href=\"https://www.qbittorrent.org\">https://www.qbittorrent.org</a>\n\
-    Copyright © 2006-2026 The qBittorrent project";
-const COUNTRIES: &str = "The free IP to Country Lite database by DB-IP is used for resolving the countries of peers. \
-    The database is licensed under the Creative Commons Attribution 4.0 International License \
-    (<a href=\"https://db-ip.com/\">https://db-ip.com/</a>)";
+/// Upstream describes its own program here, so this is not translated.
+const DESCRIPTION: &str = "A BitTorrent client for Linux, written in Rust with GTK and libtorrent-rasterbar. It is a \
+    reimplementation of qBittorrent 5.3.1, and not made by the qBittorrent project.";
 const LICENSE: &str = include_str!("../../../LICENSE");
 const LICENSE_NOTE: &str = "The source code of Millrace is licensed under the GNU General Public License, version 2 or \
     (at your option) any later version. The program itself is licensed under version 3 or any later version, because it \
@@ -44,8 +38,32 @@ pub fn versions() -> [(&'static str, String); 4] {
     ]
 }
 
+fn about() -> String {
+    let link = |url: &str| format!("<a href=\"{url}\">{url}</a>");
+    let escape = |text: &str| glib::markup_escape_text(text);
+    // The name has to stay that of the authors, which `tr` of this crate would replace by ours.
+    let copyright = mr_i18n::tr("AboutDialog", "Copyright %1 2006-2026 The qBittorrent project");
+    format!(
+        "{DESCRIPTION}\n\n{} {}\n{} {}\n\nqBittorrent: {}\n{}",
+        escape(&tr("AboutDialog", "Home Page:")),
+        link("https://github.com/MatrixMagician/Millrace"),
+        escape(&tr("AboutDialog", "Bug Tracker:")),
+        link("https://github.com/MatrixMagician/Millrace/issues"),
+        link("https://www.qbittorrent.org"),
+        escape(&fill(&copyright, &["©"]))
+    )
+}
+
+fn countries() -> String {
+    let text = tr(
+        "AboutDialog",
+        "The free IP to Country Lite database by DB-IP is used for resolving the countries of peers. The database is licensed under the Creative Commons Attribution 4.0 International License",
+    );
+    format!("{} (<a href=\"https://db-ip.com/\">https://db-ip.com/</a>)", glib::markup_escape_text(&text))
+}
+
 pub fn show_about(parent: &Window, settings: &Arc<SettingsStore>) {
-    let (window, content) = new_dialog(parent, "About Millrace");
+    let (window, content) = new_dialog(parent, &tr("AboutDialog", "About qBittorrent"));
     keep_size(&window, settings, "AboutDialog", (640, 480));
     let name = format!("<big><b>Millrace {}</b></big>", env!("CARGO_PKG_VERSION"));
     // Upstream's logo stands for qBittorrent, so there is none here.
@@ -64,29 +82,33 @@ pub fn show_about(parent: &Window, settings: &Arc<SettingsStore>) {
         append(&page, children);
         page.upcast::<Widget>()
     };
-    add("About", &page(&[&text(ABOUT)]));
-    let author = |name: &str, country: &str| table(&[("Name:", &label(name)), ("Nationality:", &label(country))]);
+    add(&tr("AboutDialog", "About"), &page(&[&text(&about())]));
+    let author = |name: &str, country: &str| {
+        table(&[(&tr("AboutDialog", "Name:"), &label(name)), (&tr("AboutDialog", "Nationality:"), &label(country))])
+    };
     add(
-        "Authors",
+        &tr("AboutDialog", "Authors"),
         &page(&[
             &text("These people wrote qBittorrent, which Millrace follows."),
-            &framed("Current maintainer", &author("Sledgehammer999", "Greece")),
-            &framed("Original author", &author("Christophe Dumez", "France")),
+            &framed(&tr("AboutDialog", "Current maintainer"), &author("Sledgehammer999", &tr("AboutDialog", "Greece"))),
+            &framed(&tr("AboutDialog", "Original author"), &author("Christophe Dumez", &tr("AboutDialog", "France"))),
         ]),
     );
-    let panes = [("Special Thanks", THANKS), ("Translators", TRANSLATORS)].map(|(title, html)| {
-        let pane = html_page(html, &window);
-        pages.append_page(&pane.widget, Some(&Label::new(Some(title))));
-        pane
-    });
+    let panes = [(tr("AboutDialog", "Special Thanks"), THANKS), (tr("AboutDialog", "Translators"), TRANSLATORS)].map(
+        |(title, html)| {
+            let pane = html_page(html, &window);
+            pages.append_page(&pane.widget, Some(&Label::new(Some(&title))));
+            pane
+        },
+    );
     let license = TextView::builder().editable(false).monospace(true).left_margin(5).build();
     license.buffer().set_text(LICENSE);
     let note = text(LICENSE_NOTE);
     note.set_margin_bottom(6);
-    add("License", &page(&[&note, &license]));
-    add("Software Used", &software());
+    add(&tr("AboutDialog", "License"), &page(&[&note, &license]));
+    add(&tr("AboutDialog", "Software Used"), &software());
     content.append(&pages);
-    content.append(&Button::builder().label("Close").action_name("window.close").halign(Align::End).build());
+    content.append(&Button::builder().label(close()).action_name("window.close").halign(Align::End).build());
     // The panes answer clicks on their links.
     window.connect_destroy(move |_| {
         let _ = &panes;
@@ -121,12 +143,20 @@ fn software() -> Widget {
     });
     let lines: Vec<(&str, &dyn AsRef<Widget>)> =
         versions.iter().zip(&labels).map(|((title, _), label)| (*title, label as _)).collect();
-    let copy = Button::builder().label("Copy to clipboard").halign(Align::Start).build();
+    let copy = Button::builder().label(tr("AboutDialog", "Copy to clipboard")).halign(Align::Start).build();
     let list: String = versions.iter().map(|(title, version)| format!("{title} {version}\n")).collect();
     copy.connect_clicked(move |copy| copy.clipboard().set_text(&list));
     let page = column();
     page.set_margin_top(12);
     page.set_margin_start(12);
-    append(&page, &[&label("Millrace is using the following software:"), &table(&lines), &copy, &text(COUNTRIES)]);
+    append(
+        &page,
+        &[
+            &label(&tr("AboutDialog", "qBittorrent is using the following libraries:")),
+            &table(&lines),
+            &copy,
+            &text(&countries()),
+        ],
+    );
     page.upcast()
 }

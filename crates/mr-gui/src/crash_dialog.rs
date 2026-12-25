@@ -8,6 +8,7 @@ use gtk4::{Window, glib};
 
 use crate::about_dialog::{html_page, versions};
 use crate::dialogs::close_on_escape;
+use crate::texts::tr;
 
 /// Returns once the user has closed the dialog.
 pub fn show_crash(signal: &str, trace: &str) {
@@ -24,7 +25,8 @@ pub fn show_crash(signal: &str, trace: &str) {
 }
 
 pub fn crash_window(signal: &str, trace: &str) -> Window {
-    let window = Window::builder().title("Crash info").default_width(640).default_height(480).build();
+    let window =
+        Window::builder().title(tr("StacktraceDialog", "Crash info")).default_width(640).default_height(480).build();
     let pane = html_page(&report(signal, trace), &window);
     window.set_child(Some(&pane.widget));
     close_on_escape(&window);

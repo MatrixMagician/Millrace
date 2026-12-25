@@ -1,6 +1,7 @@
 //! The small dialogs of the main window. Ported from upstream's `deletionconfirmationdialog.cpp` and
 //! `downloadfromurldialog.cpp`.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -18,6 +19,7 @@ use mr_engine::TrackerSpec;
 
 use crate::icons;
 use crate::saved_size::keep_size;
+use crate::texts::{fill, tr, tr_as};
 
 const REMOVES_CONTENT: &str = "Preferences/General/DeleteTorrentsFilesAsDefault";
 const CONFIRMS_TRACKER_REMOVAL: &str = "GUI/ConfirmActions/RemoveTrackerFromAllTorrents";
@@ -55,6 +57,19 @@ fn add_shortcut(window: &Window, shortcut: Shortcut) {
     window.add_controller(controller);
 }
 
+/// Upstream takes the buttons of most questions from Qt, so these come from dialogs that name their own.
+pub fn yes() -> Cow<'static, str> {
+    tr("PropertiesWidget", "Yes")
+}
+
+pub fn no() -> Cow<'static, str> {
+    tr("PropertiesWidget", "No")
+}
+
+pub fn close() -> Cow<'static, str> {
+    tr("PluginsDialog", "Close")
+}
+
 /// Appends the buttons to cancel and to accept, and returns them.
 pub fn add_buttons(window: &Window, content: &gtk4::Box, accept: &str) -> (Button, Button) {
     let buttons = gtk4::Box::builder().spacing(6).halign(Align::End).build();
@@ -77,11 +92,21 @@ pub fn confirm_removal(
     removes_content: bool,
     on_accept: impl Fn(bool) + 'static,
 ) {
-    let (window, content) = new_dialog(parent, "Remove torrent(s)");
+    let (window, content) = new_dialog(parent, &tr("DeletionConfirmationDialog", "Remove torrent(s)"));
     let question = if count == 1 {
-        format!("Are you sure you want to remove '{name}' from the transfer list?")
+        let question = tr_as(
+            "DeletionConfirmationDialog",
+            "Are you sure you want to remove '%1' from the transfer list?",
+            "Are you sure you want to remove 'ubuntu-linux-iso' from the transfer list?",
+        );
+        fill(&question, &[name])
     } else {
-        format!("Are you sure you want to remove these {count} torrents from the transfer list?")
+        let question = tr_as(
+            "DeletionConfirmationDialog",
+            "Are you sure you want to remove these %1 torrents from the transfer list?",
+            "Are you sure you want to remove these 5 torrents from the transfer list?",
+        );
+        fill(&question, &[&count.to_string()])
     };
     let text = gtk4::Box::new(Orientation::Horizontal, 12);
     text.append(&Image::builder().icon_name(icons::name("dialog-warning")).pixel_size(32).build());
@@ -91,21 +116,30 @@ pub fn confirm_removal(
     let choice = gtk4::Box::new(Orientation::Horizontal, 6);
     let remember = Button::builder()
         .child(&Image::from_icon_name(&icons::name("object-locked")))
-        .tooltip_text("Remember choice")
+        .tooltip_text(tr("DeletionConfirmationDialog", "Remember choice"))
         .sensitive(false)
         .build();
     let is_checked = removes_content || settings.get(REMOVES_CONTENT, false);
-    let check = CheckButton::builder().label("Also remove the content files").active(is_checked).build();
+    let check = CheckButton::builder()
+        .label(tr("DeletionConfirmationDialog", "Also remove the content files"))
+        .active(is_checked)
+        .build();
     choice.append(&remember);
     choice.append(&check);
     content.append(&choice);
 
-    let label = |is_checked| if is_checked { "Remove torrent and content" } else { "Remove torrent" };
-    let (cancel, accept) = add_buttons(&window, &content, label(is_checked));
+    let label = |is_checked| {
+        if is_checked {
+            tr("DeletionConfirmationDialog", "Remove torrent and content")
+        } else {
+            tr("DeletionConfirmationDialog", "Remove torrent")
+        }
+    };
+    let (cancel, accept) = add_buttons(&window, &content, &label(is_checked));
     let (store, saved, button) = (Arc::clone(settings), remember.clone(), accept.clone());
     check.connect_toggled(move |check| {
         saved.set_sensitive(check.is_active() != store.get(REMOVES_CONTENT, false));
-        button.set_label(label(check.is_active()));
+        button.set_label(&label(check.is_active()));
     });
     let (store, chosen) = (Arc::clone(settings), check.clone());
     remember.connect_clicked(move |remember| {
@@ -129,7 +163,7 @@ pub fn choose_tags(
     chosen: &BTreeSet<Tag>,
     on_accept: impl Fn(BTreeSet<Tag>) + 'static,
 ) {
-    let (window, content) = new_dialog(parent, "Torrent Tags");
+    let (window, content) = new_dialog(parent, &tr("TorrentTagsDialog", "Torrent Tags"));
     keep_size(&window, settings, "TorrentTagsDialog", (300, 360));
     let list = gtk4::Box::new(Orientation::Vertical, 4);
     let checks: Rc<RefCell<Vec<(Tag, CheckButton)>>> = Rc::default();
@@ -143,7 +177,7 @@ pub fn choose_tags(
         add(tag, chosen.contains(tag));
     }
     content.append(&ScrolledWindow::builder().child(&list).vexpand(true).has_frame(true).build());
-    let new_tag = Entry::builder().placeholder_text("Add tag").hexpand(true).build();
+    let new_tag = Entry::builder().placeholder_text(tr("TorrentTagsDialog", "Add tag")).hexpand(true).build();
     let plus = Button::with_label("+");
     let line = gtk4::Box::new(Orientation::Horizontal, 6);
     line.append(&new_tag);
@@ -154,10 +188,14 @@ pub fn choose_tags(
     plus.connect_clicked(move |_| {
         let text = typed.text();
         let problem = match Tag::new(&text) {
-            None => ("Invalid tag name", format!("Tag name '{text}' is invalid.")),
-            Some(tag) if existing.borrow().iter().any(|(known, _)| *known == tag) => {
-                ("Tag exists", "Tag name already exists.".to_owned())
+            None => {
+                let text = fill(&tr("TorrentTagsDialog", "Tag name '%1' is invalid."), &[&text]);
+                (tr("TorrentTagsDialog", "Invalid tag name"), text)
             }
+            Some(tag) if existing.borrow().iter().any(|(known, _)| *known == tag) => (
+                tr("TorrentTagsDialog", "Tag exists"),
+                tr("TorrentTagsDialog", "Tag name already exists.").into_owned(),
+            ),
             Some(tag) => {
                 add(&tag, true);
                 return typed.set_text("");
@@ -181,37 +219,60 @@ pub fn choose_tags(
 pub fn ask_for_name(parent: &Window, name: &str, is_file: bool, on_accept: impl Fn(&str) + 'static) {
     let stem = if is_file { without_extension(name.into()).as_str() } else { name };
     let selected = i32::try_from(stem.chars().count()).unwrap_or(-1);
-    ask_for_text(parent, ("Renaming", "New name:"), name, selected, move |_, name| {
-        on_accept(name);
-        true
-    });
+    ask_for_text(
+        parent,
+        (&tr("TorrentContentWidget", "Renaming"), &tr("TorrentContentWidget", "New name:")),
+        name,
+        selected,
+        move |_, name| {
+            on_accept(name);
+            true
+        },
+    );
 }
 
 /// Asks for a new name of a torrent.
 pub fn ask_for_new_name(parent: &Window, name: &str, on_accept: impl Fn(&str) + 'static) {
-    ask_for_text(parent, ("Rename", "New name:"), name, -1, move |_, name| {
-        on_accept(name);
-        true
-    });
+    ask_for_text(
+        parent,
+        (&tr("TransferListWidget", "Rename"), &tr("TransferListWidget", "New name:")),
+        name,
+        -1,
+        move |_, name| {
+            on_accept(name);
+            true
+        },
+    );
 }
 
 /// Ported from `TransferListWidget::askTagsForSelection`.
 pub fn ask_for_tags(parent: &Window, on_accept: impl Fn(Vec<Tag>) + 'static) {
-    ask_for_text(parent, ("Add tags", "Comma-separated tags:"), "", 0, move |window, text| {
-        let mut tags = Vec::new();
-        for name in text.trim().split(',').filter(|name| !name.is_empty()) {
-            let Some(tag) = Tag::new(name) else {
-                let detail = format!("Tag name: '{}' is invalid", name.trim());
-                AlertDialog::builder().message("Invalid tag").detail(detail).modal(true).build().show(Some(window));
-                return false;
-            };
-            tags.push(tag);
-        }
-        if !tags.is_empty() {
-            on_accept(tags);
-        }
-        true
-    });
+    ask_for_text(
+        parent,
+        (&tr("TransferListWidget", "Add tags"), &tr("TransferListWidget", "Comma-separated tags:")),
+        "",
+        0,
+        move |window, text| {
+            let mut tags = Vec::new();
+            for name in text.trim().split(',').filter(|name| !name.is_empty()) {
+                let Some(tag) = Tag::new(name) else {
+                    let detail = fill(&tr("TransferListWidget", "Tag name: '%1' is invalid"), &[name.trim()]);
+                    AlertDialog::builder()
+                        .message(tr("TransferListWidget", "Invalid tag"))
+                        .detail(detail)
+                        .modal(true)
+                        .build()
+                        .show(Some(window));
+                    return false;
+                };
+                tags.push(tag);
+            }
+            if !tags.is_empty() {
+                on_accept(tags);
+            }
+            true
+        },
+    );
 }
 
 /// Lets the user edit trackers as text. Ported from `trackerentriesdialog.cpp`.
@@ -221,12 +282,12 @@ pub fn edit_trackers(
     trackers: &[TrackerSpec],
     on_accept: impl Fn(Vec<TrackerSpec>) + 'static,
 ) {
-    let (window, content) = new_dialog(parent, "Edit trackers");
+    let (window, content) = new_dialog(parent, &tr("TrackerEntriesDialog", "Edit trackers"));
     keep_size(&window, settings, "TrackerEntriesDialog", (506, 500));
-    let hint = "One tracker URL per line.\n\n- You can split the trackers into groups by inserting blank lines.\n\
-        - All trackers within the same group will belong to the same tier.\n\
-        - The group on top will be tier 0, the next group tier 1 and so on.\n\
-        - Below will show the common subset of trackers of the selected torrents.";
+    let hint = tr(
+        "TrackerEntriesDialog",
+        "One tracker URL per line.\n\n- You can split the trackers into groups by inserting blank lines.\n- All trackers within the same group will belong to the same tier.\n- The group on top will be tier 0, the next group tier 1 and so on.\n- Below will show the common subset of trackers of the selected torrents.",
+    );
     content.append(&Label::builder().label(hint).wrap(true).xalign(0.0).build());
     let text = TextView::builder().monospace(true).build();
     text.buffer().set_text(&trackers_to_text(trackers));
@@ -253,21 +314,31 @@ fn trackers_to_text(trackers: &[TrackerSpec]) -> String {
 
 /// Asks for a tag that is not among the `known` ones. Ported from `TagFilterWidget::addTag`.
 pub fn ask_for_tag(parent: &Window, known: Vec<String>, on_accept: impl Fn(Tag) + 'static) {
-    ask_for_text(parent, ("Add tag", "Tag:"), "", 0, move |window, text| {
-        let problem = match Tag::new(text) {
-            None if text.trim().is_empty() => return true,
-            None => ("Invalid tag name", format!("Tag name '{text}' is invalid")),
-            Some(tag) if known.iter().any(|name| name == tag.as_str()) => {
-                ("Tag exists", "Tag name already exists.".to_owned())
-            }
-            Some(tag) => {
-                on_accept(tag);
-                return true;
-            }
-        };
-        AlertDialog::builder().message(problem.0).detail(problem.1).modal(true).build().show(Some(window));
-        false
-    });
+    ask_for_text(
+        parent,
+        (&tr("TagFilterWidget", "Add tag"), &tr("TagFilterWidget", "Tag:")),
+        "",
+        0,
+        move |window, text| {
+            let problem = match Tag::new(text) {
+                None if text.trim().is_empty() => return true,
+                None => {
+                    let text = fill(&tr("TagFilterWidget", "Tag name '%1' is invalid"), &[text]);
+                    (tr("TagFilterWidget", "Invalid tag name"), text)
+                }
+                Some(tag) if known.iter().any(|name| name == tag.as_str()) => (
+                    tr("TagFilterWidget", "Tag exists"),
+                    tr("TagFilterWidget", "Tag name already exists.").into_owned(),
+                ),
+                Some(tag) => {
+                    on_accept(tag);
+                    return true;
+                }
+            };
+            AlertDialog::builder().message(problem.0).detail(problem.1).modal(true).build().show(Some(window));
+            false
+        },
+    );
 }
 
 /// How wide a field has to be to show all of `text`, in characters of the usual width.
@@ -314,13 +385,14 @@ pub fn confirm_tracker_removal(
     if !settings.get(CONFIRMS_TRACKER_REMOVAL, true) {
         return on_accept();
     }
-    let (window, content) = new_dialog(parent, "Removal confirmation");
-    let question = format!("Are you sure you want to remove tracker \"{host}\" from all torrents?");
+    let (window, content) = new_dialog(parent, &tr("TrackersFilterWidget", "Removal confirmation"));
+    let question =
+        fill(&tr("TrackersFilterWidget", "Are you sure you want to remove tracker \"%1\" from all torrents?"), &[host]);
     content.append(&Label::builder().label(question).wrap(true).max_width_chars(60).xalign(0.0).build());
-    let never_again = CheckButton::with_label("Don't ask me again.");
+    let never_again = CheckButton::with_label(&tr("TrackersFilterWidget", "Don't ask me again."));
     content.append(&never_again);
-    let (cancel, accept) = add_buttons(&window, &content, "Yes");
-    cancel.set_label("No");
+    let (cancel, accept) = add_buttons(&window, &content, &yes());
+    cancel.set_label(&no());
     let (settings, closed) = (Arc::clone(settings), window.downgrade());
     accept.connect_clicked(move |_| {
         if never_again.is_active() {
@@ -339,9 +411,13 @@ pub fn confirm_exit(parent: &Window, settings: &Arc<SettingsStore>, on_answer: i
         return on_answer(true);
     }
     let question = AlertDialog::builder()
-        .message("Exiting Millrace")
-        .detail("Some files are currently transferring.\nAre you sure you want to quit Millrace?")
-        .buttons(["No", "Yes", "Always Yes"])
+        .message(tr("MainWindow", "Exiting qBittorrent"))
+        .detail(
+            tr("MainWindow", "Some files are currently transferring.")
+                + "\n"
+                + &*tr("MainWindow", "Are you sure you want to quit qBittorrent?"),
+        )
+        .buttons([&*tr("MainWindow", "&No"), &*tr("MainWindow", "&Yes"), &*tr("MainWindow", "&Always Yes")])
         .cancel_button(0)
         .default_button(0)
         .modal(true)
@@ -357,21 +433,25 @@ pub fn confirm_exit(parent: &Window, settings: &Arc<SettingsStore>, on_answer: i
 
 /// Asks for links to add. Those in the clipboard are filled in.
 pub fn ask_for_links(parent: &Window, settings: &Arc<SettingsStore>, on_accept: impl Fn(Vec<String>) + 'static) {
-    let (window, content) = new_dialog(parent, "Download from URLs");
+    let (window, content) = new_dialog(parent, &tr("DownloadFromURLDialog", "Download from URLs"));
     keep_size(&window, settings, "DownloadFromURLDialog", (500, 300));
-    content.append(&Label::builder().label("<b>Add torrent links</b>").use_markup(true).xalign(0.0).build());
+    let heading = format!("<b>{}</b>", glib::markup_escape_text(&tr("DownloadFromURLDialog", "Add torrent links")));
+    content.append(&Label::builder().label(heading).use_markup(true).xalign(0.0).build());
     let text = TextView::new();
     content.append(&ScrolledWindow::builder().child(&text).vexpand(true).has_frame(true).build());
-    let hint = "One link per line (HTTP links, Magnet links and info-hashes are supported)";
+    let hint =
+        tr("DownloadFromURLDialog", "One link per line (HTTP links, Magnet links and info-hashes are supported)");
     content.append(&Label::builder().label(hint).wrap(true).xalign(0.0).build());
-    let (_, accept) = add_buttons(&window, &content, "Download");
+    let (_, accept) = add_buttons(&window, &content, &tr("DownloadFromURLDialog", "Download"));
 
     let (typed, closed) = (text.buffer(), window.downgrade());
     let submit = Rc::new(move || {
         let Some(window) = closed.upgrade() else { return };
         let links = unique_lines(&typed.text(&typed.start_iter(), &typed.end_iter(), false));
         if links.is_empty() {
-            let warning = AlertDialog::builder().message("No URL entered").detail("Please type at least one URL.");
+            let warning = AlertDialog::builder()
+                .message(tr("DownloadFromURLDialog", "No URL entered"))
+                .detail(tr("DownloadFromURLDialog", "Please type at least one URL."));
             warning.modal(true).build().show(Some(&window));
             return;
         }

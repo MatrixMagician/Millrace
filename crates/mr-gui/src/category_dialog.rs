@@ -1,5 +1,6 @@
 //! Asks for the properties of a category. Ported from upstream's `torrentcategorydialog.cpp`.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -11,6 +12,7 @@ use mr_core::{Categories, CategoryOptions, DownloadPathOption, SessionSettings};
 use crate::dialogs::{add_buttons, new_dialog};
 use crate::path_field::PathField;
 use crate::share_limits::ShareLimitFields;
+use crate::texts::tr;
 
 const YES: u32 = 1;
 const NO: u32 = 2;
@@ -36,7 +38,8 @@ pub fn create_category(
     parent_category: &str,
     on_accept: impl Fn(String, CategoryOptions) + 'static,
 ) {
-    let name = if parent_category.is_empty() { String::new() } else { format!("{parent_category}/") } + "New Category";
+    let name = if parent_category.is_empty() { String::new() } else { format!("{parent_category}/") }
+        + &tr("TorrentCategoryDialog", "New Category");
     open(parent, session, categories, &name, None, on_accept);
 }
 
@@ -60,23 +63,33 @@ fn open(
     options: Option<CategoryOptions>,
     on_accept: impl Fn(String, CategoryOptions) + 'static,
 ) {
-    let (window, content) = new_dialog(parent, "Torrent Category Properties");
+    let (window, content) = new_dialog(parent, &tr("TorrentCategoryDialog", "Torrent Category Properties"));
     let grid = Grid::builder().row_spacing(6).column_spacing(6).build();
     let name_field = Entry::builder().text(name).hexpand(true).width_chars(40).activates_default(true).build();
-    let save_path = PathField::new("Choose save path");
-    attach(&grid, 0, "Name:", &name_field);
-    attach(&grid, 1, "Save path:", &save_path.widget);
+    let save_path = PathField::new(&tr("TorrentCategoryDialog", "Choose save path"));
+    attach(&grid, 0, &tr("TorrentCategoryDialog", "Name:"), &name_field);
+    attach(&grid, 1, &tr("TorrentCategoryDialog", "Save path:"), &save_path.widget);
     content.append(&grid);
 
     let incomplete = Grid::builder().row_spacing(6).column_spacing(6).build();
-    let uses_download_path = DropDown::from_strings(&["Default", "Yes", "No"]);
-    let download_path = PathField::new("Choose download path");
-    attach(&incomplete, 0, "Use another path for incomplete torrents:", &uses_download_path);
-    attach(&incomplete, 1, "Path:", &download_path.widget);
+    let uses_download_path = DropDown::from_strings(&[
+        &tr("TorrentCategoryDialog", "Default"),
+        &tr("TorrentCategoryDialog", "Yes"),
+        &tr("TorrentCategoryDialog", "No"),
+    ]);
+    let download_path = PathField::new(&tr("TorrentCategoryDialog", "Choose download path"));
+    attach(
+        &incomplete,
+        0,
+        &tr("TorrentCategoryDialog", "Use another path for incomplete torrents:"),
+        &uses_download_path,
+    );
+    attach(&incomplete, 1, &tr("TorrentCategoryDialog", "Path:"), &download_path.widget);
     let limits = ShareLimitFields::new();
-    for (title, child) in
-        [("Save path for incomplete torrents:", &incomplete), ("Torrent share limits", &limits.widget)]
-    {
+    for (title, child) in [
+        (tr("TorrentCategoryDialog", "Save path for incomplete torrents:"), &incomplete),
+        (tr("TorrentCategoryDialog", "Torrent share limits"), &limits.widget),
+    ] {
         child.set_margin_top(6);
         child.set_margin_bottom(6);
         child.set_margin_start(6);
@@ -156,14 +169,21 @@ fn attach(grid: &Grid, row: i32, label: &str, field: &impl IsA<gtk4::Widget>) {
     grid.attach(field, 1, row, 1, 1);
 }
 
-fn problem(categories: &Categories, name: &str) -> Option<(&'static str, &'static str)> {
+fn problem(categories: &Categories, name: &str) -> Option<(Cow<'static, str>, Cow<'static, str>)> {
     if !Categories::is_valid_name(name) {
-        let rules = "Category name cannot contain '\\'.\nCategory name cannot start/end with '/'.\n\
-            Category name cannot contain '//' sequence.";
-        return Some(("Invalid category name", rules));
+        let rules = tr(
+            "TorrentCategoryDialog",
+            "Category name cannot contain '\\'.\nCategory name cannot start/end with '/'.\nCategory name cannot contain '//' sequence.",
+        );
+        return Some((tr("TorrentCategoryDialog", "Invalid category name"), rules));
     }
-    let text = "Category with the given name already exists.\nPlease choose a different name and try again.";
-    categories.contains(name).then_some(("Category creation error", text))
+    categories.contains(name).then(|| {
+        let text = tr(
+            "TorrentCategoryDialog",
+            "Category with the given name already exists.\nPlease choose a different name and try again.",
+        );
+        (tr("TorrentCategoryDialog", "Category creation error"), text)
+    })
 }
 
 impl Inner {

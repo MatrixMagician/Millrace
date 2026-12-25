@@ -11,8 +11,6 @@ use mr_net::{friendly_duration, friendly_speed, friendly_unit};
 use crate::compare::{known_first, natural};
 use crate::texts::{fill, tr, tr_as};
 
-pub const NOT_AVAILABLE: &str = "N/A";
-
 pub fn not_available() -> String {
     tr("TransferListModel", "N/A").into_owned()
 }

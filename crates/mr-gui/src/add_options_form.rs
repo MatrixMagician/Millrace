@@ -14,6 +14,7 @@ use crate::add_dialog::{check, framed, offered_categories, row};
 use crate::dialogs::choose_tags;
 use crate::path_field::PathField;
 use crate::share_limits::ShareLimitFields;
+use crate::texts::{tr, without_tags};
 
 const MODES: [Option<bool>; 3] = [None, Some(false), Some(true)];
 const ANSWERS: [Option<bool>; 3] = [None, Some(true), Some(false)];
@@ -80,19 +81,32 @@ impl AddOptionsForm {
         known_tags: Arc<BTreeSet<Tag>>,
     ) -> Self {
         let label = |text: &str| Label::builder().label(text).xalign(0.0).build();
-        let answers = || DropDown::from_strings(&["Default", "Yes", "No"]);
-        let mode = DropDown::from_strings(&["Default", "Manual", "Automatic"]);
+        let answers = || {
+            DropDown::from_strings(&[
+                &tr("AddTorrentParamsWidget", "Default"),
+                &tr("AddTorrentParamsWidget", "Yes"),
+                &tr("AddTorrentParamsWidget", "No"),
+            ])
+        };
+        let mode = DropDown::from_strings(&[
+            &tr("AddTorrentParamsWidget", "Default"),
+            &tr("AddTorrentParamsWidget", "Manual"),
+            &tr("AddTorrentParamsWidget", "Automatic"),
+        ]);
         mode.set_tooltip_text(Some(
-            "Automatic mode means that various torrent properties(eg save path) will be decided by the associated category",
+            &tr("AddTorrentParamsWidget", "Automatic mode means that various torrent properties(eg save path) will be decided by the associated category"),
         ));
-        let note = label("Note: the current defaults are displayed for reference.");
+        let note = label(&tr("AddTorrentParamsWidget", "Note: the current defaults are displayed for reference."));
         note.set_wrap(true);
-        let (save_path, download_path) = (PathField::new("Choose save path"), PathField::new("Choose save path"));
+        let (save_path, download_path) = (
+            PathField::new(&tr("AddTorrentParamsWidget", "Choose save path")),
+            PathField::new(&tr("AddTorrentParamsWidget", "Choose save path")),
+        );
         let uses_download_path = answers();
         let paths = gtk4::Box::new(Orientation::Vertical, 6);
         paths.append(&note);
         paths.append(&save_path.widget);
-        let question = label("Use another path for incomplete torrents:");
+        let question = label(&tr("AddTorrentParamsWidget", "Use another path for incomplete torrents:"));
         question.set_wrap(true);
         paths.append(&row(&[question.upcast_ref(), uses_download_path.upcast_ref()]));
         paths.append(&download_path.widget);
@@ -101,36 +115,54 @@ impl AddOptionsForm {
         let tags_text = Entry::builder()
             .editable(false)
             .hexpand(true)
-            .placeholder_text("Click [...] button to add/remove tags.")
+            .placeholder_text(tr("AddTorrentParamsWidget", "Click [...] button to add/remove tags."))
             .build();
-        let edit_tags = Button::builder().label("...").tooltip_text("Add/remove tags").build();
+        let edit_tags =
+            Button::builder().label("...").tooltip_text(tr("AddTorrentParamsWidget", "Add/remove tags")).build();
         let (starts, to_queue_top) = (answers(), answers());
-        let layout = DropDown::from_strings(&["Default", "Original", "Create subfolder", "Don't create subfolder"]);
-        let condition = DropDown::from_strings(&["Default", "None", "Metadata received", "Files checked"]);
+        let layout = DropDown::from_strings(&[
+            &tr("AddTorrentParamsWidget", "Default"),
+            &tr("AddTorrentParamsWidget", "Original"),
+            &tr("AddTorrentParamsWidget", "Create subfolder"),
+            &tr("AddTorrentParamsWidget", "Don't create subfolder"),
+        ]);
+        let condition = DropDown::from_strings(&[
+            &tr("AddTorrentParamsWidget", "Default"),
+            &tr("AddTorrentParamsWidget", "None"),
+            &tr("AddTorrentParamsWidget", "Metadata received"),
+            &tr("AddTorrentParamsWidget", "Files checked"),
+        ]);
         let choices = Grid::builder().row_spacing(6).column_spacing(6).build();
         for (line, (title, field)) in (0..).zip([
-            ("Content layout:", &layout),
-            ("Start torrent:", &starts),
-            ("Stop condition:", &condition),
-            ("Add to top of queue:", &to_queue_top),
+            (&tr("AddTorrentParamsWidget", "Content layout:"), &layout),
+            (&tr("AddTorrentParamsWidget", "Start torrent:"), &starts),
+            (&tr("AddTorrentParamsWidget", "Stop condition:"), &condition),
+            (&tr("AddTorrentParamsWidget", "Add to top of queue:"), &to_queue_top),
         ]) {
             choices.attach(&label(title), 0, line, 1, 1);
             choices.attach(field, 1, line, 1, 1);
         }
-        let seed_mode = check("Seed mode", false);
+        let seed_mode = check(&tr("AddTorrentParamsWidget", "Seed mode"), false);
         seed_mode.set_tooltip_text(Some(
-            "If set, Millrace will assume that all files are present for this torrent and that they all match the hashes in the torrent file.\n\nThe piece hash will be checked when it is requested for the first time by a peer. If a hash check fails, all files in this torrent will be rechecked.",
+            &without_tags(&tr("AddTorrentParamsWidget", "<p>If set, qBittorrent will assume that all files are present for this torrent and that they all match the hashes in the torrent file. The use case for this mode is if a torrent is created and seeded, or if the user already knows that all the files are complete, this is a way to perform only basic file checks and skip initial hash checks.</p><p>The piece hash will be checked when it is requested for the first time by a peer. If a hash check fails, all files in this torrent will be rechecked.</p>")),
         ));
         let limits = ShareLimitFields::new();
 
         let widget = gtk4::Box::new(Orientation::Vertical, 6);
-        widget.append(&row(&[label("Torrent Management Mode:").upcast_ref(), mode.upcast_ref()]));
-        widget.append(&framed("Save at", &paths));
-        widget.append(&row(&[label("Category:").upcast_ref(), category.upcast_ref()]));
-        widget.append(&row(&[label("Tags:").upcast_ref(), tags_text.upcast_ref(), edit_tags.upcast_ref()]));
+        widget.append(&row(&[
+            label(&tr("AddTorrentParamsWidget", "Torrent Management Mode:")).upcast_ref(),
+            mode.upcast_ref(),
+        ]));
+        widget.append(&framed(&tr("AddTorrentParamsWidget", "Save at"), &paths));
+        widget.append(&row(&[label(&tr("AddTorrentParamsWidget", "Category:")).upcast_ref(), category.upcast_ref()]));
+        widget.append(&row(&[
+            label(&tr("AddTorrentParamsWidget", "Tags:")).upcast_ref(),
+            tags_text.upcast_ref(),
+            edit_tags.upcast_ref(),
+        ]));
         widget.append(&choices);
         widget.append(&seed_mode);
-        widget.append(&framed("Torrent share limits", &limits.widget));
+        widget.append(&framed(&tr("AddTorrentParamsWidget", "Torrent share limits"), &limits.widget));
 
         let inner = Rc::new(Inner {
             settings,

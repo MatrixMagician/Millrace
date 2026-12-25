@@ -28,6 +28,7 @@ use crate::file_list::FileList;
 use crate::file_tree::{Contents, Priority};
 use crate::path_field::PathField;
 use crate::saved_size::keep_size;
+use crate::texts::{Phrase, fill, phrase, tr, tr_as};
 
 pub const ENABLED: &str = "AddNewTorrentDialog/Enabled";
 const SAVE_PATHS: &str = "AddNewTorrentDialog/SavePathHistory";
@@ -103,11 +104,11 @@ fn layout(index: u32) -> ContentLayout {
 }
 
 /// The conditions offered. The metadata of a torrent cannot arrive twice.
-fn conditions(has_metadata: bool) -> &'static [(StopCondition, &'static str)] {
-    const ALL: [(StopCondition, &str); 3] = [
-        (StopCondition::MetadataReceived, "Metadata received"),
-        (StopCondition::None, "None"),
-        (StopCondition::FilesChecked, "Files checked"),
+fn conditions(has_metadata: bool) -> &'static [(StopCondition, Phrase)] {
+    const ALL: [(StopCondition, Phrase); 3] = [
+        (StopCondition::MetadataReceived, phrase("AddNewTorrentDialog", "Metadata received", "")),
+        (StopCondition::None, phrase("AddNewTorrentDialog", "None", "")),
+        (StopCondition::FilesChecked, phrase("AddNewTorrentDialog", "Files checked", "")),
     ];
     if has_metadata { &ALL[1..] } else { &ALL }
 }
@@ -169,14 +170,19 @@ impl AddDialog {
         let texts: Vec<_> = categories.iter().map(String::as_str).collect();
 
         let is_automatic = given.auto_tmm.unwrap_or_else(|| session.auto_tmm_by_default());
-        let mode = DropDown::from_strings(&["Manual", "Automatic"]);
+        let mode =
+            DropDown::from_strings(&[&tr("AddNewTorrentDialog", "Manual"), &tr("AddNewTorrentDialog", "Automatic")]);
         mode.set_selected(u32::from(is_automatic));
         mode.set_tooltip_text(Some(
-            "Automatic mode means that various torrent properties(eg save path) will be decided by the associated category",
+            &tr("AddNewTorrentDialog", "Automatic mode means that various torrent properties(eg save path) will be decided by the associated category"),
         ));
-        let (save_path, download_path) = (PathField::new("Choose save path"), PathField::new("Choose save path"));
-        let uses_download_path = check("Use another path for incomplete torrent", false);
-        let remembers_path = check("Remember last used save path", settings.get(REMEMBERS_PATH, false));
+        let (save_path, download_path) = (
+            PathField::new(&tr("AddNewTorrentDialog", "Choose save path")),
+            PathField::new(&tr("AddNewTorrentDialog", "Choose save path")),
+        );
+        let uses_download_path = check(&tr("AddNewTorrentDialog", "Use another path for incomplete torrent"), false);
+        let remembers_path =
+            check(&tr("AddNewTorrentDialog", "Remember last used save path"), settings.get(REMEMBERS_PATH, false));
         let paths = gtk4::Box::new(Orientation::Vertical, 6);
         paths.append(&save_path.widget);
         paths.append(&uses_download_path);
@@ -187,32 +193,48 @@ impl AddDialog {
         let tags_text = Entry::builder()
             .editable(false)
             .hexpand(true)
-            .placeholder_text("Click [...] button to add/remove tags.")
+            .placeholder_text(tr("AddNewTorrentDialog", "Click [...] button to add/remove tags."))
             .build();
-        let edit_tags = Button::builder().label("...").tooltip_text("Add/remove tags").build();
-        let starts = check("Start torrent", !given.stopped.unwrap_or_else(|| session.add_stopped()));
+        let edit_tags =
+            Button::builder().label("...").tooltip_text(tr("AddNewTorrentDialog", "Add/remove tags")).build();
+        let starts =
+            check(&tr("AddNewTorrentDialog", "Start torrent"), !given.stopped.unwrap_or_else(|| session.add_stopped()));
         let stop_condition = DropDown::from_strings(&[]);
-        let layout_choice = DropDown::from_strings(&["Original", "Create subfolder", "Don't create subfolder"]);
+        let layout_choice = DropDown::from_strings(&[
+            &tr("AddNewTorrentDialog", "Original"),
+            &tr("AddNewTorrentDialog", "Create subfolder"),
+            &tr("AddNewTorrentDialog", "Don't create subfolder"),
+        ]);
         layout_choice.set_selected(match given.content_layout.unwrap_or_else(|| session.content_layout()) {
             ContentLayout::Original => 0,
             ContentLayout::Subfolder => 1,
             ContentLayout::NoSubfolder => 2,
         });
-        let is_default_category = check("Set as default category", false);
-        let to_queue_top =
-            check("Add to top of queue", given.to_queue_top.unwrap_or_else(|| session.add_to_queue_top()));
-        let seed_mode = check("Seed mode", given.seed_mode);
-        let sequential = check("Download in sequential order", given.sequential);
-        let first_last = check("Download first and last pieces first", given.first_last_piece_priority);
-        let keeps_file = check("Do not delete .torrent file", false);
+        let is_default_category = check(&tr("AddNewTorrentDialog", "Set as default category"), false);
+        let to_queue_top = check(
+            &tr("AddNewTorrentDialog", "Add to top of queue"),
+            given.to_queue_top.unwrap_or_else(|| session.add_to_queue_top()),
+        );
+        let seed_mode = check(&tr("AddNewTorrentDialog", "Seed mode"), given.seed_mode);
+        let sequential = check(&tr("AddNewTorrentDialog", "Download in sequential order"), given.sequential);
+        let first_last =
+            check(&tr("AddNewTorrentDialog", "Download first and last pieces first"), given.first_last_piece_priority);
+        let keeps_file = check(&tr("AddNewTorrentDialog", "Do not delete .torrent file"), false);
         keeps_file.set_visible(session.deletes_torrent_files());
         let options = gtk4::Box::new(Orientation::Vertical, 6);
-        options.append(&row(&[Label::new(Some("Category:")).upcast_ref(), category.upcast_ref()]));
+        options.append(&row(&[
+            Label::new(Some(&tr("AddNewTorrentDialog", "Category:"))).upcast_ref(),
+            category.upcast_ref(),
+        ]));
         options.append(&is_default_category);
-        options.append(&row(&[Label::new(Some("Tags:")).upcast_ref(), tags_text.upcast_ref(), edit_tags.upcast_ref()]));
+        options.append(&row(&[
+            Label::new(Some(&tr("AddNewTorrentDialog", "Tags:"))).upcast_ref(),
+            tags_text.upcast_ref(),
+            edit_tags.upcast_ref(),
+        ]));
         options.append(&row(&[
             starts.upcast_ref(),
-            Label::new(Some("Stop condition:")).upcast_ref(),
+            Label::new(Some(&tr("AddNewTorrentDialog", "Stop condition:"))).upcast_ref(),
             stop_condition.upcast_ref(),
         ]));
         let checks = Grid::builder().row_spacing(6).column_spacing(12).build();
@@ -220,44 +242,56 @@ impl AddDialog {
             checks.attach(option, place % 2, place / 2, 1, 1);
         }
         options.append(&checks);
-        options.append(&row(&[Label::new(Some("Content layout:")).upcast_ref(), layout_choice.upcast_ref()]));
+        options.append(&row(&[
+            Label::new(Some(&tr("AddNewTorrentDialog", "Content layout:"))).upcast_ref(),
+            layout_choice.upcast_ref(),
+        ]));
 
         let hashes = torrent.params.info().info_hashes;
         let value = || Label::builder().xalign(0.0).wrap(true).wrap_mode(pango::WrapMode::WordChar).selectable(true);
         let (size, date, comment) = (value().build(), value().build(), value().build());
         let (v1, v2) = (value().build(), value().build());
-        v1.set_text(&hash(hashes.has_v1, &hashes.v1));
-        v2.set_text(&hash(hashes.has_v2, &hashes.v2));
+        for (value, is_known, bytes) in [(&v1, hashes.has_v1, &hashes.v1[..]), (&v2, hashes.has_v2, &hashes.v2[..])] {
+            let text = if is_known { hash(true, bytes).into() } else { tr("AddNewTorrentDialog", "N/A") };
+            value.set_text(&text);
+        }
         let information = Grid::builder().row_spacing(4).column_spacing(8).build();
         let lines = [
-            ("Size:", &size),
-            ("Date:", &date),
-            ("Info hash v1:", &v1),
-            ("Info hash v2:", &v2),
-            ("Comment:", &comment),
+            (&tr("AddNewTorrentDialog", "Size:"), &size),
+            (&tr("AddNewTorrentDialog", "Date:"), &date),
+            (&tr("AddNewTorrentDialog", "Info hash v1:"), &v1),
+            (&tr("AddNewTorrentDialog", "Info hash v2:"), &v2),
+            (&tr("AddNewTorrentDialog", "Comment:"), &comment),
         ];
         for (line, (title, value)) in (0..).zip(lines) {
-            information.attach(&Label::builder().label(title).xalign(0.0).yalign(0.0).build(), 0, line, 1, 1);
+            information.attach(&Label::builder().label(&**title).xalign(0.0).yalign(0.0).build(), 0, line, 1, 1);
             information.attach(value, 1, line, 1, 1);
         }
 
         let left = gtk4::Box::new(Orientation::Vertical, 8);
-        left.append(&row(&[Label::new(Some("Torrent Management Mode:")).upcast_ref(), mode.upcast_ref()]));
-        left.append(&framed("Save at", &paths));
-        left.append(&framed("Torrent options", &options));
-        left.append(&framed("Torrent information", &information));
+        left.append(&row(&[
+            Label::new(Some(&tr("AddNewTorrentDialog", "Torrent Management Mode:"))).upcast_ref(),
+            mode.upcast_ref(),
+        ]));
+        left.append(&framed(&tr("AddNewTorrentDialog", "Save at"), &paths));
+        left.append(&framed(&tr("AddNewTorrentDialog", "Torrent options"), &options));
+        left.append(&framed(&tr("AddNewTorrentDialog", "Torrent information"), &information));
 
-        let (select_all, select_none) = (Button::with_label("Select All"), Button::with_label("Select None"));
+        let (select_all, select_none) = (
+            Button::with_label(&tr("AddNewTorrentDialog", "Select All")),
+            Button::with_label(&tr("AddNewTorrentDialog", "Select None")),
+        );
         let right = gtk4::Box::new(Orientation::Vertical, 6);
 
-        let never_again = check("Never show again", false);
+        let never_again = check(&tr("AddNewTorrentDialog", "Never show again"), false);
         // Keeps the buttons on the right.
         never_again.set_hexpand(true);
         let progress = row(&[
             Spinner::builder().spinning(true).build().upcast_ref(),
-            Label::new(Some("Retrieving metadata...")).upcast_ref(),
+            Label::new(Some(&tr("AddNewTorrentDialog", "Retrieving metadata..."))).upcast_ref(),
         ]);
-        let save_file = Button::builder().label("Save as .torrent file...").visible(false).build();
+        let save_file =
+            Button::builder().label(tr("AddNewTorrentDialog", "Save as .torrent file...")).visible(false).build();
         let (accept, cancel) = (Button::with_label("OK"), Button::with_label("Cancel"));
         let buttons = row(&[
             never_again.upcast_ref(),
@@ -372,7 +406,7 @@ impl AddDialog {
             torrent.params.set_metadata(metadata);
             if torrent.params.info().info_hashes.has_v2 {
                 inner.save_file.set_sensitive(false);
-                let reason = "Cannot create v2 torrent until its data is fully downloaded.";
+                let reason = &tr("AddNewTorrentDialog", "Cannot create v2 torrent until its data is fully downloaded.");
                 inner.save_file.set_tooltip_text(Some(reason));
             }
         }
@@ -499,14 +533,18 @@ impl Inner {
 
     fn show_size(&self) {
         let wanted = u64::try_from(self.files.contents().wanted_size()).ok().filter(|size| *size > 0);
-        let size = wanted.map_or_else(|| "Not available".to_owned(), |size| friendly_unit(Some(size)));
+        let size = wanted.map_or_else(
+            || tr_as("AddNewTorrentDialog", "Not available", "This size is unavailable.").into_owned(),
+            |size| friendly_unit(Some(size)),
+        );
         let free = friendly_unit(u64::try_from(free_space(&self.save_path.path())).ok());
-        self.size.set_text(&format!("{size} (Free space on disk: {free})"));
+        self.size.set_text(&fill(&tr("AddNewTorrentDialog", "%1 (Free space on disk: %2)"), &[&size, &free]));
     }
 
     fn show_conditions(&self, chosen: StopCondition) {
         let offered = conditions(self.has_metadata.get());
-        let texts: Vec<_> = offered.iter().map(|(_, text)| *text).collect();
+        let texts: Vec<_> = offered.iter().map(|(_, text)| text.tr()).collect();
+        let texts: Vec<_> = texts.iter().map(AsRef::as_ref).collect();
         self.stop_condition.set_model(Some(&StringList::new(&texts)));
         let position = |wanted| offered.iter().position(|(condition, _)| *condition == wanted);
         let index = position(chosen).or_else(|| position(StopCondition::None)).unwrap_or_default();
@@ -526,16 +564,18 @@ impl Inner {
         let (fields, info) = (params.fields(), params.info());
         let metadata = params.metadata().and_then(|metadata| metadata.describe().ok());
         let Some(metadata) = metadata else {
-            let title = if fields.name.is_empty() { "Magnet link" } else { &fields.name };
-            self.window.set_title(Some(title));
-            self.date.set_text("Not Available");
-            self.comment.set_text("Not Available");
+            let title =
+                if fields.name.is_empty() { tr("AddNewTorrentDialog", "Magnet link") } else { (&fields.name).into() };
+            self.window.set_title(Some(&title));
+            self.date.set_text(&tr_as("AddNewTorrentDialog", "Not Available", "This date is unavailable"));
+            self.comment.set_text(&tr_as("AddNewTorrentDialog", "Not Available", "This comment is unavailable"));
             return;
         };
         self.window.set_title(Some(&metadata.name));
         self.comment.set_text(&info.comment);
         let created = date(info.creation_date);
-        self.date.set_text(if created.is_empty() { "Not available" } else { &created });
+        let created = if created.is_empty() { tr("AddNewTorrentDialog", "Not available") } else { created.into() };
+        self.date.set_text(&created);
 
         let priority = |index: usize| match fields.file_priorities.get(index) {
             Some(priority) => Priority::from_number(*priority),
@@ -584,7 +624,8 @@ impl Inner {
         let data = self.torrent.borrow().as_ref().map(|torrent| torrent.params.to_torrent_file());
         let Some(data) = data else { return };
         let name = format!("{}.torrent", self.window.title().unwrap_or_default());
-        let dialog = FileDialog::builder().title("Save as torrent file").initial_name(name).build();
+        let dialog =
+            FileDialog::builder().title(tr("AddNewTorrentDialog", "Save as torrent file")).initial_name(name).build();
         dialog.set_initial_folder(Some(&File::for_path(glib::home_dir())));
         let window = self.window.clone();
         glib::spawn_future_local(async move {
@@ -597,8 +638,14 @@ impl Inner {
             let written = data.map_err(|error| error.to_string());
             let written = written.and_then(|data| fs::write(&path, data).map_err(|error| error.to_string()));
             if let Err(reason) = written {
-                let text = format!("Couldn't export torrent metadata file '{}'. Reason: {reason}.", path.display());
-                AlertDialog::builder().message("I/O Error").detail(text).modal(true).build().show(Some(&window));
+                let text = tr("AddNewTorrentDialog", "Couldn't export torrent metadata file '%1'. Reason: %2.");
+                let text = fill(&text, &[&path.to_string_lossy(), &reason]);
+                AlertDialog::builder()
+                    .message(tr("AddNewTorrentDialog", "I/O Error"))
+                    .detail(text)
+                    .modal(true)
+                    .build()
+                    .show(Some(&window));
             }
         });
     }
@@ -607,8 +654,10 @@ impl Inner {
         let path = self.save_path.path();
         if !self.is_automatic() && (path.as_str().is_empty() || path.as_str().contains(|c: char| c.is_ascii_control()))
         {
-            let alert = AlertDialog::builder().message("Invalid save path");
-            let alert = alert.detail("The \"Save at\" path contains invalid characters.").modal(true);
+            let alert = AlertDialog::builder().message(tr("AddNewTorrentDialog", "Invalid save path"));
+            let alert = alert
+                .detail(tr("AddNewTorrentDialog", "The \"Save at\" path contains invalid characters."))
+                .modal(true);
             alert.build().show(Some(&self.window));
             return;
         }

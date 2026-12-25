@@ -27,6 +27,7 @@ use crate::drops::accept_drops;
 use crate::option_fields::follow;
 use crate::option_pages::{append, column, label, table};
 use crate::saved_size::keep_size;
+use crate::texts::{Phrase, fill, phrase, tr};
 use crate::trackers_tab::warn;
 
 const LAST_SOURCE: &str = "TorrentCreator/LastAddPath";
@@ -43,10 +44,9 @@ const COMMENT: &str = "TorrentCreator/Comments";
 const SOURCE: &str = "TorrentCreator/Source";
 
 /// The settings hold the place in this list.
-const FORMATS: [(&str, TorrentFormat); 3] =
-    [("V2", TorrentFormat::V2), ("Hybrid", TorrentFormat::Hybrid), ("V1", TorrentFormat::V1)];
+const FORMATS: [TorrentFormat; 3] = [TorrentFormat::V2, TorrentFormat::Hybrid, TorrentFormat::V1];
 const EXTENSION: &str = ".torrent";
-const FAILED: &str = "Torrent creation failed";
+const FAILED: Phrase = phrase("TorrentCreatorDialog", "Torrent creation failed", "");
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
 /// Dropping it cancels what it is creating.
@@ -88,10 +88,10 @@ fn text_of(field: &TextView) -> String {
 impl CreatorDialog {
     /// `runtime` is that of the session.
     pub fn new(parent: &Window, settings: &Arc<SettingsStore>, core: CoreHandle, runtime: Handle) -> Rc<Self> {
-        let (window, content) = new_dialog(parent, "Torrent Creator");
+        let (window, content) = new_dialog(parent, &tr("TorrentCreatorDialog", "Torrent Creator"));
         window.set_modal(false);
         keep_size(&window, settings, "TorrentCreatorDialog", (600, 700));
-        let flag = |key, default, title| check(title, settings.get(key, default));
+        let flag = |key, default, title: &str| check(title, settings.get(key, default));
         let text = |key| settings.get(key, String::new());
         let choice = |names: &[&str], key, default: i32| {
             let list = DropDown::from_strings(names);
@@ -112,40 +112,53 @@ impl CreatorDialog {
         let home = || glib::home_dir().to_string_lossy().into_owned();
         let last_source = if last_source.is_empty() { home() } else { last_source };
         let path = Entry::builder().text(last_source).editable(false).hexpand(true).build();
-        let (file, folder) = (Button::with_label("Select file"), Button::with_label("Select folder"));
-        let hint = Label::builder().label("[Drag and drop area]").sensitive(false).hexpand(true).build();
+        let (file, folder) = (
+            Button::with_label(&tr("TorrentCreatorDialog", "Select file")),
+            Button::with_label(&tr("TorrentCreatorDialog", "Select folder")),
+        );
+        let hint = Label::builder()
+            .label(tr("TorrentCreatorDialog", "[Drag and drop area]"))
+            .sensitive(false)
+            .hexpand(true)
+            .build();
         let what = column();
         append(
             &what,
             &[
-                &row(&[label("Path:").upcast_ref(), path.upcast_ref()]),
+                &row(&[label(&tr("TorrentCreatorDialog", "Path:")).upcast_ref(), path.upcast_ref()]),
                 &row(&[hint.upcast_ref(), file.upcast_ref(), folder.upcast_ref()]),
             ],
         );
 
-        let format = choice(&FORMATS.map(|(name, _)| name), FORMAT, 1);
+        let format = choice(&["V2", &tr("TorrentCreatorDialog", "Hybrid"), "V1"], FORMAT, 1);
         let sizes: Vec<_> = piece_sizes()
             .map(|size| match u64::try_from(size) {
                 Ok(size) if size > 0 => friendly_unit_with(Some(size), Some(0)),
-                _ => "Auto".to_owned(),
+                _ => tr("TorrentCreatorDialog", "Auto").into_owned(),
             })
             .collect();
         let piece_size = choice(&sizes.iter().map(String::as_str).collect::<Vec<_>>(), PIECE_SIZE, 0);
-        let (count, pieces) = (Button::with_label("Calculate number of pieces:"), label("0"));
-        let ignores_dotfiles = flag(IGNORES_DOTFILES, true, "Ignore dotfiles");
+        let (count, pieces) =
+            (Button::with_label(&tr("TorrentCreatorDialog", "Calculate number of pieces:")), label("0"));
+        let ignores_dotfiles = flag(IGNORES_DOTFILES, true, &tr("TorrentCreatorDialog", "Ignore dotfiles"));
         ignores_dotfiles.set_tooltip_text(Some(
-            "If checked, filenames starting with a period punctuation mark `.` will not be added to the created torrent.",
+            &tr("TorrentCreatorDialog", "If checked, filenames starting with a period punctuation mark `.` will not be added to the created torrent."),
         ));
-        let is_private = flag(IS_PRIVATE, false, "Private torrent (Won't distribute on DHT network)");
-        let seeds = flag(SEEDS, false, "Start seeding immediately");
-        let ignores_limits = flag(IGNORES_LIMITS, false, "Ignore share ratio limits for this torrent");
+        let is_private =
+            flag(IS_PRIVATE, false, &tr("TorrentCreatorDialog", "Private torrent (Won't distribute on DHT network)"));
+        let seeds = flag(SEEDS, false, &tr("TorrentCreatorDialog", "Start seeding immediately"));
+        let ignores_limits =
+            flag(IGNORES_LIMITS, false, &tr("TorrentCreatorDialog", "Ignore share ratio limits for this torrent"));
         follow(&seeds, &ignores_limits);
         let how = column();
         let sizes = row(&[piece_size.upcast_ref(), count.upcast_ref(), pieces.upcast_ref()]);
         append(
             &how,
             &[
-                &table(&[("Torrent format:", &format), ("Piece size:", &sizes)]),
+                &table(&[
+                    (&tr("TorrentCreatorDialog", "Torrent format:"), &format),
+                    (&tr("TorrentCreatorDialog", "Piece size:"), &sizes),
+                ]),
                 &ignores_dotfiles,
                 &is_private,
                 &seeds,
@@ -153,27 +166,33 @@ impl CreatorDialog {
             ],
         );
 
-        let (trackers_frame, trackers) =
-            area(TRACKERS, Some("You can separate tracker tiers / groups with an empty line."));
+        let (trackers_frame, trackers) = area(
+            TRACKERS,
+            Some(&tr("TorrentCreatorDialog", "You can separate tracker tiers / groups with an empty line.")),
+        );
         let (web_seeds_frame, web_seeds) = area(WEB_SEEDS, None);
         let (comment_frame, comment) = area(COMMENT, None);
         let source = Entry::builder().text(text(SOURCE)).build();
         let about = table(&[
-            ("Tracker URLs:", &trackers_frame),
-            ("Web seed URLs:", &web_seeds_frame),
-            ("Comments:", &comment_frame),
-            ("Source:", &source),
+            (&tr("TorrentCreatorDialog", "Tracker URLs:"), &trackers_frame),
+            (&tr("TorrentCreatorDialog", "Web seed URLs:"), &web_seeds_frame),
+            (&tr("TorrentCreatorDialog", "Comments:"), &comment_frame),
+            (&tr("TorrentCreatorDialog", "Source:"), &source),
         ]);
 
         let fields = column();
         append(
             &fields,
-            &[&framed("Select file/folder to share", &what), &framed("Settings", &how), &framed("Fields", &about)],
+            &[
+                &framed(&tr("TorrentCreatorDialog", "Select file/folder to share"), &what),
+                &framed(&tr("TorrentCreatorDialog", "Settings"), &how),
+                &framed(&tr("TorrentCreatorDialog", "Fields"), &about),
+            ],
         );
         content.append(&ScrolledWindow::builder().child(&fields).vexpand(true).build());
         let progress = ProgressBar::builder().show_text(true).hexpand(true).valign(Align::Center).build();
-        content.append(&row(&[label("Progress:").upcast_ref(), progress.upcast_ref()]));
-        let (_, accept) = add_buttons(&window, &content, "Create Torrent");
+        content.append(&row(&[label(&tr("TorrentCreatorDialog", "Progress:")).upcast_ref(), progress.upcast_ref()]));
+        let (_, accept) = add_buttons(&window, &content, &tr("TorrentCreatorDialog", "Create Torrent"));
 
         let dialog = Rc::new(Self {
             window,
@@ -246,7 +265,12 @@ impl CreatorDialog {
     }
 
     fn choose_source(self: &Rc<Self>, is_folder: bool) {
-        let chooser = FileDialog::builder().title(if is_folder { "Select folder" } else { "Select file" }).build();
+        let title = if is_folder {
+            tr("TorrentCreatorDialog", "Select folder")
+        } else {
+            tr("TorrentCreatorDialog", "Select file")
+        };
+        let chooser = FileDialog::builder().title(title).build();
         let current = File::for_path(self.path.text());
         if current.query_file_type(gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE) == gio::FileType::Directory {
             chooser.set_initial_folder(Some(&current));
@@ -272,7 +296,7 @@ impl CreatorDialog {
         CreatorParams {
             source: self.path.text().as_str().into(),
             torrent_file,
-            format: FORMATS.get(self.format.selected() as usize).map_or(TorrentFormat::Hybrid, |(_, format)| *format),
+            format: FORMATS.get(self.format.selected() as usize).copied().unwrap_or(TorrentFormat::Hybrid),
             piece_size: piece_sizes().nth(self.piece_size.selected() as usize).unwrap_or(0),
             is_private: self.is_private.is_active(),
             ignore_dotfiles: self.ignores_dotfiles.is_active(),
@@ -285,7 +309,7 @@ impl CreatorDialog {
 
     fn count(self: &Rc<Self>) {
         self.count.set_sensitive(false);
-        self.pieces.set_text("Calculating...");
+        self.pieces.set_text(&tr("TorrentCreatorDialog", "Calculating..."));
         let params = self.params(Utf8PathBuf::new());
         let counting = self.runtime.spawn_blocking(move || count_pieces(&params));
         let weak = Rc::downgrade(self);
@@ -300,13 +324,20 @@ impl CreatorDialog {
     fn ask_where_to_save(self: &Rc<Self>) {
         let source = Utf8PathBuf::from(self.path.text().as_str());
         if fs::File::open(&source).is_err() {
-            return warn(&self.window, FAILED, "Reason: Path to file/folder is not readable.");
+            return warn(
+                &self.window,
+                &FAILED.tr(),
+                &tr("TorrentCreatorDialog", "Reason: Path to file/folder is not readable."),
+            );
         }
         let filter = FileFilter::new();
-        filter.set_name(Some("Torrent Files (*.torrent)"));
+        filter.set_name(Some(&tr("TorrentCreatorDialog", "Torrent Files (*.torrent)")));
         filter.add_suffix("torrent");
         let filters = ListStore::from_iter([filter]);
-        let chooser = FileDialog::builder().title("Select where to save the new torrent").filters(&filters).build();
+        let chooser = FileDialog::builder()
+            .title(tr("TorrentCreatorDialog", "Select where to save the new torrent"))
+            .filters(&filters)
+            .build();
         let folder: String = self.settings.get(LAST_FOLDER, String::new());
         let folder = if folder.is_empty() { glib::home_dir() } else { folder.into() };
         chooser.set_initial_folder(Some(&File::for_path(folder)));
@@ -329,7 +360,11 @@ impl CreatorDialog {
         }
         if !is_valid_path(&path) {
             let name = path.file_name().unwrap_or_default();
-            return warn(&self.window, "Invalid file name", &format!("The name is invalid: \"{name}\""));
+            return warn(
+                &self.window,
+                &tr("TorrentCreatorDialog", "Invalid file name"),
+                &fill(&tr("TorrentCreatorDialog", "The name is invalid: \"%1\""), &[name]),
+            );
         }
         if let Some(folder) = path.parent() {
             self.settings.set(LAST_FOLDER, &folder.to_string());
@@ -338,7 +373,9 @@ impl CreatorDialog {
             let _guard = self.runtime.enter();
             self.creator.create(self.params(path), false)
         };
-        let Some(id) = id else { return warn(&self.window, FAILED, "Too many active tasks") };
+        let Some(id) = id else {
+            return warn(&self.window, &FAILED.tr(), &tr("TorrentCreatorController", "Too many active tasks"));
+        };
         self.set_busy(true);
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
@@ -353,7 +390,7 @@ impl CreatorDialog {
                 dialog.set_busy(false);
                 match outcome {
                     Ok(created) => dialog.finish(&task.params, &created),
-                    Err(reason) => warn(&dialog.window, FAILED, &reason),
+                    Err(reason) => warn(&dialog.window, &FAILED.tr(), &reason),
                 }
                 return;
             }
@@ -368,7 +405,11 @@ impl CreatorDialog {
 
     fn finish(&self, params: &CreatorParams, created: &CreatedFile) {
         self.progress.set_fraction(1.0);
-        warn(&self.window, "Torrent creator", &format!("Torrent created:\n{}", created.path));
+        warn(
+            &self.window,
+            &tr("TorrentCreatorDialog", "Torrent creator"),
+            &format!("{}\n{}", tr("TorrentCreatorDialog", "Torrent created:"), created.path),
+        );
         if !self.seeds.is_active() {
             return;
         }
@@ -393,8 +434,10 @@ impl CreatorDialog {
             if !matches!(adding.await, Ok(AddOutcome::Refused)) {
                 return;
             }
-            let text = "Add torrent to transfer list failed.\nThe execution log says why.";
-            window.upgrade().inspect(|window| warn(window, "Add torrent failed", text));
+            // Upstream gives the reason instead, which only the log has here.
+            let text =
+                tr("TorrentCreatorDialog", "Add torrent to transfer list failed.") + "\nThe execution log says why.";
+            window.upgrade().inspect(|window| warn(window, &tr("TorrentCreatorDialog", "Add torrent failed"), &text));
         });
     }
 }

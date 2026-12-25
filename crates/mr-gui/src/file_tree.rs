@@ -1,6 +1,7 @@
 //! The files of a torrent as a tree of folders. Ported from upstream's `torrentcontentmodel.cpp`,
 //! `torrentcontentmodelfolder.cpp` and the content adaptor in `addnewtorrentdialog.cpp`.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -9,6 +10,7 @@ use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_core::{ContentLayout, apply_layout, is_valid_file_name, plan_file_rename, plan_folder_rename, root_folder};
 
 use crate::compare::natural;
+use crate::texts::{fill, tr, tr_as};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Priority {
@@ -41,13 +43,13 @@ impl Priority {
         }
     }
 
-    pub fn text(self) -> &'static str {
+    pub fn text(self) -> Cow<'static, str> {
         match self {
-            Self::Mixed => "Mixed",
-            Self::Ignored => "Do not download",
-            Self::Normal => "Normal",
-            Self::High => "High",
-            Self::Maximum => "Maximum",
+            Self::Mixed => tr_as("TorrentContentModelItem", "Mixed", "Mixed (priorities"),
+            Self::Ignored => tr_as("TorrentContentModelItem", "Do not download", "Do not download (priority)"),
+            Self::Normal => tr_as("TorrentContentModelItem", "Normal", "Normal (priority)"),
+            Self::High => tr_as("TorrentContentModelItem", "High", "High (priority)"),
+            Self::Maximum => tr_as("TorrentContentModelItem", "Maximum", "Maximum (priority)"),
         }
     }
 }
@@ -235,7 +237,7 @@ impl Contents {
             return Ok(());
         }
         if !is_valid_file_name(name) {
-            return Err(format!("The name is invalid: \"{name}\""));
+            return Err(fill(&tr("TorrentContentModel", "The name is invalid: \"%1\""), &[name]));
         }
         let new = node.path.parent().unwrap_or(Utf8Path::new("")).join(name);
         let paths = self.paths.iter().map(Utf8PathBuf::as_path);

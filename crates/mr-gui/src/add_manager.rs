@@ -12,6 +12,8 @@ use mr_engine::InfoHashes;
 use tokio::runtime::Handle;
 
 use crate::add_dialog::{AddDialog, ENABLED};
+use crate::dialogs::{no, yes};
+use crate::texts::{fill, tr};
 
 const ASKS_BEFORE_MERGING: &str = "GUI/ConfirmActions/MergeTrackers";
 const IS_ATTACHED: &str = "AddNewTorrentDialog/Attached";
@@ -129,17 +131,20 @@ impl AddManager {
         self.core.discard(torrent);
 
         let parent = self.parent.borrow().clone();
-        let dialog = AlertDialog::builder().message("Torrent is already present").modal(true);
+        let dialog =
+            AlertDialog::builder().message(tr("GUIAddTorrentManager", "Torrent is already present")).modal(true);
         if is_private {
-            let reason = "Trackers cannot be merged because it is a private torrent.";
+            let reason = tr("GUIAddTorrentManager", "Trackers cannot be merged because it is a private torrent.");
             return dialog.detail(reason).build().show(parent.as_ref());
         }
-        let question = format!(
-            "Torrent '{}' is already in the transfer list. Do you want to merge trackers from new source?",
-            existing.name
+        let question = tr(
+            "GUIAddTorrentManager",
+            "Torrent '%1' is already in the transfer list. Do you want to merge trackers from new source?",
         );
+        let question = fill(&question, &[&existing.name]);
         let default = if self.core.settings().merge_trackers() { 0 } else { 1 };
-        let dialog = dialog.detail(question).buttons(["Yes", "No"]).default_button(default).cancel_button(1).build();
+        let dialog =
+            dialog.detail(question).buttons([&*yes(), &*no()]).default_button(default).cancel_button(1).build();
         if dialog.choose_future(parent.as_ref()).await == Ok(0) {
             let merge = move |session: &mut mr_core::Session| {
                 session.add_trackers(id, &fields.trackers);

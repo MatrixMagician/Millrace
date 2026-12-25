@@ -14,7 +14,7 @@ use gtk4::glib::{self, CollationKey};
 use gtk4::prelude::*;
 use gtk4::{
     AlertDialog, Button, CheckButton, Entry, FileDialog, FileFilter, GestureClick, Grid, Image, Label, ListBox,
-    ListBoxRow, Orientation, PolicyType, ScrolledWindow, SelectionMode, ShortcutScope, SpinButton, Window, gdk,
+    ListBoxRow, Orientation, PolicyType, ScrolledWindow, SelectionMode, ShortcutScope, SpinButton, Window, gdk, pango,
 };
 use mr_config::SettingsStore;
 use mr_core::wildcard_to_regex;
@@ -25,7 +25,7 @@ use serde_json::Map;
 use crate::add_dialog::{check, framed, row};
 use crate::add_options_form::AddOptionsForm;
 use crate::context_menu::{pop_up, select_in_list};
-use crate::dialogs::{ask_for_text, new_dialog};
+use crate::dialogs::{ask_for_text, close, new_dialog, no, yes};
 use crate::icons;
 use crate::main_window::shortcuts;
 use crate::menus::section;
@@ -34,6 +34,7 @@ use crate::row_table::{Row, RowTable};
 use crate::rss_engine::RssEngine;
 use crate::rss_tab::splitter;
 use crate::saved_size::keep_size;
+use crate::texts::{fill, tr, tr_as, without_tags};
 use crate::trackers_tab::warn;
 
 const RULES_SPLITTER: &str = "GUI/Layout/RssDownloaderRulesSplitter";
@@ -41,26 +42,75 @@ const MATCHES_SPLITTER: &str = "GUI/Layout/RssDownloaderMatchesSplitter";
 const FEEDS_SPLITTER: &str = "GUI/Layout/RssDownloaderFeedsSplitter";
 const OLD_EXTENSION: &str = "rssrules";
 const LARGEST_FILE: u64 = 10 << 20;
-const NAME_IS_TAKEN: (&str, &str) =
-    ("Rule name conflict", "A rule with this name already exists, please choose another name.");
 
-const EPISODES_TIP: &str = "Matches articles based on episode filter.\n\n\
-    <b>Example: 1x2;8-15;5;30-;</b> will match 2, 5, 8 through 15, 30 and onward episodes of season one\n\n\
-    Episode filter rules:\n\
-    \u{2022} Season number is a mandatory non-zero value\n\
-    \u{2022} Episode number is a mandatory positive value\n\
-    \u{2022} Filter must end with semicolon\n\
-    \u{2022} Three range types for episodes are supported:\n\
-    \u{2022} Single number: <b>1x25;</b> matches episode 25 of season one\n\
-    \u{2022} Normal range: <b>1x25-40;</b> matches episodes 25 through 40 of season one\n\
-    \u{2022} Infinite range: <b>1x25-;</b> matches episodes 25 and upward of season one, and all episodes of later seasons";
-const REGEX_TIP: &str = "Regex mode: use Perl-compatible regular expressions";
-const WILDCARD_TIP: &str = "Wildcard mode: you can use\n\
-    \u{2022} ? to match any single character\n\
-    \u{2022} * to match zero or more of any characters\n\
-    \u{2022} Whitespaces count as AND operators (all words, any order)\n\
-    \u{2022} | is used as OR operator\n\n\
-    If word order is important use * instead of whitespace.";
+/// Some translators have damaged the markup. GTK would show nothing of such a text.
+fn markup(text: &str) -> String {
+    if pango::parse_markup(text, '\0').is_ok() {
+        return text.to_owned();
+    }
+    glib::markup_escape_text(&without_tags(text)).into()
+}
+
+/// Lines with a dot in front.
+fn bullets(texts: &[Cow<str>]) -> String {
+    texts.iter().map(|text| format!("\n\u{2022} {}", markup(text.trim_end()))).collect()
+}
+
+fn episodes_tip() -> String {
+    let rules = [
+        tr("AutomatedRssDownloader", "Season number is a mandatory non-zero value"),
+        tr("AutomatedRssDownloader", "Episode number is a mandatory positive value"),
+        tr("AutomatedRssDownloader", "Filter must end with semicolon"),
+        tr("AutomatedRssDownloader", "Three range types for episodes are supported: "),
+        tr("AutomatedRssDownloader", "Single number: <b>1x25;</b> matches episode 25 of season one"),
+        tr("AutomatedRssDownloader", "Normal range: <b>1x25-40;</b> matches episodes 25 through 40 of season one"),
+        tr(
+            "AutomatedRssDownloader",
+            "Infinite range: <b>1x25-;</b> matches episodes 25 and upward of season one, and all episodes of later seasons",
+        ),
+    ];
+    format!(
+        "{}\n\n<b>{}1x2;8-15;5;30-;</b>{}\n\n{}{}",
+        markup(&tr("AutomatedRssDownloader", "Matches articles based on episode filter.")),
+        markup(&tr("AutomatedRssDownloader", "Example: ")),
+        markup(&tr_as(
+            "AutomatedRssDownloader",
+            " will match 2, 5, 8 through 15, 30 and onward episodes of season one",
+            "example X will match"
+        )),
+        markup(tr("AutomatedRssDownloader", "Episode filter rules: ").trim_end()),
+        bullets(&rules)
+    )
+}
+
+/// `effect` is what an empty clause does.
+fn expression_tip(is_regex: bool, effect: &str) -> String {
+    let mode = if is_regex {
+        markup(&tr("AutomatedRssDownloader", "Regex mode: use Perl-compatible regular expressions"))
+    } else {
+        let rules = [
+            tr("AutomatedRssDownloader", "? to match any single character"),
+            tr("AutomatedRssDownloader", "* to match zero or more of any characters"),
+            tr("AutomatedRssDownloader", "Whitespaces count as AND operators (all words, any order)"),
+            tr("AutomatedRssDownloader", "| is used as OR operator"),
+        ];
+        let title = markup(&tr("AutomatedRssDownloader", "Wildcard mode: you can use"));
+        let advice = markup(&tr("AutomatedRssDownloader", "If word order is important use * instead of whitespace."));
+        format!("{title}{}\n\n{advice}", bullets(&rules))
+    };
+    let clause = tr_as(
+        "AutomatedRssDownloader",
+        "An expression with an empty %1 clause (e.g. %2)",
+        "We talk about regex/wildcards in the RSS filters section here. So a valid sentence would be: An expression with an empty | clause (e.g. expr|)",
+    );
+    let clause = fill(&markup(&clause), &["<tt>|</tt>", "<tt>expr|</tt>"]);
+    format!("{mode}\n\n{clause}{}", markup(effect))
+}
+
+fn warn_of_taken_name(window: &Window) {
+    let text = tr("AutomatedRssDownloader", "A rule with this name already exists, please choose another name.");
+    warn(window, &tr("AutomatedRssDownloader", "Rule name conflict"), &text);
+}
 
 #[derive(Clone, Copy, Debug)]
 enum Column {
@@ -167,10 +217,13 @@ struct RulesDialog {
 
 /// `form` is for the torrents that a rule adds.
 pub fn open_rules(parent: &Window, settings: &Arc<SettingsStore>, engine: RssEngine, form: AddOptionsForm) {
-    let (window, content) = new_dialog(parent, "RSS Downloader");
+    let (window, content) = new_dialog(parent, &tr("AutomatedRssDownloader", "RSS Downloader"));
     keep_size(&window, settings, "AutomatedRssDownloader", (1080, 700));
     let warning = Label::builder()
-        .label("Auto downloading of RSS torrents is currently disabled. You can enable it in application settings.")
+        .label(tr(
+            "AutomatedRssDownloader",
+            "Auto downloading of RSS torrents is currently disabled. You can enable it in application settings.",
+        ))
         .css_classes(["error"])
         .wrap(true)
         .build();
@@ -178,14 +231,24 @@ pub fn open_rules(parent: &Window, settings: &Arc<SettingsStore>, engine: RssEng
 
     let heading = |text: &str| Label::builder().label(text).xalign(0.0).css_classes(["heading"]).build();
     let header = gtk4::Box::new(Orientation::Horizontal, 2);
-    let title = heading("Download Rules");
+    let title = heading(&tr("AutomatedRssDownloader", "Download Rules"));
     title.set_hexpand(true);
     header.append(&title);
-    let clone_tip = "Clone selected rule to a new rule.\n\
-        The cloned rule will be set as disabled and the downloaded episodes history will be cleared.";
+    let clone_tip = format!(
+        "{}\n{}",
+        tr("AutomatedRssDownloader", "Clone selected rule to a new rule."),
+        tr(
+            "AutomatedRssDownloader",
+            "The cloned rule will be set as disabled and the downloaded episodes history will be cleared."
+        )
+    );
     for (icon, action, tooltip) in [
-        ("edit-copy", "rules.clone", clone_tip),
-        ("edit-rename", "rules.rename", "Rename selected rule. You can also use the F2 hotkey to rename."),
+        ("edit-copy", "rules.clone", &*clone_tip),
+        (
+            "edit-rename",
+            "rules.rename",
+            &tr("AutomatedRssDownloader", "Rename selected rule. You can also use the F2 hotkey to rename."),
+        ),
         ("edit-clear", "rules.delete", ""),
         ("list-add", "rules.new", ""),
     ] {
@@ -199,30 +262,35 @@ pub fn open_rules(parent: &Window, settings: &Arc<SettingsStore>, engine: RssEng
     side.append(&ScrolledWindow::builder().child(&list).vexpand(true).has_frame(true).build());
 
     let priority = SpinButton::with_range(f64::from(i32::MIN), f64::from(i32::MAX), 1.0);
-    let uses_regex = check("Use Regular Expressions", false);
+    let uses_regex = check(&tr("AutomatedRssDownloader", "Use Regular Expressions"), false);
     let conditions = Grid::builder().row_spacing(6).column_spacing(6).build();
-    let must_contain = CheckedEntry::new(&conditions, 0, "Must Contain:");
-    let must_not_contain = CheckedEntry::new(&conditions, 1, "Must Not Contain:");
-    let episodes = CheckedEntry::new(&conditions, 2, "Episode Filter:");
-    episodes.entry.set_tooltip_markup(Some(EPISODES_TIP));
-    let is_smart = check("Use Smart Episode Filter", false);
+    let must_contain = CheckedEntry::new(&conditions, 0, &tr("AutomatedRssDownloader", "Must Contain:"));
+    let must_not_contain = CheckedEntry::new(&conditions, 1, &tr("AutomatedRssDownloader", "Must Not Contain:"));
+    let episodes = CheckedEntry::new(&conditions, 2, &tr("AutomatedRssDownloader", "Episode Filter:"));
+    episodes.entry.set_tooltip_markup(Some(&episodes_tip()));
+    let is_smart = check(&tr("AutomatedRssDownloader", "Use Smart Episode Filter"), false);
     is_smart.set_tooltip_text(Some(
-        "Smart Episode Filter will check the episode number to prevent downloading of duplicates.\n\
-        Supports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also support - as a separator)",
+        &tr("AutomatedRssDownloader", "Smart Episode Filter will check the episode number to prevent downloading of duplicates.\nSupports the formats: S01E01, 1x1, 2017.12.31 and 31.12.2017 (Date formats also support - as a separator)"),
     ));
     let ignore_days = SpinButton::with_range(0.0, 365.0, 1.0);
-    name_least(&ignore_days, "Disabled");
-    let ignore_title = Label::builder().label("Ignore Subsequent Matches for (0 to Disable)").wrap(true).build();
+    name_least(&ignore_days, &tr("AutomatedRssDownloader", "Disabled"));
+    let ignore_title = Label::builder()
+        .label(tr("AutomatedRssDownloader", "Ignore Subsequent Matches for (0 to Disable)"))
+        .wrap(true)
+        .build();
     let last_match = Label::builder().xalign(1.0).build();
     let definition = gtk4::Box::builder().orientation(Orientation::Vertical).spacing(6).margin_end(12).build();
-    definition.append(&row(&[Label::new(Some("Priority:")).upcast_ref(), priority.upcast_ref()]));
+    definition.append(&row(&[
+        Label::new(Some(&tr("AutomatedRssDownloader", "Priority:"))).upcast_ref(),
+        priority.upcast_ref(),
+    ]));
     definition.append(&uses_regex);
     definition.append(&conditions);
     definition.append(&is_smart);
-    let days = Label::new(Some("days"));
+    let days = Label::new(Some(tr("AutomatedRssDownloader", " days").trim_start()));
     definition.append(&row(&[ignore_title.upcast_ref(), ignore_days.upcast_ref(), days.upcast_ref()]));
     definition.append(&last_match);
-    definition.append(&framed("Torrent parameters", &form.widget));
+    definition.append(&framed(&tr("AutomatedRssDownloader", "Torrent parameters"), &form.widget));
     let scrolled = ScrolledWindow::builder().child(&definition).hscrollbar_policy(PolicyType::Never).build();
 
     let view = engine.rss.view();
@@ -233,25 +301,28 @@ pub fn open_rules(parent: &Window, settings: &Arc<SettingsStore>, engine: RssEng
     let feeds: Vec<_> = feeds.into_iter().map(|(name, url)| (url, check(name, false))).collect();
     feeds.iter().for_each(|(_, check)| feed_list.append(check));
     let lower = gtk4::Box::new(Orientation::Vertical, 4);
-    lower.append(&heading("Apply Rule to Feeds:"));
+    lower.append(&heading(&tr("AutomatedRssDownloader", "Apply Rule to Feeds:")));
     lower.append(&ScrolledWindow::builder().child(&feed_list).vexpand(true).has_frame(true).build());
     let middle = splitter(settings, FEEDS_SPLITTER, 420, &scrolled, &lower);
     middle.set_orientation(Orientation::Vertical);
 
     let matches = RowTable::new(None);
     let right = gtk4::Box::new(Orientation::Vertical, 4);
-    right.append(&heading("Matching RSS Articles"));
+    right.append(&heading(&tr("AutomatedRssDownloader", "Matching RSS Articles")));
     right.append(&matches.widget);
     let halves = splitter(settings, MATCHES_SPLITTER, 520, &middle, &right);
     halves.set_shrink_end_child(true);
     content.append(&splitter(settings, RULES_SPLITTER, 230, &side, &halves));
 
     let buttons = gtk4::Box::new(Orientation::Horizontal, 6);
-    for (title, action) in [("_Import...", "rules.import"), ("_Export...", "rules.export")] {
+    for (title, action) in [
+        (tr("AutomatedRssDownloader", "&Import..."), "rules.import"),
+        (tr("AutomatedRssDownloader", "&Export..."), "rules.export"),
+    ] {
         buttons.append(&Button::builder().label(title).use_underline(true).action_name(action).build());
     }
     buttons.append(&gtk4::Box::builder().hexpand(true).build());
-    buttons.append(&Button::builder().label("Close").action_name("window.close").build());
+    buttons.append(&Button::builder().label(close()).action_name("window.close").build());
     content.append(&buttons);
 
     let dialog = Rc::new(RulesDialog {
@@ -482,9 +553,10 @@ impl RulesDialog {
         self.is_filling.set(was_filling);
         self.last_match.set_text(&match &rule {
             None => String::new(),
-            Some(rule) => rule
-                .days_since_match()
-                .map_or("Last Match: Unknown".to_owned(), |days| format!("Last Match: {days} days ago")),
+            Some(rule) => rule.days_since_match().map_or_else(
+                || tr("AutomatedRssDownloader", "Last Match: Unknown").into_owned(),
+                |days| fill(&tr("AutomatedRssDownloader", "Last Match: %1 days ago"), &[&days.to_string()]),
+            ),
         });
         self.definition.set_sensitive(rule.is_some());
         self.current.replace(rule);
@@ -525,12 +597,11 @@ impl RulesDialog {
 
     fn show_validity(&self) {
         let is_regex = self.uses_regex.is_active();
-        let mode = if is_regex { REGEX_TIP } else { WILDCARD_TIP };
-        for (field, effect) in [(&self.must_contain, "match"), (&self.must_not_contain, "exclude")] {
+        let match_all = tr("AutomatedRssDownloader", " will match all articles.");
+        let exclude_all = tr("AutomatedRssDownloader", " will exclude all articles.");
+        for (field, effect) in [(&self.must_contain, match_all), (&self.must_not_contain, exclude_all)] {
             field.show(problem(&field.entry.text(), is_regex).as_deref());
-            field.entry.set_tooltip_markup(Some(&format!(
-                "{mode}\n\nAn expression with an empty <tt>|</tt> clause (e.g. <tt>expr|</tt>) will {effect} all articles."
-            )));
+            field.entry.set_tooltip_markup(Some(&expression_tip(is_regex, &effect)));
         }
         self.episodes.show((!is_episode_filter(&self.episodes.entry.text())).then_some(""));
     }
@@ -605,11 +676,14 @@ impl RulesDialog {
 
     fn add(self: &Rc<Self>) {
         let weak = Rc::downgrade(self);
-        let texts = ("New rule name", "Please type the name of the new download rule.");
-        ask_for_text(&self.window, texts, "", 0, move |window, name| {
+        let (title, label) = (
+            tr("AutomatedRssDownloader", "New rule name"),
+            tr("AutomatedRssDownloader", "Please type the name of the new download rule."),
+        );
+        ask_for_text(&self.window, (&title, &label), "", 0, move |window, name| {
             let Some(dialog) = weak.upgrade().filter(|_| !name.is_empty()) else { return true };
             if dialog.has_rule(name) {
-                warn(window, NAME_IS_TAKEN.0, NAME_IS_TAKEN.1);
+                warn_of_taken_name(window);
                 return false;
             }
             dialog.engine.with(|rss| rss.set_rule(name, &Map::new()));
@@ -627,7 +701,7 @@ impl RulesDialog {
             let name = name.trim();
             let Some(dialog) = weak.upgrade().filter(|_| !name.is_empty()) else { return true };
             if dialog.has_rule(name) {
-                warn(window, NAME_IS_TAKEN.0, NAME_IS_TAKEN.1);
+                warn_of_taken_name(window);
                 return false;
             }
             run(&dialog, &old, name);
@@ -636,18 +710,27 @@ impl RulesDialog {
     }
 
     fn rename(self: &Rc<Self>) {
-        self.ask_for_name(("Rule renaming", "Please type the new rule name"), |dialog, old, new| {
-            dialog.engine.with(|rss| rss.rename_rule(old, new));
-            if let Some(rule) = dialog.current.borrow_mut().as_mut().filter(|rule| rule.name == old) {
-                new.clone_into(&mut rule.name);
-            }
-            dialog.rebuild(&dialog.rules(), &[new.to_owned()]);
-        });
+        self.ask_for_name(
+            (
+                &tr("AutomatedRssDownloader", "Rule renaming"),
+                &tr("AutomatedRssDownloader", "Please type the new rule name"),
+            ),
+            |dialog, old, new| {
+                dialog.engine.with(|rss| rss.rename_rule(old, new));
+                if let Some(rule) = dialog.current.borrow_mut().as_mut().filter(|rule| rule.name == old) {
+                    new.clone_into(&mut rule.name);
+                }
+                dialog.rebuild(&dialog.rules(), &[new.to_owned()]);
+            },
+        );
     }
 
     fn clone_rule(self: &Rc<Self>) {
-        let texts = ("Rule cloning", "Please type the name for the clone of the download rule.");
-        self.ask_for_name(texts, |dialog, old, new| {
+        let (title, label) = (
+            tr("AutomatedRssDownloader", "Rule cloning"),
+            tr("AutomatedRssDownloader", "Please type the name for the clone of the download rule."),
+        );
+        self.ask_for_name((&title, &label), |dialog, old, new| {
             // The copy gets what the user has changed so far.
             dialog.save();
             dialog.engine.with(|rss| rss.clone_rule(old, new));
@@ -657,7 +740,7 @@ impl RulesDialog {
     }
 
     fn ask(self: &Rc<Self>, title: &str, question: &str, run: impl Fn(&Rc<Self>) + 'static) {
-        let alert = AlertDialog::builder().message(title).detail(question).buttons(["No", "Yes"]);
+        let alert = AlertDialog::builder().message(title).detail(question).buttons([&*no(), &*yes()]);
         let alert = alert.cancel_button(0).default_button(0).modal(true).build();
         let weak = Rc::downgrade(self);
         alert.choose(Some(&self.window), None::<&Cancellable>, move |answer| {
@@ -669,10 +752,14 @@ impl RulesDialog {
         let names = self.selected();
         let question = match &names[..] {
             [] => return,
-            [name] => format!("Are you sure you want to remove the download rule named '{name}'?"),
-            _ => "Are you sure you want to remove the selected download rules?".to_owned(),
+            [name] => fill(
+                &tr("AutomatedRssDownloader", "Are you sure you want to remove the download rule named '%1'?"),
+                &[name],
+            ),
+            _ => tr("AutomatedRssDownloader", "Are you sure you want to remove the selected download rules?")
+                .into_owned(),
         };
-        self.ask("Rule deletion confirmation", &question, move |dialog| {
+        self.ask(&tr("AutomatedRssDownloader", "Rule deletion confirmation"), &question, move |dialog| {
             dialog.engine.with(|rss| names.iter().for_each(|name| rss.remove_rule(name)));
             dialog.refresh();
         });
@@ -680,8 +767,11 @@ impl RulesDialog {
 
     fn confirm_forgetting(self: &Rc<Self>) {
         let names = self.selected();
-        let question = "Are you sure you want to clear the list of downloaded episodes for the selected rule?";
-        self.ask("Clear downloaded episodes", question, move |dialog| {
+        let question = &tr(
+            "AutomatedRssDownloader",
+            "Are you sure you want to clear the list of downloaded episodes for the selected rule?",
+        );
+        self.ask(&tr("AutomatedRssDownloader", "Clear downloaded episodes"), question, move |dialog| {
             dialog.engine.with(|rss| names.iter().for_each(|name| rss.forget_episodes(name)));
             // The current rule still knows them.
             dialog.save();
@@ -692,9 +782,13 @@ impl RulesDialog {
 
     fn export(self: &Rc<Self>) {
         if self.engine.rss.rule_list().is_empty() {
-            return warn(&self.window, "Invalid action", "The list is empty, there is nothing to export.");
+            return warn(
+                &self.window,
+                &tr("AutomatedRssDownloader", "Invalid action"),
+                &tr("AutomatedRssDownloader", "The list is empty, there is nothing to export."),
+            );
         }
-        let (chooser, dialog) = (file_chooser("Export RSS rules"), Rc::clone(self));
+        let (chooser, dialog) = (file_chooser(&tr("AutomatedRssDownloader", "Export RSS rules")), Rc::clone(self));
         chooser.set_initial_name(Some("rules.json"));
         glib::spawn_future_local(async move {
             // An error means that the user chose nothing.
@@ -705,14 +799,17 @@ impl RulesDialog {
                 path.as_mut_os_string().push(".json");
             }
             if let Err(error) = fs::write(&path, dialog.engine.rss.export_rules(is_old_format)) {
-                let text = format!("Failed to create the destination file. Reason: {error}");
-                warn(&dialog.window, "I/O Error", &text);
+                let text = fill(
+                    &tr("AutomatedRssDownloader", "Failed to create the destination file. Reason: %1"),
+                    &[&error.to_string()],
+                );
+                warn(&dialog.window, &tr("AutomatedRssDownloader", "I/O Error"), &text);
             }
         });
     }
 
     fn import(self: &Rc<Self>) {
-        let (chooser, dialog) = (file_chooser("Import RSS rules"), Rc::clone(self));
+        let (chooser, dialog) = (file_chooser(&tr("AutomatedRssDownloader", "Import RSS rules")), Rc::clone(self));
         glib::spawn_future_local(async move {
             // An error means that the user chose nothing.
             let Ok(file) = chooser.open_future(Some(&dialog.window)).await else { return };
@@ -720,15 +817,22 @@ impl RulesDialog {
             let data = match read(&path) {
                 Ok(data) => data,
                 Err(error) => {
-                    return warn(&dialog.window, "Import error", &format!("Failed to read the file. {error}"));
+                    return warn(
+                        &dialog.window,
+                        &tr("AutomatedRssDownloader", "Import error"),
+                        &fill(&tr("AutomatedRssDownloader", "Failed to read the file. %1"), &[&error.to_string()]),
+                    );
                 }
             };
             // Else the current rule would replace a new one of the same name later.
             dialog.list.unselect_all();
             let imported = dialog.engine.with(|rss| rss.import_rules_file(&data, has_old_format(&path)));
             if let Err(error) = imported {
-                let text = format!("Failed to import the selected rules file. Reason: {error}");
-                warn(&dialog.window, "Import error", &text);
+                let text = fill(
+                    &tr("AutomatedRssDownloader", "Failed to import the selected rules file. Reason: %1"),
+                    &[&error.to_string()],
+                );
+                warn(&dialog.window, &tr("AutomatedRssDownloader", "Import error"), &text);
             }
             dialog.refresh();
         });
@@ -738,7 +842,8 @@ impl RulesDialog {
 fn read(path: &Path) -> io::Result<Vec<u8>> {
     let size = fs::metadata(path)?.len();
     if size > LARGEST_FILE {
-        let text = format!("File size exceeds limit. File size: {size}. Size limit: {LARGEST_FILE}");
+        let text = tr("Utils::IO", "File size exceeds limit. File: \"%1\". File size: %2. Size limit: %3");
+        let text = fill(&text, &[&path.to_string_lossy(), &size.to_string(), &LARGEST_FILE.to_string()]);
         return Err(io::Error::other(text));
     }
     fs::read(path)
@@ -756,7 +861,10 @@ fn file_chooser(title: &str) -> FileDialog {
         filter.add_suffix(extension);
         filter
     };
-    let filters = ListStore::from_iter([filter("Rules", "json"), filter("Rules (legacy)", OLD_EXTENSION)]);
+    let filters = ListStore::from_iter([
+        filter(&tr("AutomatedRssDownloader", "Rules"), "json"),
+        filter(&tr("AutomatedRssDownloader", "Rules (legacy)"), OLD_EXTENSION),
+    ]);
     let chooser = FileDialog::builder().title(title).filters(&filters).build();
     chooser.set_initial_folder(Some(&File::for_path(glib::home_dir())));
     chooser
@@ -764,22 +872,24 @@ fn file_chooser(title: &str) -> FileDialog {
 
 /// Ported from `AutomatedRssDownloader::displayRulesListMenu`.
 fn rule_menu(selected: usize) -> Menu {
-    let sections: &[&[(&str, &str, &str)]] = match selected {
-        0 => &[&[("Add new rule...", "rules.new", "list-add")]],
-        1 => &[
-            &[("Add new rule...", "rules.new", "list-add"), ("Delete rule", "rules.delete", "edit-clear")],
-            &[("Rename rule...", "rules.rename", "edit-rename")],
-            &[("Clone rule...", "rules.clone", "edit-copy")],
-            &[("Clear downloaded episodes...", "rules.forget", "edit-clear")],
+    let add = (tr("AutomatedRssDownloader", "Add new rule..."), "rules.new", "list-add");
+    let forget = (tr("AutomatedRssDownloader", "Clear downloaded episodes..."), "rules.forget", "edit-clear");
+    let sections = match selected {
+        0 => vec![vec![add]],
+        1 => vec![
+            vec![add, (tr("AutomatedRssDownloader", "Delete rule"), "rules.delete", "edit-clear")],
+            vec![(tr("AutomatedRssDownloader", "Rename rule..."), "rules.rename", "edit-rename")],
+            vec![(tr("AutomatedRssDownloader", "Clone rule..."), "rules.clone", "edit-copy")],
+            vec![forget],
         ],
-        _ => &[
-            &[("Add new rule...", "rules.new", "list-add"), ("Delete selected rules", "rules.delete", "edit-clear")],
-            &[("Clear downloaded episodes...", "rules.forget", "edit-clear")],
+        _ => vec![
+            vec![add, (tr("AutomatedRssDownloader", "Delete selected rules"), "rules.delete", "edit-clear")],
+            vec![forget],
         ],
     };
     let menu = Menu::new();
     for entries in sections {
-        menu.append_section(None, &section(entries));
+        menu.append_section(None, &section(&entries));
     }
     menu
 }
@@ -796,7 +906,7 @@ fn problem(text: &str, is_regex: bool) -> Option<String> {
     let reason = message.split_once(&format!("at offset {offset}: ")).map_or(message.as_str(), |(_, reason)| reason);
     // Counted as Qt does.
     let position = text.get(..offset).map_or(offset, |start| start.encode_utf16().count());
-    Some(format!("Position {position}: {reason}"))
+    Some(fill(&tr("AutomatedRssDownloader", "Position %1: %2"), &[&position.to_string(), reason]))
 }
 
 fn is_episode_filter(text: &str) -> bool {
@@ -809,7 +919,19 @@ fn is_episode_filter(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_episode_filter, problem};
+    use super::{is_episode_filter, markup, problem};
+
+    #[test]
+    fn damaged_markup_becomes_plain_text() {
+        for (text, expected) in [
+            ("a <b>1x25;</b> b", "a <b>1x25;</b> b"),
+            ("a <b>1x25;<b> b", "a 1x25; b"),
+            ("a <b>1x25;</ B> b", "a 1x25; b"),
+            ("a & b", "a &amp; b"),
+        ] {
+            assert_eq!(markup(text), expected);
+        }
+    }
 
     #[test]
     fn expressions_that_are_not_valid() {
