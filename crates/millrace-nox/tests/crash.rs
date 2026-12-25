@@ -7,11 +7,10 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use mr_swarm::free_port;
-use nix::sys::signal::{Signal, kill};
-use nix::unistd::Pid;
+use mr_swarm::{crash_main_thread, free_port};
+use nix::sys::signal::Signal;
 
-/// The errors that the program prints when it gets the signal.
+/// The errors that the program prints when its main thread gets the signal.
 fn crash(signal: Signal) -> Result<String> {
     let root = tempfile::tempdir()?;
     fs::create_dir_all(root.path().join("millrace/config"))?;
@@ -31,7 +30,7 @@ fn crash(signal: Signal) -> Result<String> {
         }
         sleep(Duration::from_millis(20));
     }
-    kill(Pid::from_raw(program.id().try_into()?), signal)?;
+    crash_main_thread(program.id(), signal)?;
     let status = program.wait()?;
     let errors = fs::read_to_string(errors)?;
     ensure!(status.signal() == Some(signal as i32), "{status}\n{errors}");
