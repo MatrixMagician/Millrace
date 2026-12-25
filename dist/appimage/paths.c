@@ -19,7 +19,8 @@ static char data_dirs[2 * PATH_MAX];
 static char modules[PATH_MAX + 32];
 static char loaders[PATH_MAX + 32];
 static char locales[PATH_MAX + 32];
-static const char *certificates;
+static const char suse_certificates[] = "/etc/ssl/ca-bundle.pem";
+static int has_suse_certificates;
 
 static char *in_environment(const char *name)
 {
@@ -58,18 +59,9 @@ static __attribute__((constructor)) void find_files(void)
     snprintf(loaders, sizeof(loaders), "%s/lib/loaders.cache", path);
     snprintf(locales, sizeof(locales), "%s/share/locale", path);
 
-    // Our OpenSSL looks only where AlmaLinux has them.
-    static const char *const bundles[] = {
-        "/etc/ssl/certs/ca-certificates.crt",                // Debian, Ubuntu, Arch
-        "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", // Fedora
-        "/etc/ssl/ca-bundle.pem",                            // openSUSE
-        "/etc/ssl/cert.pem",
-    };
-    for (size_t i = 0; !certificates && (i < sizeof(bundles) / sizeof(*bundles)); ++i)
-    {
-        if (access(bundles[i], R_OK) == 0)
-            certificates = bundles[i];
-    }
+    // Our OpenSSL looks where AlmaLinux has its certificates. libtorrent adds the places of Debian and Fedora, but not
+    // that of openSUSE.
+    has_suse_certificates = (access(suse_certificates, R_OK) == 0);
     strcpy(root, path);
 }
 
@@ -81,7 +73,7 @@ static char *lookup(const char *name)
     if (strcmp(name, "XDG_DATA_DIRS") == 0)
         return data_dirs[0] ? data_dirs : value;
     // The modules of the system are made for another GTK or GLib, so ours replace them.
-    if ((strcmp(name, "GTK_EXE_PREFIX") == 0))
+    if (strcmp(name, "GTK_EXE_PREFIX") == 0)
         return root;
     if (strcmp(name, "GIO_MODULE_DIR") == 0)
         return modules;
@@ -89,8 +81,8 @@ static char *lookup(const char *name)
         return loaders;
     if ((strcmp(name, "GTK_PATH") == 0) || (strcmp(name, "GIO_EXTRA_MODULES") == 0))
         return NULL;
-    if (!value && certificates && !in_environment("SSL_CERT_DIR") && (strcmp(name, "SSL_CERT_FILE") == 0))
-        return (char *)certificates;
+    if (!value && has_suse_certificates && (strcmp(name, "SSL_CERT_FILE") == 0))
+        return (char *)suse_certificates;
     return value;
 }
 

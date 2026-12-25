@@ -12,6 +12,8 @@ gcc -std=c11 -O2 -fPIC -Wall -Wextra -Werror -c dist/appimage/paths.c -o "$out/p
 # An RPATH also counts for the libraries of our libraries, which the newer RUNPATH does not. With `--target` the
 # flags do not reach build scripts.
 export RUSTFLAGS="-C link-arg=$out/paths.o -C link-arg=-Wl,--disable-new-dtags,-rpath,\$ORIGIN/../lib"
+# Cargo does not see that the object file has changed, so the program is linked each time.
+cargo clean --quiet --release --locked --package millrace --target "$target"
 cargo build --release --locked --package millrace --target "$target"
 env -u RUSTFLAGS cargo run --quiet --locked --package xtask -- install --only millrace \
 	--prefix /usr --destdir "$app" --binaries "$CARGO_TARGET_DIR/$target/release"

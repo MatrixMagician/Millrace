@@ -1,23 +1,29 @@
 """Checks the AppImage from the outside. See `run`."""
 
+import base64
+import errno
+import hashlib
 import http.server
+import json
 import os
 import pathlib
-import platform
-import shutil
 import signal
+import ssl
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import urllib.request
 
-IMAGE = sys.argv[1]
 RESULTS = pathlib.Path("/results")
 DISPLAY = ":7"
 # The start of the AppImage sets these. They name files and do not change how another program runs.
 HARMLESS = {"APPDIR", "APPIMAGE", "ARGV0", "OWD"}
-PAGE = "https://github.com/qbittorrent/qBittorrent"
+WEBUI = 18090
+UNTRUSTED = 18091
+# By its place on the keyboard. For the name, xdotool holds Alt too on Fedora.
+F1 = "67"
 
 
 def wait_for(what, check, seconds=60):
@@ -39,8 +45,7 @@ def windows(title):
 
 
 def picture(name):
-    file = RESULTS / f"{platform.freedesktop_os_release()['ID']}-{name}.png"
-    subprocess.run(["import", "-display", DISPLAY, "-window", "root", file], check=True)
+    subprocess.run(["import", "-display", DISPLAY, "-window", "root", RESULTS / f"{name}.png"], check=True)
 
 
 def program_id():
@@ -54,12 +59,62 @@ def program_id():
     return None
 
 
+def password_hash(password):
+    """The WebUI does not start without a password."""
+    salt = os.urandom(16)
+    key = hashlib.pbkdf2_hmac("sha512", password.encode(), salt, 100000)
+    return f"{base64.b64encode(salt).decode()}:{base64.b64encode(key).decode()}"
+
+
+def tracker_message(torrent):
+    address = f"http://127.0.0.1:{WEBUI}/api/v2/torrents/trackers?hash={torrent}"
+    try:
+        with urllib.request.urlopen(address, timeout=5) as answer:
+            trackers = [entry for entry in json.load(answer) if entry["url"].startswith("https")]
+            # The tracker has a message once every address of this computer has one, but the first will do.
+            messages = [entry["msg"] for tracker in trackers for entry in [tracker, *tracker["endpoints"]]]
+            return next((text for text in messages if text and "skipping" not in text), "")
+    except OSError:
+        return ""
+
+
+def serve_untrusted(folder):
+    """A tracker with a certificate that nobody has signed."""
+    files = ["-keyout", folder / "key", "-out", folder / "certificate"]
+    names = ["-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"]
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", *names, *files], check=True, capture_output=True)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(folder / "certificate", folder / "key")
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", UNTRUSTED), http.server.BaseHTTPRequestHandler)
+    server.handle_error = lambda *_: None
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
 def variables(text):
     return dict(line.split("=", 1) for line in text.split("\0") if "=" in line)
 
 
+def startable(image, folder):
+    """Rosetta on a Mac refuses the mark that an AppImage has in its header. A copy without it is otherwise the same."""
+    try:
+        subprocess.run([image, "--appimage-version"], capture_output=True)
+        return image
+    except OSError as error:
+        if error.errno != errno.ENOEXEC:
+            raise
+    data = bytearray(pathlib.Path(image).read_bytes())
+    data[8:11] = bytes(3)
+    copy = folder / pathlib.Path(image).name
+    copy.write_bytes(data)
+    copy.chmod(0o755)
+    print("note    this system does not start the file as it is, so this checks a copy without the mark of an AppImage")
+    return str(copy)
+
+
 def main():
     root = pathlib.Path(tempfile.mkdtemp())
+    image = startable(sys.argv[1], root)
     subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1280x800x24"], stderr=subprocess.DEVNULL)
     wait_for("the X server", lambda: pathlib.Path(f"/tmp/.X11-unix/X{DISPLAY[1:]}").exists())
 
@@ -82,19 +137,25 @@ def main():
     (config / "millrace.conf").write_text(
         "[BitTorrent]\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n"
         "[Preferences]\nGeneral\\Locale=de\n"
+        f"[WebUI]\nEnabled=true\nLocalHostAuth=false\nPort={WEBUI}\nAddress=127.0.0.1\n"
+        f'Password_PBKDF2="@ByteArray({password_hash("not used")})"\n'
         f"[AutoRun]\nOnTorrentAdded\\Enabled=true\nOnTorrentAdded\\Program={child} torrent\n"
     )
     log = root / "profile/millrace/data/logs/millrace.log"
     read_log = lambda: log.read_text() if log.exists() else ""
 
     given = {
-        "PATH": os.environ["PATH"], "HOME": str(root), "DISPLAY": DISPLAY, "LANG": "C.UTF-8", "LANGUAGE": "de",
+        "PATH": os.environ["PATH"], "HOME": str(root), "DISPLAY": DISPLAY, "LANG": "de_DE.UTF-8",
         "XDG_DATA_DIRS": f"{root}/share:/usr/local/share:/usr/share", "GTK_A11Y": "none", "GSETTINGS_BACKEND": "memory",
     }
-    version = subprocess.run([IMAGE, "--version"], env=given, capture_output=True, text=True)
+    version = subprocess.run([image, "--version"], env=given, capture_output=True, text=True)
     mounts = version.returncode == 0 and "FUSE" not in version.stderr
     print(("ok      it mounts itself: " if mounts else "note    it does not mount here: ") + (version.stdout + version.stderr).strip())
-    start = [IMAGE] if mounts else [IMAGE, "--appimage-extract-and-run"]
+    unpacked = subprocess.run([image, "--appimage-extract-and-run", "--version"], env=given, capture_output=True, text=True)
+    if "Millrace" not in unpacked.stdout and "millrace" not in unpacked.stdout:
+        raise SystemExit(f"FAILED: it does not run unpacked: {unpacked.stderr}")
+    ok("it runs unpacked, for systems without FUSE")
+    start = [image] if mounts else [image, "--appimage-extract-and-run"]
 
     magnet = "magnet:?xt=urn:btih:" + "a" * 40 + "&dn=example&tr=https%3A%2F%2Ftorrent.ubuntu.com%2Fannounce"
     options = [f"--profile={root}/profile", "--confirm-legal-notice", "--no-splash", "--skip-dialog=true"]
@@ -137,15 +198,33 @@ def main():
 
     check_child("torrent", "for a new torrent")
     environment = {**os.environ, "DISPLAY": DISPLAY}
-    subprocess.run(["xdotool", "windowfocus", window, "key", "F1"], env=environment, check=True, stderr=subprocess.DEVNULL)
+    subprocess.run(["xdotool", "windowfocus", window, "sleep", "1", "key", F1], env=environment, check=True, stderr=subprocess.DEVNULL)
     check_child("browser", "by GTK for a link")
     time.sleep(2)
     picture("window")
 
-    # One with our own HTTP client, one with that of libtorrent, which uses OpenSSL.
+    subprocess.run(["xdotool", "key", "ctrl+o"], env=environment, check=True, stderr=subprocess.DEVNULL)
+    time.sleep(3)
+    picture("file-dialog")
+    subprocess.run(["xdotool", "key", "Escape"], env=environment, check=True, stderr=subprocess.DEVNULL)
+
+    # Our own HTTP client finds the certificates by itself. libtorrent uses OpenSSL, which our code has to help.
     subprocess.run([*start, *options, "https://releases.ubuntu.com/24.04/no-such-file.torrent"], env=given, capture_output=True)
-    answer = wait_for("an answer over HTTPS", lambda: [line for line in read_log().splitlines() if "no-such-file" in line and "404" in line or "Not Found" in line or "not found" in line])
-    ok(f"HTTPS of the program: {answer[-1]}")
+    wait_for("an answer over HTTPS", lambda: "not found at the server (404)" in read_log())
+    ok("HTTPS works in the program")
+    message = wait_for("an answer of the tracker", lambda: tracker_message("a" * 40))
+    if "certificate" in message.lower():
+        raise SystemExit(f"FAILED: libtorrent does not trust the tracker: {message}")
+    ok(f"HTTPS works in libtorrent, the tracker says: {message}")
+
+    # Otherwise the answer above would prove nothing about the certificates.
+    serve_untrusted(root)
+    add = [*start, *options, magnet.replace("a" * 40, "b" * 40).split("&tr=")[0] + f"&tr=https%3A%2F%2Flocalhost%3A{UNTRUSTED}%2Fannounce"]
+    subprocess.run(add, env=given, capture_output=True)
+    message = wait_for("an answer about the untrusted tracker", lambda: tracker_message("b" * 40))
+    if "certificate" not in message.lower():
+        raise SystemExit(f"FAILED: libtorrent does not check certificates: {message}")
+    ok(f"libtorrent refuses a certificate that nobody signed: {message}")
 
     os.kill(program_id(), signal.SIGSEGV)
     wait_for("the dialog about the crash", lambda: windows("Absturzinformationen"))
