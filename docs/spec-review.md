@@ -70,7 +70,9 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 
 ## Open after M9
 
-Every entry of checklist 7.9 has a test or is excluded by a deviation. The tray icon, notifications, sleep inhibition, power actions, themes and languages of M10 work in tests, but nobody has tried them on GNOME or KDE. The desktop entry in `dist` makes `millrace` open `.torrent` files and magnet links. `cargo xtask install` puts it in place with the programs, their icons, man pages, metainfo and systemd unit. The AppImage and the static `millrace-nox` (M11) are missing.
+Every entry of checklist 7.9 has a test or is excluded by a deviation. The tray icon, notifications, sleep inhibition, power actions, themes and languages of M10 work in tests, but nobody has tried them on GNOME or KDE. The desktop entry in `dist` makes `millrace` open `.torrent` files and magnet links. `cargo xtask install` puts it in place with the programs, their icons, man pages, metainfo and systemd unit.
+
+The AppImage of `millrace` and the static `millrace-nox` exist for aarch64 and x86_64. The AppImage is built on AlmaLinux 9, which has a GTK that is new enough and the oldest glibc of the candidates, so it needs glibc 2.34. It was tried on Ubuntu 22.04, and the aarch64 one on Fedora 43 too. The x86_64 files have only run under Rosetta on a Mac, not on such a processor.
 
 The window appears in the language of the user, with these gaps:
 
