@@ -81,7 +81,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 28] = [
+    let tests: [(&str, Test); 29] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -90,6 +90,7 @@ fn run_tests() -> Outcome {
         ("the_window_asks_before_it_quits", the_window_asks_before_it_quits),
         ("the_menu_changes_the_selected_torrents", the_menu_changes_the_selected_torrents),
         ("the_columns_keep_their_layout", the_columns_keep_their_layout),
+        ("the_window_starts_as_the_user_wants", the_window_starts_as_the_user_wants),
         ("the_rows_follow_the_options", the_rows_follow_the_options),
         ("the_panel_follows_the_selection", the_panel_follows_the_selection),
         ("the_panel_edits_trackers_peers_and_web_seeds", the_panel_edits_trackers_peers_and_web_seeds),
@@ -2409,6 +2410,49 @@ fn options_come_back(open: OpenWindow, close: &dyn Fn(&Window, &str) -> Outcome)
                 format!("switches {is_on}, fields {counts:?}, set: {missing:#?}\nshown: {unexpected:#?}").into()
             );
         }
+    }
+    Ok(())
+}
+
+fn the_window_starts_as_the_user_wants() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    let open = || {
+        let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+        let main = MainWindow::new(Arc::clone(&settings), session, |_| ());
+        main.start();
+        main
+    };
+    let state = |main: &MainWindow| Some(main.window.surface()?.downcast::<gdk::Toplevel>().ok()?.state());
+    let is_minimized = |main: &MainWindow| state(main).map(|state| state.contains(gdk::ToplevelState::MINIMIZED));
+
+    let main = open();
+    pause()?;
+    assert!(main.window.is_visible());
+    assert_eq!(is_minimized(&main), Some(false));
+    // The name of the instance shows at once, also while nothing happens in the session.
+    let title = || main.window.title().unwrap_or_default().to_string();
+    let plain = title();
+    settings.set("Application/InstanceName", &"home".to_owned());
+    main.configure();
+    assert_eq!(title(), format!("{plain} \u{2014} home"));
+    // Only a window manager can minimize, and the display of the tests has none.
+    main.window.minimize();
+    pause()?;
+    let can_minimize = is_minimized(&main) == Some(true);
+    if !can_minimize {
+        println!("no window manager, so the minimized state is not checked");
+    }
+    main.window.destroy();
+
+    // Nothing could bring back a hidden window as long as there is no tray icon.
+    for wanted in ["Minimized", "Hidden"] {
+        settings.set("GUI/StartUpWindowState", &wanted.to_owned());
+        let main = open();
+        pause()?;
+        assert!(main.window.is_visible());
+        assert_eq!(is_minimized(&main), Some(can_minimize), "{wanted}");
+        main.window.destroy();
     }
     Ok(())
 }

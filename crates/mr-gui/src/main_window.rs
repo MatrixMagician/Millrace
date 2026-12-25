@@ -59,6 +59,8 @@ const TOOLBAR: (&str, &str) = ("toolbar", "Preferences/General/ToolbarDisplayed"
 const STATUS_BAR: (&str, &str) = ("status-bar", "Preferences/General/StatusbarDisplayed");
 const SIDEBAR: (&str, &str) = ("sidebar", "GUI/MainWindow/FiltersSidebarVisible");
 const SPEED_IN_TITLE: (&str, &str) = ("speed-in-title", "Preferences/General/SpeedInTitleBar");
+const INSTANCE_NAME: &str = "Application/InstanceName";
+const START_STATE: &str = "GUI/StartUpWindowState";
 const SEARCH: (&str, &str) = ("search", "Preferences/Search/SearchEnabled");
 const RSS: (&str, &str) = ("rss", "GUI/RSSWidget/Enabled");
 const LOG: (&str, &str) = ("log", "GUI/Log/Enabled");
@@ -325,8 +327,18 @@ impl MainWindow {
         }
         inner.enable("pause-session", !view.status.is_paused);
         inner.enable("resume-session", view.status.is_paused);
-        let shows_speed = inner.settings.get(SPEED_IN_TITLE.1, false);
-        inner.window.set_title(Some(&title(&view.status, shows_speed)));
+        inner.show_title();
+    }
+
+    /// Shows the window for the first time. Without a tray icon, a hidden window could not come back, so it is only
+    /// minimized, as in upstream.
+    pub fn start(&self) {
+        if self.inner.settings.get(START_STATE, "Normal".to_owned()) == "Normal" {
+            self.window.present();
+        } else {
+            self.window.minimize();
+            self.window.set_visible(true);
+        }
     }
 
     /// Makes the search tab possible, and shows it if the user had it open.
@@ -375,6 +387,7 @@ impl MainWindow {
 
     /// Follows settings that can change elsewhere.
     pub fn configure(&self) {
+        self.inner.show_title();
         self.inner.list.configure();
         self.inner.properties.configure();
         self.inner.search.borrow().as_ref().inspect(|tab| tab.configure());
@@ -399,6 +412,12 @@ impl MainWindow {
 }
 
 impl Inner {
+    fn show_title(&self) {
+        let shows_speed = self.settings.get(SPEED_IN_TITLE.1, false);
+        let instance = self.settings.get(INSTANCE_NAME, String::new());
+        self.window.set_title(Some(&title(&self.status.borrow(), shows_speed, &instance)));
+    }
+
     fn add_actions(self: &Rc<Self>) {
         self.on("start", |inner| inner.send(Command::Start(inner.list.selected(), OperatingMode::AutoManaged)));
         self.on("force-start", |inner| inner.send(Command::Start(inner.list.selected(), OperatingMode::Forced)));
@@ -1043,15 +1062,17 @@ fn is_torrent(source: &str) -> bool {
     source.starts_with("magnet:") || source.ends_with(".torrent") || Downloader::supports(&source)
 }
 
-fn title(status: &SessionStatus, shows_speed: bool) -> String {
+/// `instance` is what the user calls this instance of the program, or empty.
+fn title(status: &SessionStatus, shows_speed: bool, instance: &str) -> String {
     let speed = |rate: i64| format!("{}/s", friendly_unit(rate.try_into().ok()));
+    let name = if instance.is_empty() { TITLE.to_owned() } else { format!("{TITLE} \u{2014} {instance}") };
     if status.is_paused {
-        format!("[PAUSED] {TITLE}")
+        format!("[PAUSED] {name}")
     } else if shows_speed {
         let (download, upload) = (speed(status.payload_download_rate), speed(status.payload_upload_rate));
-        format!("[D: {download}, U: {upload}] {TITLE}")
+        format!("[D: {download}, U: {upload}] {name}")
     } else {
-        TITLE.to_owned()
+        name
     }
 }
 
@@ -1064,10 +1085,11 @@ mod tests {
     #[test]
     fn titles() {
         let mut status = SessionStatus { payload_download_rate: 2048, ..SessionStatus::default() };
-        assert_eq!(title(&status, false), TITLE);
-        let with_speed = title(&status, true).replace('\u{a0}', " ");
+        assert_eq!(title(&status, false, ""), TITLE);
+        assert_eq!(title(&status, false, "home"), format!("{TITLE} \u{2014} home"));
+        let with_speed = title(&status, true, "").replace('\u{a0}', " ");
         assert_eq!(with_speed, format!("[D: 2.0 KiB/s, U: 0 B/s] {TITLE}"));
         status.is_paused = true;
-        assert_eq!(title(&status, true), format!("[PAUSED] {TITLE}"));
+        assert_eq!(title(&status, true, "home"), format!("[PAUSED] {TITLE} \u{2014} home"));
     }
 }

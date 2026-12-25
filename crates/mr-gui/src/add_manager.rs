@@ -15,6 +15,7 @@ use crate::add_dialog::{AddDialog, ENABLED};
 
 const ASKS_BEFORE_MERGING: &str = "GUI/ConfirmActions/MergeTrackers";
 const IS_ATTACHED: &str = "AddNewTorrentDialog/Attached";
+const COMES_TO_FRONT: &str = "AddNewTorrentDialog/TopLevel";
 
 pub struct AddManager {
     core: CoreHandle,
@@ -77,7 +78,11 @@ impl AddManager {
             AddDialog::new(parent.as_ref(), settings, session, view, torrent, options, move |torrent, options| {
                 weak.upgrade().inspect(|manager| manager.finish(&hashes, torrent, options));
             });
-        dialog.window.present();
+        if self.settings.get(COMES_TO_FRONT, true) {
+            dialog.window.present();
+        } else {
+            dialog.window.set_visible(true);
+        }
         self.dialogs.borrow_mut().push((hashes, dialog));
 
         let Some(magnet) = magnet else { return };

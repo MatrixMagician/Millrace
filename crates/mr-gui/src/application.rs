@@ -146,7 +146,7 @@ pub fn run(
     main.offer_options(options);
     main.offer_plugins(plugins);
     adding.set_parent(&main.window);
-    main.window.present();
+    main.start();
     if shows_splash {
         splash::show(&main.window);
     }
