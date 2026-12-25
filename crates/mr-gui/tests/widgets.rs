@@ -2524,7 +2524,7 @@ fn option_buttons_work(
     click(&window, "Apply")?;
     wait_for("the password", || (password() != old).then_some(()))?;
     let new = password();
-    // An empty field leaves the password as it is.
+    // An empty field leaves the password as it is, and is no reason to complain.
     typed.set_text("");
     close(&window, "OK")?;
     wait_for("the watched folder", || {
@@ -2548,6 +2548,8 @@ fn option_buttons_work(
     assert!(row(&window).is_none());
     close(&window, "OK")?;
     wait_for("the end of the watched folder", || watched.folders().is_empty().then_some(()))?;
+    pause()?;
+    assert!(window_with("WebUI password must be at least 6 characters long").is_none());
     assert_eq!(password(), new);
     Ok(())
 }

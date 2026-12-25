@@ -1958,3 +1958,55 @@ by = "`crates/mr-gui/tests/widgets.rs`"
 [[covered]]
 items = "7.9/advancedsettings:I2P_OUTBOUND_LENGTH_VARIANCE"
 by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/scanFoldersView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/editWatchedFolderButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/removeWatchedFolderButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/sendTestEmail"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/randomButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/IpFilterRefreshBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textTrackersFromURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/btnEditRules"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIPassword"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIAPIKey"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/btnWebUIAPIKeyCopy"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/btnWebUIAPIKeyRotate"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/btnWebUIAPIKeyDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
