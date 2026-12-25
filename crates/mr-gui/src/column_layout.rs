@@ -1,6 +1,7 @@
 //! The columns of a table: which ones show, their order and widths, and how they sort. A right click on a header opens a
 //! menu for them. The layout is JSON under a key of its own, because upstream stores a Qt type.
 
+use crate::scroll_place::keep_place;
 use crate::texts::tr;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -92,6 +93,7 @@ impl ColumnLayout {
         order: SortType,
         hides: Hides,
     ) -> Self {
+        keep_place(table);
         let key = format!("GUI/Layout/{name}");
         let layout: Value = serde_json::from_str(&settings.get(&key, String::new())).unwrap_or_default();
         restore(table, &layout, order);

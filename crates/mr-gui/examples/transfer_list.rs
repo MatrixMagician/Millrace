@@ -95,7 +95,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (count, percent) = (arguments.next().unwrap_or(10_000), arguments.next().unwrap_or(10));
     gtk4::init()?;
     let mut torrents: BTreeMap<TorrentId, Arc<TorrentView>> =
-        (0..count).map(torrent).map(|torrent| (torrent.id, Arc::new(torrent))).collect();
+        (1..=count).map(torrent).map(|torrent| (torrent.id, Arc::new(torrent))).collect();
     let folder = tempfile::tempdir()?;
     let path = Utf8PathBuf::try_from(folder.path().join("Millrace.conf"))?;
     let list = TransferList::new(&Arc::new(SettingsStore::open(path)?));
@@ -180,6 +180,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     for column in [Column::Name, Column::DownSpeed] {
         list.table.sort_by_column(Some(sorted_by(column)), SortType::Descending);
+        run_for(Duration::from_millis(300), || ());
+        // From the top, where a user looks for the fastest.
+        list.widget.vadjustment().set_value(0.0);
         run_for(Duration::from_millis(300), || ());
         frames.borrow_mut().clear();
         let mut updates = Vec::new();
