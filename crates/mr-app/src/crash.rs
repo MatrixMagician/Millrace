@@ -3,8 +3,8 @@
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
-use std::fs;
-use std::io::{Write as _, stderr};
+use std::fs::{self, File};
+use std::io::{Read, Write as _, stderr};
 use std::os::unix::process::parent_id;
 use std::process::ExitCode;
 
@@ -73,11 +73,13 @@ fn describe(addresses: &str, maps: &str) -> String {
             add(text);
             continue;
         };
-        let loader = loaders.entry(file).or_insert_with(|| {
+        let (loader, has_fixed_place) = loaders.entry(file).or_insert_with(|| {
             // An update may have replaced the file, but not what this process runs.
-            Loader::new(if program.as_os_str() == file { "/proc/self/exe" } else { file }).ok()
+            let path = if program.as_os_str() == file { "/proc/self/exe" } else { file };
+            (Loader::new(path).ok(), has_fixed_place(path))
         });
-        let lines = loader.as_ref().map(|loader| functions(loader, address - start)).unwrap_or_default();
+        let address = if *has_fixed_place { address } else { address - start };
+        let lines = loader.as_ref().map(|loader| functions(loader, address)).unwrap_or_default();
         if lines.is_empty() {
             add(&format!("{text} in {file}"));
         }
@@ -86,6 +88,14 @@ fn describe(addresses: &str, maps: &str) -> String {
         }
     }
     trace
+}
+
+/// Whether the addresses in the file are those in memory, as in some static programs.
+fn has_fixed_place(path: &str) -> bool {
+    let mut header = [0; 18];
+    let is_read = File::open(path).and_then(|mut file| file.read_exact(&mut header)).is_ok();
+    // The type `ET_EXEC`, in the byte order of all our targets.
+    is_read && header[16..] == [2, 0]
 }
 
 /// The file that is mapped at the address, and where it starts.

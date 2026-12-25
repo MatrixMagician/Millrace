@@ -26,6 +26,63 @@
 // From libgcc, whose own functions use it. Its header is not installed.
 extern "C" const void *_Unwind_Find_FDE(void *address, void *bases);
 
+#if defined(__aarch64__) || defined(__x86_64__)
+// Calls the function with the argument on another stack. The frame pointer leads back to the old one, for the unwinder
+// too.
+extern "C" void mr_call_on_stack(void *argument, void (*function)(void *), void *stack_end);
+#endif
+
+#if defined(__aarch64__)
+asm(R"(
+.pushsection .text
+.type mr_call_on_stack, %function
+.hidden mr_call_on_stack
+.globl mr_call_on_stack
+mr_call_on_stack:
+    .cfi_startproc
+    stp x29, x30, [sp, #-16]!
+    .cfi_def_cfa_offset 16
+    .cfi_offset 29, -16
+    .cfi_offset 30, -8
+    mov x29, sp
+    .cfi_def_cfa_register 29
+    mov sp, x2
+    blr x1
+    mov sp, x29
+    .cfi_def_cfa_register 31
+    ldp x29, x30, [sp], #16
+    .cfi_def_cfa_offset 0
+    .cfi_restore 29
+    .cfi_restore 30
+    ret
+    .cfi_endproc
+.size mr_call_on_stack, . - mr_call_on_stack
+.popsection
+)");
+#elif defined(__x86_64__)
+asm(R"(
+.pushsection .text
+.type mr_call_on_stack, @function
+.hidden mr_call_on_stack
+.globl mr_call_on_stack
+mr_call_on_stack:
+    .cfi_startproc
+    pushq %rbp
+    .cfi_def_cfa_offset 16
+    .cfi_offset 6, -16
+    movq %rsp, %rbp
+    .cfi_def_cfa_register 6
+    movq %rdx, %rsp
+    call *%rsi
+    leave
+    .cfi_def_cfa 7, 8
+    ret
+    .cfi_endproc
+.size mr_call_on_stack, . - mr_call_on_stack
+.popsection
+)");
+#endif
+
 namespace
 {
     constexpr std::size_t MOST_FRAMES = 256;
@@ -53,6 +110,8 @@ namespace
 
     // Static, because the stack of a handler can be small.
     Trace trace {};
+    // Rust gives its threads 12 KiB for handlers with musl, and the unwinder of LLVM alone needs more.
+    alignas(16) std::array<char, 256 * 1024> report_stack;
     std::atomic<bool> main_thread_waits {false};
 
     void print(const char *text)
@@ -233,6 +292,27 @@ namespace
         }
     }
 
+    struct Crash
+    {
+        const char *signal_name;
+        ucontext_t *context;
+    };
+
+    // Only one thread ever reports, so the stack has one user.
+    void report_on_large_stack(Crash crash)
+    {
+        const auto run = [](void *argument)
+        {
+            const auto *crash = static_cast<const Crash *>(argument);
+            report(crash->signal_name, *crash->context);
+        };
+#if defined(__aarch64__) || defined(__x86_64__)
+        mr_call_on_stack(&crash, run, report_stack.data() + report_stack.size());
+#else
+        run(&crash);
+#endif
+    }
+
     void handle(const int signal, siginfo_t *info, void *context)
     {
         // Rust tells of a stack that overflows and then aborts, which leads back here. Otherwise it only takes its
@@ -251,7 +331,7 @@ namespace
         const pid_t self = ::gettid();
         pid_t before = 0;
         if (reporter.compare_exchange_strong(before, self))
-            report(((signal == SIGABRT) ? "SIGABRT" : "SIGSEGV"), *static_cast<ucontext_t *>(context));
+            report_on_large_stack({((signal == SIGABRT) ? "SIGABRT" : "SIGSEGV"), static_cast<ucontext_t *>(context)});
         else if (before != self)
         {
             if (self == ::getpid())
@@ -265,6 +345,23 @@ namespace
         ::raise(signal);
     }
 }
+
+#if !defined(__GLIBC__)
+// Takes the place of the one in musl, which has no description of its stack, so a trace would end there. The handler
+// finds its way out of `syscall`, which leads back to this function.
+extern "C" [[noreturn]] void abort()
+{
+    ::syscall(SYS_tgkill, ::getpid(), ::gettid(), SIGABRT);
+    // Something ignores or blocks the signal.
+    ::signal(SIGABRT, SIG_DFL);
+    sigset_t aborts;
+    sigemptyset(&aborts);
+    sigaddset(&aborts, SIGABRT);
+    ::pthread_sigmask(SIG_UNBLOCK, &aborts, nullptr);
+    ::syscall(SYS_tgkill, ::getpid(), ::gettid(), SIGABRT);
+    ::_exit(127);
+}
+#endif
 
 namespace mr
 {
