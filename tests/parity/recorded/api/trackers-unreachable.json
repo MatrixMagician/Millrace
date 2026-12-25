@@ -125,7 +125,7 @@
           "status": 2,
           "tier": 1,
           "updating": false,
-          "url": "http://127.0.0.1:{world_port}/announce"
+          "url": "http://127.0.0.1:{world_port}/announce-later"
         }
       ]
     },
@@ -165,7 +165,7 @@
           "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
           "infohash_v2": "",
           "last_activity": "<time>",
-          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce&tr=http%3A%2F%2F127.0.0.1%3A{world_port}%2Fannounce",
+          "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce&tr=http%3A%2F%2F127.0.0.1%3A{world_port}%2Fannounce-later",
           "max_inactive_seeding_time": -1,
           "max_ratio": -1,
           "max_seeding_time": -1,
@@ -199,7 +199,7 @@
           "time_active": "<integer>",
           "total_size": -1,
           "total_wasted": 0,
-          "tracker": "http://127.0.0.1:{world_port}/announce",
+          "tracker": "http://127.0.0.1:{world_port}/announce-later",
           "trackers_count": 2,
           "up_limit": 0,
           "uploaded": 0,
@@ -280,7 +280,7 @@
             "infohash_v1": "82fedc2d5cde21e83894b38534a26d02d00dc323",
             "infohash_v2": "",
             "last_activity": "<time>",
-            "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce&tr=http%3A%2F%2F127.0.0.1%3A{world_port}%2Fannounce",
+            "magnet_uri": "magnet:?xt=urn:btih:82fedc2d5cde21e83894b38534a26d02d00dc323&tr=http%3A%2F%2F127.0.0.1%3A9%2Fannounce&tr=http%3A%2F%2F127.0.0.1%3A{world_port}%2Fannounce-later",
             "max_inactive_seeding_time": -1,
             "max_ratio": -1,
             "max_seeding_time": -1,
@@ -314,7 +314,7 @@
             "time_active": "<integer>",
             "total_size": -1,
             "total_wasted": 0,
-            "tracker": "http://127.0.0.1:{world_port}/announce",
+            "tracker": "http://127.0.0.1:{world_port}/announce-later",
             "trackers_count": 2,
             "up_limit": 0,
             "uploaded": 0,
@@ -326,7 +326,7 @@
           "http://127.0.0.1:9/announce": [
             "82fedc2d5cde21e83894b38534a26d02d00dc323"
           ],
-          "http://127.0.0.1:{world_port}/announce": [
+          "http://127.0.0.1:{world_port}/announce-later": [
             "82fedc2d5cde21e83894b38534a26d02d00dc323"
           ]
         }

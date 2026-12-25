@@ -3,7 +3,8 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
-use std::thread;
+use std::thread::{self, sleep};
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use rustls::crypto::ring;
@@ -116,7 +117,12 @@ fn answer(path: &str, fixtures: &Path) -> Answer {
     let found = |body: &[u8]| Answer { status: "200 OK", headers: "", body: body.to_vec() };
     match path {
         // libtorrent only announces to trackers on this machine if the path starts like this.
-        "/announce" => {
+        "/announce" | "/announce-later" => {
+            // Upstream can lose an answer that comes while it handles what another tracker said, and then shows
+            // this one as updating until the next announcement.
+            if path == "/announce-later" {
+                sleep(Duration::from_millis(200));
+            }
             found(b"d8:completei3e10:downloadedi7e10:incompletei2e8:intervali1800e12:min intervali900e5:peers0:e")
         }
         "/announce-with-warning" => {
