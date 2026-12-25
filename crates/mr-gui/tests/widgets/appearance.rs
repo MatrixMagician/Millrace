@@ -248,8 +248,8 @@ pub fn a_theme_colors_the_window() -> Outcome {
     wait_for_color(&main, "torrent 1", [1, 2, 3])?;
     wait_for_color(&main, "torrent 2", RED)?;
     let has_pixel = |widget: &Widget, wanted: [u8; 3]| {
-        let is_wanted = |pixel: &[u8]| [pixel[2], pixel[1], pixel[0]] == wanted;
-        pixels(widget).is_ok_and(|data| data.chunks_exact(4).any(is_wanted)).then_some(())
+        let is_wanted = |pixel: &[u8; 4]| [pixel[2], pixel[1], pixel[0]] == wanted;
+        pixels(widget).is_ok_and(|data| data.as_chunks().0.iter().any(is_wanted)).then_some(())
     };
     let is_half = |bar: &ProgressBar| bar.is_mapped() && bar.fraction() == 0.5;
     let bar = find::<ProgressBar>(main.window.upcast_ref(), &is_half).ok_or("no bar")?;

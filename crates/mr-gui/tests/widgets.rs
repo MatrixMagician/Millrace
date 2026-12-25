@@ -3581,7 +3581,7 @@ fn the_rows_follow_the_options() -> Outcome {
         let mut bars = Vec::new();
         all::<ProgressBar>(list.table.upcast_ref(), &mut bars);
         let mut shown = bars.iter().filter(|bar| bar.is_mapped()).filter_map(|bar| pixels(bar).ok());
-        shown.any(|data| data.chunks_exact(4).any(|pixel| [pixel[2], pixel[1], pixel[0]] == wanted))
+        shown.any(|data| data.as_chunks::<4>().0.iter().any(|pixel| [pixel[2], pixel[1], pixel[0]] == wanted))
     };
     // The bar of an error would be paler than its text, because such a torrent does nothing.
     const COMPLETED: [u8; 3] = [0x82, 0x50, 0xdf];
