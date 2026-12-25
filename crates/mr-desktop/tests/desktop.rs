@@ -89,13 +89,14 @@ impl Rig {
     fn new() -> Self {
         let root = tempfile::tempdir().unwrap();
         let (session, system) = (Bus::start(&root, "session"), Bus::start(&root, "system"));
-        // Stands in for xdg-open, and tells what it was asked to open.
-        let opener = root.path().join("opener");
+        // Stands in for the programs of the desktop, and tells how it was called.
+        let opener = root.path().join("xdg-open");
         let told = root.path().join("told");
-        let script = format!("#!/bin/sh\nprintf '%s|' \"$@\" >'{0}.new'\nmv '{0}.new' '{0}'\n", told.display());
+        let script =
+            format!("#!/bin/sh\nprintf '%s|' \"${{0##*/}}\" \"$@\" >'{0}.new'\nmv '{0}.new' '{0}'\n", told.display());
         fs::write(&opener, script).unwrap();
         fs::set_permissions(&opener, fs::Permissions::from_mode(0o755)).unwrap();
-        let desktop = Desktop::at(&session.address, &system.address, opener);
+        let desktop = Desktop::at(&session.address, &system.address, root.path());
         Self { session, system, root, desktop, log: Arc::default() }
     }
 
@@ -270,7 +271,7 @@ async fn without_a_bus_nothing_happens() {
 
     assert!(desktop.run(PowerAction::Suspend).await.is_err());
     let error = desktop.show_in_folder(Utf8Path::new("/tmp/a")).await.unwrap_err().to_string();
-    assert!(error.starts_with("Could not run /nonexistent: "), "{error}");
+    assert!(error.starts_with("Could not run /nonexistent/xdg-open: "), "{error}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -472,7 +473,7 @@ async fn the_file_manager_selects_the_item() {
         showing.await.unwrap().unwrap();
         let told: PathBuf = rig.root.path().join("told");
         if is_refused {
-            assert_eq!(rig.opened().await, format!("{}|", rig.root.path().display()));
+            assert_eq!(rig.opened().await, format!("xdg-open|{}|", rig.root.path().display()));
         } else {
             sleep(QUIET).await;
             assert!(!told.exists());
@@ -483,10 +484,10 @@ async fn the_file_manager_selects_the_item() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_folder_opens_if_the_item_cannot_be_selected() {
     let rig = Rig::new();
-    let folder = format!("{}|", rig.root.path().display());
+    let folder = format!("xdg-open|{}|", rig.root.path().display());
     // No file manager is on the bus.
     let root = Utf8Path::from_path(rig.root.path()).unwrap();
-    rig.desktop.show_in_folder(&root.join("opener")).await.unwrap();
+    rig.desktop.show_in_folder(&root.join("xdg-open")).await.unwrap();
     assert_eq!(rig.opened().await, folder);
 
     fs::remove_file(rig.root.path().join("told")).unwrap();
@@ -494,4 +495,50 @@ async fn the_folder_opens_if_the_item_cannot_be_selected() {
     rig.desktop.show_in_folder(&root.join("missing")).await.unwrap();
     assert_eq!(rig.opened().await, folder);
     mock.expect_nothing().await;
+}
+
+/// The options are those of `invokeFileManager`.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_manager_that_is_not_on_the_bus_starts_with_the_item() {
+    let rig = Rig::new();
+    let root = Utf8Path::from_path(rig.root.path()).unwrap();
+    let (file, folder) = (root.join("a b.iso"), root.join("films"));
+    fs::write(&file, "").unwrap();
+    fs::create_dir(&folder).unwrap();
+    let write = |name: &str, script: String| {
+        fs::write(root.join(name), script).unwrap();
+        fs::set_permissions(root.join(name), fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    for name in ["dolphin", "nemo", "konqueror", "thunar"] {
+        fs::copy(root.join("xdg-open"), root.join(name)).unwrap();
+    }
+    let nautilus = fs::read_to_string(root.join("xdg-open")).unwrap();
+    let old = "#!/bin/sh\n[ \"$1\" = --version ] && echo 'GNOME nautilus 3.26.4' && exit";
+    write("nautilus", nautilus.replacen("#!/bin/sh", old, 1));
+
+    let cases = [
+        ("dolphin", format!("dolphin|--select|{file}|"), format!("dolphin|--select|{folder}|")),
+        ("org.kde.dolphin", format!("dolphin|--select|{file}|"), format!("dolphin|--select|{folder}|")),
+        ("org.gnome.Nautilus", format!("nautilus|--no-desktop|{file}|"), format!("nautilus|--no-desktop|{root}|")),
+        ("nemo", format!("nemo|--no-desktop|{file}|"), format!("nemo|--no-desktop|{root}|")),
+        ("kfmclient_dir", format!("konqueror|--select|{file}|"), format!("konqueror|--select|{folder}|")),
+        ("thunar", format!("thunar|{file}|"), format!("thunar|{folder}|")),
+        // This one cannot select.
+        ("caja", format!("xdg-open|{root}|"), format!("xdg-open|{root}|")),
+    ];
+    for (entry, for_file, for_folder) in cases {
+        let answer = format!("[ \"$*\" = 'query default inode/directory' ] && echo {entry}.desktop");
+        write("xdg-mime", format!("#!/bin/sh\n{answer}\n"));
+        for (path, expected) in [(&file, for_file), (&folder, for_folder)] {
+            rig.desktop.show_in_folder(path).await.unwrap();
+            assert_eq!(rig.opened().await, expected, "{entry}");
+            fs::remove_file(root.join("told")).unwrap();
+        }
+    }
+
+    // One that is gone does not keep the folder from opening.
+    write("xdg-mime", "#!/bin/sh\necho thunar.desktop\n".to_owned());
+    fs::remove_file(root.join("thunar")).unwrap();
+    rig.desktop.show_in_folder(&file).await.unwrap();
+    assert_eq!(rig.opened().await, format!("xdg-open|{root}|"));
 }

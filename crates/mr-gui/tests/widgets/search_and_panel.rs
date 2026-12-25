@@ -1035,12 +1035,7 @@ fn opens_on(root: &Path) -> Outcome {
     let path = |path: &str| location.join(path).to_str().map(ToOwned::to_owned);
     edits(&commands);
     // Without the second file, its folder opens all the same.
-    let cases = [
-        ("a.txt", "Open", "t/a.txt"),
-        ("t", "Open", "t"),
-        ("a.txt", "Open containing folder", "t"),
-        ("b.txt", "Open containing folder", "t"),
-    ];
+    let cases = [("a.txt", "Open", "t/a.txt"), ("t", "Open", "t"), ("b.txt", "Open containing folder", "t")];
     for (name, entry, expected) in cases {
         choose_entry(&file_menu(&table, name)?, &table, entry)?;
         // The desktop hands over a path or its address.
@@ -1049,6 +1044,11 @@ fn opens_on(root: &Path) -> Outcome {
         assert_eq!(Some(opened.to_owned()), path(expected), "{entry} {name}");
         assert_eq!(edits(&commands), [Asked::Edit(vec![id], Edit::FlushCache)]);
     }
+    // Nothing on the bus of this test can select a file, so the program has to start a file manager.
+    choose_entry(&file_menu(&table, "a.txt")?, &table, "Open containing folder")?;
+    let shown = Asked::ShowInFolder(location.join("t/a.txt").try_into()?);
+    wait_for("the file manager", || commands.borrow().contains(&shown).then_some(()))?;
+    assert_eq!(edits(&commands), [Asked::Edit(vec![id], Edit::FlushCache), shown]);
     main.window.destroy();
     Ok(())
 }

@@ -328,7 +328,7 @@ File choosers use `gtk::FileDialog`. Opening a file uses the default handler thr
 | Notifications with click actions and timeout | `org.freedesktop.Notifications` |
 | Sleep inhibition while torrents are active (separate options for downloading and seeding) | the backends upstream probes, in upstream's order: `org.gnome.SessionManager`, `org.freedesktop.login1`, `org.freedesktop.PowerManagement.Inhibit` |
 | Shut down, reboot, suspend, hibernate | `org.freedesktop.login1.Manager` (V5) |
-| Open containing folder with the item selected | `org.freedesktop.FileManager1.ShowItems`, falling back to opening the directory |
+| Open containing folder with the item selected | `org.freedesktop.FileManager1.ShowItems`, falling back to starting the usual file manager with the item, then to opening the directory |
 | Tray icon and menu, normal and monochrome styles, monochrome following the colour scheme | StatusNotifierItem through `ksni` (V6) |
 
 Installed files, adapted from `dist/unix`: desktop entry with MIME types `application/x-bittorrent` and `x-scheme-handler/magnet`, AppStream metainfo for both binaries, menu icons, the `millrace-nox@.service` systemd template unit (same directives as upstream, including `TimeoutStopSec=1800`), man pages for both binaries.

@@ -18,8 +18,8 @@ pub struct Desktop(Arc<Shared>);
 struct Shared {
     session: Bus,
     system: Bus,
-    /// The program that opens a folder.
-    opener: PathBuf,
+    /// Where the programs of the desktop are. None to look them up as a shell does.
+    programs: Option<PathBuf>,
 }
 
 #[derive(Default)]
@@ -45,13 +45,13 @@ impl Default for Desktop {
 
 impl Desktop {
     pub fn new() -> Self {
-        Self(Arc::new(Shared { session: Bus::default(), system: Bus::default(), opener: "xdg-open".into() }))
+        Self(Arc::new(Shared { session: Bus::default(), system: Bus::default(), programs: None }))
     }
 
-    /// Uses the buses at these addresses, and this program to open folders. For tests.
-    pub fn at(session: &str, system: &str, opener: impl Into<PathBuf>) -> Self {
+    /// Uses the buses at these addresses, and the programs in this folder. For tests.
+    pub fn at(session: &str, system: &str, programs: impl Into<PathBuf>) -> Self {
         let bus = |address: &str| Bus { address: Some(address.to_owned()), connection: OnceCell::new() };
-        Self(Arc::new(Shared { session: bus(session), system: bus(system), opener: opener.into() }))
+        Self(Arc::new(Shared { session: bus(session), system: bus(system), programs: Some(programs.into()) }))
     }
 
     pub(crate) async fn session(&self) -> zbus::Result<&Connection> {
@@ -62,8 +62,8 @@ impl Desktop {
         self.0.system.connection(Builder::system).await
     }
 
-    pub(crate) fn opener(&self) -> &PathBuf {
-        &self.0.opener
+    pub(crate) fn program(&self, name: &str) -> PathBuf {
+        self.0.programs.as_ref().map_or_else(|| name.into(), |folder| folder.join(name))
     }
 }
 
