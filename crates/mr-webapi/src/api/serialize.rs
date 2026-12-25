@@ -1,7 +1,7 @@
 //! A torrent as `torrents/info` and `sync/maindata` show it. Ported from upstream's
 //! `serialize_torrent.cpp` and the getters of `torrentimpl.cpp` behind it.
 
-use mr_core::{Tag, TorrentView};
+use mr_core::{Tag, TorrentView, hex};
 use mr_engine::TorrentFlags;
 use serde_json::{Map, Value};
 
@@ -93,11 +93,6 @@ pub fn torrent(torrent: &TorrentView, now: i64) -> Map<String, Value> {
         ("comment", torrent.comment.as_str().into()),
     ];
     fields.into_iter().map(|(key, value)| (key.to_owned(), value)).collect()
-}
-
-/// Bytes as upstream writes an info-hash or a peer ID.
-pub fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 #[cfg(test)]

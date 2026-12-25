@@ -8,6 +8,7 @@ use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_engine::{InfoHashes, Metadata, TorrentStatus, TrackerSpec};
 
 use crate::content::root_folder;
+use crate::id::hex;
 use crate::torrent::{Torrent, ratio, seconds_since_activity};
 use crate::{Categories, SessionStatus, ShareLimits, StopCondition, Tag, TorrentId, TorrentState, TrackerStatus};
 
@@ -220,7 +221,6 @@ impl TorrentView {
 
     /// Ported from `TorrentImpl::createMagnetURI`.
     pub fn magnet_uri(&self) -> String {
-        let hex = |hash: &[u8]| hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
         let mut parts = Vec::new();
         if self.hashes.has_v1 {
             parts.push(format!("xt=urn:btih:{}", hex(&self.hashes.v1)));
@@ -257,8 +257,17 @@ fn encode_url(url: &str) -> String {
 }
 
 fn encode_bytes(text: &str, keep: impl Fn(u8) -> bool) -> String {
-    let encode = |byte: u8| if keep(byte) { char::from(byte).to_string() } else { format!("%{byte:02X}") };
-    text.bytes().map(encode).collect()
+    const DIGITS: &[u8; 16] = b"0123456789ABCDEF";
+    let mut encoded = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if keep(byte) {
+            encoded.push(char::from(byte));
+        } else {
+            let digits = [byte >> 4, byte & 15].map(|digit| char::from(DIGITS[usize::from(digit)]));
+            encoded.extend(['%', digits[0], digits[1]]);
+        }
+    }
+    encoded
 }
 
 /// The signals of upstream's `BitTorrent::Session`. A torrent comes as it was when the event
