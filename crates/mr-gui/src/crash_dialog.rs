@@ -14,7 +14,11 @@ pub fn show_crash(signal: &str, trace: &str) {
     let window = crash_window(signal, trace);
     let shown = glib::MainLoop::new(None, false);
     let closed = shown.clone();
-    window.connect_destroy(move |_| closed.quit());
+    // The window is only destroyed once nobody holds it, and this function does.
+    window.connect_close_request(move |_| {
+        closed.quit();
+        glib::Propagation::Proceed
+    });
     window.present();
     shown.run();
 }

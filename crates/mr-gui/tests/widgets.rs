@@ -21,14 +21,15 @@ use mr_core::{
     ShareLimits, ShareLimitsMode, StatusFilter, StopCondition, Tag, TorrentFilter, TorrentId, TorrentState,
     TorrentView, TrackerEndpoint, TrackerStatus, WatchedFolders,
 };
+use mr_desktop::{Desktop, Notifier, PowerAction};
 use mr_engine::{
     AddParams, CreateRequest, FileEntry, InfoHashes, LoadLimits, Metadata, NewFile, TorrentFormat, TorrentStatus,
     TrackerSpec, create_torrent,
 };
 use mr_gui::{
     AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, CreatorDialog, Edit, Favicons, FileList,
-    Images, MainWindow, OptionsEngine, PatternFormat, Peer, PluginEngine, Priority, Question, RssEngine, SearchEngine,
-    Sidebar, SpeedLimits, TorrentOptions, TransferList, follow_downloads, icons,
+    Images, MainWindow, Notices, OptionsEngine, PatternFormat, Peer, PluginEngine, Priority, Question, RssEngine,
+    SearchEngine, Sidebar, SpeedLimits, TorrentOptions, TransferList, follow_downloads, icons,
 };
 use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
@@ -40,6 +41,8 @@ mod crash;
 mod dialogs;
 #[path = "widgets/search_and_panel.rs"]
 mod search_and_panel;
+#[path = "widgets/visibility.rs"]
+mod visibility;
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -119,7 +122,7 @@ fn wait_for_link(link: &str) -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 48] = [
+    let tests: [(&str, Test); 50] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -168,6 +171,8 @@ fn run_tests() -> Outcome {
         ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
         ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
         ("the_crash_dialog_shows_the_report", crash::the_crash_dialog_shows_the_report),
+        ("the_window_hides_in_the_notification_area", visibility::the_window_hides_in_the_notification_area),
+        ("the_window_can_be_locked", visibility::the_window_can_be_locked),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();
@@ -838,9 +843,16 @@ fn the_menus_do_what_they_say() -> Outcome {
     main.configure();
     assert!(main.window.title().is_some_and(|title| title.starts_with("[D: ")));
     const EXITS: &str = "Preferences/Downloads/AutoShutDownqBTOnCompletion";
-    for (choice, exits) in [("_Exit Millrace", true), ("_Do nothing", false)] {
+    let actions = ["Suspend", "Hibernate", "Reboot", "ShutDown"]
+        .map(|name| format!("Preferences/Downloads/Auto{name}OnCompletion"));
+    let choices =
+        ["_Exit Millrace", "_Suspend System", "_Hibernate System", "_Reboot System", "Sh_utdown System", "_Do nothing"];
+    for (index, choice) in choices.into_iter().enumerate() {
         choose_in_bar(choice)?;
-        assert_eq!(settings.get(EXITS, !exits), exits);
+        let keys = std::iter::once(EXITS).chain(actions.iter().map(String::as_str));
+        for (place, key) in keys.enumerate() {
+            assert_eq!(settings.get(key, false), place == index, "{choice}: {key}");
+        }
     }
 
     // Every section of the sidebar acts on the torrents that it lets through.
@@ -3089,6 +3101,45 @@ fn option_buttons_work(
         folders.insert(monitored.clone(), Default::default());
     });
 
+    // What these do is up to other tests.
+    for (title, key, is_on) in [
+        ("Inhibit system sleep when torrents are downloading", "General/PreventFromSuspendWhenDownloading", false),
+        ("Inhibit system sleep when torrents are seeding", "General/PreventFromSuspendWhenSeeding", false),
+        ("Minimize Millrace to notification area", "General/MinimizeToTray", false),
+        ("Close Millrace to notification area", "General/CloseToTray", true),
+        ("Show Millrace in notification area", "General/SystrayEnabled", true),
+        ("Bring torrent dialog to the front", "", true),
+        ("Display notifications", "", true),
+        ("Display notifications for added torrents", "", false),
+    ] {
+        let key = match title {
+            "Bring torrent dialog to the front" => "AddNewTorrentDialog/TopLevel".to_owned(),
+            "Display notifications" => "GUI/Notifications/Enabled".to_owned(),
+            "Display notifications for added torrents" => "GUI/Notifications/TorrentAdded".to_owned(),
+            _ => format!("Preferences/{key}"),
+        };
+        for is_on in [!is_on, is_on] {
+            let window = open("options")?;
+            let field = field(&window, title).or_else(|_| find_check(&window, title).map(|check| check.upcast()))?;
+            let check = field.downcast::<CheckButton>().map_err(|_| format!("{title} is no check button"))?;
+            assert_eq!(check.is_active(), !is_on, "{title}");
+            check.set_active(is_on);
+            close(&window, "OK")?;
+            wait_for(title, || (settings.get(&key, !is_on) == is_on).then_some(()))?;
+        }
+    }
+    let window = open("options")?;
+    let timeout = field(&window, "Notification timeout [0: infinite, -1: system default]")?;
+    timeout.downcast::<SpinButton>().map_err(|_| "no number")?.set_value(7000.0);
+    let style = field(&window, "Tray icon style:")?;
+    style.downcast::<DropDown>().map_err(|_| "no choice")?.set_selected(1);
+    close(&window, "OK")?;
+    let is_saved = || {
+        let style = settings.get("Appearance/TrayIconStyle", String::new());
+        (settings.get("GUI/Notifications/Timeout", -1) == 7000 && style == "Monochrome").then_some(())
+    };
+    wait_for("the timeout and the style", is_saved)?;
+
     let window = open("options")?;
     let port =
         field(&window, "Port used for incoming connections:")?.downcast::<SpinButton>().map_err(|_| "no number")?;
@@ -3401,11 +3452,20 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
     let window = Window::new();
     window.present();
     let exits = Rc::new(Cell::new(0));
-    let counted = Rc::clone(&exits);
-    let quit = Rc::new(move || counted.set(counted.get() + 1));
+    let done = Rc::new(Cell::new(None));
+    let (counted, wanted) = (Rc::clone(&exits), Rc::clone(&done));
+    let quit = Rc::new(move |action| {
+        counted.set(counted.get() + 1);
+        wanted.set(action);
+    });
+    let nowhere = Desktop::at("unix:path=/nowhere", "unix:path=/nowhere", "false");
+    let notices = {
+        let _guard = runtime.enter();
+        Rc::new(Notices::new(Notifier::new(&nowhere).0, Arc::clone(&settings)))
+    };
     let (own_settings, adding) = (Arc::clone(&settings), Rc::clone(&manager));
     let following =
-        glib::spawn_future_local(follow_downloads(handle.clone(), own_settings, adding, window.clone(), quit));
+        glib::spawn_future_local(follow_downloads(handle.clone(), own_settings, adding, window.clone(), notices, quit));
     wait_for("the session", || handle.view().is_restored.then_some(()))?;
     // The window has to see that as well before the first torrent finishes.
     pause()?;
@@ -3475,6 +3535,30 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
     add("last.torrent", create("last/inner.torrent", &inner)?)?;
     wait_for("the exit", || (exits.get() == 2).then_some(()))?;
     assert!(window_with(&question("last")).is_none() && dialog("Exit confirmation").is_none());
+    assert_eq!(done.get(), None);
+
+    // The computer never does anything without a question, and only once.
+    let key = |name: &str| format!("Preferences/Downloads/Auto{name}OnCompletion");
+    let actions = [
+        ("Suspend", "Suspend", "enter suspend mode", PowerAction::Suspend),
+        ("Hibernate", "Hibernate", "enter hibernation mode", PowerAction::Hibernate),
+        ("ShutDown", "Shutdown", "shutdown", PowerAction::ShutDown),
+        ("Reboot", "Reboot", "reboot", PowerAction::Reboot),
+    ];
+    for (count, (name, label, news, action)) in (3..).zip(actions) {
+        settings.set("ShutdownConfirmDlg/DontConfirmAutoExit", &true);
+        settings.set(&key(name), &true);
+        add(&format!("{name}.torrent"), create(&format!("{name}.bin"), name.as_bytes())?)?;
+        let title = format!("{label} confirmation");
+        let asking = wait_for(&title, || dialog(&title))?;
+        let text = format!("The computer is going to {news}.\nYou can cancel the action within 15 seconds.");
+        assert!(window_with(&text).is_some(), "{text}");
+        assert!(!find_check(&asking, "Don't show again")?.is_visible());
+        assert_eq!(exits.get(), count - 1);
+        click(&asking, &format!("{label} Now"))?;
+        assert_eq!((exits.get(), done.get()), (count, Some(action)));
+        assert!(!settings.get(&key(name), true) && settings.get(EXITS, false), "{name}");
+    }
 
     following.abort();
     window.destroy();

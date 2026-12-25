@@ -10,8 +10,8 @@ use gtk4::gio::{Cancellable, File, ListStore, Menu, MenuItem, SimpleAction, Simp
 use gtk4::glib::{self, Propagation};
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Button, DropDown, Entry, FileDialog, FileFilter, GestureClick, Image, Label, NamedAction, Notebook,
-    Orientation, Paned, PolicyType, PopoverMenuBar, ScrolledWindow, Separator, Shortcut, ShortcutController,
+    Align, Button, DropDown, Entry, FileDialog, FileFilter, GestureClick, Image, Label, MenuButton, NamedAction,
+    Notebook, Orientation, Paned, PolicyType, PopoverMenuBar, ScrolledWindow, Separator, Shortcut, ShortcutController,
     ShortcutScope, ShortcutTrigger, UriLauncher, Widget, Window, gdk,
 };
 use mr_config::{SettingsStore, Utf8PathBuf};
@@ -23,7 +23,7 @@ use mr_net::{Downloader, friendly_unit};
 
 use crate::about_dialog::show_about;
 use crate::add_options_form::AddOptionsForm;
-use crate::after_download::EXITS;
+use crate::after_download::CHOICES;
 use crate::category_dialog::{create_category, edit_category};
 use crate::compare::natural;
 use crate::context_menu::pop_up;
@@ -48,6 +48,7 @@ use crate::statistics_dialog::Statistics;
 use crate::torrent_actions::{self, Edit};
 use crate::torrent_menu::torrent_menu;
 use crate::torrent_offer::Offer;
+use crate::visibility::Visibility;
 use crate::{FILTER_COLUMNS, Sidebar, StatusBar, TextFilter, TransferList, icons};
 
 const TITLE: &str = concat!("Millrace ", env!("CARGO_PKG_VERSION"));
@@ -60,7 +61,6 @@ const STATUS_BAR: (&str, &str) = ("status-bar", "Preferences/General/StatusbarDi
 const SIDEBAR: (&str, &str) = ("sidebar", "GUI/MainWindow/FiltersSidebarVisible");
 const SPEED_IN_TITLE: (&str, &str) = ("speed-in-title", "Preferences/General/SpeedInTitleBar");
 const INSTANCE_NAME: &str = "Application/InstanceName";
-const START_STATE: &str = "GUI/StartUpWindowState";
 const SEARCH: (&str, &str) = ("search", "Preferences/Search/SearchEnabled");
 const RSS: (&str, &str) = ("rss", "GUI/RSSWidget/Enabled");
 const LOG: (&str, &str) = ("log", "GUI/Log/Enabled");
@@ -102,6 +102,8 @@ pub enum Command {
     LimitSpeed(SpeedLimits),
     /// The answer goes to `MainWindow::answer`.
     Ask(Question),
+    /// A title and a text for a notification of the desktop.
+    Notify(&'static str, &'static str),
     Quit,
 }
 
@@ -146,6 +148,10 @@ pub struct Inner {
     queue_buttons: gtk4::Box,
     filter_text: Entry,
     filter_column: DropDown,
+    /// Locks the window. It only shows if the window can come back.
+    lock_button: gtk4::Box,
+    lock_menu: Menu,
+    visibility: Rc<Visibility>,
     actions: SimpleActionGroup,
     /// Those of the menu of the selected torrents.
     pub torrent_actions: SimpleActionGroup,
@@ -201,6 +207,14 @@ impl MainWindow {
         filter.append(&Label::builder().label("Filter by:").margin_start(6).margin_end(6).build());
         filter.append(&filter_column);
         toolbar.append(&filter);
+        let lock_menu = Menu::new();
+        let lock_choices = Menu::new();
+        lock_choices.append(Some("_Set Password"), Some("win.set-lock-password"));
+        lock_choices.append(Some("_Clear Password"), Some("win.clear-lock-password"));
+        let lock_button = gtk4::Box::builder().visible(false).build();
+        lock_button.append(&button("win.lock", "object-locked", "Lock", "Lock Millrace"));
+        lock_button.append(&MenuButton::builder().menu_model(&lock_choices).has_frame(false).build());
+        toolbar.append(&lock_button);
 
         let properties = Properties::new(Arc::clone(&settings), &list.widget, Rc::clone(&on_command));
         let (selected, panel) = (Rc::downgrade(&list), Rc::downgrade(&properties));
@@ -226,7 +240,7 @@ impl MainWindow {
         // The filter is for the list of torrents, which is always the first tab.
         tabs.connect_switch_page(move |_, _, tab| filter.set_visible(tab == 0));
         let column = gtk4::Box::new(Orientation::Vertical, 0);
-        column.append(&PopoverMenuBar::from_model(Some(&menus(&plugin_menu))));
+        column.append(&PopoverMenuBar::from_model(Some(&menus(&plugin_menu, &lock_menu))));
         column.append(&toolbar);
         column.append(&tabs);
         column.append(&status_bar.widget);
@@ -238,6 +252,7 @@ impl MainWindow {
 
         let actions = SimpleActionGroup::new();
         window.insert_action_group("win", Some(&actions));
+        let visibility = Visibility::new(&window, Arc::clone(&settings), Rc::clone(&on_command));
         let inner = Rc::new(Inner {
             window: window.clone(),
             settings,
@@ -270,6 +285,9 @@ impl MainWindow {
             queue_buttons,
             filter_text,
             filter_column,
+            lock_button,
+            lock_menu,
+            visibility,
             actions,
             torrent_actions: SimpleActionGroup::new(),
             on_command,
@@ -295,7 +313,7 @@ impl MainWindow {
         inner.list.table.add_controller(shortcuts(LIST_SHORTCUTS, ShortcutScope::Local));
         let weak = Rc::downgrade(&inner);
         window.connect_close_request(move |_| {
-            weak.upgrade().inspect(Inner::quit);
+            weak.upgrade().filter(|inner| !inner.visibility.close_to_tray()).as_ref().inspect(|inner| inner.quit());
             // The window goes when the session has ended.
             Propagation::Stop
         });
@@ -330,15 +348,45 @@ impl MainWindow {
         inner.show_title();
     }
 
-    /// Shows the window for the first time. Without a tray icon, a hidden window could not come back, so it is only
-    /// minimized, as in upstream.
+    /// Shows the window for the first time, unless it starts hidden.
     pub fn start(&self) {
-        if self.inner.settings.get(START_STATE, "Normal".to_owned()) == "Normal" {
-            self.window.present();
-        } else {
-            self.window.minimize();
-            self.window.set_visible(true);
+        self.inner.visibility.start();
+    }
+
+    /// Brings the window to the user.
+    pub fn activate(&self) {
+        self.inner.visibility.activate();
+    }
+
+    /// Whether an icon in the notification area shows. Only then can the window hide or be locked.
+    pub fn set_tray(&self, has_tray: bool) {
+        let inner = &self.inner;
+        if inner.visibility.has_tray() == has_tray {
+            return;
         }
+        inner.visibility.set_tray(has_tray);
+        inner.enable("lock", has_tray);
+        inner.lock_button.set_visible(has_tray);
+        inner.lock_menu.remove_all();
+        if has_tray {
+            let choices = Menu::new();
+            choices.append(Some("_Set Password"), Some("win.set-lock-password"));
+            choices.append(Some("_Clear Password"), Some("win.clear-lock-password"));
+            inner.lock_menu.append_submenu(Some("L_ock Millrace"), &choices);
+        }
+    }
+
+    pub fn is_locked(&self) -> bool {
+        self.inner.visibility.is_locked()
+    }
+
+    pub fn status(&self) -> SessionStatus {
+        self.inner.status.borrow().clone()
+    }
+
+    /// Runs an action of the window, such as `open`.
+    pub fn run(&self, action: &str) {
+        self.inner.run(action);
     }
 
     /// Makes the search tab possible, and shows it if the user had it open.
@@ -428,7 +476,23 @@ impl Inner {
         self.on("queue-bottom", |inner| inner.send(Command::MoveInQueue(inner.list.selected(), QueueStep::Bottom)));
         self.on("pause-session", |inner| inner.send(Command::PauseSession));
         self.on("resume-session", |inner| inner.send(Command::ResumeSession));
-        self.on("quit", Self::quit);
+        self.on("quit", |inner| {
+            // Nobody should end a program that is locked.
+            let weak = Rc::downgrade(inner);
+            let quit = move |_: &Rc<Visibility>| {
+                weak.upgrade().as_ref().inspect(|inner| inner.quit());
+            };
+            if inner.window.is_visible() { inner.quit() } else { inner.visibility.unlocked(quit) }
+        });
+        self.on("toggle-visibility", |inner| inner.visibility.toggle());
+        self.on("lock", |inner| inner.visibility.lock());
+        self.on("set-lock-password", |inner| inner.visibility.set_password(|_| ()));
+        self.on("clear-lock-password", |inner| inner.visibility.clear_password());
+        self.enable("lock", false);
+        self.on("alternative-limits", |inner| {
+            let is_alternative = inner.status.borrow().uses_alternative_limits;
+            inner.send(Command::UseAlternativeLimits(!is_alternative));
+        });
         self.on("remove", |inner| inner.remove(inner.list.selected(), false));
         self.on("remove-with-content", |inner| inner.remove(inner.list.selected(), true));
         self.on("start-shown", |inner| inner.send(Command::Start(inner.list.shown(), OperatingMode::AutoManaged)));
@@ -608,7 +672,16 @@ impl Inner {
             }
             return;
         };
-        let tab = SearchTab::new(Arc::clone(&self.settings), engine.clone(), Rc::clone(&self.on_command));
+        let (tabs, send, visibility) =
+            (self.tabs.downgrade(), Rc::clone(&self.on_command), Rc::downgrade(&self.visibility));
+        let on_end = move |tab: &SearchTab, has_failed| {
+            let (Some(tabs), Some(visibility)) = (tabs.upgrade(), visibility.upgrade()) else { return };
+            if tabs.current_page() != tabs.page_num(&tab.widget) || !visibility.is_in_sight() {
+                let text = if has_failed { "Search has failed" } else { "Search has finished" };
+                send(Command::Notify("Search Engine", text));
+            }
+        };
+        let tab = SearchTab::new(Arc::clone(&self.settings), engine.clone(), Rc::clone(&self.on_command), on_end);
         self.tabs.insert_page(&tab.widget, Some(&titled("edit-find", "Search").0), Some(1));
         self.search.replace(Some(tab));
     }
@@ -763,6 +836,9 @@ impl Inner {
         if self.is_asking_to_quit.replace(true) {
             return;
         }
+        if !self.window.is_visible() {
+            self.window.present();
+        }
         let weak = Rc::downgrade(self);
         confirm_exit(&self.window, &self.settings, move |quits| {
             let Some(inner) = weak.upgrade() else { return };
@@ -830,13 +906,23 @@ impl Inner {
 
     /// What to do once every download has finished.
     fn add_exit_choice(&self) {
-        let state = if self.settings.get(EXITS, false) { EXIT } else { NOTHING };
-        let action = SimpleAction::new_stateful(WHEN_DONE, Some(glib::VariantTy::STRING), &state.to_variant());
         let settings = Arc::clone(&self.settings);
+        let choose = move |chosen: &str| {
+            for (_, name, key) in CHOICES {
+                if settings.get(key, false) != (name == chosen) {
+                    settings.set(key, &(name == chosen));
+                }
+            }
+        };
+        // If several are on, upstream keeps the last one in this order.
+        let is_on = |name: &&str| CHOICES.iter().any(|(_, known, key)| known == name && self.settings.get(key, false));
+        let state = ["shutdown", "reboot", "suspend", "hibernate", "exit"].into_iter().rfind(is_on).unwrap_or(NOTHING);
+        choose(state);
+        let action = SimpleAction::new_stateful(WHEN_DONE, Some(glib::VariantTy::STRING), &state.to_variant());
         action.connect_activate(move |action, choice| {
             let Some(choice) = choice else { return };
             action.set_state(choice);
-            settings.set(EXITS, &(choice.str() == Some(EXIT)));
+            choose(choice.str().unwrap_or(NOTHING));
         });
         self.actions.add_action(&action);
     }
@@ -845,7 +931,7 @@ impl Inner {
     fn add_toolbar_styles(self: &Rc<Self>) {
         let style = self.settings.get(TOOLBAR_STYLE, FOLLOWS_SYSTEM);
         let style = if (0..FOLLOWS_SYSTEM).contains(&style) { style } else { FOLLOWS_SYSTEM };
-        style_toolbar(&self.toolbar_buttons, style);
+        self.style_buttons(style);
         let action = SimpleAction::new_stateful("toolbar-style", Some(glib::VariantTy::INT32), &style.to_variant());
         let weak = Rc::downgrade(self);
         action.connect_activate(move |action, style| {
@@ -854,7 +940,7 @@ impl Inner {
             };
             action.set_state(&style.to_variant());
             inner.settings.set(TOOLBAR_STYLE, &style);
-            style_toolbar(&inner.toolbar_buttons, style);
+            inner.style_buttons(style);
         });
         self.actions.add_action(&action);
         let menu = Menu::new();
@@ -883,6 +969,11 @@ impl Inner {
         });
         self.actions.add_action(&action);
         apply(self, is_on);
+    }
+
+    fn style_buttons(&self, style: i32) {
+        style_toolbar(&self.toolbar_buttons, style);
+        style_toolbar(&self.lock_button, style);
     }
 
     fn enable(&self, name: &str, is_enabled: bool) {
@@ -925,7 +1016,7 @@ fn button(action: &str, icon: &str, text: &str, tooltip: &str) -> Button {
 }
 
 /// `plugins` holds those that the user can run.
-fn menus(plugins: &Menu) -> Menu {
+fn menus(plugins: &Menu, lock: &Menu) -> Menu {
     let menu = |sections: &[&[(&str, &str)]]| {
         let menu = Menu::new();
         for entries in sections {
@@ -971,9 +1062,10 @@ fn menus(plugins: &Menu) -> Menu {
     tabs.append_submenu(Some("_Log"), &log);
     view.append_section(None, &tabs);
     view.append_section(None, &menu(&[&[("_Statistics", "statistics")]]));
+    view.append_section(None, lock);
     bar.append_submenu(Some("_View"), &view);
     let (tools, when_done) = (Menu::new(), Menu::new());
-    for (title, choice) in [("_Do nothing", NOTHING), ("_Exit Millrace", EXIT)] {
+    for (title, choice) in [("_Do nothing", NOTHING)].into_iter().chain(CHOICES.map(|(title, name, _)| (title, name))) {
         when_done.append(Some(title), Some(&format!("win.{WHEN_DONE}::{choice}")));
     }
     let done = Menu::new();
@@ -1014,7 +1106,6 @@ fn style_toolbar(toolbar: &gtk4::Box, style: i32) {
 
 const WHEN_DONE: &str = "when-done";
 const NOTHING: &str = "nothing";
-const EXIT: &str = "exit";
 
 const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>n", "win.create-torrent"),
@@ -1032,6 +1123,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>f|<Control>e", "win.find"),
     ("<Alt>o", "win.options"),
     ("<Control>i", "win.statistics"),
+    ("<Control>l", "win.lock"),
     ("F1", "win.documentation"),
     ("<Alt>1", "win.show-transfers"),
     ("<Alt>2", "win.show-search"),

@@ -62,6 +62,8 @@ pub trait Interface {
     fn show_crash(&self, signal: &str, trace: &str);
     /// Returns once the session has ended. The channel closes early if the session cannot start.
     fn run(&self, running: Receiver<Running>);
+    /// Called last, once everything is on disk.
+    fn finish(&self, runtime: &tokio::runtime::Runtime);
 }
 
 /// Runs the program, without a graphical interface if there is none.
@@ -170,6 +172,9 @@ fn start(program: &str, options: &Options, interface: Option<&dyn Interface>) ->
             session.join().unwrap_or_else(|_| Err(anyhow::anyhow!("the session ended unexpectedly")))
         }),
     };
+    if let Some(interface) = interface {
+        interface.finish(&runtime);
+    }
     // The lock goes last, after everything is on disk.
     drop(runtime);
     drop(instance);
@@ -244,8 +249,11 @@ async fn serve(
     })
     .await?;
     let (sender, mut requests) = mpsc::unbounded_channel();
-    // The receiver is still here.
-    let _ = sender.send(options.add.clone());
+    // Without torrents, a request asks to show the window. Only another instance does that.
+    if !options.add.sources.is_empty() {
+        // The receiver is still here.
+        let _ = sender.send(options.add.clone());
+    }
     match listener {
         Ok(listener) => drop(tokio::spawn(receive_requests(listener, sender, Arc::clone(&log)))),
         // Some network and container file systems have no sockets. Everything else works there.

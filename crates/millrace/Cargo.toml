@@ -13,9 +13,16 @@ workspace = true
 [dependencies]
 anyhow = "1"
 mr-app = { path = "../mr-app" }
+mr-desktop = { path = "../mr-desktop" }
 mr-gui = { path = "../mr-gui" }
+tokio = { version = "1.55", features = ["rt-multi-thread"] }
 
 [dev-dependencies]
+futures-util = { version = "0.3", default-features = false }
+mr-swarm = { path = "../mr-swarm" }
 nix = { version = "0.31", features = ["signal"] }
+serde = "1"
 tempfile = "3"
+tokio = { version = "1.55", features = ["rt-multi-thread", "time"] }
 x11rb = { version = "0.14", default-features = false }
+zbus = { version = "6.8", default-features = false, features = ["tokio"] }

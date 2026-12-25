@@ -1,11 +1,19 @@
+use std::cell::Cell;
 use std::process::ExitCode;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use mr_app::{Interface, Running};
+use mr_desktop::{Desktop, PowerAction};
 use mr_gui::{Engines, Images, Lookups, OptionsEngine, PluginEngine, RssEngine, SearchEngine};
 
-struct Gui;
+#[derive(Default)]
+struct Gui {
+    desktop: Desktop,
+    /// What to do with the computer once the program has ended.
+    action: Rc<Cell<Option<PowerAction>>>,
+}
 
 impl Interface for Gui {
     fn open(&self) -> anyhow::Result<()> {
@@ -31,14 +39,25 @@ impl Interface for Gui {
         let plugins = PluginEngine { plugins, runtime: runtime.clone() };
         let search = SearchEngine { plugins: search_plugins, store: search_tabs, log, runtime };
         let lookups = Lookups { countries: services.countries.clone(), host_names: services.host_names.clone() };
-        let engines = Engines { lookups, search, rss, options, plugins };
-        mr_gui::run(&core, settings, additions, engines, shows_splash, move || {
+        let engines = Engines { lookups, search, rss, options, plugins, desktop: self.desktop.clone() };
+        let wanted = Rc::clone(&self.action);
+        mr_gui::run(&core, settings, additions, engines, shows_splash, move |action| {
+            wanted.set(action);
             // The program may be ending already.
             let _ = quit.send(());
         });
     }
+
+    fn finish(&self, runtime: &tokio::runtime::Runtime) {
+        if let Some(action) = self.action.get()
+            && let Err(error) = runtime.block_on(self.desktop.run(action))
+        {
+            // The log has ended.
+            eprintln!("The computer did not do what it should after the downloads: {error}");
+        }
+    }
 }
 
 fn main() -> ExitCode {
-    mr_app::run("millrace", Some(&Gui))
+    mr_app::run("millrace", Some(&Gui::default()))
 }

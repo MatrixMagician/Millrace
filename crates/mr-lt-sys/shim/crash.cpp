@@ -108,9 +108,16 @@ namespace
     void handle(const int signal, siginfo_t *info, void *context)
     {
         // Rust tells of a stack that overflows and then aborts, which leads back here. Otherwise it only takes its
-        // handler off.
+        // handler off. If SIGABRT were blocked, `abort` would end the program without a report.
         if ((signal == SIGSEGV) && (rust_action.sa_flags & SA_SIGINFO))
+        {
+            sigset_t aborts;
+            sigemptyset(&aborts);
+            sigaddset(&aborts, SIGABRT);
+            ::pthread_sigmask(SIG_UNBLOCK, &aborts, nullptr);
             rust_action.sa_sigaction(signal, info, context);
+            ::pthread_sigmask(SIG_BLOCK, &aborts, nullptr);
+        }
 
         static std::atomic<pid_t> reporter {0};
         const pid_t self = ::gettid();
