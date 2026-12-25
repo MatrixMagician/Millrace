@@ -26,6 +26,10 @@ items = "7.4/--help"
 by = "`crates/millrace-nox/tests/program.rs`"
 
 [[covered]]
+items = "7.4/--no-splash"
+by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
 items = "7.4/--profile"
 by = "`crates/millrace-nox/tests/program.rs`"
 
@@ -506,6 +510,10 @@ by = "`tests/parity/scenarios/api/search-proxy.json`"
 [[covered]]
 items = "7.5/key:Network/Proxy/Profiles/Misc"
 by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.7/nova3/__init__.py"
+by = "`crates/mr-search/src/nova.rs`"
 
 [[covered]]
 items = "7.7/nova3/helpers.py"
@@ -4026,3 +4034,15 @@ by = "`crates/mr-gui/tests/widgets/appearance.rs`"
 [[covered]]
 items = "7.5/key:Appearance/ColorScheme"
 by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/NoSplashScreen"
+by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboLanguage"
+by = "`crates/mr-gui/tests/widgets/options_language.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/Locale"
+by = "`crates/mr-gui/tests/widgets/options_language.rs`"

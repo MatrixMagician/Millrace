@@ -106,6 +106,8 @@ mod tests {
         for (name, content) in BUNDLED {
             assert_eq!(fs::read(folder.join(name)).unwrap(), content, "{name}");
         }
+        // Upstream's file is empty too.
+        assert_eq!(fs::read(folder.join("__init__.py")).unwrap(), b"");
         // The versions of the vendored files are 1.59 and 1.54.
         fs::write(folder.join("helpers.py"), "# VERSION: 1.58\n").unwrap();
         fs::write(folder.join("nova2.py"), "# VERSION: 1.55\n").unwrap();

@@ -17,9 +17,9 @@ use mr_core::{WatchedFolderOptions, WatchedFolders};
 use crate::add_dialog::{check, framed, row};
 use crate::add_options_form::AddOptionsForm;
 use crate::dialogs::{add_buttons, new_dialog};
-use crate::option_pages::{append, column, without_tags};
+use crate::option_pages::{append, column};
 use crate::saved_size::keep_size;
-use crate::texts::{fill, tr};
+use crate::texts::{fill, tr, without_tags};
 use crate::trackers_tab::warn;
 
 const LAST_FOLDER: &str = "Preferences/Downloads/ScanDirsLastPath";

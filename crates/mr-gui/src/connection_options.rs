@@ -11,9 +11,9 @@ use crate::add_dialog::{framed, row};
 use crate::icons;
 use crate::number_field::name_least;
 use crate::option_fields::{Fields, Numbers, Place, follow};
-use crate::option_pages::{append, column, label, link, table, with_unit, without_tags};
+use crate::option_pages::{append, column, label, link, table, with_unit};
 use crate::path_field::PathField;
-use crate::texts::{Phrase, phrase, tr};
+use crate::texts::{Phrase, phrase, tr, without_tags};
 
 use Place::Shared;
 
