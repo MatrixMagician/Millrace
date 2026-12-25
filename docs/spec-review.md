@@ -68,11 +68,16 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C15 | 8 | `multer` parses forms and `cookie_store` keeps cookies. | Both are our own code. Upstream's form parser and cookie format differ from what these crates do. |
 | C16 | 6.10 | The code that finds the changes for `sync/maindata` is ported exactly. | The answers are upstream's, but the changes come from comparing two snapshots and not from signals. |
 
-## Open after M8
+## Open after M9
 
-`millrace` has the main window with the transfer list, the sidebar, the status bar and the dialogs to add and remove torrents. The options, the properties panel, the menu of a torrent and the other tabs and dialogs (M9), the desktop integration (M10) and the packages (M11) do not exist yet. Settings for them are kept, but have no effect.
+Every entry of checklist 7.9 has a test or is excluded by a deviation. The tray icon, notifications, sleep inhibition, power actions, themes and languages of M10 work in tests, but nobody has tried them on GNOME or KDE. The desktop entry, which makes `millrace` open `.torrent` files and magnet links, and the packages (M11) do not exist yet.
 
-M8 does not meet its performance goal yet. With 10,000 rows, the first sort by name takes 50 to 57 ms, and the frame after it 46 to 57 ms. Later sorts take 4 to 17 ms, and scrolling fits a 60 Hz frame except when it jumps. These numbers come from Xvfb without a GPU. Nobody has run the window on a real display yet.
+The window appears in the language of the user, with these gaps:
+
+- OK, Cancel, Apply, the text of the crash report and a few sentences of our own stay in English, because upstream's files have no translation for them. So do the lines of the log and the reasons of errors from other crates.
+- The tests show the window in German only. Nobody has looked at the layout from right to left, or at how longer texts fit.
+
+The window does not meet the performance goal of M8 yet. With 10,000 rows, the first sort by name takes 50 to 57 ms, and the frame after it 46 to 57 ms. Later sorts take 4 to 17 ms, and scrolling fits a 60 Hz frame except when it jumps. These numbers come from Xvfb without a GPU. Nobody has run the window on a real display yet.
 
 The window differs from upstream in these points:
 

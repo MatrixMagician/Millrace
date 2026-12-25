@@ -2,7 +2,7 @@
 
 A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 5.3.1 in Rust, for Linux. It keeps libtorrent-rasterbar as the BitTorrent engine.
 
-`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. `millrace` adds a window made with GTK 4, which is not finished. The settings of features that do not work yet are kept, but have no effect. [What does not work yet](docs/spec-review.md#open-after-m8) lists them. The repository holds:
+`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. `millrace` adds a window made with GTK 4. It has qBittorrent's dialogs, tabs and options, but there are no packages yet and nobody has tried it on a real desktop. [What is still open](docs/spec-review.md#open-after-m9) has the details. The repository holds:
 
 - the tooling, the vendored upstream assets and the parity checklists
 - `mr-config`, which reads and writes the settings file format
