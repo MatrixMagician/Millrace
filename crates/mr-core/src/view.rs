@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::Arc;
 
-use mr_config::Utf8PathBuf;
+use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_engine::{InfoHashes, Metadata, TorrentStatus, TrackerSpec};
 
 use crate::content::root_folder;
@@ -84,13 +84,13 @@ pub struct TorrentView {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FileView {
-    pub path: Utf8PathBuf,
+    pub path: Arc<Utf8Path>,
     pub size: i64,
     pub priority: u8,
     /// From 0 to 1.
     pub progress: f64,
     /// Where the file is, below `TorrentView::location`. It differs from `path` while incomplete.
-    pub disk_path: Utf8PathBuf,
+    pub disk_path: Arc<Utf8Path>,
     /// The index in `Metadata::files`, which also counts padding.
     pub engine_index: i32,
 }
@@ -180,7 +180,7 @@ impl TorrentView {
 
     /// The folder that holds every file, or an empty path if there is none.
     pub fn root_path(&self) -> Utf8PathBuf {
-        let root = root_folder(self.files.iter().map(|file| file.path.as_path()));
+        let root = root_folder(self.files.iter().map(|file| &*file.path));
         root.map(|root| self.location.join(root)).unwrap_or_default()
     }
 
@@ -378,6 +378,7 @@ pub struct FolderRename {
 
 #[cfg(test)]
 mod tests {
+    use mr_config::Utf8Path;
     use mr_engine::{InfoHashes, TorrentStatus};
 
     use super::{Inherited, TorrentView};
@@ -402,7 +403,7 @@ mod tests {
         assert_eq!(folder.content_path(), "/files/t");
         let flat = view(|torrent| {
             torrent.set_metadata(metadata(&[1, 2]));
-            torrent.files_mut()[0].path = "a".into();
+            torrent.files_mut()[0].path = Utf8Path::new("a").into();
         });
         assert_eq!((flat.root_path().as_str(), flat.content_path().as_str()), ("", "/files"));
         let without_metadata = view(|torrent| torrent.metadata = None);

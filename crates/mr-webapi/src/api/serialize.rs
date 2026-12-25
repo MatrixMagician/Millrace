@@ -161,11 +161,11 @@ pub mod testing {
             url_seeds: Arc::default(),
             has_first_last_piece_priority: false,
             files: [FileView {
-                path: "single.bin".into(),
+                path: mr_config::Utf8Path::new("single.bin").into(),
                 size,
                 priority: 1,
                 progress: 0.0,
-                disk_path: "single.bin".into(),
+                disk_path: mr_config::Utf8Path::new("single.bin").into(),
                 engine_index: 0,
             }]
             .into(),

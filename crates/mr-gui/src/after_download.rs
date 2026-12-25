@@ -91,8 +91,8 @@ fn wanted(settings: &SettingsStore) -> Option<Option<PowerAction>> {
 
 /// The torrent files among the content.
 fn inner_torrents(torrent: &TorrentView) -> Vec<Utf8PathBuf> {
-    let is_torrent = |path: &&Utf8PathBuf| path.as_str().to_ascii_lowercase().ends_with(".torrent");
-    let paths = torrent.files.iter().map(|file| &file.path).filter(is_torrent);
+    let is_torrent = |path: &&mr_config::Utf8Path| path.as_str().to_ascii_lowercase().ends_with(".torrent");
+    let paths = torrent.files.iter().map(|file| &*file.path).filter(is_torrent);
     paths.map(|path| torrent.save_path.join(path)).collect()
 }
 
@@ -230,11 +230,11 @@ mod tests {
     fn torrent_files_are_found_among_the_content() {
         let mut torrent = torrent();
         let file = |path: &str| FileView {
-            path: path.into(),
+            path: mr_config::Utf8Path::new(path).into(),
             size: 1,
             priority: 1,
             progress: 1.0,
-            disk_path: path.into(),
+            disk_path: mr_config::Utf8Path::new(path).into(),
             engine_index: 0,
         };
         torrent.files = Arc::from([file("a/b.torrent"), file("a/C.TORRENT"), file("a/torrent"), file("a.torrent.txt")]);

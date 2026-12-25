@@ -410,6 +410,8 @@ impl Actor {
         for event in self.session.events.drain(..) {
             self.subscribers.retain(|subscriber| subscriber.send(event.clone()).is_ok());
         }
+        // The start sends events for every torrent at once.
+        self.session.events.shrink_to(1024);
         for job in self.session.jobs.drain(..) {
             let results = self.results.clone();
             // The actor may stop before a result arrives.

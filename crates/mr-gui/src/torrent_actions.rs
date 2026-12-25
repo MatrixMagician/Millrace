@@ -267,7 +267,7 @@ fn manage_content(inner: &Rc<Inner>) {
     let torrents = inner.list.selected_torrents();
     let [torrent] = &torrents[..] else { return };
     let send = sender(inner, &torrents);
-    let paths: Vec<_> = torrent.files.iter().map(|file| file.path.clone()).collect();
+    let paths: Vec<_> = torrent.files.iter().map(|file| file.path.to_path_buf()).collect();
     let current = std::cell::RefCell::new(paths.clone());
     rename_files(&inner.window, &inner.settings, paths, &Default::default(), move |new| {
         let mut current = current.borrow_mut();

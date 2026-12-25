@@ -94,15 +94,20 @@ pub(crate) struct File {
     /// The index in the torrent, which counts pad files.
     pub engine_index: i32,
     pub size: i64,
-    /// The name shown to the user.
-    pub path: Utf8PathBuf,
+    /// The name shown to the user. It is usually the same as `actual`, and then shares its memory.
+    pub path: Arc<Utf8Path>,
     /// The name on disk, as last reported by the engine.
-    pub actual: Utf8PathBuf,
+    pub actual: Arc<Utf8Path>,
     pub priority: u8,
     pub completed: bool,
 }
 
 type EngineCommand = Box<dyn FnOnce(&dyn TorrentHandle) -> mr_engine::Result<()> + Send>;
+
+/// `path`, in the memory of `other` if they are equal. Many torrents hold many paths.
+pub(crate) fn shared_path(path: Utf8PathBuf, other: &Arc<Utf8Path>) -> Arc<Utf8Path> {
+    if *path == **other { Arc::clone(other) } else { path.into() }
+}
 
 impl File {
     /// The name on disk that goes with a name for the user.
@@ -236,12 +241,12 @@ impl Torrent {
         let default_priority = if fields.file_priorities.is_empty() { NORMAL } else { IGNORED };
         let files = metadata.files.iter().zip(0_i32..).filter(|(file, _)| !file.is_pad).map(|(file, index)| {
             let renamed = fields.renamed_files.iter().find(|renamed| renamed.index == index);
-            let actual = Utf8PathBuf::from(renamed.map_or(&file.path, |renamed| &renamed.path));
+            let actual: Arc<Utf8Path> = Utf8Path::new(renamed.map_or(&file.path, |renamed| &renamed.path)).into();
             let priority = usize::try_from(index).ok().and_then(|index| fields.file_priorities.get(index)).copied();
             File {
                 engine_index: index,
                 size: file.size,
-                path: user_path(&actual),
+                path: shared_path(user_path(&actual), &actual),
                 actual,
                 priority: priority.unwrap_or(default_priority),
                 completed: seed_mode,
@@ -265,11 +270,11 @@ impl Torrent {
         Arc::clone(self.file_views.get_or_init(|| {
             let is_complete = self.files.iter().all(|file| file.completed);
             let views = self.files.iter().map(|file| FileView {
-                path: file.path.clone(),
+                path: Arc::clone(&file.path),
                 size: file.size,
                 priority: file.priority,
                 progress: if is_complete { 1.0 } else { self.file_progress(file) },
-                disk_path: file.actual.clone(),
+                disk_path: Arc::clone(&file.actual),
                 engine_index: file.engine_index,
             });
             views.collect()

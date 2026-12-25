@@ -57,10 +57,18 @@ enum HidesZeros {
     Always,
 }
 
-/// The cells on the screen. Only these are compared with a new view of the session.
+/// A cell that GTK has given a row.
+struct Bound {
+    column: Column,
+    /// Whether it may show something old.
+    is_stale: Cell<bool>,
+}
+
+/// GTK builds about 200 rows around the screen and gives each a new torrent when the order changes. Laying out all of
+/// their texts takes longer than a frame, so a cell gets its text only once it is on the screen.
 #[derive(Default)]
 struct Cells {
-    bound: RefCell<Vec<(Column, ListItem)>>,
+    bound: RefCell<HashMap<ListItem, Bound>>,
     hides_zeros: Cell<HidesZeros>,
 }
 
@@ -74,6 +82,7 @@ pub struct TransferList {
     filter: Rc<RefCell<TorrentFilter>>,
     text_filter: Rc<RefCell<Option<TextFilter>>>,
     row_filter: CustomFilter,
+    filtered: FilterListModel,
     layout: ColumnLayout,
 }
 
@@ -95,9 +104,22 @@ impl Cells {
         if hides && column.is_empty_value(torrent) { String::new() } else { column.text(torrent) }
     }
 
-    fn show_all(&self) {
-        for (column, item) in self.bound.borrow().iter() {
-            self.show(*column, item);
+    /// Has to run when what the cells show may have changed. Those on the screen change at once.
+    fn refresh(&self) {
+        self.bound.borrow().values().for_each(|cell| cell.is_stale.set(true));
+        self.show_stale(|item| item.child().is_some_and(|child| child.is_mapped()));
+    }
+
+    fn show_visible(&self) {
+        self.show_stale(|item| item.child().is_some_and(|child| child.is_mapped()));
+    }
+
+    fn show_stale(&self, is_wanted: impl Fn(&ListItem) -> bool) {
+        for (item, cell) in self.bound.borrow().iter() {
+            if cell.is_stale.get() && is_wanted(item) {
+                cell.is_stale.set(false);
+                self.show(cell.column, item);
+            }
         }
     }
 
@@ -146,14 +168,11 @@ fn new_column(column: Column, cells: &Rc<Cells>) -> ColumnViewColumn {
     });
     let shown = Rc::clone(cells);
     factory.connect_bind(move |_, item| {
-        let item = as_item(item);
-        shown.show(column, &item);
-        shown.bound.borrow_mut().push((column, item));
+        shown.bound.borrow_mut().insert(as_item(item), Bound { column, is_stale: Cell::new(true) });
     });
     let cells = Rc::clone(cells);
     factory.connect_unbind(move |_, item| {
-        let item = as_item(item);
-        cells.bound.borrow_mut().retain(|(_, known)| *known != item);
+        cells.bound.borrow_mut().remove(&as_item(item));
     });
     let sorter = CustomSorter::new(move |left, right| {
         let [left, right] = [left, right].map(|row| as_row(row).borrow::<Arc<TorrentView>>());
@@ -195,6 +214,8 @@ impl TransferList {
                 store_second.set(SECOND_ORDER, &i32::from(is_descending));
             }
         });
+        let (visible, all) = (Rc::clone(&cells), Rc::clone(&cells));
+        layout.show_cells(move || visible.show_visible(), move || all.show_stale(|_| true));
         let filter: Rc<RefCell<TorrentFilter>> = Rc::default();
         let text_filter: Rc<RefCell<Option<TextFilter>>> = Rc::default();
         let (shown, text) = (Rc::clone(&filter), Rc::clone(&text_filter));
@@ -202,12 +223,13 @@ impl TransferList {
             let torrent = torrent(row);
             shown.borrow().matches(&torrent) && text.borrow().as_ref().is_none_or(|text| text.matches(&torrent))
         });
-        let filtered = FilterListModel::new(Some(store.clone()), Some(row_filter.clone()));
-        let sorted = SortListModel::new(Some(filtered), Some(layout.sorter()));
+        let filtered = FilterListModel::new(Some(store.clone()), None::<CustomFilter>);
+        let sorted = SortListModel::new(Some(filtered.clone()), Some(layout.sorter()));
         table.set_model(Some(&MultiSelection::new(Some(sorted))));
         let widget = ScrolledWindow::builder().child(&table).hexpand(true).vexpand(true).build();
         let (rows, settings) = (RefCell::default(), Arc::clone(settings));
-        let list = Self { widget, table, store, rows, cells, settings, filter, text_filter, row_filter, layout };
+        let list =
+            Self { widget, table, store, rows, cells, settings, filter, text_filter, row_filter, filtered, layout };
         list.configure();
         list
     }
@@ -230,19 +252,31 @@ impl TransferList {
             (true, _) => HidesZeros::Always,
         };
         if self.cells.hides_zeros.replace(hides) != hides {
-            self.cells.show_all();
+            self.cells.refresh();
         }
     }
 
     pub fn set_filter(&self, filter: TorrentFilter) {
         *self.filter.borrow_mut() = filter;
-        self.row_filter.changed(FilterChange::Different);
+        self.filter_again();
     }
 
     /// Shows only torrents that also match `filter`.
     pub fn set_text_filter(&self, filter: Option<TextFilter>) {
         *self.text_filter.borrow_mut() = filter;
-        self.row_filter.changed(FilterChange::Different);
+        self.filter_again();
+    }
+
+    fn filter_again(&self) {
+        let is_needed = *self.filter.borrow() != TorrentFilter::default() || self.text_filter.borrow().is_some();
+        if !is_needed {
+            // Looking a row up takes longer with a filter, even if every row passes it.
+            self.filtered.set_filter(None::<&CustomFilter>);
+        } else if self.filtered.filter().is_none() {
+            self.filtered.set_filter(Some(&self.row_filter));
+        } else {
+            self.row_filter.changed(FilterChange::Different);
+        }
     }
 
     /// Takes over a new view of the session.
@@ -274,13 +308,11 @@ impl TransferList {
             self.store.extend_from_slice(&new);
         }
         if has_changed {
-            if *self.filter.borrow() != TorrentFilter::default() || self.text_filter.borrow().is_some() {
-                self.row_filter.changed(FilterChange::Different);
-            }
+            self.filter_again();
             if let Some(sorter) = self.table.sorter() {
                 sorter.emit_by_name::<()>("changed", &[&SorterChange::Different]);
             }
-            self.cells.show_all();
+            self.cells.refresh();
         }
     }
 
@@ -304,7 +336,7 @@ impl TransferList {
 
     /// Selects the row at a point of the table, unless it is selected already. Returns false if there is none.
     pub fn select_at(&self, x: f64, y: f64) -> bool {
-        select_row_at(&self.table, self.cells.bound.borrow().iter().map(|(_, item)| item), x, y)
+        select_row_at(&self.table, self.cells.bound.borrow().keys(), x, y)
     }
 
     /// Those that pass the filters, from top to bottom.

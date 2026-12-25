@@ -149,6 +149,7 @@ fn run_tests() -> Outcome {
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("a_new_order_does_not_scroll_the_list", a_new_order_does_not_scroll_the_list),
+        ("the_cells_on_the_screen_show_their_torrents", the_cells_on_the_screen_show_their_torrents),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
         ("trackers_get_the_icons_of_their_sites", trackers_get_the_icons_of_their_sites),
         ("the_window_sends_commands", the_window_sends_commands),
@@ -405,6 +406,62 @@ fn a_new_order_does_not_scroll_the_list() -> Outcome {
             assert_ne!(list.shown().first().copied(), first);
             assert_eq!(scroll.value(), place);
         }
+    }
+    window.destroy();
+    Ok(())
+}
+
+/// The list fills a cell only once it is needed, so an old text could stay after a sort, a jump or an update.
+fn the_cells_on_the_screen_show_their_torrents() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let list = TransferList::new(&settings(&folder)?);
+    let window = Window::builder().default_width(1000).default_height(300).child(&list.widget).build();
+    window.present();
+    let named = |prefix: &str| {
+        let name = |number| torrent(number, |torrent| torrent.name = format!("{prefix} {number}"));
+        view((1..=250).map(name).collect())
+    };
+    list.update(&named("old"));
+    let scroll = list.widget.vadjustment();
+    wait_for("a long list", || (scroll.upper() > scroll.page_size() * 4.0).then_some(()))?;
+    let check = |prefix: &str| -> Outcome {
+        pause()?;
+        let mut labels = Vec::new();
+        all::<Label>(list.table.upcast_ref(), &mut labels);
+        let mut cells: Vec<_> = labels
+            .iter()
+            .filter(|label| label.is_mapped() && label.text().starts_with(prefix))
+            .filter_map(|label| Some((label.compute_bounds(&list.table)?.y(), label.text().to_string())))
+            .collect();
+        cells.sort_by(|left, right| left.0.total_cmp(&right.0));
+        let cells: Vec<_> = cells.into_iter().map(|(_, text)| text).collect();
+        let names: Vec<_> = list.shown().into_iter().filter_map(|id| list.name(id)).collect();
+        assert!(cells.len() >= 5, "{cells:?}");
+        assert!(names.windows(cells.len()).any(|names| names == cells), "{cells:?}");
+        // The place on the screen tells which rows these are.
+        let first = (scroll.value() / scroll.upper() * names.len() as f64) as usize;
+        let found = names.iter().position(|name| *name == cells[0]).ok_or("no such torrent")?;
+        assert!(found.abs_diff(first) <= 5, "{found} instead of {first}");
+        Ok(())
+    };
+    check("old")?;
+    let columns = list.table.columns();
+    let name = columns.iter::<ColumnViewColumn>().flatten().find(|column| column.id().as_deref() == Some("Name"));
+    let name = name.ok_or("no such column")?;
+    for order in [SortType::Ascending, SortType::Descending] {
+        list.table.sort_by_column(Some(&name), order);
+        check("old")?;
+        for step in [40.0, 40.0, 3000.0, -500.0] {
+            scroll.set_value(scroll.value() + step);
+            check("old")?;
+        }
+    }
+    // Rows near the screen are built already, and have to take over the new names as well.
+    list.update(&named("new"));
+    check("new")?;
+    for step in [200.0, 1500.0] {
+        scroll.set_value(scroll.value() + step);
+        check("new")?;
     }
     window.destroy();
     Ok(())
@@ -864,11 +921,11 @@ fn the_menus_do_what_they_say() -> Outcome {
     let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let file = |path: &str| FileView {
-        path: path.into(),
+        path: mr_config::Utf8Path::new(path).into(),
         size: 1,
         priority: 1,
         progress: 0.0,
-        disk_path: path.into(),
+        disk_path: mr_config::Utf8Path::new(path).into(),
         engine_index: 0,
     };
     let mut session = view(vec![
@@ -1546,11 +1603,11 @@ fn the_panel_shows_files_and_speeds() -> Outcome {
             files: (0..).zip(&files).map(entry).collect(),
         };
         let file = |(index, (path, priority, progress)): (i32, (&str, u8, f64))| FileView {
-            path: path.into(),
+            path: mr_config::Utf8Path::new(path).into(),
             size: 1 << 20,
             priority,
             progress,
-            disk_path: format!("{path}.!qB").into(),
+            disk_path: mr_config::Utf8PathBuf::from(format!("{path}.!qB")).into(),
             engine_index: index,
         };
         let mut session = view(vec![torrent(1, |torrent| {
@@ -1774,11 +1831,11 @@ fn a_file_can_be_previewed() -> Outcome {
     let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let file = |path: &str, size| FileView {
-        path: path.into(),
+        path: mr_config::Utf8Path::new(path).into(),
         size,
         priority: 1,
         progress: 0.5,
-        disk_path: format!("{path}.!qB").into(),
+        disk_path: mr_config::Utf8PathBuf::from(format!("{path}.!qB")).into(),
         engine_index: 0,
     };
     let metadata = Metadata {

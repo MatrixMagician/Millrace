@@ -286,7 +286,7 @@ fn finished_file(torrent: &TorrentView, name: &str) -> Result<Utf8PathBuf> {
         }
         None => {
             let path = clean_path(name);
-            torrent.files.iter().find(|file| file.path == path).ok_or_else(|| invalid("path"))?
+            torrent.files.iter().find(|file| *file.path == *path).ok_or_else(|| invalid("path"))?
         }
     };
     if file.progress < 1.0 {

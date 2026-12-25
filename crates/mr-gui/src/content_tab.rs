@@ -106,7 +106,7 @@ impl ContentTab {
         };
         let files = torrent.files.iter();
         let mut contents =
-            Contents::new(files.map(|file| (file.path.clone(), file.size, Priority::from_number(file.priority))));
+            Contents::new(files.map(|file| (file.path.to_path_buf(), file.size, Priority::from_number(file.priority))));
         let availability = self.availability.borrow();
         contents.set_progress(
             torrent.files.iter().map(|file| (file.progress, torrent.file_availability(file, &availability))),
@@ -165,8 +165,8 @@ impl ContentTab {
 /// Where a file or folder is now. `None` while the torrent has no place.
 fn disk_path(torrent: &TorrentView, node: &Node) -> Option<Utf8PathBuf> {
     let path = match node.file {
-        Some(file) => &torrent.files.get(file)?.disk_path,
-        None => &node.path,
+        Some(file) => &*torrent.files.get(file)?.disk_path,
+        None => node.path.as_path(),
     };
     (!torrent.location.as_str().is_empty()).then(|| torrent.location.join(path))
 }

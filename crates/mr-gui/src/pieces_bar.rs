@@ -296,11 +296,11 @@ mod tests {
         let entry = |path: &str, offset, size| FileEntry { path: path.to_owned(), size, offset, is_pad: false };
         let files = vec![entry("a", 0, 150), entry("empty", 150, 0), entry("b", 150, 100)];
         let view = |(index, entry): (i32, &FileEntry)| FileView {
-            path: entry.path.as_str().into(),
+            path: mr_config::Utf8Path::new(&entry.path).into(),
             size: entry.size,
             priority: 1,
             progress: 0.0,
-            disk_path: entry.path.as_str().into(),
+            disk_path: mr_config::Utf8Path::new(&entry.path).into(),
             engine_index: index,
         };
         let views: Vec<_> = (0..).zip(&files).map(view).collect();

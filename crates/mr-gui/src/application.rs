@@ -564,7 +564,7 @@ mod tests {
                 && flags.contains(TorrentFlags::SEQUENTIAL_DOWNLOAD)
                 && torrent.has_first_last_piece_priority
                 && torrent.trackers.len() == 1
-                && torrent.files[0].path == "t/c.txt"
+                && torrent.files[0].path.as_str() == "t/c.txt"
                 && torrent.save_path == root.join("second")
         })
         .await;

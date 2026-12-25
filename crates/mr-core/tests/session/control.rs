@@ -96,6 +96,61 @@ async fn names_of_incomplete_files_follow_the_settings() -> Result<()> {
     running.stop().await
 }
 
+/// A file without the extension takes the place of the incomplete one before a check, unless nobody wants it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_finds_files_without_the_extension() -> Result<()> {
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let options = AddOptions { file_priorities: vec![1, 1, 0, 1, 1], ..AddOptions::default() };
+    let id = running.add_stopped(&rig, "v1-multi", options).await?;
+    let folder = rig.path("test/downloads/multi");
+    let (complete, incomplete) = (folder.join("a.bin"), folder.join("a.bin.!qB"));
+    let adopted = |_: &mr_core::CoreHandle| (incomplete.exists() && !complete.exists()).then_some(());
+    fs::create_dir_all(&folder)?;
+
+    // The names change while the torrent is there.
+    running.set(&[("AddExtensionToIncompleteFiles", "true")]).await?;
+    running.until(id, "extension", |torrent| torrent.files[2].disk_path.as_str() == "multi/one.!qB").await?;
+    fs::write(&complete, "other data")?;
+    fs::write(folder.join("one"), "x")?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.wait("adopted file", adopted).await?;
+    assert!(folder.join("one").exists() && !folder.join("one.!qB").exists());
+    running.until(id, "end of the check", |torrent| torrent.is_stopped).await?;
+    running.stop().await?;
+
+    // The names come with the torrent.
+    fs::rename(&incomplete, &complete)?;
+    let running = rig.start().await?;
+    running.wait("adopted file after a restart", adopted).await?;
+
+    // A file that lost the extension keeps its name.
+    running.set(&[("AddExtensionToIncompleteFiles", "false")]).await?;
+    running.until(id, "no extension", |torrent| torrent.files[0].disk_path.as_str() == "multi/a.bin").await?;
+    fs::copy(rig.path("source/multi/a.bin"), &complete)?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.until(id, "found data", |torrent| torrent.files[0].progress > 0.0).await?;
+    assert!(complete.exists() && !incomplete.exists());
+    running.stop().await
+}
+
+/// The engine pauses a torrent that leaves the check it waits for.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_asked_for_during_the_check_at_the_start_ends() -> Result<()> {
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let id = running.add_stopped(&rig, "v1-multi", AddOptions::default()).await?;
+    fs::create_dir_all(rig.path("test/downloads/multi"))?;
+    fs::copy(rig.path("source/multi/a.bin"), rig.path("test/downloads/multi/a.bin"))?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.stop().await?;
+
+    let running = rig.start().await?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.until(id, "end of the check", |torrent| torrent.is_stopped && torrent.progress > 0.0).await?;
+    running.stop().await
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn limits_and_switches_show_at_once() -> Result<()> {
     let rig = Rig::new("Session\\AlternativeGlobalUPSpeedLimit=7\n")?;

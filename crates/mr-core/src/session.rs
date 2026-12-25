@@ -20,7 +20,7 @@ use crate::categories::Categories;
 use crate::content::{self, FileSearch, FoundFiles};
 use crate::resume::{ResumeError, ResumeStore};
 use crate::settings::SessionSettings;
-use crate::torrent::{IGNORED, Maintenance, NORMAL, Rename, Torrent, Trigger};
+use crate::torrent::{IGNORED, Maintenance, NORMAL, Rename, Torrent, Trigger, shared_path};
 use crate::tracker::endpoint_name;
 use crate::view::{Event, Inherited, SessionView, TorrentView, TrackerAnswer};
 use crate::{
@@ -200,7 +200,8 @@ pub struct Session {
     backups: Backups,
     log: Arc<Log>,
 
-    torrents: BTreeMap<Slot, Torrent>,
+    /// Boxed, as the nodes of the map are about half empty and a torrent is large.
+    torrents: BTreeMap<Slot, Box<Torrent>>,
     by_key: HashMap<TorrentKey, Slot>,
     /// Includes the v1 ID of hybrid torrents.
     by_id: HashMap<TorrentId, Slot>,
@@ -339,7 +340,7 @@ impl Session {
     /// Every change goes through here, so that the next view shows it.
     fn torrent_mut(&mut self, slot: Slot) -> Option<&mut Torrent> {
         self.dirty.insert(slot);
-        self.torrents.get_mut(&slot)
+        self.torrents.get_mut(&slot).map(Box::as_mut)
     }
 
     fn slot(&self, id: TorrentId) -> Option<Slot> {
@@ -1030,7 +1031,7 @@ impl Session {
             self.log.add(LogKind::Warning, text);
         }
         self.by_key.insert(key, slot);
-        self.torrents.insert(slot, torrent);
+        self.torrents.insert(slot, Box::new(torrent));
         self.index(slot);
         self.dirty.insert(slot);
         self.apply_piece_priorities(slot);
@@ -1064,7 +1065,7 @@ impl Session {
                 self.log.add(LogKind::Warning, format!("Failed to load torrent. Reason: \"{message}\""));
             }
             PendingAdd::Reload(slot) => {
-                let id = self.torrents.get(&slot).map(Torrent::id);
+                let id = self.torrents.get(&slot).map(|torrent| torrent.id());
                 let id = id.map(|id| id.to_string()).unwrap_or_default();
                 self.log.add(LogKind::Critical, format!("Failed to reload torrent. Torrent: {id}. Reason: {message}"));
             }
@@ -1138,7 +1139,7 @@ impl Session {
         if let Some(position) = position {
             self.report(added.handle.queue_position_set(position));
         }
-        for command in self.torrents.get_mut(&slot).map(Torrent::take_waiting).unwrap_or_default() {
+        for command in self.torrents.get_mut(&slot).map(|torrent| torrent.take_waiting()).unwrap_or_default() {
             self.report(command(&*added.handle));
         }
         // The user may have started or stopped the torrent while it had no handle.
@@ -1647,7 +1648,7 @@ impl Session {
         let targets =
             torrent.files().iter().map(|file| (file, file.disk_path(&file.path, append_extension, unwanted_folder)));
         let renames: Vec<_> = targets
-            .filter(|(file, target)| file.actual != *target)
+            .filter(|(file, target)| *file.actual != **target)
             .map(|(file, target)| (file.engine_index, target))
             .collect();
         for (index, target) in renames {
@@ -1665,12 +1666,12 @@ impl Session {
         let mut renamed_from = None;
         if let (Some(index), Some(actual)) = (index, actual) {
             let file = &mut torrent.files_mut()[index];
-            let old_actual = std::mem::replace(&mut file.actual, actual);
-            let new_path = content::user_path(&file.actual);
-            if new_path != file.path {
-                let old_path = std::mem::replace(&mut file.path, new_path);
+            let old_actual = std::mem::replace(&mut file.actual, actual.into());
+            let new_path = shared_path(content::user_path(&file.actual), &file.actual);
+            let old_path = std::mem::replace(&mut file.path, new_path);
+            if old_path != file.path {
                 remove_empty_folders(&location, &old_path, &file.path);
-                renamed_from = Some(old_path);
+                renamed_from = Some(old_path.to_path_buf());
             } else if content::is_in_unwanted_folder(&old_actual)
                 && !content::is_in_unwanted_folder(&file.actual)
                 && let Some(folder) = old_actual.parent()
@@ -1792,7 +1793,7 @@ impl Session {
 
     fn start_move(&self) {
         let Some(job) = self.moves.front() else { return };
-        let name = self.torrents.get(&job.slot).map(Torrent::display_name).unwrap_or_default();
+        let name = self.torrents.get(&job.slot).map(|torrent| torrent.display_name()).unwrap_or_default();
         self.log
             .add(LogKind::Normal, format!("Start moving torrent. Torrent: \"{name}\". Destination: \"{}\"", job.path));
         let mode =
@@ -1975,8 +1976,11 @@ impl Session {
         self.tracker_updates.remove(&slot);
         self.views.remove(&id);
         self.view_changed = true;
-        let files =
-            if delete_content { torrent.files().iter().map(|file| file.actual.clone()).collect() } else { Vec::new() };
+        let files = if delete_content {
+            torrent.files().iter().map(|file| file.actual.to_path_buf()).collect()
+        } else {
+            Vec::new()
+        };
         self.removing.insert(id, Removing { name: name.clone(), location: torrent.location().to_owned(), files });
 
         // A running move has to end first. Waiting ones are dropped.
