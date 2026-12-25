@@ -120,12 +120,15 @@ const ICONS: [&str; 90] = [
 ];
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
 
+/// Shows a value, or that there is none.
+type Show<T> = Box<dyn Fn(Option<&T>)>;
+
 /// A color or an icon that a double click or the menu changes.
 struct Swatch<T> {
     widget: Frame,
     default: Option<T>,
     current: RefCell<Option<T>>,
-    show: Box<dyn Fn(Option<&T>)>,
+    show: Show<T>,
 }
 
 impl<T: Clone + 'static> Swatch<T> {
