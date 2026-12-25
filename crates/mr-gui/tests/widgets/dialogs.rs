@@ -231,6 +231,12 @@ pub fn every_torrent_option_reaches_the_torrents() -> Outcome {
 
     // The sliders move the numbers.
     let asking = open()?;
+    // On a small screen the options scroll, and the buttons below them stay.
+    let area = found::<gtk4::ScrolledWindow>(&asking).into_iter().next().ok_or("nothing scrolls")?;
+    asking.set_default_size(500, 200);
+    let scrolls = || (area.vadjustment().upper() > area.vadjustment().page_size()).then_some(());
+    wait_for("the scroll bar", scrolls)?;
+    assert!(!button(&asking, "OK")?.is_ancestor(&area));
     let (sliders, numbers) = (found::<gtk4::Scale>(&asking), found::<SpinButton>(&asking));
     sliders[0].set_value(300.0);
     sliders[1].set_value(400.0);

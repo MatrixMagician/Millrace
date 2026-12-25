@@ -207,7 +207,10 @@ pub fn a_theme_colors_the_window() -> Outcome {
         let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
         let main = MainWindow::new(Arc::clone(&settings), session, |_| ());
         main.window.present();
-        main.update(&view(vec![torrent(1, |_| ()), torrent(2, |torrent| torrent.state = TorrentState::Error)]));
+        main.update(&view(vec![
+            torrent(1, |torrent| torrent.progress = 0.5),
+            torrent(2, |torrent| torrent.state = TorrentState::Error),
+        ]));
         main
     };
     let color = |main: &MainWindow, text: &str| {
@@ -236,13 +239,30 @@ pub fn a_theme_colors_the_window() -> Outcome {
     // Changes of the user are for one background each, and the other colors stay.
     let own = folder.path().join("themes/default");
     std::fs::create_dir_all(&own)?;
-    let changes = r##"{"colors.light": {"TransferList.Downloading": "#010203", "Log.BannedPeer": "#040506"},
+    let changes = r##"{"colors.light": {"TransferList.Downloading": "#010203", "Log.BannedPeer": "#040506",
+        "ProgressBar": "#a0b0c0", "PiecesBar.Piece": "#111213", "PiecesBar.MissingPiece": "#d0e0f0"},
         "colors.dark": {"TransferList.Error": "#070809"}}"##;
     std::fs::write(own.join("config.json"), changes)?;
     assert_eq!(apply_theme(&settings), Vec::<String>::new());
     let main = open();
     wait_for_color(&main, "torrent 1", [1, 2, 3])?;
     wait_for_color(&main, "torrent 2", RED)?;
+    let has_pixel = |widget: &Widget, wanted: [u8; 3]| {
+        let is_wanted = |pixel: &[u8]| [pixel[2], pixel[1], pixel[0]] == wanted;
+        pixels(widget).is_ok_and(|data| data.chunks_exact(4).any(is_wanted)).then_some(())
+    };
+    let is_half = |bar: &ProgressBar| bar.is_mapped() && bar.fraction() == 0.5;
+    let bar = find::<ProgressBar>(main.window.upcast_ref(), &is_half).ok_or("no bar")?;
+    wait_for("the color of the bar", || has_pixel(bar.upcast_ref(), [0xa0, 0xb0, 0xc0]))?;
+    main.list().table.model().ok_or("no model")?.select_all();
+    main.window.activate_action("win.tab-0", None)?;
+    pause()?;
+    let is_pieces = |area: &DrawingArea| area.is_mapped() && area.has_css_class("pieces");
+    let pieces = find::<DrawingArea>(main.window.upcast_ref(), &is_pieces).ok_or("no pieces")?;
+    let piece = pieces.color();
+    assert_eq!([piece.red(), piece.green(), piece.blue()].map(|part| (part * 255.0).round()), [17.0, 18.0, 19.0]);
+    wait_for("the color of missing pieces", || has_pixel(pieces.upcast_ref(), [0xd0, 0xe0, 0xf0]))?;
+    main.window.activate_action("win.tab-0", None)?;
     main.window.destroy();
 
     // A light text makes the background of this theme a dark one.

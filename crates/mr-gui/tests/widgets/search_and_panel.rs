@@ -380,6 +380,32 @@ pub fn search_tabs_have_a_menu() -> Outcome {
         context_menu(&title, &title)
     };
     let run = |pattern: &str, entry: &str| choose_entry(&menu(pattern)?, &rig.tab(pattern)?, entry);
+    let click_in_the_middle = |pattern: &str| -> Outcome {
+        let controllers = rig.tab(pattern)?.observe_controllers();
+        let mut clicks =
+            controllers.iter::<glib::Object>().flatten().filter_map(|found| found.downcast::<GestureClick>().ok());
+        let click = clicks.find(|click| click.button() == gdk::BUTTON_MIDDLE).ok_or("no middle click")?;
+        click.emit_by_name::<()>("pressed", &[&1_i32, &1.0_f64, &1.0_f64]);
+        Ok(())
+    };
+
+    rig.search("none")?;
+    wait_for("the tab", || rig.tab("none").ok())?;
+    rig.settings.set("Search/CloseSearchTabWithMiddleClick", &false);
+    click_in_the_middle("none")?;
+    assert!(rig.tab("none").is_ok());
+    rig.settings.set("Search/CloseSearchTabWithMiddleClick", &true);
+    click_in_the_middle("none")?;
+    assert!(rig.tab("none").is_err() && rig.tab("film").is_ok());
+
+    // The same keys go from one field to the other.
+    let (pattern, filter) = (rig.pattern()?, rig.field(|entry: &Entry| entry.placeholder_text().is_some())?);
+    filter.grab_focus();
+    for is_in_pattern in [true, false, true] {
+        rig.main.window.activate_action("win.find", None)?;
+        let focus = [&pattern, &filter].map(|entry| entry.focus_child().is_some());
+        assert_eq!(focus, [is_in_pattern, !is_in_pattern]);
+    }
 
     rig.search("slow")?;
     rig.wait("Results (showing 0 out of 1):")?;
@@ -791,6 +817,19 @@ pub fn the_files_have_a_menu() -> Outcome {
     press(&main.window, "Select All")?;
     assert_eq!(priorities(), [1; 4]);
     columns_can_be_fitted(&table)?;
+
+    // The selected files can be dragged to other programs, once the user turned that on.
+    let controllers = table.observe_controllers();
+    let mut drags =
+        controllers.iter::<glib::Object>().flatten().filter_map(|found| found.downcast::<gtk4::DragSource>().ok());
+    let drag = drags.next().ok_or("nothing to drag")?;
+    let dragged = || drag.emit_by_name::<Option<gdk::ContentProvider>>("prepare", &[&1.0_f64, &1.0_f64]);
+    model.select_item(2, true);
+    assert!(dragged().is_none());
+    settings.set("Preferences/General/TorrentContentDragEnabled", &true);
+    let files_in_hand = dragged().ok_or("no files")?.value(gdk::FileList::static_type())?.get::<gdk::FileList>()?;
+    let paths: Vec<_> = files_in_hand.files().iter().filter_map(|file| file.path()).collect();
+    assert_eq!(paths, [Path::new("/downloads/t/a.part")]);
     // A torrent without a place has nothing to open.
     main.update(&with_files("", &files));
     model.unselect_all();

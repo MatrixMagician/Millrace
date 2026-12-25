@@ -955,6 +955,11 @@ fn the_menus_do_what_they_say() -> Outcome {
     common.set_text("t/new/a");
     click(&managing, "Apply")?;
     assert_eq!(asked(), [edit(Edit::Files(vec![("t/sub/a".into(), "t/new/a".into())]))]);
+    let table = find::<ColumnView>(managing.upcast_ref(), &|_| true).ok_or("no table")?;
+    let column = table.columns().item(1).and_downcast::<ColumnViewColumn>().ok_or("no column")?;
+    column.set_fixed_width(40);
+    choose_entry(&column.header_menu().ok_or("no menu")?, &table, "Resize columns")?;
+    assert_eq!(column.fixed_width(), -1);
     managing.close();
 
     for (name, is_button) in [("menu", false), ("button", true)] {
@@ -1881,6 +1886,23 @@ fn press(window: &impl IsA<Widget>, action: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Does what the keys do in the window. The display of the tests has no keyboard.
+fn press_keys(window: &Window, keys: &str) -> Outcome {
+    let wanted = gtk4::ShortcutTrigger::parse_string(keys).ok_or("no such keys")?;
+    let controllers = window.observe_controllers();
+    let controllers = controllers.iter::<glib::Object>().flatten();
+    let shortcuts = controllers.filter_map(|found| found.downcast::<gtk4::ShortcutController>().ok());
+    let shortcuts: Vec<_> = shortcuts
+        .flat_map(|controller| controller.iter::<glib::Object>().flatten().collect::<Vec<_>>())
+        .filter_map(|found| found.downcast::<gtk4::Shortcut>().ok())
+        .collect();
+    let has_keys = |shortcut: &&gtk4::Shortcut| shortcut.trigger().is_some_and(|trigger| trigger == wanted);
+    let action = shortcuts.iter().find(has_keys).and_then(|shortcut| shortcut.action());
+    let action = action.ok_or_else(|| format!("nothing listens to {keys}"))?;
+    assert!(action.activate(gtk4::ShortcutActionFlags::empty(), window, None), "{keys}");
+    Ok(())
+}
+
 fn dialogs_ask_before_they_act() -> Outcome {
     const REMOVAL: &str = "Remove torrent(s)";
     const LINKS: &str = "Download from URLs";
@@ -1932,6 +1954,18 @@ fn dialogs_ask_before_they_act() -> Outcome {
     click(&links, "Download")?;
     assert!(dialog(LINKS).is_none());
     assert_eq!(commands.take(), [Asked::Add(vec!["magnet:?a".to_owned(), "http://b/".to_owned()])]);
+
+    // With a link from the clipboard, the enter key is enough.
+    main.window.clipboard().set_text("http://b/c.torrent");
+    run("open-links")?;
+    let links = dialog(LINKS).ok_or("no dialog for links")?;
+    let has_focus = || {
+        let focus = gtk4::prelude::GtkWindowExt::focus(&links).and_downcast::<Button>()?;
+        (focus.label().as_deref() == Some("Download")).then_some(())
+    };
+    wait_for("the focus on the button", has_focus)?;
+    click(&links, "Download")?;
+    assert_eq!(commands.take(), [Asked::Add(vec!["http://b/c.torrent".to_owned()])]);
     main.window.destroy();
     Ok(())
 }
@@ -3053,6 +3087,19 @@ fn the_options_reach_the_settings() -> Outcome {
     assert_eq!(pages.selected_row().map(|row| row.index()), Some(2));
     close(&window, "Cancel")?;
 
+    // So does the notice that stands in for the speed graphs.
+    settings.set("SpeedWidget/Enabled", &false);
+    main.window.activate_action("win.tab-5", None)?;
+    pause()?;
+    let is_notice = |label: &Label| label.is_mapped() && label.text().contains("Speed graphs are disabled");
+    let notice = find::<Label>(main.window.upcast_ref(), &is_notice).ok_or("no notice")?;
+    assert!(notice.emit_by_name::<bool>("activate-link", &[&"options"]));
+    let window = wait_for("the options", || dialog("Preferences"))?;
+    let pages = find::<ListBox>(window.upcast_ref(), &|_| true).ok_or("no list of pages")?;
+    assert_eq!(pages.selected_row().map(|row| row.index()), Some(8));
+    close(&window, "Cancel")?;
+    settings.set("SpeedWidget/Enabled", &true);
+
     // The session has to end before an error can be shown, because dropping it while it runs blocks.
     main.offer_rss(RssEngine {
         rss: rss.clone(),
@@ -3174,6 +3221,14 @@ fn option_buttons_work(
     wait_for("the timeout, the style and the scheme", is_saved)?;
 
     let window = open("options")?;
+    let hint = |entry: Entry| entry.tooltip_text().unwrap_or_default().to_string();
+    assert_eq!(hint(hinted(&window, "Millrace_notification@example.com")?), "Provide the sending email address.");
+    assert!(hint(hinted(&window, "smtp.example.com:465")?).contains("on port 465"));
+    let is_group = |frame: &gtk4::Frame| frame.label().as_deref() == Some("Status Bar");
+    let group = find::<gtk4::Frame>(window.upcast_ref(), &is_group).ok_or("no group for the status bar")?;
+    let mut checks = Vec::new();
+    all::<CheckButton>(group.upcast_ref(), &mut checks);
+    assert_eq!(checks.iter().map(check_text).collect::<Vec<_>>(), ["Show free disk space", "Show external IP"]);
     let port =
         field(&window, "Port used for incoming connections:")?.downcast::<SpinButton>().map_err(|_| "no number")?;
     port.set_value(0.0);
@@ -3450,6 +3505,25 @@ fn the_rows_follow_the_options() -> Outcome {
     settings.set("Preferences/General/HideZeroComboValues", &0);
     list.configure();
     assert_eq!(empty_speeds(), 0);
+
+    // The bars follow the colors of the texts only if the user wants that.
+    let bar_has = |wanted: [u8; 3]| {
+        let mut bars = Vec::new();
+        all::<ProgressBar>(list.table.upcast_ref(), &mut bars);
+        let mut shown = bars.iter().filter(|bar| bar.is_mapped()).filter_map(|bar| pixels(bar).ok());
+        shown.any(|data| data.chunks_exact(4).any(|pixel| [pixel[2], pixel[1], pixel[0]] == wanted))
+    };
+    const ERROR: [u8; 3] = [0xcf, 0x22, 0x2e];
+    assert!(!bar_has(ERROR));
+    settings.set("GUI/TransferList/ProgressBarFollowsTextColor", &true);
+    list.configure();
+    wait_for("a bar in the color of its state", || bar_has(ERROR).then_some(()))?;
+    // There is a gap between the bars of two rows.
+    let is_bar = |bar: &ProgressBar| bar.is_mapped();
+    let bar = find::<ProgressBar>(list.table.upcast_ref(), &is_bar).ok_or("no bar")?;
+    let trough = bar.last_child().ok_or("no trough")?;
+    let row = bar.parent().and_then(|cell| cell.parent()).ok_or("no row")?;
+    assert!(trough.height() < row.height(), "{} of {}", trough.height(), row.height());
 
     settings.set("GUI/TransferList/UseTorrentStatesColors", &false);
     settings.set("Preferences/General/AlternatingRowColors", &false);
@@ -3758,9 +3832,17 @@ fn statistics_and_speed_limits_open() -> Outcome {
     assert!(has("3.0 MiB") && has("1.50"));
     view.status.peers = 4;
     view.status.disk_read_queue = 1;
+    view.status.queued_tracker_announces = 17;
+    view.status.request_latency = 19;
     main.update(&view);
-    assert!(has("25.00%"));
-    window.close();
+    assert!(has("25.00%") && has("17") && has("19 μs"));
+    // On a small screen the figures scroll, and the button below them stays.
+    window.set_default_size(360, 200);
+    let area = find::<gtk4::ScrolledWindow>(window.upcast_ref(), &|_| true).ok_or("nothing scrolls")?;
+    let scrolls = || (area.vadjustment().upper() > area.vadjustment().page_size()).then_some(());
+    wait_for("the scroll bar", scrolls)?;
+    assert!(window.height() <= 200, "{}", window.height());
+    click(&window, "Close")?;
     run("statistics")?;
     wait_for("new statistics", || dialog("Statistics"))?.close();
 
@@ -3821,6 +3903,18 @@ fn the_manager_looks_after_its_dialogs() -> Outcome {
         pause()?;
         assert_eq!(placed.is_active(), comes_to_front);
         click(&placed, "Cancel")?;
+    }
+
+    // A dialog belongs to the main window only if the user wants that.
+    let main = Window::new();
+    main.present();
+    manager.set_parent(&main);
+    for (is_attached, digit) in [(false, "4"), (true, "5")] {
+        settings.set("AddNewTorrentDialog/Attached", &is_attached);
+        add(&format!("magnet:?xt=urn:btih:{}&dn=attached", digit.repeat(40)), None);
+        let attached = wait_for("the dialog", || dialog("attached"))?;
+        assert_eq!(attached.transient_for().as_ref() == Some(&main), is_attached);
+        click(&attached, "Cancel")?;
     }
 
     // Only one dialog opens for a torrent, and to close it ends the search for its metadata.
@@ -4077,6 +4171,10 @@ fn every_field_of_the_add_dialog_counts() -> Outcome {
     assert_eq!((save.text().as_str(), save.is_sensitive()), ("/films", false));
     let menu = filter.extra_menu().ok_or("no formats")?;
     filter.set_text("a?txt");
+    save.grab_focus();
+    press_keys(&dialog.window, "<Control>f")?;
+    assert!(filter.focus_child().is_some());
+    assert_eq!(filter.selection_bounds(), Some((0, 5)));
     for (format, shows_a, shows_sub) in
         [("Plain text", false, false), ("Wildcards", true, false), ("Regular expression", true, true)]
     {

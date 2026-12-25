@@ -385,6 +385,17 @@ mod tests {
     }
 
     #[test]
+    fn a_magnet_link_can_select_files() {
+        let hash = "0123456789abcdef0123456789abcdef01234567";
+        let priorities = |rest: &str| {
+            let params = super::parse_magnet(&format!("magnet:?xt=urn:btih:{hash}{rest}")).unwrap();
+            params.fields().file_priorities
+        };
+        assert_eq!(priorities("&so=0,2-3"), [4, 0, 4, 4]);
+        assert!(priorities("").is_empty());
+    }
+
+    #[test]
     fn trackers() {
         for url in ["http://a/announce", "HTTPS://a:1", "udp://user@[::1]:80/x"] {
             assert!(is_supported_tracker(url), "{url}");
