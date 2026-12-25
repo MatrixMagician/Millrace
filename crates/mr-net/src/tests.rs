@@ -63,6 +63,14 @@ impl Server {
     }
 }
 
+/// Gives up after a while, so that the test can say what is missing.
+pub(crate) async fn wait_until(is_done: impl Fn() -> bool) {
+    let start = Instant::now();
+    while !is_done() && start.elapsed() < Duration::from_secs(20) {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
 async fn read_head(stream: &mut (impl AsyncReadExt + Unpin)) -> Option<String> {
     let mut data = Vec::new();
     let mut buffer = [0; 1024];

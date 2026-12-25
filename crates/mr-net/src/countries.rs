@@ -196,7 +196,7 @@ mod tests {
 
     use super::{Countries, is_expired, utc_now};
     use crate::country_database::tests::{COUNTRIES, with};
-    use crate::tests::{Answer, Profile, Server, ok, path, reply};
+    use crate::tests::{Answer, Profile, Server, ok, path, reply, wait_until};
     use crate::{Reporter, Severity};
 
     const EPOCH: &[u8] = &1_764_590_400_u32.to_be_bytes();
@@ -242,12 +242,17 @@ mod tests {
             fs::write(&self.file, data).unwrap();
         }
 
-        /// The messages, up to the first full stop, and how many requests the server got.
-        async fn switch(&self, on: bool) -> (Vec<String>, usize) {
+        /// The messages and how many requests the server got. Waits until there are as many as expected, and then a
+        /// little for more.
+        async fn switch(&self, on: bool, messages: usize, requests: usize) -> (Vec<String>, usize) {
             let known = self.server.requests().len();
             self.log.lock().unwrap().clear();
             self.profile.set("Preferences/Connection/ResolvePeerCountries", if on { "true" } else { "false" });
             self.countries.configure().await;
+            wait_until(|| {
+                self.server.requests().len() >= known + requests && self.log.lock().unwrap().len() >= messages
+            })
+            .await;
             tokio::time::sleep(Duration::from_millis(300)).await;
             let log = self.log.lock().unwrap().iter().map(|(_, text)| text.clone()).collect();
             (log, self.server.requests().len() - known)
@@ -261,8 +266,8 @@ mod tests {
     #[tokio::test]
     async fn a_missing_database_is_downloaded_and_kept() {
         let rig = Rig::new(|| ok(&gzip(COUNTRIES))).await;
-        assert_eq!(rig.switch(false).await, (vec![], 0));
-        let (log, requests) = rig.switch(true).await;
+        assert_eq!(rig.switch(false, 0, 0).await, (vec![], 0));
+        let (log, requests) = rig.switch(true, 3, 1).await;
         let missing = format!(
             "Couldn't load IP geolocation database. Reason: File open error. File: \"{}\". Error: \"No such file or directory\"",
             rig.file
@@ -275,7 +280,7 @@ mod tests {
         assert_eq!(path(&rig.server.requests()[0]), format!("/free/dbip-country-lite-{month}.mmdb.gz"));
         assert_eq!((rig.lookup().as_str(), fs::read(&rig.file).unwrap().as_slice()), ("DE", COUNTRIES));
 
-        assert_eq!(rig.switch(false).await, (vec![], 0));
+        assert_eq!(rig.switch(false, 0, 0).await, (vec![], 0));
         assert_eq!(rig.lookup(), "");
     }
 
@@ -283,9 +288,9 @@ mod tests {
     async fn a_database_of_this_month_is_not_downloaded_again() {
         let rig = Rig::new(|| ok(b"")).await;
         rig.write(&built(0));
-        let (log, requests) = rig.switch(true).await;
+        let (log, requests) = rig.switch(true, 1, 0).await;
         assert_eq!((log.len(), requests, rig.lookup().as_str()), (1, 0, "DE"), "{log:?}");
-        assert_eq!(rig.switch(true).await, (vec![], 0));
+        assert_eq!(rig.switch(true, 0, 0).await, (vec![], 0));
     }
 
     #[tokio::test]
@@ -304,9 +309,10 @@ mod tests {
             let rig = Rig::new(move || answer.as_ref().map_or_else(|| reply("404 X", &[], b""), |body| ok(body))).await;
             let old = built(400);
             rig.write(&old);
-            let (log, requests) = rig.switch(true).await;
+            let expected = if asks { expected } else { vec![] };
+            let (log, requests) = rig.switch(true, 1 + expected.len(), usize::from(asks)).await;
             assert_eq!(requests, usize::from(asks));
-            assert_eq!(log[1..], *if asks { expected } else { vec![] });
+            assert_eq!(log[1..], *expected);
             assert_eq!((rig.lookup().as_str(), fs::read(&rig.file).unwrap()), ("DE", old));
         }
     }
