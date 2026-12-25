@@ -454,6 +454,7 @@ mod tests {
     use std::sync::Arc;
 
     use mr_core::{MAX_ETA, TorrentState, TorrentView};
+    use mr_engine::{InfoHashes, Metadata};
 
     use super::Column;
     use crate::testing::torrent;
@@ -501,6 +502,74 @@ mod tests {
         for (column, change, expected) in rows {
             assert_eq!(text(*column, change), *expected, "{column:?}");
         }
+    }
+
+    /// Every value is another, so that no column can show that of its neighbour.
+    #[test]
+    fn a_torrent_with_every_value() {
+        use Column as C;
+        let mut torrent = torrent();
+        torrent.metadata = Some(Arc::new(Metadata {
+            name: "t".to_owned(),
+            info_hashes: InfoHashes::default(),
+            total_size: 9 << 10,
+            piece_length: 1 << 14,
+            num_pieces: 1,
+            is_private: true,
+            files: Vec::new(),
+        }));
+        torrent.category = "films/old".to_owned();
+        torrent.tags.extend(["b", "a"].into_iter().filter_map(mr_core::Tag::new));
+        torrent.save_path = "/saved".into();
+        torrent.download_path = "/incomplete".into();
+        (torrent.hashes.has_v2, torrent.hashes.v2) = (true, [0xab; 32]);
+        // Days apart, so that they differ in every time zone.
+        let day = |number: i64| 1_600_000_000 + number * 86_400;
+        torrent.creation_date = day(1);
+        let status = &mut torrent.status;
+        (status.added_time, status.completed_time, status.last_seen_complete_time) = (day(2), day(3), day(4));
+        (status.total_wanted, status.total_wanted_done) = (8 << 10, 3 << 10);
+        (status.all_time_download, status.all_time_upload) = (2 << 10, 4 << 10);
+        (status.total_payload_download, status.total_payload_upload) = (6 << 10, 7 << 10);
+        status.upload_payload_rate = 10 << 10;
+        // Two months of activity with a ratio of 2.
+        status.active_seconds = 2 * 2_629_746;
+        status.next_announce_seconds = 120;
+        status.current_tracker = "http://second/".to_owned();
+        let text = |column: Column| column.text(&torrent).replace('\u{a0}', " ");
+        let expected = [
+            (C::Size, "8.0 KiB"),
+            (C::TotalSize, "9.0 KiB"),
+            (C::Completed, "3.0 KiB"),
+            (C::Remaining, "5.0 KiB"),
+            (C::Downloaded, "2.0 KiB"),
+            (C::Uploaded, "4.0 KiB"),
+            (C::SessionDownloaded, "6.0 KiB"),
+            (C::SessionUploaded, "7.0 KiB"),
+            (C::UpSpeed, "10.0 KiB/s"),
+            (C::Ratio, "2.00"),
+            (C::Popularity, "1.00"),
+            (C::Category, "films/old"),
+            (C::Tags, "a, b"),
+            (C::Tracker, "http://second/"),
+            (C::SavePath, "/saved"),
+            (C::IncompleteSavePath, "/incomplete"),
+            (C::ReannounceIn, "2m"),
+            (C::Private, "Yes"),
+        ];
+        for (column, expected) in expected {
+            assert_eq!(text(column), expected, "{column:?}");
+        }
+        assert_eq!((text(C::InfoHashV1), text(C::InfoHashV2)), ("01".repeat(20), "ab".repeat(32)));
+        let dates = [(C::CreatedOn, 1), (C::AddedOn, 2), (C::CompletedOn, 3), (C::LastSeenComplete, 4)];
+        for (column, number) in dates {
+            assert_eq!(column.text(&torrent), super::short_date(day(number)), "{column:?}");
+        }
+        let texts: std::collections::BTreeSet<_> = dates.iter().map(|(column, _)| column.text(&torrent)).collect();
+        assert_eq!(texts.len(), 4);
+        // The latest transfer counts. The clock starts with the system, which is older than this.
+        torrent.status.last_download = 1;
+        assert!(C::LastActivity.text(&torrent).ends_with(" ago"));
     }
 
     #[test]

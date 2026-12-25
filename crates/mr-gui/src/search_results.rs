@@ -162,9 +162,46 @@ pub fn size_in_bytes(size: f64, unit: u32) -> i64 {
 
 #[cfg(test)]
 mod tests {
+    use std::cmp::Ordering::{Greater, Less};
+    use std::rc::Rc;
+
     use mr_search::SearchResult;
 
-    use super::{ResultFilter, size_in_bytes};
+    use super::{Column, ResultFilter, ResultRow, size_in_bytes};
+    use crate::columns::date;
+    use crate::row_table::Row;
+
+    #[test]
+    fn a_result_looks_as_in_upstream() {
+        let row = |name: &str, number: i64| ResultRow {
+            index: 0,
+            result: Rc::new(SearchResult {
+                file_name: name.to_owned(),
+                file_size: number << 10,
+                seeders: number + 1,
+                leechers: number + 2,
+                engine: format!("Engine {number}"),
+                site_url: format!("http://site{number}/"),
+                published: Some(1_600_000_000 + number * 86_400),
+                ..SearchResult::default()
+            }),
+            is_visited: false,
+        };
+        let (left, right) = (row("film 9", 5), row("film 10", 6));
+        let texts: Vec<_> =
+            ResultRow::COLUMNS.iter().map(|column| left.text(*column, false).replace('\u{a0}', " ")).collect();
+        let published = date(1_600_000_000 + 5 * 86_400).replace('\u{a0}', " ");
+        assert_eq!(texts, ["film 9", "5.0 KiB", "6", "7", "Engine 5", "http://site5/", &published]);
+        for column in ResultRow::COLUMNS {
+            assert_eq!((left.compare(&right, *column), right.compare(&left, *column)), (Less, Greater), "{column:?}");
+        }
+        // A plugin need not know everything.
+        let unknown = ResultRow { result: Rc::new(SearchResult { file_size: -1, ..SearchResult::default() }), ..left };
+        assert_eq!(
+            (unknown.text(Column::Size, false), unknown.text(Column::PublishedOn, false)),
+            ("Unknown".into(), String::new())
+        );
+    }
 
     #[test]
     fn filters() {

@@ -2758,3 +2758,215 @@ by = "`crates/mr-gui/tests/widgets.rs`"
 [[covered]]
 items = "7.9/transferlistwidget#Resize columns"
 by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:PORT"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:CONNECTION"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:FLAGS"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:CLIENT"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:PEERID_CLIENT"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:PROGRESS"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:DOWN_SPEED"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:UP_SPEED"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:TOT_DOWN"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:TOT_UP"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:RELEVANCE"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:DOWNLOADING_PIECE"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:CONTRIBUTION"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_TIER"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_PROTOCOL"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_STATUS"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_PEERS"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_SEEDS"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_LEECHES"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_TIMES_DOWNLOADED"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_MSG"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_NEXT_ANNOUNCE"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_MIN_ANNOUNCE"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SIZE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_TOTAL_SIZE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_UPSPEED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_POPULARITY"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_CATEGORY"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_TAGS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_ADD_DATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SEED_DATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_TRACKER"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_DOWNLOADED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_UPLOADED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_DOWNLOADED_SESSION"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_UPLOADED_SESSION"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SAVE_PATH"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_COMPLETED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SEEN_COMPLETE_DATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_LAST_ACTIVITY"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_DOWNLOAD_PATH"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_INFOHASH_V1"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_INFOHASH_V2"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_REANNOUNCE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_PRIVATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_CREATE_DATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:NAME"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:SIZE"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:SEEDS"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:LEECHES"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:ENGINE_NAME"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:ENGINE_URL"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:PUB_DATE"
+by = "`crates/mr-gui/src/search_results.rs`"
