@@ -22,7 +22,7 @@ pub fn name_least(number: &SpinButton, name: &str) {
         if number.value() > least {
             return Propagation::Proceed;
         }
-        if number.text() != &*shown {
+        if number.text() != *shown {
             number.set_text(&shown);
         }
         Propagation::Stop
