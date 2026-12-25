@@ -343,8 +343,12 @@ mod tests {
             ("Show 01x02", Some("1x2")),
             ("Show 2026.12.01 720p", Some("2026.12.01")),
             ("Show 1-12-2026", Some("1-12-2026")),
-            // The patterns have to match whole words, the first and the last one, too.
+            // Each pattern has to match whole words, at both ends.
             ("Shows01e02", None),
+            ("Show s01e02x", None),
+            ("Show a1x02", None),
+            ("Show 1x02a", None),
+            ("Show1-12-2026", None),
             ("Show 1-12-20267", None),
             ("Show 720p", None),
         ] {
@@ -361,6 +365,7 @@ mod tests {
             rule.matched_episodes.extend(new.clone().unwrap_or_default());
             new
         };
+        assert_eq!(take("Show 720p"), None, "a title without an episode");
         assert_eq!(take("Show S01E01"), Some(vec!["1x1".to_owned()]));
         assert_eq!(take("Show 1x01"), None);
         let both = ["1x1-REPACK-PROPER", "1x1-REPACK", "1x1-PROPER"].map(str::to_owned);

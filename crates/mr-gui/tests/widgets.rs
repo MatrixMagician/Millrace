@@ -183,6 +183,11 @@ fn run_tests() -> Outcome {
         ("search_results_have_a_menu", search_and_panel::search_results_have_a_menu),
         ("searches_ask_the_chosen_plugins", search_and_panel::searches_ask_the_chosen_plugins),
         ("search_tabs_have_a_menu", search_and_panel::search_tabs_have_a_menu),
+        ("search_tabs_can_be_moved_and_closed", search_and_panel::search_tabs_can_be_moved_and_closed),
+        (
+            "a_search_result_cannot_open_a_file_of_the_user",
+            search_and_panel::a_search_result_cannot_open_a_file_of_the_user,
+        ),
         ("search_plugins_come_from_files_and_links", search_and_panel::search_plugins_come_from_files_and_links),
         ("lua_plugins_come_from_files", search_and_panel::lua_plugins_come_from_files),
         ("the_panel_has_menus", search_and_panel::the_panel_has_menus),

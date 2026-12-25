@@ -1,0 +1,98 @@
+.\" Adapted from doc/en/qbittorrent-nox.1.md in qBittorrent.
+.TH MILLRACE\-NOX 1 "December 2026" "Millrace" "User Commands"
+.SH NAME
+millrace\-nox \- a BitTorrent client that is controlled through its Web UI
+.SH SYNOPSIS
+.B millrace\-nox
+[options] [(<filename> | <url>)...]
+.PP
+.B millrace\-nox \-\-help
+.PP
+.B millrace\-nox \-\-version
+.SH DESCRIPTION
+.B Millrace
+is a reimplementation of qBittorrent in Rust that uses the
+.B libtorrent\-rasterbar
+library by Arvid Norberg.
+.B millrace\-nox
+is the program without a graphical interface.
+.PP
+It is meant to be controlled through its Web UI, which is accessible by default at http://localhost:8080.
+The default user name is \(dqadmin\(dq.
+If no password has been set, a temporary password is generated and printed to the console on each start.
+You should set your own password in the preferences.
+.SH OPTIONS
+.TP
+.B \-h | \-\-help
+Display this help message and exit.
+.TP
+.B \-v | \-\-version
+Display program version and exit.
+.TP
+.B \-\-confirm\-legal\-notice
+Confirm the legal notice.
+.TP
+.B \-\-webui\-port=<port>
+Change the WebUI port.
+.TP
+.B \-\-torrenting\-port=<port>
+Change the torrenting port.
+.TP
+.B \-d | \-\-daemon
+Run in daemon\-mode (background).
+.TP
+.B \-\-profile=<dir>
+Store configuration files in <dir>.
+.TP
+.B \-\-configuration=<name>
+Store configuration files in directories millrace_<name>.
+.TP
+.B \-\-relative\-fastresume
+Make file paths in saved torrents relative to the profile directory.
+.TP
+.B \-\-import\-profile=<dir>
+Copy a qBittorrent profile into a new Millrace profile and exit.
+.TP
+.B (<filename> | <url>)...
+Download the torrents passed by the user.
+.SS Options when adding new torrents
+.TP
+.B \-\-save\-path=<path>
+Torrent save path.
+.TP
+.B \-\-add\-stopped=<true|false>
+Add torrents as running or stopped.
+.TP
+.B \-\-seed\-mode
+Seed mode.
+.TP
+.B \-\-category=<name>
+Assign torrents to category.
+If it does not exist, it will be created.
+.TP
+.B \-\-sequential
+Download files in sequential order.
+.TP
+.B \-\-first\-and\-last
+Download first and last pieces first.
+.TP
+.B \-\-skip\-dialog=<true|false>
+Specify whether the \(dqAdd New Torrent\(dq dialog opens when adding a torrent.
+.SH ENVIRONMENT
+Option values may be supplied via environment variables.
+For an option named \(aqparameter\-name\(aq, the environment variable is named \(aqQBT_PARAMETER_NAME\(aq
+(in upper case, \(aq\-\(aq replaced with \(aq_\(aq).
+To pass flag values, set the variable to \(aq1\(aq or \(aqTRUE\(aq.
+For example, to change the WebUI port:
+.PP
+.RS
+.nf
+QBT_WEBUI_PORT=8081 millrace\-nox
+.fi
+.RE
+.PP
+Command line parameters take precedence over environment variables.
+.SH AUTHORS
+Millrace is based on qBittorrent by Christophe Dumez and its contributors.
+.SH SEE ALSO
+.BR millrace (1)

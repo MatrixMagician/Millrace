@@ -246,6 +246,30 @@ mod tests {
     }
 
     #[test]
+    fn the_man_pages_name_every_option() {
+        let pages = [
+            (false, include_str!("../../../dist/man/millrace-nox.1")),
+            (true, include_str!("../../../dist/man/millrace.1")),
+        ];
+        for (is_graphical, page) in pages {
+            let page = page.replace("\\-", "-");
+            let described: Vec<_> = page
+                .split(".TP\n.B ")
+                .skip(1)
+                .filter_map(|entry| entry.lines().next())
+                .filter(|option| option.starts_with('-'))
+                .collect();
+            let help = usage("millrace", is_graphical);
+            let offered: Vec<_> = help
+                .lines()
+                .filter_map(|line| line.strip_prefix("    -"))
+                .map(|line| format!("-{}", line.split("  ").next().unwrap_or(line)))
+                .collect();
+            assert_eq!(described, offered);
+        }
+    }
+
+    #[test]
     fn values_and_flags() {
         let options = parse(
             &[

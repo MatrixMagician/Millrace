@@ -371,6 +371,74 @@ pub fn searches_ask_the_chosen_plugins() -> Outcome {
     Ok(())
 }
 
+/// The action that these keys run in the widget or in one around it. The display of the tests has no keyboard.
+fn action_of_keys(widget: &impl IsA<Widget>, keys: &str) -> Option<String> {
+    // Two triggers are only equal if they are the same object, so their texts are compared.
+    let wanted = gtk4::ShortcutTrigger::parse_string(keys)?.to_str();
+    std::iter::successors(Some(widget.clone().upcast::<Widget>()), |at| at.parent()).find_map(|at| {
+        let controllers: Vec<_> = at.observe_controllers().iter::<glib::Object>().flatten().collect();
+        let controllers = controllers.into_iter().filter_map(|found| found.downcast::<gtk4::ShortcutController>().ok());
+        let mut shortcuts = controllers.flat_map(|controller| {
+            let found: Vec<_> = controller.iter::<glib::Object>().flatten().collect();
+            found.into_iter().filter_map(|found| found.downcast::<gtk4::Shortcut>().ok())
+        });
+        let shortcut =
+            shortcuts.find(|shortcut| shortcut.trigger().is_some_and(|trigger| trigger.to_str() == wanted))?;
+        let action = shortcut.action().and_downcast::<gtk4::NamedAction>()?;
+        Some(action.action_name().to_string())
+    })
+}
+
+pub fn search_tabs_can_be_moved_and_closed() -> Outcome {
+    let rig = Searching::new("film", vec![result("film", 1, 1)])?;
+    rig.wait("Results (showing 1 out of 1):")?;
+    wait_for("the plugin", || rig.choices().ok().filter(|choices| options(&choices[0]).len() == 4))?;
+    rig.search("fail")?;
+    let failed = "An error occurred during search...";
+    wait_for("the failure", || (rig.state("fail")? == failed).then_some(()))?;
+    let icon = rig.tab("fail")?.first_child().and_downcast::<Image>().ok_or("no icon")?;
+    assert_eq!(icon.icon_name().as_deref(), Some(icons::name("error").as_str()));
+    rig.search("show")?;
+    wait_for("the end", || (rig.state("show")? == "Search has finished").then_some(()))?;
+
+    let saved = || -> Vec<String> { rig.store.load(false).tabs.into_iter().map(|tab| tab.pattern).collect() };
+    wait_for("the tabs in their order", || (saved() == ["film", "fail", "show"]).then_some(()))?;
+    let title = rig.tab("show")?;
+    let pages = title.ancestor(Notebook::static_type()).and_downcast::<Notebook>().ok_or("no tabs")?;
+    let page = pages.nth_page(Some(2)).ok_or("no page")?;
+    assert!(pages.tab_is_reorderable(&page));
+    pages.reorder_child(&page, Some(0));
+    wait_for("the new order", || (saved() == ["show", "film", "fail"]).then_some(()))?;
+
+    // The button belongs to the tab, wherever that is now.
+    title.last_child().and_downcast::<Button>().ok_or("no button")?.emit_clicked();
+    assert!(rig.tab("show").is_err() && rig.tab("film").is_ok() && rig.tab("fail").is_ok());
+    wait_for("the rest", || (saved() == ["film", "fail"]).then_some(()))?;
+
+    let keys = action_of_keys(&rig.pattern()?, "<Control>w").ok_or("nothing listens to the keys")?;
+    rig.pattern()?.activate_action(&keys, None)?;
+    wait_for("the last tab", || (saved().len() == 1).then_some(()))?;
+    rig.end();
+    Ok(())
+}
+
+pub fn a_search_result_cannot_open_a_file_of_the_user() -> Outcome {
+    let file = "file:///etc/passwd";
+    let results = vec![SearchResult { description_url: file.to_owned(), ..result("film", 1, 1) }];
+    let rig = Searching::new("film", results)?;
+    rig.wait("Results (showing 1 out of 1):")?;
+    let table = rig.table()?;
+    table.model().ok_or("no model")?.select_all();
+    choose_entry(&context_menu(&table, &label(&table, "film")?)?, &table, "Open description page")?;
+    dismiss(
+        "Blocked opening search result description page URL. The following result URL is pointing to local file and it \
+        may be malicious behaviour:\nfilm",
+    )?;
+    assert_eq!(times_opened(file), 0);
+    rig.end();
+    Ok(())
+}
+
 pub fn search_tabs_have_a_menu() -> Outcome {
     let rig = Searching::new("film", vec![result("film", 1, 1)])?;
     rig.wait("Results (showing 1 out of 1):")?;

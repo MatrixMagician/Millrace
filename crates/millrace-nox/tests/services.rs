@@ -70,13 +70,17 @@ impl Rig {
         fs::read_to_string(self.path("millrace/data/logs/millrace.log")).unwrap_or_default()
     }
 
-    /// How long the program has worked so far, in hundredths of a second.
-    fn work(&self) -> Result<u64> {
+    /// How often the threads of the program have gone to sleep so far.
+    fn sleeps(&self) -> Result<u64> {
         let id = self.program.as_ref().context("the program runs")?.id();
-        let stat = fs::read_to_string(format!("/proc/{id}/stat"))?;
-        // The name before the bracket may have spaces.
-        let fields: Vec<_> = stat.rsplit(')').next().context("a state")?.split_whitespace().collect();
-        Ok(fields[11].parse::<u64>()? + fields[12].parse::<u64>()?)
+        let mut sleeps = 0;
+        for thread in fs::read_dir(format!("/proc/{id}/task"))? {
+            // A thread may end meanwhile.
+            let status = fs::read_to_string(thread?.path().join("status")).unwrap_or_default();
+            let count = status.lines().find_map(|line| line.strip_prefix("voluntary_ctxt_switches:"));
+            sleeps += count.map_or(Ok(0), |count| count.trim().parse::<u64>())?;
+        }
+        Ok(sleeps)
     }
 
     fn wait_for_log(&self, text: &str) -> Result<()> {
@@ -504,10 +508,12 @@ fn without_feeds_there_is_nothing_to_do() -> Result<()> {
     let mut rig = Rig::new()?;
     rig.start("[RSS]\nSession\\EnableProcessing=true")?;
     sleep(Duration::from_millis(500));
-    let before = rig.work()?;
+    let before = rig.sleeps()?;
     sleep(Duration::from_secs(2));
-    let work = rig.work()? - before;
-    ensure!(work < 100, "busy for {work} of 200 hundredths of a second");
+    // A timer that is always due would wake a thread every millisecond.
+    let sleeps = rig.sleeps()? - before;
+    println!("{sleeps} sleeps");
+    ensure!(sleeps < 1000, "the threads woke up {sleeps} times in two seconds");
     Ok(())
 }
 
