@@ -503,7 +503,22 @@ pub fn lua_plugins_come_from_files() -> Outcome {
     let plugins = mr_plugins::Plugins::start(services, profile)?;
     let (main, _) = window(&settings);
     main.offer_plugins(PluginEngine { plugins: plugins.clone(), runtime: runtime.handle().clone() });
+    // The session has to end before an error can be shown, because dropping it while it runs blocks.
+    let outcome = lua_buttons_work(&main, &plugins, &settings, &root);
+    main.window.destroy();
+    runtime.block_on(async {
+        plugins.stop().await;
+        core.shut_down().await;
+    });
+    outcome
+}
 
+fn lua_buttons_work(
+    main: &MainWindow,
+    plugins: &mr_plugins::Plugins,
+    settings: &SettingsStore,
+    root: &Utf8PathBuf,
+) -> Outcome {
     let file = root.join("hello.lua");
     std::fs::write(&file, "NAME = 'Hello'\nVERSION = '1.0'\n")?;
     main.window.activate_action("win.plugins", None)?;
@@ -528,11 +543,6 @@ pub fn lua_plugins_come_from_files() -> Outcome {
     }
     press(&window, "Close")?;
     assert!(dialog("Plugins").is_none());
-    main.window.destroy();
-    runtime.block_on(async {
-        plugins.stop().await;
-        core.shut_down().await;
-    });
     Ok(())
 }
 
