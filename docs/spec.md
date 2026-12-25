@@ -60,7 +60,7 @@ Each row is a place where "same features" does not hold, with the replacement.
 | ID | Upstream behaviour | Millrace |
 |---|---|---|
 | V1 | Windows and macOS code paths: NSIS installer, registry file associations, Mark of the Web, memory working set limit, OS memory priority, Default Apps button, dock badge, status item, program updater (compiled only on those platforms), Homebrew `PATH` handling. | Removed. Web API keys are present or absent exactly as in upstream's Linux build. |
-| V2 | Builds against libtorrent 1.2 expose disk cache size, cache TTL and coalesced reads and writes. | No effect. Web API keys behave as in upstream's libtorrent 2 build. |
+| V2 | Builds against libtorrent 1.2 expose disk cache size, cache TTL, coalesced reads and writes, and the alignment options of the torrent creator. | No effect. Web API keys behave as in upstream's libtorrent 2 build. |
 | V3 | UI themes are `.qbtheme` bundles containing a Qt style sheet, `config.json` colour overrides and icons. A Qt style selector exists. | The theme bundle keeps `config.json` and icon overrides with the same colour IDs and icon names. The style sheet is GTK CSS. `.qbtheme` files do not load. The Qt style selector is removed. |
 | V4 | Client identifies as `-qB5310-` / `qBittorrent/5.3.1`. | `-MR` prefix and `Millrace/<version>`. Private trackers that whitelist clients will not recognise it. |
 | V5 | Power actions fall back from logind to UPower, ConsoleKit and HAL. | logind only. The other paths are dead on current distributions. |

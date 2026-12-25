@@ -3738,3 +3738,147 @@ by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
 [[covered]]
 items = "7.9/trackerlist/trackerlistwidget#Resize columns"
 by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/tw_tabs"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/btnCopyToClipboard"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/autoexpandabledialog"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/autoexpandabledialog/textEdit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/autoexpandabledialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/bannedIPList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/buttonDeleteIP"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/deletionconfirmationdialog/rememberBtn"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/whitelistedIPSubnetList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/buttonDeleteIPSubnet"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/sliderAltUploadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/spinAltUploadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/statsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/addFileButton"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/addFolderButton"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/checkPrivate"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/URLSeedsList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/lineEditSource"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/progressBar"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/sliderUploadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/sliderDownloadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/spinDownloadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkSequential"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkDisablePEX"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkDisableLSD"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxSeedingTimeMode"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/spinBoxSeedingTimeValue"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxInactiveSeedingTimeMode"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/spinBoxInactiveSeedingTimeValue"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxMode"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_DOMAIN"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_PATH"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_VALUE"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[excluded]]
+items = "7.9/torrentcreatordialog/spinPaddedFileSizeLimit"
+deviation = "V2 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/torrentcreatordialog/checkOptimizeAlignment"
+deviation = "V2 in `docs/spec.md`"

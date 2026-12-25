@@ -34,6 +34,8 @@ use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
 use mr_webapi::{WebConfig, WebUi};
 
+#[path = "widgets/dialogs.rs"]
+mod dialogs;
 #[path = "widgets/search_and_panel.rs"]
 mod search_and_panel;
 
@@ -115,7 +117,7 @@ fn wait_for_link(link: &str) -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 41] = [
+    let tests: [(&str, Test); 47] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -157,6 +159,12 @@ fn run_tests() -> Outcome {
         ("the_files_have_a_menu", search_and_panel::the_files_have_a_menu),
         ("the_preview_lists_files", search_and_panel::the_preview_lists_files),
         ("the_desktop_opens_files_and_pages", search_and_panel::the_desktop_opens_files_and_pages),
+        ("the_creator_writes_what_was_filled_in", dialogs::the_creator_writes_what_was_filled_in),
+        ("every_torrent_option_reaches_the_torrents", dialogs::every_torrent_option_reaches_the_torrents),
+        ("small_dialogs_keep_what_they_are_told", dialogs::small_dialogs_keep_what_they_are_told),
+        ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
+        ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
+        ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();

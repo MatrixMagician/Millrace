@@ -42,7 +42,7 @@ pub use categories::{Categories, DefaultPaths};
 pub use category::{CategoryOptions, DownloadPathOption};
 pub use content::{
     ExcludedNames, FoundFiles, apply_layout, is_reserved, is_valid_file_name, plan_file_rename, plan_folder_rename,
-    root_folder,
+    root_folder, without_extension,
 };
 pub use filter::{AnnounceProblem, StatusFilter, TorrentFilter, tracker_host};
 pub use id::TorrentId;

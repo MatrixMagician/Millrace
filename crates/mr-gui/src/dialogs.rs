@@ -13,7 +13,7 @@ use gtk4::{
     ScrolledWindow, Shortcut, ShortcutController, ShortcutScope, ShortcutTrigger, TextView, Window, glib,
 };
 use mr_config::SettingsStore;
-use mr_core::{Tag, is_link, parse_trackers};
+use mr_core::{Tag, is_link, parse_trackers, without_extension};
 use mr_engine::TrackerSpec;
 
 use crate::icons;
@@ -179,7 +179,7 @@ pub fn choose_tags(
 
 /// Asks for a new name. The part before the extension is selected if it `is_file`.
 pub fn ask_for_name(parent: &Window, name: &str, is_file: bool, on_accept: impl Fn(&str) + 'static) {
-    let stem = name.rfind('.').filter(|dot| is_file && *dot > 0).map_or(name, |dot| &name[..dot]);
+    let stem = if is_file { without_extension(name.into()).as_str() } else { name };
     let selected = i32::try_from(stem.chars().count()).unwrap_or(-1);
     ask_for_text(parent, ("Renaming", "New name:"), name, selected, move |_, name| {
         on_accept(name);
@@ -270,7 +270,14 @@ pub fn ask_for_tag(parent: &Window, known: Vec<String>, on_accept: impl Fn(Tag) 
     });
 }
 
-/// The dialog closes once `on_accept` returns true.
+/// How wide a field has to be to show all of `text`, in characters of the usual width.
+fn needed_chars(field: &Entry, text: &str) -> i32 {
+    let usual = field.pango_context().metrics(None, None).approximate_char_width().max(1);
+    field.create_pango_layout(Some(text)).size().0 / usual + 1
+}
+
+/// The dialog is wide enough for `text` and closes once `on_accept` returns true. Ported from
+/// `autoexpandabledialog.cpp`.
 pub fn ask_for_text(
     parent: &Window,
     (title, label): (&str, &str),
@@ -281,6 +288,7 @@ pub fn ask_for_text(
     let (window, content) = new_dialog(parent, title);
     content.append(&Label::builder().label(label).xalign(0.0).build());
     let entry = Entry::builder().text(text).activates_default(true).width_chars(50).build();
+    entry.set_max_width_chars(needed_chars(&entry, text));
     content.append(&entry);
     let (_, accept) = add_buttons(&window, &content, "OK");
     window.set_default_widget(Some(&accept));
