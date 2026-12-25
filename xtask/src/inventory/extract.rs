@@ -264,7 +264,10 @@ pub fn profile(source: &Source) -> Result<Vec<Item>> {
             // The keys in sessionimpl.cpp belong to checklist 7.3.
             if !path.ends_with("/sessionimpl.cpp") {
                 for item in setting_keys(&code).with_context(|| path.clone())? {
-                    push(format!("key:{}", item.id), &item.detail);
+                    // Upstream has functions that read and write these two, but nothing calls them.
+                    if !["TorrentImport/LastContentDir", "TorrentImportDlg/dimensions"].contains(&item.id.as_str()) {
+                        push(format!("key:{}", item.id), &item.detail);
+                    }
                 }
             }
         }
