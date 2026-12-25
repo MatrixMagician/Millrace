@@ -45,6 +45,8 @@ mod dialogs;
 mod language;
 #[path = "widgets/menu_icons.rs"]
 mod menu_icons;
+#[path = "widgets/options_language.rs"]
+mod options_language;
 #[path = "widgets/search_and_panel.rs"]
 mod search_and_panel;
 #[path = "widgets/visibility.rs"]
@@ -177,7 +179,6 @@ fn run_tests() -> Outcome {
         ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
         ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
         ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
-        ("the_dialogs_speak_the_language_of_the_user", dialogs_language::the_dialogs_speak_the_language_of_the_user),
         ("the_crash_dialog_shows_the_report", crash::the_crash_dialog_shows_the_report),
         ("the_menu_bar_shows_icons", menu_icons::the_menu_bar_shows_icons),
         ("the_torrent_menu_shows_icons", menu_icons::the_torrent_menu_shows_icons),
@@ -188,6 +189,7 @@ fn run_tests() -> Outcome {
         ("the_color_scheme_follows_its_setting", appearance::the_color_scheme_follows_its_setting),
         ("icons_come_from_the_desktop_or_the_theme", appearance::icons_come_from_the_desktop_or_the_theme),
         ("a_theme_colors_the_window", appearance::a_theme_colors_the_window),
+        ("the_options_speak_the_language_of_the_user", options_language::the_options_speak_the_language_of_the_user),
         ("the_theme_dialog_saves_colors_and_icons", appearance::the_theme_dialog_saves_colors_and_icons),
     ];
     // A panic would otherwise wait forever for the session of its test.
@@ -2727,9 +2729,9 @@ fn dismiss(message: &str) -> Result<(), String> {
 
 /// The label of a check button, or else the nearest text before the field.
 fn title_of(field: &Widget) -> String {
-    let own = field.downcast_ref::<CheckButton>().and_then(|check| check.label()).filter(|text| !text.is_empty());
+    let own = field.downcast_ref::<CheckButton>().map(check_text).filter(|text| !text.is_empty());
     if let Some(text) = own {
-        return text.to_string();
+        return text;
     }
     let is_text = |label: &Label| !label.text().is_empty();
     for at in std::iter::successors(Some(field.clone()), |at| at.parent()) {
@@ -3588,8 +3590,14 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
     Ok(())
 }
 
+/// The label as the user reads it, without the mark of a mnemonic.
+fn check_text(check: &CheckButton) -> String {
+    let text = check.label().map(String::from).unwrap_or_default();
+    if check.uses_underline() { text.replace('_', "") } else { text }
+}
+
 fn find_check(window: &Window, title: &str) -> Result<CheckButton, String> {
-    let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(title);
+    let is_wanted = |check: &CheckButton| check_text(check) == title;
     find::<CheckButton>(window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no check button {title}"))
 }
 

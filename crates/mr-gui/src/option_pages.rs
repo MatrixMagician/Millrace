@@ -464,7 +464,7 @@ mod tests {
     #[test]
     fn damaged_tags_of_translators_do_no_harm() {
         assert_eq!(markup("a <strong>b</strong> &ldquo;c&rdquo; & d"), "a <b>b</b> \u{201c}c\u{201d} &amp; d");
-        assert_eq!(markup("a <strong>b<strong> <em>c"), "a <b>b</b><b> </b><b><i>c</i></b>");
+        assert_eq!(markup("a <strong>b<strong> <em>c"), "a <b>b </b><b><i>c</i></b>");
         assert_eq!(without_tags("<html><head/><body><p>a \"b\"</p></body></html>"), "a \"b\"");
         assert_eq!(without_tags("a"), "a");
     }
