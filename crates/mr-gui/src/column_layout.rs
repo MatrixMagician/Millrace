@@ -9,7 +9,7 @@ use std::sync::Arc;
 use gtk4::gio::{ListModel, Menu, MenuItem, SimpleAction, SimpleActionGroup};
 use gtk4::prelude::*;
 use gtk4::{
-    ColumnView, ColumnViewColumn, ColumnViewSorter, CustomSorter, MultiSorter, Ordering, Orientation, SortType, Sorter,
+    ColumnView, ColumnViewColumn, ColumnViewSorter, CustomSorter, Ordering, Orientation, SortType, Sorter,
     SorterChange, Widget, glib,
 };
 use mr_config::SettingsStore;
@@ -39,37 +39,42 @@ pub struct ColumnLayout {
     actions: SimpleActionGroup,
     main: String,
     second: Rc<Second>,
+    sorter: CustomSorter,
 }
 
 /// The column that sorts what is equal. As in upstream, it is the one that sorted before the current one.
+#[derive(Default)]
 struct Second {
     sorting: RefCell<Sorting>,
     /// The sorter of that column, and whether it is turned around.
-    by: Rc<RefCell<(Option<Sorter>, bool)>>,
-    sorter: CustomSorter,
+    by: RefCell<(Option<Sorter>, bool)>,
     on_change: RefCell<Option<OnSecond>>,
 }
 
 impl Second {
-    fn new(table: &ColumnView, sorting: Sorting) -> Rc<Self> {
-        let by: Rc<RefCell<(Option<Sorter>, bool)>> = Rc::default();
-        let current = Rc::clone(&by);
-        let sorter = CustomSorter::new(move |left, right| match &*current.borrow() {
-            (Some(sorter), false) => sorter.compare(left, right),
-            (Some(sorter), true) => sorter.compare(right, left),
-            (None, _) => Ordering::Equal,
-        });
-        let second = Rc::new(Self { sorting: RefCell::default(), by, sorter, on_change: RefCell::default() });
-        second.set(table, sorting);
-        second
-    }
-
+    /// The list has to be sorted again after this.
     fn set(&self, table: &ColumnView, sorting: Sorting) {
         let sorter = find(table, &sorting.0).and_then(|column| column.sorter());
         self.by.replace((sorter, sorting.1));
         self.sorting.replace(sorting);
-        self.sorter.changed(SorterChange::Different);
     }
+
+    fn compare(&self, left: &glib::Object, right: &glib::Object) -> Ordering {
+        match &*self.by.borrow() {
+            (Some(sorter), false) => sorter.compare(left, right),
+            (Some(sorter), true) => sorter.compare(right, left),
+            (None, _) => Ordering::Equal,
+        }
+    }
+}
+
+/// Sorts by the headers and then by the second column. A click on a header changes both, but sorts only once.
+fn new_sorter(table: &ColumnView, second: &Rc<Second>) -> CustomSorter {
+    let (headers, second) = (table.sorter(), Rc::clone(second));
+    CustomSorter::new(move |left, right| {
+        let order = headers.as_ref().map_or(Ordering::Equal, |headers| headers.compare(left, right));
+        if order == Ordering::Equal { second.compare(left, right) } else { order }
+    })
 }
 
 impl ColumnLayout {
@@ -140,25 +145,24 @@ impl ColumnLayout {
         for column in columns(table) {
             column.set_header_menu(Some(&menu));
         }
-        let second = Second::new(table, second);
-        follow(table, Arc::clone(settings), key, Rc::clone(&second));
-        Self { table: table.clone(), actions, main: main.to_owned(), second }
+        let sorting = second;
+        let second = Rc::<Second>::default();
+        second.set(table, sorting);
+        let sorter = new_sorter(table, &second);
+        follow(table, Arc::clone(settings), key, Rc::clone(&second), &sorter);
+        Self { table: table.clone(), actions, main: main.to_owned(), second, sorter }
     }
 
     /// Replaces the column that sorts what is equal. `on_change` hears when the user gets another one.
     pub fn keep_second(&self, id: String, is_descending: bool, on_change: impl Fn(&str, bool) + 'static) {
         self.second.set(&self.table, (id, is_descending));
+        self.sorter.changed(SorterChange::Different);
         self.second.on_change.replace(Some(Box::new(on_change)));
     }
 
     /// Sorts by the headers. GTK remembers the header that was clicked before, but forgets it when the program ends.
     pub fn sorter(&self) -> Sorter {
-        let sorter = MultiSorter::new();
-        if let Some(headers) = self.table.sorter() {
-            sorter.append(headers);
-        }
-        sorter.append(self.second.sorter.clone());
-        sorter.upcast()
+        self.sorter.clone().upcast()
     }
 
     /// A column that is not available has no entry in the menu either.
@@ -273,7 +277,13 @@ fn describe(table: &ColumnView, second: &Sorting) -> Value {
 }
 
 /// Saves the layout after every change. A drag changes a width many times, so it waits until the program is idle.
-fn follow(table: &ColumnView, settings: Arc<SettingsStore>, key: String, second: Rc<Second>) {
+fn follow(
+    table: &ColumnView,
+    settings: Arc<SettingsStore>,
+    key: String,
+    second: Rc<Second>,
+    list_sorter: &CustomSorter,
+) {
     let is_waiting = Rc::new(Cell::new(false));
     let owner = table.downgrade();
     let noted = Rc::clone(&second);
@@ -297,19 +307,20 @@ fn follow(table: &ColumnView, settings: Arc<SettingsStore>, key: String, second:
     table.columns().connect_items_changed(move |_: &ListModel, _, _, _| moved());
     if let Some(sorter) = table.sorter().and_downcast::<ColumnViewSorter>() {
         let (last, owner) = (RefCell::new(first(table)), table.downgrade());
-        let turned = Rc::new(move || {
-            save();
-            let Some((table, now)) = owner.upgrade().and_then(|table| Some((table.clone(), first(&table)?))) else {
-                return;
-            };
-            let before = last.replace(Some(now.clone())).filter(|before| before.0 != now.0);
-            if let Some(before) = before {
-                noted.on_change.borrow().as_ref().inspect(|on_change| on_change(&before.0, before.1));
-                noted.set(&table, before);
+        // The sorter of the list knows the headers, so this must not keep it.
+        let list_sorter = list_sorter.downgrade();
+        sorter.connect_changed(move |_, change| {
+            if let Some((table, now)) = owner.upgrade().and_then(|table| Some((table.clone(), first(&table)?))) {
+                let before = last.replace(Some(now.clone())).filter(|before| before.0 != now.0);
+                if let Some(before) = before {
+                    noted.on_change.borrow().as_ref().inspect(|on_change| on_change(&before.0, before.1));
+                    noted.set(&table, before);
+                }
             }
+            list_sorter.upgrade().inspect(|sorter| sorter.changed(change));
         });
-        let changed = Rc::clone(&turned);
-        sorter.connect_primary_sort_column_notify(move |_| changed());
+        let turned = save.clone();
+        sorter.connect_primary_sort_column_notify(move |_| save());
         sorter.connect_primary_sort_order_notify(move |_| turned());
     }
 }
