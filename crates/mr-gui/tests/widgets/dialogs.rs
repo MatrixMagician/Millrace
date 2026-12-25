@@ -425,6 +425,95 @@ pub fn the_options_of_the_window_have_upstreams_keys() -> Outcome {
     })
 }
 
+/// The creator starts with what upstream has saved, and saves its fields in the same form.
+#[allow(deprecated)]
+pub fn the_creator_remembers_its_fields_as_upstream_does() -> Outcome {
+    const TITLE: &str = "Torrent Creator";
+    const SAVING: &str = "Select where to save the new torrent";
+    const FLAGS: [(&str, &str, bool); 4] = [
+        ("Ignore dotfiles", "IgnoreDotfiles", false),
+        ("Private torrent (Won't distribute on DHT network)", "PrivateTorrent", true),
+        ("Start seeding immediately", "StartSeeding", true),
+        ("Ignore share ratio limits for this torrent", "IgnoreRatio", true),
+    ];
+    let folder = tempfile::tempdir()?;
+    let root = folder.path().canonicalize()?;
+    let (source, old, new) = (root.join("source"), root.join("old"), root.join("new"));
+    std::fs::write(&source, "content")?;
+    std::fs::create_dir(&old)?;
+    std::fs::create_dir(&new)?;
+    let config = root.join("profile/test/config");
+    std::fs::create_dir_all(&config)?;
+    let flags: String = FLAGS.iter().map(|(_, name, is_on)| format!("{name}={is_on}\n")).collect();
+    let saved = format!(
+        "[TorrentCreator]\nLastAddPath={}\nLastSavePath={}\nTorrentFormat=2\nPieceSize=3\n{flags}\
+        TrackerList=http://127.0.0.1:1/a\\n\\nhttp://127.0.0.1:1/b\nWebSeedList=http://127.0.0.1:1/c\nComments=words\n\
+        Source=origin\n",
+        source.display(),
+        old.display()
+    );
+    std::fs::write(config.join("test.conf"), format!("{OFFLINE}\n{saved}"))?;
+
+    with_program(&folder, |program| {
+        program.main.window.activate_action("win.create-torrent", None)?;
+        let window = wait_for("the creator", || dialog(TITLE))?;
+        let (choices, texts, entries) =
+            (found::<DropDown>(&window), found::<TextView>(&window), found::<Entry>(&window));
+        let text = |field: &TextView| {
+            let buffer = field.buffer();
+            buffer.text(&buffer.start_iter(), &buffer.end_iter(), false).to_string()
+        };
+        assert_eq!(choices.iter().map(DropDown::selected).collect::<Vec<_>>(), [2, 3]);
+        for (title, _, is_on) in FLAGS {
+            assert_eq!(find_check(&window, title)?.is_active(), is_on, "{title}");
+        }
+        let expected = ["http://127.0.0.1:1/a\n\nhttp://127.0.0.1:1/b", "http://127.0.0.1:1/c", "words"];
+        assert_eq!(texts.iter().map(text).collect::<Vec<_>>(), expected);
+        assert_eq!((entries[0].text().as_str(), entries[1].text().as_str()), (&*source.to_string_lossy(), "origin"));
+
+        // The question where to save starts in the last folder.
+        find_check(&window, "Start seeding immediately")?.set_active(false);
+        click(&window, "Create Torrent")?;
+        let asking = wait_for(SAVING, || dialog(SAVING))?;
+        let chooser = asking.dynamic_cast::<gtk4::FileChooser>().map_err(|_| "not a file chooser")?;
+        let is_old = || (chooser.current_folder()?.path()? == old).then_some(());
+        wait_for("the last folder", is_old)?;
+        choose_file(SAVING, &new.join("made"))?;
+        dismiss(&format!("Torrent created:\n{}", new.join("made.torrent").display()))?;
+
+        choices[0].set_selected(0);
+        choices[1].set_selected(5);
+        for (title, _, is_on) in FLAGS {
+            find_check(&window, title)?.set_active(!is_on);
+        }
+        for (field, text) in texts.iter().zip(["http://127.0.0.1:1/d", "http://127.0.0.1:1/e", "others"]) {
+            field.buffer().set_text(text);
+        }
+        entries[1].set_text("elsewhere");
+        window.close();
+        ends(TITLE)?;
+        let (source, new) = (source.to_string_lossy(), new.to_string_lossy());
+        for (name, text) in [
+            ("LastAddPath", &*source),
+            ("LastSavePath", &*new),
+            ("TorrentFormat", "0"),
+            ("PieceSize", "5"),
+            ("IgnoreDotfiles", "true"),
+            ("PrivateTorrent", "false"),
+            ("StartSeeding", "false"),
+            ("IgnoreRatio", "false"),
+            ("TrackerList", "http://127.0.0.1:1/d"),
+            ("WebSeedList", "http://127.0.0.1:1/e"),
+            ("Comments", "others"),
+            ("Source", "elsewhere"),
+        ] {
+            let entry = entry_in_file(program, &folder, &format!("TorrentCreator/{name}"));
+            assert_eq!(entry.as_deref(), Some(text), "{name}");
+        }
+        Ok(())
+    })
+}
+
 pub fn every_torrent_option_reaches_the_torrents() -> Outcome {
     const TITLE: &str = "Torrent Options";
     const SEQUENTIAL: &str = "Download in sequential order";

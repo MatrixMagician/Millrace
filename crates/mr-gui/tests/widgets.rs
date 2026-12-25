@@ -178,6 +178,10 @@ fn run_tests() -> Outcome {
         ("the_preview_lists_files", search_and_panel::the_preview_lists_files),
         ("the_desktop_opens_files_and_pages", search_and_panel::the_desktop_opens_files_and_pages),
         ("the_creator_writes_what_was_filled_in", dialogs::the_creator_writes_what_was_filled_in),
+        (
+            "the_creator_remembers_its_fields_as_upstream_does",
+            dialogs::the_creator_remembers_its_fields_as_upstream_does,
+        ),
         ("the_options_of_the_window_have_upstreams_keys", dialogs::the_options_of_the_window_have_upstreams_keys),
         ("every_torrent_option_reaches_the_torrents", dialogs::every_torrent_option_reaches_the_torrents),
         ("small_dialogs_keep_what_they_are_told", dialogs::small_dialogs_keep_what_they_are_told),
@@ -4153,7 +4157,7 @@ fn the_sidebar_keeps_its_state() -> Outcome {
     assert_eq!(sidebar.filter().tag.as_deref(), Some("linux"));
 
     settings.set("TransferListFilters/SeparateTrackerStatusFilter", &true);
-    let next = Sidebar::new(settings, |_| ());
+    let next = Sidebar::new(Arc::clone(&settings), |_| ());
     assert_eq!(next.filter(), completed);
     next.update(&session);
     assert_eq!(next.filter(), completed);
@@ -4161,5 +4165,33 @@ fn the_sidebar_keeps_its_state() -> Outcome {
     assert!(section(&next, "Tracker status")?.0.get_visible());
     let trackers = texts(&section(&next, "Trackers")?.1);
     assert_eq!(trackers, ["All (1)", "Trackerless (1)"]);
+
+    // Each section has a key of its own.
+    let sections = [
+        ("Status", "statusFilterState"),
+        ("Categories", "CategoryFilterState"),
+        ("Tags", "TagFilterState"),
+        ("Tracker status", "TrackerStatusFilterState"),
+        ("Trackers", "trackerFilterState"),
+    ];
+    section(&next, "Categories")?.0.set_expanded(true);
+    for (title, name) in sections {
+        let key = format!("TransferListFilters/{name}");
+        settings.set(&key, &false);
+        let sidebar = Sidebar::new(Arc::clone(&settings), |_| ());
+        for (other, _) in sections {
+            assert_eq!(section(&sidebar, other)?.0.is_expanded(), other != title, "{other} without {title}");
+        }
+        section(&sidebar, title)?.0.set_expanded(true);
+        assert!(settings.get(&key, false), "{key}");
+    }
+
+    choose(&next, "Status", "All (1)")?;
+    let has_empty =
+        || -> Result<bool, String> { Ok(texts(&section(&next, "Status")?.1).iter().any(|text| text.ends_with("(0)"))) };
+    assert!(has_empty()?);
+    settings.set("TransferListFilters/HideZeroStatusFilters", &true);
+    next.update(&session);
+    assert!(!has_empty()?);
     Ok(())
 }
