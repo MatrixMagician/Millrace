@@ -126,7 +126,7 @@ fn wait_for_link(link: &str) -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 57] = [
+    let tests: [(&str, Test); 58] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -184,6 +184,7 @@ fn run_tests() -> Outcome {
         ("the_color_scheme_follows_its_setting", appearance::the_color_scheme_follows_its_setting),
         ("icons_come_from_the_desktop_or_the_theme", appearance::icons_come_from_the_desktop_or_the_theme),
         ("a_theme_colors_the_window", appearance::a_theme_colors_the_window),
+        ("the_theme_dialog_saves_colors_and_icons", appearance::the_theme_dialog_saves_colors_and_icons),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();
@@ -3120,6 +3121,7 @@ fn option_buttons_work(
         ("Close Millrace to notification area", "General/CloseToTray", true),
         ("Show Millrace in notification area", "General/SystrayEnabled", true),
         ("Bring torrent dialog to the front", "", true),
+        ("Use icons from system theme", "Advanced/useSystemIconTheme", false),
         ("Display notifications", "", true),
         ("Display notifications for added torrents", "", false),
     ] {
@@ -3144,12 +3146,17 @@ fn option_buttons_work(
     timeout.downcast::<SpinButton>().map_err(|_| "no number")?.set_value(7000.0);
     let style = field(&window, "Tray icon style:")?;
     style.downcast::<DropDown>().map_err(|_| "no choice")?.set_selected(1);
+    // The first of the schemes is the dark one.
+    let scheme = field(&window, "Color scheme:")?;
+    scheme.downcast::<DropDown>().map_err(|_| "no choice")?.set_selected(0);
     close(&window, "OK")?;
     let is_saved = || {
         let style = settings.get("Appearance/TrayIconStyle", String::new());
-        (settings.get("GUI/Notifications/Timeout", -1) == 7000 && style == "Monochrome").then_some(())
+        let scheme = settings.get("Appearance/ColorScheme", String::new());
+        let is_saved = style == "Monochrome" && scheme == "Dark";
+        (settings.get("GUI/Notifications/Timeout", -1) == 7000 && is_saved).then_some(())
     };
-    wait_for("the timeout and the style", is_saved)?;
+    wait_for("the timeout, the style and the scheme", is_saved)?;
 
     let window = open("options")?;
     let port =
@@ -3780,10 +3787,20 @@ fn the_manager_looks_after_its_dialogs() -> Outcome {
     let runtime = tokio::runtime::Runtime::new()?;
     let core = runtime.block_on(Core::start(config))?;
     let handle = core.handle.clone();
-    let manager = AddManager::new(handle.clone(), settings, runtime.handle().clone());
+    let manager = AddManager::new(handle.clone(), Arc::clone(&settings), runtime.handle().clone());
     let add = |source: &str, skips_dialog: Option<bool>| {
         manager.add(Addition { sources: vec![source.to_owned()], skips_dialog, ..Addition::default() });
     };
+
+    // A new dialog takes the focus only if the user wants that.
+    for (comes_to_front, digit) in [(false, "2"), (true, "3")] {
+        settings.set("AddNewTorrentDialog/TopLevel", &comes_to_front);
+        add(&format!("magnet:?xt=urn:btih:{}&dn=placed", digit.repeat(40)), None);
+        let placed = wait_for("the dialog", || dialog("placed"))?;
+        pause()?;
+        assert_eq!(placed.is_active(), comes_to_front);
+        click(&placed, "Cancel")?;
+    }
 
     // Only one dialog opens for a torrent, and to close it ends the search for its metadata.
     let magnet = format!("magnet:?xt=urn:btih:{}&dn=linked", "1".repeat(40));

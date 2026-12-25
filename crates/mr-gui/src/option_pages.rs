@@ -1,10 +1,11 @@
 //! The pages of the options. Ported from upstream's `optionsdialog.cpp` and `optionsdialog.ui`.
 
 use gtk4::prelude::*;
-use gtk4::{DropDown, Grid, Label, Orientation, SpinButton};
+use gtk4::{Button, DropDown, Grid, Label, Orientation, SpinButton};
 use mr_webapi::LANGUAGES;
 
 use crate::add_dialog::{framed, row};
+use crate::appearance::{THEME, USES_THEME};
 use crate::number_field::name_least;
 use crate::option_fields::{Fields, Numbers, Place, follow, spin_button};
 use crate::path_field::PathField;
@@ -73,7 +74,16 @@ pub fn behavior(fields: &Fields) -> gtk4::Box {
     let system_icons =
         fields.check(Flag("Preferences/Advanced/useSystemIconTheme", false), "Use icons from system theme");
     let restart = label("Changing Interface settings requires application restart");
-    append(&interface, &[&restart, &table(&[("Language:", &locale), ("Color scheme:", &scheme)]), &system_icons]);
+    let kinds = &[("Millrace UI Theme file (config.json)", &["config.json"] as &[_])];
+    let file = fields.path(Text(THEME, ""), PathField::for_file("Select Millrace UI Theme file", kinds));
+    let theme = table(&[("UI Theme file:", &file.widget)]);
+    let (theme, uses_theme) = fields.group(Flag(USES_THEME, false), "Use custom UI Theme", &theme);
+    let customize = Button::builder().label("Customize UI Theme...").action_name("options.customize-theme").build();
+    // The action decides whether the button itself can be used.
+    let customize = row(&[customize.upcast_ref()]);
+    uses_theme.bind_property("active", &customize, "sensitive").sync_create().invert_boolean().build();
+    append(&interface, &[&restart, &table(&[("Language:", &locale), ("Color scheme:", &scheme)])]);
+    append(&interface, &[&theme, &system_icons, &customize]);
     page.append(&framed("Interface", &interface));
 
     let list = column();
