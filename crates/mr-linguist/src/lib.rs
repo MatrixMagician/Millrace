@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::iter::successors;
 
 pub use pack::{Embedded, convert};
+pub use ts::sources;
 
 /// The translations into one language.
 #[derive(Debug, Default)]

@@ -50,6 +50,12 @@ impl Catalogue {
     }
 }
 
+/// The context, the source and the comment of every text that is still in the program, translated or not.
+pub fn sources(xml: &str) -> Result<Vec<[String; 3]>> {
+    let messages = read(xml)?.1.into_iter().filter(|message| !message.is_gone);
+    Ok(messages.map(|message| [message.context, message.source, message.comment]).collect())
+}
+
 /// The language and every message.
 fn read(xml: &str) -> Result<(String, Vec<Message>)> {
     let mut reader = Reader::from_str(xml);

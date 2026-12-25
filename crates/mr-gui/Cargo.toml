@@ -15,6 +15,7 @@ mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }
 mr-desktop = { path = "../mr-desktop" }
 mr-engine = { path = "../mr-engine" }
+mr-i18n = { path = "../mr-i18n" }
 mr-net = { path = "../mr-net" }
 mr-plugins = { path = "../mr-plugins" }
 mr-rss = { path = "../mr-rss" }
@@ -27,6 +28,7 @@ tempfile = "3"
 tokio = { version = "1.55", features = ["fs", "rt", "sync", "time"] }
 
 [dev-dependencies]
+mr-linguist = { path = "../mr-linguist" }
 mr-parity = { path = "../mr-parity" }
 tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
 

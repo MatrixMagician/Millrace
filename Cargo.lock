@@ -1641,6 +1641,8 @@ dependencies = [
  "mr-core",
  "mr-desktop",
  "mr-engine",
+ "mr-i18n",
+ "mr-linguist",
  "mr-net",
  "mr-parity",
  "mr-plugins",

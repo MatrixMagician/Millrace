@@ -7,6 +7,7 @@ use gtk4::prelude::*;
 use mr_core::Tag;
 
 use crate::menus::{append, append_submenu, section, with_icon};
+use crate::texts::{tr, tr_as};
 use crate::torrent_offer::{Mark, Offer};
 
 /// `categories` come in the order of the menu.
@@ -14,77 +15,107 @@ pub fn torrent_menu(offer: &Offer, categories: &[String], tags: &BTreeSet<Tag>, 
     let menu = Menu::new();
     let mut start = Vec::new();
     if offer.start {
-        start.push(("_Start", "win.start", "torrent-start"));
+        start.push((tr_as("TransferListWidget", "&Start", "Resume/start the torrent"), "win.start", "torrent-start"));
     }
     if offer.stop {
-        start.push(("Sto_p", "win.stop", "torrent-stop"));
+        start.push((tr_as("TransferListWidget", "Sto&p", "Stop the torrent"), "win.stop", "torrent-stop"));
     }
     if offer.force_start {
-        start.push(("Force Star_t", "win.force-start", "torrent-start-forced"));
+        start.push((
+            tr_as("TransferListWidget", "Force Star&t", "Force Resume/start the torrent"),
+            "win.force-start",
+            "torrent-start-forced",
+        ));
     }
     menu.append_section(None, &section(&start));
-    menu.append_section(None, &section(&[("_Remove", "win.remove", "list-remove")]));
+    menu.append_section(
+        None,
+        &section(&[(tr_as("TransferListWidget", "&Remove", "Remove the torrent"), "win.remove", "list-remove")]),
+    );
 
-    let mut edit = vec![("Set loc_ation...", "torrent.set-location", "set-location")];
+    let mut edit = vec![(tr("TransferListWidget", "Set loc&ation..."), "torrent.set-location", "set-location")];
     if offer.count == 1 {
         edit.extend([
-            ("Re_name...", "torrent.rename", "edit-rename"),
-            ("Manage content...", "torrent.manage-content", "edit-rename"),
+            (tr("TransferListWidget", "Re&name..."), "torrent.rename", "edit-rename"),
+            (tr("TransferListWidget", "Manage content..."), "torrent.manage-content", "edit-rename"),
         ]);
     }
-    edit.push(("Edit trac_kers...", "torrent.edit-trackers", "edit-rename"));
+    edit.push((tr("TransferListWidget", "Edit trac&kers..."), "torrent.edit-trackers", "edit-rename"));
     let edit = section(&edit);
-    append_submenu(&edit, "Categor_y", "view-categories", &category_menu(categories));
-    append_submenu(&edit, "Ta_gs", "tags", &tag_menu(offer, tags));
-    edit.append_item(&marked("Automatic Torrent Management", offer.auto_tmm, "torrent.auto-tmm"));
+    append_submenu(&edit, &tr("TransferListWidget", "Categor&y"), "view-categories", &category_menu(categories));
+    append_submenu(&edit, &tr("TransferListWidget", "Ta&gs"), "tags", &tag_menu(offer, tags));
+    edit.append_item(&marked(
+        &tr("TransferListWidget", "Automatic Torrent Management"),
+        offer.auto_tmm,
+        "torrent.auto-tmm",
+    ));
     menu.append_section(None, &edit);
 
-    let options = section(&[("Torrent _options...", "torrent.options", "configure")]);
+    let options = section(&[(tr("TransferListWidget", "Torrent &options..."), "torrent.options", "configure")]);
     if !offer.has_unfinished && offer.has_metadata {
-        options.append_item(&marked("Super seeding mode", offer.super_seeding, "torrent.super-seeding"));
+        options.append_item(&marked(
+            &tr("TransferListWidget", "Super seeding mode"),
+            offer.super_seeding,
+            "torrent.super-seeding",
+        ));
     }
     menu.append_section(None, &options);
     let order = Menu::new();
     if offer.has_preview {
-        append(&order, "Pre_view file...", "torrent.preview", "view-preview");
+        append(&order, &tr("TransferListWidget", "Pre&view file..."), "torrent.preview", "view-preview");
     }
     if offer.has_unfinished {
-        order.append_item(&marked("Download in sequential order", offer.sequential, "torrent.sequential"));
-        order.append_item(&marked("Download first and last pieces first", offer.first_last, "torrent.first-last"));
+        order.append_item(&marked(
+            &tr("TransferListWidget", "Download in sequential order"),
+            offer.sequential,
+            "torrent.sequential",
+        ));
+        order.append_item(&marked(
+            &tr("TransferListWidget", "Download first and last pieces first"),
+            offer.first_last,
+            "torrent.first-last",
+        ));
     }
     menu.append_section(None, &order);
 
     let mut check = Vec::new();
     if offer.has_metadata {
-        check.push(("Force rec_heck", "torrent.recheck", "force-recheck"));
+        check.push((tr("TransferListWidget", "Force rec&heck"), "torrent.recheck", "force-recheck"));
     }
-    check.push(("Force r_eannounce", "torrent.reannounce", "reannounce"));
+    check.push((tr("TransferListWidget", "Force r&eannounce"), "torrent.reannounce", "reannounce"));
     menu.append_section(None, &section(&check));
-    menu.append_section(None, &section(&[("Open destination _folder", "torrent.open-folder", "directory")]));
+    menu.append_section(
+        None,
+        &section(&[(tr("TransferListWidget", "Open destination &folder"), "torrent.open-folder", "directory")]),
+    );
 
     if is_queueing && offer.has_unfinished {
         let queue = section(&[
-            ("Move to _top", "win.queue-top", "go-top"),
-            ("Move _up", "win.queue-up", "go-up"),
-            ("Move _down", "win.queue-down", "go-down"),
-            ("Move to _bottom", "win.queue-bottom", "go-bottom"),
+            (tr_as("TransferListWidget", "Move to &top", "i.e. Move to top of the queue"), "win.queue-top", "go-top"),
+            (tr_as("TransferListWidget", "Move &up", "i.e. move up in the queue"), "win.queue-up", "go-up"),
+            (tr_as("TransferListWidget", "Move &down", "i.e. Move down in the queue"), "win.queue-down", "go-down"),
+            (
+                tr_as("TransferListWidget", "Move to &bottom", "i.e. Move to bottom of the queue"),
+                "win.queue-bottom",
+                "go-bottom",
+            ),
         ]);
         let holder = Menu::new();
-        append_submenu(&holder, "_Queue", "queued", &queue);
+        append_submenu(&holder, &tr("TransferListWidget", "&Queue"), "queued", &queue);
         menu.append_section(None, &holder);
     }
     let copy = section(&[
-        ("_Name", "torrent.copy-name", "name"),
-        ("Info _hash v1", "torrent.copy-hash-v1", "hash"),
-        ("Info h_ash v2", "torrent.copy-hash-v2", "hash"),
-        ("_Magnet link", "torrent.copy-magnet", "torrent-magnet"),
-        ("Torrent _ID", "torrent.copy-id", "help-about"),
-        ("_Comment", "torrent.copy-comment", "edit-copy"),
-        ("Content _Path", "torrent.copy-path", "directory"),
+        (tr("TransferListWidget", "&Name"), "torrent.copy-name", "name"),
+        (tr("TransferListWidget", "Info &hash v1"), "torrent.copy-hash-v1", "hash"),
+        (tr("TransferListWidget", "Info h&ash v2"), "torrent.copy-hash-v2", "hash"),
+        (tr("TransferListWidget", "&Magnet link"), "torrent.copy-magnet", "torrent-magnet"),
+        (tr("TransferListWidget", "Torrent &ID"), "torrent.copy-id", "help-about"),
+        (tr("TransferListWidget", "&Comment"), "torrent.copy-comment", "edit-copy"),
+        (tr("TransferListWidget", "Content &Path"), "torrent.copy-path", "directory"),
     ]);
     let last = Menu::new();
-    append_submenu(&last, "_Copy", "edit-copy", &copy);
-    append(&last, "E_xport .torrent...", "torrent.export", "edit-copy");
+    append_submenu(&last, &tr("TransferListWidget", "&Copy"), "edit-copy", &copy);
+    append(&last, &tr("TransferListWidget", "E&xport .torrent..."), "torrent.export", "edit-copy");
     menu.append_section(None, &last);
     menu
 }
@@ -94,8 +125,8 @@ fn category_menu(categories: &[String]) -> Menu {
     menu.append_section(
         None,
         &section(&[
-            ("_New...", "torrent.new-category", "list-add"),
-            ("_Reset", "torrent.reset-category", "edit-clear"),
+            (tr_as("TransferListWidget", "&New...", "New category..."), "torrent.new-category", "list-add"),
+            (tr_as("TransferListWidget", "&Reset", "Reset category"), "torrent.reset-category", "edit-clear"),
         ]),
     );
     // The state of the action is the shared category, so the menu marks that one.
@@ -111,7 +142,10 @@ fn tag_menu(offer: &Offer, tags: &BTreeSet<Tag>) -> Menu {
     let menu = Menu::new();
     menu.append_section(
         None,
-        &section(&[("_Add...", "torrent.add-tags", "list-add"), ("_Remove All", "torrent.clear-tags", "edit-clear")]),
+        &section(&[
+            (tr_as("TransferListWidget", "&Add...", "Add / assign multiple tags..."), "torrent.add-tags", "list-add"),
+            (tr_as("TransferListWidget", "&Remove All", "Remove all tags"), "torrent.clear-tags", "edit-clear"),
+        ]),
     );
     let names = Menu::new();
     for tag in tags {

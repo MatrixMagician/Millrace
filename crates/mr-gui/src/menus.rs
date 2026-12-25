@@ -41,10 +41,10 @@ pub fn append_submenu(menu: &Menu, label: &str, icon: &str, submenu: &Menu) {
 }
 
 /// Entries that belong together: their labels, actions and icons.
-pub fn section(entries: &[(&str, &str, &str)]) -> Menu {
+pub fn section(entries: &[(impl AsRef<str>, &str, &str)]) -> Menu {
     let menu = Menu::new();
     for (label, action, icon) in entries {
-        append(&menu, label, action, icon);
+        append(&menu, label.as_ref(), action, icon);
     }
     menu
 }

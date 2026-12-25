@@ -25,6 +25,7 @@ use crate::lua_plugins_dialog::PluginEngine;
 use crate::notices::Notices;
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
 use crate::sleep::keep_awake;
+use crate::texts::choose_language;
 use crate::tray::Tray;
 use crate::{
     Answer, Command, Edit, MainWindow, OptionsEngine, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons,
@@ -84,6 +85,7 @@ pub fn run(
     quit: impl Fn(Option<PowerAction>) + 'static,
 ) {
     let context = glib::MainContext::default();
+    choose_language(&settings);
     apply_color_scheme(&settings);
     for warning in apply_theme(&settings) {
         core.log().add(LogKind::Warning, warning);

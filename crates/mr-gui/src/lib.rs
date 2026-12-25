@@ -71,6 +71,7 @@ mod status_bar;
 #[cfg(test)]
 mod testing;
 mod text_filter;
+mod texts;
 mod theme;
 mod theme_style;
 mod torrent_actions;
