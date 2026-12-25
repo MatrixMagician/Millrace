@@ -15,6 +15,8 @@ pub fn the_crash_dialog_shows_the_report() -> Outcome {
     let buffer = view.buffer();
     let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
     let versions = mr_engine::versions();
+    let release = std::fs::read_to_string("/etc/os-release")?;
+    let system = release.lines().find_map(|line| line.strip_prefix("PRETTY_NAME=")).ok_or("no name")?;
     let gtk = format!("GTK version: {}.{}.{}", gtk4::major_version(), gtk4::minor_version(), gtk4::micro_version());
     let expected = [
         "Millrace has crashed\n",
@@ -24,7 +26,7 @@ pub fn the_crash_dialog_shows_the_report() -> Outcome {
         &format!("libtorrent version: {}\n", versions.libtorrent),
         &format!("OpenSSL version: {}\n", versions.openssl),
         "Rust version: 1.",
-        "OS version: Debian GNU/Linux 13 (trixie) ",
+        &format!("OS version: {} ", system.trim_matches('"')),
         "\n\nCaught signal: SIGSEGV\n",
         // As it is, with its brackets and lines.
         &format!("```\n{trace}```"),
