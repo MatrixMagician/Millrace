@@ -36,6 +36,7 @@ use mr_webapi::{WebConfig, WebUi};
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
+type OpenWindow<'a> = &'a dyn Fn(&str) -> Result<Window, Box<dyn std::error::Error>>;
 
 const OFFLINE: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\nSession\\InterfaceAddress=127.0.0.1\n\
     Session\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n";
@@ -110,11 +111,23 @@ fn run_tests() -> Outcome {
         ("the_toolbar_shows_icons_or_text", the_toolbar_shows_icons_or_text),
         ("lua_plugins_can_be_managed_and_run", lua_plugins_can_be_managed_and_run),
     ];
-    for (name, test) in tests {
+    // A panic would otherwise wait forever for the session of its test.
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        report(panic);
+        std::process::exit(101);
+    }));
+    let only = std::env::var("MILLRACE_TEST_ONLY").ok();
+    let mut passed = 0;
+    for (name, test) in tests.into_iter().filter(|(name, _)| only.as_deref().is_none_or(|only| only == *name)) {
         test().map_err(|error| format!("{name}: {error}"))?;
         println!("test {name} ... ok");
+        passed += 1;
     }
-    println!("test result: ok. {} passed", tests.len());
+    if passed == 0 {
+        return Err("no test has this name".into());
+    }
+    println!("test result: ok. {passed} passed");
     Ok(())
 }
 
@@ -2039,6 +2052,82 @@ fn dismiss(message: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The label of a check button, or else the nearest text before the field.
+fn title_of(field: &Widget) -> String {
+    let own = field.downcast_ref::<CheckButton>().and_then(|check| check.label()).filter(|text| !text.is_empty());
+    if let Some(text) = own {
+        return text.to_string();
+    }
+    let is_text = |label: &Label| !label.text().is_empty();
+    for at in std::iter::successors(Some(field.clone()), |at| at.parent()) {
+        let mut before = std::iter::successors(at.prev_sibling(), |sibling| sibling.prev_sibling());
+        if let Some(label) = before.find_map(|sibling| find::<Label>(&sibling, &is_text)) {
+            return label.text().to_string();
+        }
+    }
+    String::new()
+}
+
+/// Everything that the user can fill in, in the order of the window.
+fn inputs(parent: &Widget, found: &mut Vec<Widget>) {
+    let types = [CheckButton::static_type(), SpinButton::static_type(), DropDown::static_type()];
+    if types.contains(&parent.type_()) || parent.is::<Entry>() || parent.is::<TextView>() {
+        found.push(parent.clone());
+        return;
+    }
+    std::iter::successors(parent.first_child(), |child| child.next_sibling()).for_each(|child| inputs(&child, found));
+}
+
+/// What the fields of the options show. Fields that do not count now, and passwords for the Web UI, are left out.
+fn shown_options(window: &Window) -> Vec<(String, String)> {
+    let mut fields = Vec::new();
+    inputs(window.upcast_ref(), &mut fields);
+    let is_secret = |entry: &Entry| entry.placeholder_text().as_deref() == Some("Change current password");
+    fields.retain(|field| field.is_sensitive() && !field.downcast_ref::<Entry>().is_some_and(is_secret));
+    let shown = |field: &Widget| {
+        if let Some(check) = field.downcast_ref::<CheckButton>() {
+            check.is_active().to_string()
+        } else if let Some(number) = field.downcast_ref::<SpinButton>() {
+            number.value().to_string()
+        } else if let Some(choice) = field.downcast_ref::<DropDown>() {
+            choice.selected_item().and_downcast::<StringObject>().map_or_else(String::new, |text| text.string().into())
+        } else if let Some(entry) = field.downcast_ref::<Entry>() {
+            entry.text().into()
+        } else {
+            let text = field.downcast_ref::<TextView>().map(TextView::buffer);
+            text.map_or_else(String::new, |text| text.text(&text.start_iter(), &text.end_iter(), false).into())
+        }
+    };
+    fields.iter().map(|field| (title_of(field), shown(field))).collect()
+}
+
+/// Gives every field another value, and all check buttons the same.
+fn change_options(window: &Window, is_on: bool) {
+    let mut fields = Vec::new();
+    inputs(window.upcast_ref(), &mut fields);
+    for field in fields {
+        if let Some(check) = field.downcast_ref::<CheckButton>() {
+            check.set_active(is_on);
+        } else if let Some(number) = field.downcast_ref::<SpinButton>() {
+            let old = number.value();
+            number.set_value(old + 3.0);
+            if number.value() == old {
+                number.set_value(old - 3.0);
+            }
+        } else if let Some(choice) = field.downcast_ref::<DropDown>() {
+            let count = choice.model().map_or(0, |model| model.n_items());
+            choice.set_selected(if choice.selected() + 1 < count { choice.selected() + 1 } else { 0 });
+        } else if let Some(entry) = field.downcast_ref::<Entry>().filter(|entry| entry.is_editable()) {
+            // An address comes back in its normal form, so this has to be one.
+            let is_address = title_of(&field).starts_with("IP address reported to trackers");
+            let address = if is_on { "10.0.0.7" } else { "10.0.0.8" };
+            entry.set_text(&if is_address { address.to_owned() } else { format!("{}7777777", entry.text()) });
+        } else if let Some(text) = field.downcast_ref::<TextView>().filter(|text| text.is_editable()) {
+            text.buffer().set_text("x7");
+        }
+    }
+}
+
 fn the_options_reach_the_settings() -> Outcome {
     let folder = tempfile::tempdir()?;
     let root = Utf8PathBuf::try_from(folder.path().to_owned())?;
@@ -2280,10 +2369,47 @@ fn the_options_reach_the_settings() -> Outcome {
     assert_eq!(pages.selected_row().map(|row| row.index()), Some(2));
     close(&window, "Cancel")?;
 
+    // The session has to end before an error can be shown, because dropping it while it runs blocks.
+    let outcome = options_come_back(&open, &close);
     main.window.destroy();
     runtime.block_on(web.stop());
     runtime.block_on(rss.stop());
     runtime.block_on(core.shut_down());
+    outcome
+}
+
+/// Every field shows again what the user left there.
+fn options_come_back(open: OpenWindow, close: &dyn Fn(&Window, &str) -> Outcome) -> Outcome {
+    // Only the third proxy type has every field, and that is the choice of the third pass.
+    for is_on in [true, false, true] {
+        let window = open("options")?;
+        change_options(&window, is_on);
+        let expected = shown_options(&window);
+        let least = if is_on { 200 } else { 100 };
+        if expected.len() < least {
+            return Err(format!("only {} fields", expected.len()).into());
+        }
+        close(&window, "OK")?;
+        // The settings are written in the background.
+        let mut shown = Vec::new();
+        for _ in 0..10 {
+            pause()?;
+            let window = open("options")?;
+            shown = shown_options(&window);
+            close(&window, "Cancel")?;
+            if shown == expected {
+                break;
+            }
+        }
+        if shown != expected {
+            let missing: Vec<_> = expected.iter().filter(|field| !shown.contains(field)).collect();
+            let unexpected: Vec<_> = shown.iter().filter(|field| !expected.contains(field)).collect();
+            let counts = (expected.len(), shown.len());
+            return Err(
+                format!("switches {is_on}, fields {counts:?}, set: {missing:#?}\nshown: {unexpected:#?}").into()
+            );
+        }
+    }
     Ok(())
 }
 
