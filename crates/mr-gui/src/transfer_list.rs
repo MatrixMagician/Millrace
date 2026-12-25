@@ -57,10 +57,18 @@ enum HidesZeros {
     Always,
 }
 
-/// The cells on the screen. Only these are compared with a new view of the session.
+/// A cell that GTK has given a row.
+struct Bound {
+    column: Column,
+    /// Whether it may show something old.
+    is_stale: Cell<bool>,
+}
+
+/// GTK builds about 200 rows around the screen and gives each a new torrent when the order changes. Laying out all of
+/// their texts takes longer than a frame, so a cell gets its text only once it is on the screen.
 #[derive(Default)]
 struct Cells {
-    bound: RefCell<Vec<(Column, ListItem)>>,
+    bound: RefCell<HashMap<ListItem, Bound>>,
     hides_zeros: Cell<HidesZeros>,
 }
 
@@ -95,9 +103,22 @@ impl Cells {
         if hides && column.is_empty_value(torrent) { String::new() } else { column.text(torrent) }
     }
 
-    fn show_all(&self) {
-        for (column, item) in self.bound.borrow().iter() {
-            self.show(*column, item);
+    /// Has to run when what the cells show may have changed. Those on the screen change at once.
+    fn refresh(&self) {
+        self.bound.borrow().values().for_each(|cell| cell.is_stale.set(true));
+        self.show_stale(|item| item.child().is_some_and(|child| child.is_mapped()));
+    }
+
+    fn show_visible(&self) {
+        self.show_stale(|item| item.child().is_some_and(|child| child.is_mapped()));
+    }
+
+    fn show_stale(&self, is_wanted: impl Fn(&ListItem) -> bool) {
+        for (item, cell) in self.bound.borrow().iter() {
+            if cell.is_stale.get() && is_wanted(item) {
+                cell.is_stale.set(false);
+                self.show(cell.column, item);
+            }
         }
     }
 
@@ -146,14 +167,11 @@ fn new_column(column: Column, cells: &Rc<Cells>) -> ColumnViewColumn {
     });
     let shown = Rc::clone(cells);
     factory.connect_bind(move |_, item| {
-        let item = as_item(item);
-        shown.show(column, &item);
-        shown.bound.borrow_mut().push((column, item));
+        shown.bound.borrow_mut().insert(as_item(item), Bound { column, is_stale: Cell::new(true) });
     });
     let cells = Rc::clone(cells);
     factory.connect_unbind(move |_, item| {
-        let item = as_item(item);
-        cells.bound.borrow_mut().retain(|(_, known)| *known != item);
+        cells.bound.borrow_mut().remove(&as_item(item));
     });
     let sorter = CustomSorter::new(move |left, right| {
         let [left, right] = [left, right].map(|row| as_row(row).borrow::<Arc<TorrentView>>());
@@ -195,6 +213,8 @@ impl TransferList {
                 store_second.set(SECOND_ORDER, &i32::from(is_descending));
             }
         });
+        let (visible, all) = (Rc::clone(&cells), Rc::clone(&cells));
+        layout.show_cells(move || visible.show_visible(), move || all.show_stale(|_| true));
         let filter: Rc<RefCell<TorrentFilter>> = Rc::default();
         let text_filter: Rc<RefCell<Option<TextFilter>>> = Rc::default();
         let (shown, text) = (Rc::clone(&filter), Rc::clone(&text_filter));
@@ -230,7 +250,7 @@ impl TransferList {
             (true, _) => HidesZeros::Always,
         };
         if self.cells.hides_zeros.replace(hides) != hides {
-            self.cells.show_all();
+            self.cells.refresh();
         }
     }
 
@@ -280,7 +300,7 @@ impl TransferList {
             if let Some(sorter) = self.table.sorter() {
                 sorter.emit_by_name::<()>("changed", &[&SorterChange::Different]);
             }
-            self.cells.show_all();
+            self.cells.refresh();
         }
     }
 
@@ -304,7 +324,7 @@ impl TransferList {
 
     /// Selects the row at a point of the table, unless it is selected already. Returns false if there is none.
     pub fn select_at(&self, x: f64, y: f64) -> bool {
-        select_row_at(&self.table, self.cells.bound.borrow().iter().map(|(_, item)| item), x, y)
+        select_row_at(&self.table, self.cells.bound.borrow().keys(), x, y)
     }
 
     /// Those that pass the filters, from top to bottom.

@@ -41,6 +41,20 @@ pub struct ColumnLayout {
     main: String,
     second: Rc<Second>,
     sorter: CustomSorter,
+    cells: Rc<CellHooks>,
+}
+
+/// What a table does that sets the texts of its cells only once they are on the screen.
+#[derive(Default)]
+struct CellHooks {
+    show_visible: RefCell<Option<Box<dyn Fn()>>>,
+    show_all: RefCell<Option<Box<dyn Fn()>>>,
+}
+
+fn call(hook: &RefCell<Option<Box<dyn Fn()>>>) {
+    if let Some(hook) = &*hook.borrow() {
+        hook();
+    }
 }
 
 /// The column that sorts what is equal. As in upstream, it is the one that sorted before the current one.
@@ -93,7 +107,9 @@ impl ColumnLayout {
         order: SortType,
         hides: Hides,
     ) -> Self {
-        keep_place(table);
+        let cells = Rc::<CellHooks>::default();
+        let shown = Rc::clone(&cells);
+        keep_place(table, move || call(&shown.show_visible));
         let key = format!("GUI/Layout/{name}");
         let layout: Value = serde_json::from_str(&settings.get(&key, String::new())).unwrap_or_default();
         restore(table, &layout, order);
@@ -135,8 +151,9 @@ impl ColumnLayout {
         }
         menu.append_section(None, &entries);
         let resize = SimpleAction::new("resize", None);
-        let owner = table.downgrade();
+        let (owner, hooks) = (table.downgrade(), Rc::clone(&cells));
         resize.connect_activate(move |_, _| {
+            call(&hooks.show_all);
             owner.upgrade().inspect(fit_to_contents);
         });
         actions.add_action(&resize);
@@ -152,7 +169,14 @@ impl ColumnLayout {
         second.set(table, sorting);
         let sorter = new_sorter(table, &second);
         follow(table, Arc::clone(settings), key, Rc::clone(&second), &sorter);
-        Self { table: table.clone(), actions, main: main.to_owned(), second, sorter }
+        Self { table: table.clone(), actions, main: main.to_owned(), second, sorter, cells }
+    }
+
+    /// For a table that leaves out the cells that are not on the screen. `show_visible` runs after each layout and before
+    /// the painting, and `show_all` before the columns are fitted to what the cells show.
+    pub fn show_cells(&self, show_visible: impl Fn() + 'static, show_all: impl Fn() + 'static) {
+        self.cells.show_visible.replace(Some(Box::new(show_visible)));
+        self.cells.show_all.replace(Some(Box::new(show_all)));
     }
 
     /// Replaces the column that sorts what is equal. `on_change` hears when the user gets another one.
