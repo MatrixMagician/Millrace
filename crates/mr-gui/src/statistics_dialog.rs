@@ -85,7 +85,7 @@ impl Statistics {
                 figures.push((label, *figure));
             }
         }
-        let close = Button::builder().label("OK").action_name("window.close").halign(Align::End).build();
+        let close = Button::builder().label("Close").action_name("window.close").halign(Align::End).build();
         content.append(&close);
         Self { window, figures }
     }

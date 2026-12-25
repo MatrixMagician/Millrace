@@ -114,7 +114,7 @@ const LONG_EXTENSIONS: &str = "7z.001 abw.crashed abw.gz confext.raw cpio.gz dvi
     tar.lzma tar.lzo tar.xz tar.z tar.zst xcf.bz2 xcf.gz";
 
 /// `Path::removedExtension`, or the whole path if the name has no extension.
-fn without_extension(path: &Utf8Path) -> &Utf8Path {
+pub fn without_extension(path: &Utf8Path) -> &Utf8Path {
     let name = path.file_name().unwrap_or_default();
     let lower = name.to_ascii_lowercase();
     let long = LONG_EXTENSIONS.split_whitespace().find_map(|long| lower.strip_suffix(long)?.strip_suffix('.'));

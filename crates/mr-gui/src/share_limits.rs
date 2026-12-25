@@ -207,13 +207,23 @@ impl ShareLimitFields {
     /// Where the limits differ, the field gets one more entry that says so. GTK always selects an entry.
     pub fn set_shared(&self, limits: impl Iterator<Item = ShareLimits> + Clone) {
         let Some(first) = limits.clone().next() else { return };
-        self.set(first);
         let differs =
             |is_other: fn(&ShareLimits, &ShareLimits) -> bool| limits.clone().any(|limits| is_other(&limits, &first));
+        let ratios = differs(|a, b| a.ratio != b.ratio);
+        let seeding = differs(|a, b| a.seeding_minutes != b.seeding_minutes);
+        let inactive = differs(|a, b| a.inactive_seeding_minutes != b.inactive_seeding_minutes);
+        // The number of one torrent is no proposal for all of them.
+        let common = |differs, minutes| if differs { ShareLimits::INHERIT } else { minutes };
+        self.set(ShareLimits {
+            ratio: if ratios { ShareLimits::INHERIT.into() } else { first.ratio },
+            seeding_minutes: common(seeding, first.seeding_minutes),
+            inactive_seeding_minutes: common(inactive, first.inactive_seeding_minutes),
+            ..first
+        });
         for (differs, choice) in [
-            (differs(|a, b| a.ratio != b.ratio), &self.ratio.choice),
-            (differs(|a, b| a.seeding_minutes != b.seeding_minutes), &self.seeding.choice),
-            (differs(|a, b| a.inactive_seeding_minutes != b.inactive_seeding_minutes), &self.inactive.choice),
+            (ratios, &self.ratio.choice),
+            (seeding, &self.seeding.choice),
+            (inactive, &self.inactive.choice),
             (differs(|a, b| a.mode != b.mode), &self.mode),
             (differs(|a, b| a.action != b.action), &self.action),
         ] {
