@@ -1,5 +1,6 @@
-//! Measures the transfer list with many torrents. usage: transfer_list [rows] [percent that change per update] [all] [sorts] [picture.png]
-//! With `sorts` it only sorts, 20 times by each column, and prints the medians.
+//! Measures the transfer list with many torrents. usage: transfer_list [rows] [percent that change per update] [all] [sorts] [middle] [picture.png]
+//! With `sorts` it only sorts, 20 times by each column, and prints the medians. With `middle`
+//! the list is scrolled to its middle before that, and its top cuts through a row.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -153,6 +154,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let columns: Vec<_> = list.table.columns().iter::<gtk4::ColumnViewColumn>().flatten().collect();
     let sorted_by = |column: Column| &columns[Column::ALL.iter().position(|known| *known == column).unwrap_or(0)];
+    if std::env::args().any(|argument| argument == "middle") {
+        let scroll = list.widget.vadjustment();
+        scroll.set_value((scroll.upper() / 2.0).floor() + 7.0);
+        run_for(Duration::from_millis(300), || ());
+        println!("scrolled to {} of {}", scroll.value(), scroll.upper());
+    }
     let sorts_only = std::env::args().any(|argument| argument == "sorts");
     // The first round has work that is only needed once, such as shaders, so the rounds after it are apart.
     for rounds in [1, 20].into_iter().take(if sorts_only { 2 } else { 1 }) {
