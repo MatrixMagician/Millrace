@@ -336,7 +336,8 @@ impl TransferList {
 
     /// Selects the row at a point of the table, unless it is selected already. Returns false if there is none.
     pub fn select_at(&self, x: f64, y: f64) -> bool {
-        select_row_at(&self.table, self.cells.bound.borrow().keys(), x, y)
+        let cells: Vec<ListItem> = self.cells.bound.borrow().keys().cloned().collect();
+        select_row_at(&self.table, &cells, x, y)
     }
 
     /// Those that pass the filters, from top to bottom.

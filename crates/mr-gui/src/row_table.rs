@@ -204,7 +204,8 @@ impl<R: Row> RowTable<R> {
             if hit.zip(header).is_some_and(|(hit, header)| hit == header || hit.is_ancestor(&header)) {
                 return;
             }
-            select_row_at(&table, cells.borrow().iter().map(|(_, item)| item), x, y);
+            let cells: Vec<ListItem> = cells.borrow().iter().map(|(_, item)| item.clone()).collect();
+            select_row_at(&table, &cells, x, y);
             pop_up(&menu(), &owner, &table, x, y);
         });
         self.table.add_controller(click);
