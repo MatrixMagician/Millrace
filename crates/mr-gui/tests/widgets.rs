@@ -81,7 +81,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 30] = [
+    let tests: [(&str, Test); 31] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -107,6 +107,7 @@ fn run_tests() -> Outcome {
         ("dialogs_ask_before_they_act", dialogs_ask_before_they_act),
         ("files_can_be_chosen_and_renamed", files_can_be_chosen_and_renamed),
         ("the_add_dialog_collects_options", the_add_dialog_collects_options),
+        ("every_field_of_the_add_dialog_counts", every_field_of_the_add_dialog_counts),
         ("the_manager_looks_after_its_dialogs", the_manager_looks_after_its_dialogs),
         ("the_window_acts_when_downloads_finish", the_window_acts_when_downloads_finish),
         ("statistics_and_speed_limits_open", statistics_and_speed_limits_open),
@@ -3426,6 +3427,167 @@ fn the_add_dialog_collects_options() -> Outcome {
     assert_eq!((options.category.as_str(), options.seed_mode), ("films", true));
     assert_eq!(settings.get("AddNewTorrentDialog/SavePathHistory", Vec::<String>::new()), ["/films"]);
     assert!(!settings.get("AddNewTorrentDialog/Enabled", true));
+    Ok(())
+}
+
+/// Answers a file chooser. Without a portal, GTK shows its own.
+#[allow(deprecated)]
+fn choose_file(title: &str, path: &std::path::Path) -> Outcome {
+    let window = wait_for(title, || dialog(title))?;
+    let chooser = window.clone().dynamic_cast::<gtk4::FileChooser>().map_err(|_| "not a file chooser")?;
+    if chooser.action() == gtk4::FileChooserAction::Save {
+        chooser.set_current_folder(path.parent().map(gio::File::for_path).as_ref())?;
+        chooser.set_current_name(path.file_name().and_then(|name| name.to_str()).ok_or("no name")?);
+    } else {
+        chooser.set_file(&gio::File::for_path(path))?;
+    }
+    wait_for("the chosen file", || (chooser.file()?.path()? == path).then_some(()))?;
+    window.downcast::<gtk4::Dialog>().map_err(|_| "not a dialog")?.response(gtk4::ResponseType::Accept);
+    wait_for("the end of the chooser", || dialog(title).is_none().then_some(()))?;
+    Ok(())
+}
+
+/// Whether the torrent file stays, and the options unless the user rejected the torrent.
+type KeptAndOptions = (bool, Option<AddOptions>);
+
+fn every_field_of_the_add_dialog_counts() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("Core/AutoDeleteAddedTorrentFile", &"Always".to_owned());
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let limits =
+        LoadLimits { max_buffer_size: 1 << 20, max_pieces: 1 << 16, max_decode_depth: 100, max_decode_tokens: 1 << 20 };
+    let mut data = b"d4:infod5:filesld6:lengthi5e4:pathl5:a.txteed6:lengthi7e4:pathl3:sub5:b.txteee".to_vec();
+    data.extend(b"4:name1:t12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee");
+    let whole = AddParams::from_torrent(&data, limits)?;
+    let hash: String = whole.info().info_hashes.v1.iter().map(|byte| format!("{byte:02x}")).collect();
+    let magnet = AddParams::from_magnet(&format!("magnet:?xt=urn:btih:{hash}&dn=linked"))?;
+    let mut known = view(vec![torrent(1, |torrent| torrent.tags.extend(Tag::new("old")))]);
+    let films = CategoryOptions { save_path: "/films".into(), ..CategoryOptions::default() };
+    Arc::make_mut(&mut known.categories).add("films", films);
+    let known = Arc::new(known);
+
+    let answers: Rc<RefCell<Vec<KeptAndOptions>>> = Rc::default();
+    let open = |params: AddParams| {
+        let answers = Rc::clone(&answers);
+        let on_done = move |torrent: mr_core::LoadedTorrent, options| {
+            answers.borrow_mut().push((torrent.keeps_file, options));
+        };
+        let (settings, session, known) = (Arc::clone(&settings), session.clone(), Arc::clone(&known));
+        let dialog = AddDialog::new(None, settings, session, known, params.into(), AddOptions::default(), on_done);
+        dialog.window.present();
+        dialog
+    };
+    let accept = |dialog: &AddDialog| -> Result<(bool, AddOptions), Box<dyn std::error::Error>> {
+        click(&dialog.window, "OK")?;
+        match answers.take().pop() {
+            Some((keeps_file, Some(options))) => Ok((keeps_file, options)),
+            _ => Err("no answer".into()),
+        }
+    };
+    let choice = |dialog: &AddDialog, title: &str| {
+        let is_wanted = |choice: &DropDown| title_of(choice.upcast_ref()) == title;
+        find::<DropDown>(dialog.window.upcast_ref(), &is_wanted).ok_or_else(|| format!("no choice {title}"))
+    };
+    let entries = |dialog: &AddDialog| {
+        let mut found = Vec::new();
+        all::<Entry>(dialog.window.upcast_ref(), &mut found);
+        <[Entry; 4]>::try_from(found).map_err(|found| format!("{} entries", found.len()))
+    };
+
+    let dialog = open(whole.clone());
+    let [save, download, tags, _] = entries(&dialog)?;
+    for title in [
+        "Remember last used save path",
+        "Set as default category",
+        "Add to top of queue",
+        "Download first and last pieces first",
+        "Do not delete .torrent file",
+    ] {
+        let field = find_check(&dialog.window, title)?;
+        assert!(!field.is_active(), "{title}");
+        field.set_active(true);
+    }
+    assert!(!download.is_sensitive());
+    find_check(&dialog.window, "Use another path for incomplete torrent")?.set_active(true);
+    assert!(download.is_sensitive());
+    save.set_text("/saved");
+    download.set_text("/partial");
+    // The first category is none.
+    choice(&dialog, "Category:")?.set_selected(1);
+    choice(&dialog, "Stop condition:")?.set_selected(1);
+    choice(&dialog, "Content layout:")?.set_selected(2);
+    let is_edit = |button: &Button| button.tooltip_text().as_deref() == Some("Add/remove tags");
+    find::<Button>(dialog.window.upcast_ref(), &is_edit).ok_or("no button for the tags")?.emit_clicked();
+    let tagging = wait_for("the tags", || self::dialog("Torrent Tags"))?;
+    find_check(&tagging, "old")?.set_active(true);
+    find::<Entry>(tagging.upcast_ref(), &|_| true).ok_or("no new tag")?.set_text("new");
+    click(&tagging, "+")?;
+    click(&tagging, "OK")?;
+    assert_eq!(tags.text(), "new, old");
+    click(&dialog.window, "Select None")?;
+    assert_eq!(dialog.files().contents().priorities(), [0, 0]);
+    click(&dialog.window, "Select All")?;
+    let (keeps_file, options) = accept(&dialog)?;
+    assert!(keeps_file);
+    let expected = AddOptions {
+        category: "films".to_owned(),
+        tags: ["new", "old"].into_iter().filter_map(Tag::new).collect(),
+        save_path: "/saved".into(),
+        use_download_path: Some(true),
+        download_path: "/partial".into(),
+        first_last_piece_priority: true,
+        to_queue_top: Some(true),
+        stopped: Some(false),
+        stop_condition: Some(StopCondition::FilesChecked),
+        file_paths: vec!["a.txt".into(), "sub/b.txt".into()],
+        file_priorities: vec![1, 1],
+        content_layout: Some(mr_core::ContentLayout::NoSubfolder),
+        auto_tmm: Some(false),
+        ..AddOptions::default()
+    };
+    assert_eq!(options, expected);
+
+    // The next dialog starts with what was remembered. In automatic mode, the category decides.
+    let dialog = open(whole.clone());
+    let [save, _, _, filter] = entries(&dialog)?;
+    assert_eq!(save.text(), "/saved");
+    choice(&dialog, "Torrent Management Mode:")?.set_selected(1);
+    assert_eq!((save.text().as_str(), save.is_sensitive()), ("/films", false));
+    let menu = filter.extra_menu().ok_or("no formats")?;
+    filter.set_text("a?txt");
+    for (format, shows_a, shows_sub) in
+        [("Plain text", false, false), ("Wildcards", true, false), ("Regular expression", true, true)]
+    {
+        choose_entry(&menu, &filter, format)?;
+        let shown = dialog.files().shown();
+        let has = |path: &str| shown.iter().any(|shown| shown.as_str() == path);
+        assert_eq!((has("t/a.txt"), has("t/sub")), (shows_a, shows_sub), "{format}: {shown:?}");
+    }
+    let (keeps_file, options) = accept(&dialog)?;
+    assert!(!keeps_file);
+    assert_eq!((options.auto_tmm, options.save_path.as_str(), options.use_download_path), (Some(true), "", None));
+    assert_eq!(options.category, "films");
+
+    // Only a torrent with metadata can be saved.
+    let dialog = open(magnet);
+    let is_waiting = || {
+        let is_text = |label: &Label| label.is_mapped() && label.text() == "Retrieving metadata...";
+        find::<Label>(dialog.window.upcast_ref(), &is_text).is_some()
+    };
+    let is_save = |button: &Button| button.label().as_deref() == Some("Save as .torrent file...");
+    let save = find::<Button>(dialog.window.upcast_ref(), &is_save).ok_or("no button to save")?;
+    pause()?;
+    assert!(is_waiting() && !save.is_visible());
+    dialog.set_metadata(&whole.metadata().ok_or("no metadata")?);
+    pause()?;
+    assert!(!is_waiting() && save.is_visible());
+    save.emit_clicked();
+    choose_file("Save as torrent file", &folder.path().join("saved"))?;
+    let file = folder.path().join("saved.torrent");
+    let written = wait_for("the file", || std::fs::read(&file).ok().filter(|data| !data.is_empty()))?;
+    assert_eq!(AddParams::from_torrent(&written, limits)?.info().info_hashes.v1, whole.info().info_hashes.v1);
+    click(&dialog.window, "Cancel")?;
     Ok(())
 }
 

@@ -3246,3 +3246,75 @@ by = "`crates/mr-gui/src/torrent_menu.rs`"
 [[covered]]
 items = "7.9/transferlistwidget#&Copy"
 by = "`crates/mr-gui/src/torrent_menu.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/comboTMM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/downloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/checkBoxRememberLastSavePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/defaultCategoryCheckbox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/tagsLineEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/tagsEditButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/stopConditionComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/addToQueueTopCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/firstLastCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/doNotDeleteTorrentCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/contentLayoutComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/buttonSelectAll"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/progMetaLoading"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/buttonSave"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/groupBoxDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/filterpatternformatmenu#Plain text"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/filterpatternformatmenu#Wildcards"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/filterpatternformatmenu#Regular expression"
+by = "`crates/mr-gui/tests/widgets.rs`"
