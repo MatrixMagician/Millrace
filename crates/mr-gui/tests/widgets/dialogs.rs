@@ -18,11 +18,15 @@ pub struct Program {
     pub rss: RssEngine,
 }
 
-/// Runs `test` and ends the session before it returns, also after an error.
+/// Runs `test` and ends the session before it returns, also after an error. The next program in this folder has
+/// the settings of the last one.
 pub fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> Outcome) -> Outcome {
     let root = Utf8PathBuf::try_from(folder.path().join("profile"))?;
     std::fs::create_dir_all(root.join("test/config"))?;
-    std::fs::write(root.join("test/config/test.conf"), OFFLINE)?;
+    let file = root.join("test/config/test.conf");
+    if !file.exists() {
+        std::fs::write(file, OFFLINE)?;
+    }
     let options = ProfileOptions { root: Some(root), ..ProfileOptions::default() };
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
@@ -201,6 +205,320 @@ fn fill_in_the_creator(program: &Program, folder: &std::path::Path) -> Outcome {
     assert!(find_check(&window, PRIVATE)?.is_active() && button(&window, "Create Torrent")?.is_sensitive());
     click(&window, "Cancel")?;
     Ok(ends(TITLE)?)
+}
+
+/// What a field shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Shown {
+    Flag(bool),
+    Number(f64),
+    Choice(&'static str),
+}
+
+use Shown::{Choice, Flag, Number};
+
+/// The options that only the window knows: the title, upstream's key, what shows in a new profile, another value and
+/// what upstream writes for that.
+const WINDOW_OPTIONS: [(&str, &str, Shown, Shown, &str); 34] = [
+    ("Use alternating row colors", "Preferences/General/AlternatingRowColors", Flag(true), Flag(false), "false"),
+    (
+        "Use different text colors by torrent states",
+        "GUI/TransferList/UseTorrentStatesColors",
+        Flag(true),
+        Flag(false),
+        "false",
+    ),
+    (
+        "Make progress bars follow text colors",
+        "GUI/TransferList/ProgressBarFollowsTextColor",
+        Flag(false),
+        Flag(true),
+        "true",
+    ),
+    ("Hide zero and infinity values", "Preferences/General/HideZeroValues", Flag(false), Flag(true), "true"),
+    (
+        "Hide zero and infinity values",
+        "Preferences/General/HideZeroComboValues",
+        Choice("Always"),
+        Choice("Stopped torrents only"),
+        "1",
+    ),
+    (
+        "Downloading torrents:",
+        "Preferences/Downloads/DblClOnTorDl",
+        Choice("Start / stop torrent"),
+        Choice("No action"),
+        "3",
+    ),
+    (
+        "Completed torrents:",
+        "Preferences/Downloads/DblClOnTorFn",
+        Choice("Open destination folder"),
+        Choice("Open torrent options dialog"),
+        "4",
+    ),
+    ("Auto hide zero status filters", "TransferListFilters/HideZeroStatusFilters", Flag(false), Flag(true), "true"),
+    (
+        "Use separate \"Tracker status\" filter",
+        "TransferListFilters/SeparateTrackerStatusFilter",
+        Flag(false),
+        Flag(true),
+        "true",
+    ),
+    ("Drag content from Millrace", "Preferences/General/TorrentContentDragEnabled", Flag(false), Flag(true), "true"),
+    ("Show free disk space", "Preferences/General/StatusbarFreeDiskSpaceDisplayed", Flag(false), Flag(true), "true"),
+    (
+        "Inhibit system sleep when torrents are downloading",
+        "Preferences/General/PreventFromSuspendWhenDownloading",
+        Flag(false),
+        Flag(true),
+        "true",
+    ),
+    (
+        "Inhibit system sleep when torrents are seeding",
+        "Preferences/General/PreventFromSuspendWhenSeeding",
+        Flag(false),
+        Flag(true),
+        "true",
+    ),
+    ("Show splash screen on start up", "Preferences/General/NoSplashScreen", Flag(false), Flag(true), "false"),
+    ("Window state on start up:", "GUI/StartUpWindowState", Choice("Normal"), Choice("Hidden"), "Hidden"),
+    (
+        "Confirmation on exit when torrents are active",
+        "Preferences/General/ExitConfirm",
+        Flag(true),
+        Flag(false),
+        "false",
+    ),
+    (
+        "Confirmation on auto-exit when downloads finish",
+        "ShutdownConfirmDlg/DontConfirmAutoExit",
+        Flag(true),
+        Flag(false),
+        "true",
+    ),
+    ("Show Millrace in notification area", "Preferences/General/SystrayEnabled", Flag(true), Flag(false), "false"),
+    ("Minimize Millrace to notification area", "Preferences/General/MinimizeToTray", Flag(false), Flag(true), "true"),
+    ("Close Millrace to notification area", "Preferences/General/CloseToTray", Flag(true), Flag(false), "false"),
+    ("Tray icon style:", "Appearance/TrayIconStyle", Choice("Normal"), Choice("Monochrome"), "Monochrome"),
+    (
+        "Enable recursive download dialog",
+        "Preferences/Advanced/DisableRecursiveDownload",
+        Flag(true),
+        Flag(false),
+        "true",
+    ),
+    ("Bring torrent dialog to the front", "AddNewTorrentDialog/TopLevel", Flag(true), Flag(false), "false"),
+    (
+        "Ask to merge trackers for manually added torrent",
+        "GUI/ConfirmActions/MergeTrackers",
+        Flag(true),
+        Flag(false),
+        "false",
+    ),
+    ("History length", "Search/HistoryLength", Number(50.0), Number(7.0), "7"),
+    ("Allow closing tabs with middle-click", "Search/CloseSearchTabWithMiddleClick", Flag(true), Flag(false), "false"),
+    ("Display notifications", "GUI/Notifications/Enabled", Flag(true), Flag(false), "false"),
+    (
+        "Display notifications for added torrents",
+        "Application/GUI/Notifications/TorrentAdded",
+        Flag(false),
+        Flag(true),
+        "true",
+    ),
+    (
+        "Notification timeout [0: infinite, -1: system default]",
+        "GUI/Notifications/Timeout",
+        Number(-1.0),
+        Number(7000.0),
+        "7000",
+    ),
+    ("Download tracker's favicon", "GUI/DownloadTrackerFavicon", Flag(false), Flag(true), "true"),
+    ("Save path history length", "AddNewTorrentDialog/SavePathHistoryLength", Number(8.0), Number(3.0), "3"),
+    ("Enable speed graphs", "SpeedWidget/Enabled", Flag(true), Flag(false), "false"),
+    ("Enable icons in menus", "Preferences/Advanced/EnableIconsInMenus", Flag(true), Flag(false), "false"),
+    (
+        "Attach \"Add new torrent\" dialog to main window",
+        "AddNewTorrentDialog/Attached",
+        Flag(false),
+        Flag(true),
+        "true",
+    ),
+];
+
+/// The text of an entry in the settings file, by upstream's name for it.
+fn entry_in_file(program: &Program, folder: &tempfile::TempDir, key: &str) -> Option<String> {
+    program.settings.save().ok()?;
+    let file = std::fs::read_to_string(folder.path().join("profile/test/config/test.conf")).ok()?;
+    let (section, name) = key.split_once('/')?;
+    let start = format!("{}=", name.replace('/', "\\"));
+    let lines = file.lines().skip_while(|line| *line != format!("[{section}]")).skip(1);
+    lines.take_while(|line| !line.starts_with('[')).find_map(|line| line.strip_prefix(&start)).map(str::to_owned)
+}
+
+/// A new profile shows upstream's defaults. A change reaches the file as upstream writes it, and the next start of the
+/// program reads it from there.
+pub fn the_options_of_the_window_have_upstreams_keys() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let open = |program: &Program| -> Result<Window, Box<dyn std::error::Error>> {
+        program.main.window.activate_action("win.options", None)?;
+        Ok(wait_for("the options", || dialog("Preferences"))?)
+    };
+    let field = |window: &Window, title: &str, shown: Shown| {
+        let kind = match shown {
+            Flag(_) => CheckButton::static_type(),
+            Number(_) => SpinButton::static_type(),
+            Choice(_) => DropDown::static_type(),
+        };
+        let mut fields = Vec::new();
+        inputs(window.upcast_ref(), &mut fields);
+        let is_wanted = |field: &Widget| field.type_() == kind && title_of(field) == title;
+        fields.into_iter().find(is_wanted).ok_or_else(|| format!("no field {title}"))
+    };
+    let shows = |field: &Widget, wanted: Shown| match wanted {
+        Flag(is_on) => field.downcast_ref::<CheckButton>().is_some_and(|field| field.is_active() == is_on),
+        Number(number) => field.downcast_ref::<SpinButton>().is_some_and(|field| field.value() == number),
+        Choice(text) => field
+            .downcast_ref::<DropDown>()
+            .and_then(|field| field.selected_item().and_downcast::<StringObject>())
+            .is_some_and(|chosen| chosen.string() == text),
+    };
+    let change = |field: &Widget, wanted: Shown| match wanted {
+        Flag(is_on) => field.downcast_ref::<CheckButton>().into_iter().for_each(|field| field.set_active(is_on)),
+        Number(number) => field.downcast_ref::<SpinButton>().into_iter().for_each(|field| field.set_value(number)),
+        Choice(text) => {
+            let Some(field) = field.downcast_ref::<DropDown>() else { return };
+            let Some(model) = field.model() else { return };
+            let text_at = |place| model.item(place).and_downcast::<StringObject>();
+            let place = (0..).map_while(text_at).position(|choice| choice.string() == text);
+            place.and_then(|place| u32::try_from(place).ok()).inspect(|place| field.set_selected(*place));
+        }
+    };
+    const DIALOG: &str = "AddNewTorrentDialog/Enabled";
+    const SHOWS_DIALOG: &str = "Display torrent content and some options";
+
+    with_program(&folder, |program| {
+        let window = open(program)?;
+        for (title, key, default, other, _) in WINDOW_OPTIONS {
+            assert_eq!(entry_in_file(program, &folder, key), None, "{key}");
+            let field = field(&window, title, default)?;
+            assert!(shows(&field, default), "{title} does not show {default:?}");
+            change(&field, other);
+            assert!(shows(&field, other), "{title} does not take {other:?}");
+        }
+        click(&window, "OK")?;
+        ends("Preferences")?;
+        for (_, key, _, _, text) in WINDOW_OPTIONS {
+            wait_for(key, || (entry_in_file(program, &folder, key)? == text).then_some(()))
+                .map_err(|error| format!("{error}, but {:?}", entry_in_file(program, &folder, key)))?;
+        }
+        Ok(())
+    })?;
+    with_program(&folder, |program| {
+        let window = open(program)?;
+        for (title, _, _, other, _) in WINDOW_OPTIONS {
+            assert!(shows(&field(&window, title, other)?, other), "{title} has lost {other:?}");
+        }
+        // Without the dialog nobody asks about trackers, but that answer stays.
+        let dialog = field(&window, SHOWS_DIALOG, Flag(true))?;
+        assert!(shows(&dialog, Flag(true)) && entry_in_file(program, &folder, DIALOG).is_none());
+        change(&dialog, Flag(false));
+        click(&window, "OK")?;
+        ends("Preferences")?;
+        wait_for(DIALOG, || (entry_in_file(program, &folder, DIALOG)? == "false").then_some(()))?;
+        let merges = entry_in_file(program, &folder, "GUI/ConfirmActions/MergeTrackers");
+        assert_eq!(merges.as_deref(), Some("false"));
+        Ok(())
+    })
+}
+
+/// The creator starts with what upstream has saved, and saves its fields in the same form.
+#[allow(deprecated)]
+pub fn the_creator_remembers_its_fields_as_upstream_does() -> Outcome {
+    const TITLE: &str = "Torrent Creator";
+    const SAVING: &str = "Select where to save the new torrent";
+    const FLAGS: [(&str, &str, bool); 4] = [
+        ("Ignore dotfiles", "IgnoreDotfiles", false),
+        ("Private torrent (Won't distribute on DHT network)", "PrivateTorrent", true),
+        ("Start seeding immediately", "StartSeeding", true),
+        ("Ignore share ratio limits for this torrent", "IgnoreRatio", true),
+    ];
+    let folder = tempfile::tempdir()?;
+    let root = folder.path().canonicalize()?;
+    let (source, old, new) = (root.join("source"), root.join("old"), root.join("new"));
+    std::fs::write(&source, "content")?;
+    std::fs::create_dir(&old)?;
+    std::fs::create_dir(&new)?;
+    let config = root.join("profile/test/config");
+    std::fs::create_dir_all(&config)?;
+    let flags: String = FLAGS.iter().map(|(_, name, is_on)| format!("{name}={is_on}\n")).collect();
+    let saved = format!(
+        "[TorrentCreator]\nLastAddPath={}\nLastSavePath={}\nTorrentFormat=2\nPieceSize=3\n{flags}\
+        TrackerList=http://127.0.0.1:1/a\\n\\nhttp://127.0.0.1:1/b\nWebSeedList=http://127.0.0.1:1/c\nComments=words\n\
+        Source=origin\n",
+        source.display(),
+        old.display()
+    );
+    std::fs::write(config.join("test.conf"), format!("{OFFLINE}\n{saved}"))?;
+
+    with_program(&folder, |program| {
+        program.main.window.activate_action("win.create-torrent", None)?;
+        let window = wait_for("the creator", || dialog(TITLE))?;
+        let (choices, texts, entries) =
+            (found::<DropDown>(&window), found::<TextView>(&window), found::<Entry>(&window));
+        let text = |field: &TextView| {
+            let buffer = field.buffer();
+            buffer.text(&buffer.start_iter(), &buffer.end_iter(), false).to_string()
+        };
+        assert_eq!(choices.iter().map(DropDown::selected).collect::<Vec<_>>(), [2, 3]);
+        for (title, _, is_on) in FLAGS {
+            assert_eq!(find_check(&window, title)?.is_active(), is_on, "{title}");
+        }
+        let expected = ["http://127.0.0.1:1/a\n\nhttp://127.0.0.1:1/b", "http://127.0.0.1:1/c", "words"];
+        assert_eq!(texts.iter().map(text).collect::<Vec<_>>(), expected);
+        assert_eq!((entries[0].text().as_str(), entries[1].text().as_str()), (&*source.to_string_lossy(), "origin"));
+
+        // The question where to save starts in the last folder.
+        find_check(&window, "Start seeding immediately")?.set_active(false);
+        click(&window, "Create Torrent")?;
+        let asking = wait_for(SAVING, || dialog(SAVING))?;
+        let chooser = asking.dynamic_cast::<gtk4::FileChooser>().map_err(|_| "not a file chooser")?;
+        let is_old = || (chooser.current_folder()?.path()? == old).then_some(());
+        wait_for("the last folder", is_old)?;
+        choose_file(SAVING, &new.join("made"))?;
+        dismiss(&format!("Torrent created:\n{}", new.join("made.torrent").display()))?;
+
+        choices[0].set_selected(0);
+        choices[1].set_selected(5);
+        for (title, _, is_on) in FLAGS {
+            find_check(&window, title)?.set_active(!is_on);
+        }
+        for (field, text) in texts.iter().zip(["http://127.0.0.1:1/d", "http://127.0.0.1:1/e", "others"]) {
+            field.buffer().set_text(text);
+        }
+        entries[1].set_text("elsewhere");
+        window.close();
+        ends(TITLE)?;
+        let (source, new) = (source.to_string_lossy(), new.to_string_lossy());
+        for (name, text) in [
+            ("LastAddPath", &*source),
+            ("LastSavePath", &*new),
+            ("TorrentFormat", "0"),
+            ("PieceSize", "5"),
+            ("IgnoreDotfiles", "true"),
+            ("PrivateTorrent", "false"),
+            ("StartSeeding", "false"),
+            ("IgnoreRatio", "false"),
+            ("TrackerList", "http://127.0.0.1:1/d"),
+            ("WebSeedList", "http://127.0.0.1:1/e"),
+            ("Comments", "others"),
+            ("Source", "elsewhere"),
+        ] {
+            let entry = entry_in_file(program, &folder, &format!("TorrentCreator/{name}"));
+            assert_eq!(entry.as_deref(), Some(text), "{name}");
+        }
+        Ok(())
+    })
 }
 
 pub fn every_torrent_option_reaches_the_torrents() -> Outcome {

@@ -6,14 +6,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gtk4::gio::{Menu, SimpleAction, SimpleActionGroup};
 use gtk4::prelude::*;
 use gtk4::{
     AlertDialog, Align, Button, ColumnView, ColumnViewColumn, EditableLabel, Entry, Label, ListItem, MultiSelection,
-    ScrolledWindow, SignalListItemFactory, StringList, Window,
+    ScrolledWindow, SignalListItemFactory, SortType, StringList, Window,
 };
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf, clean_path, relative_path};
 
+use crate::column_layout::{ColumnLayout, Hides};
 use crate::dialogs::{close, new_dialog};
 use crate::saved_size::keep_size;
 use crate::texts::{tr, tr_plural};
@@ -154,22 +154,11 @@ pub fn rename_files(
         is_showing: Cell::new(false),
         on_apply: Box::new(on_apply),
     });
-    let columns = [index_column(), path_column(&inner)];
-    let menu = Menu::new();
-    menu.append(Some(&tr("TorrentContentLayoutDialog", "Resize columns")), Some("paths.resize-columns"));
-    for column in &columns {
-        column.set_header_menu(Some(&menu));
-        table.append_column(column);
+    for column in [index_column(), path_column(&inner)] {
+        table.append_column(&column);
     }
-    let resize = SimpleAction::new("resize-columns", None);
-    resize.connect_activate(move |_, _| {
-        for column in &columns {
-            column.set_fixed_width(-1);
-        }
-    });
-    let actions = SimpleActionGroup::new();
-    actions.add_action(&resize);
-    table.insert_action_group("paths", Some(&actions));
+    let name = "TorrentContentDialogColumns";
+    ColumnLayout::with_menu(&table, settings, name, "Path", SortType::Ascending, Hides::None);
 
     for file in selected.iter().filter_map(|file| u32::try_from(*file).ok()) {
         selection.select_item(file, false);
@@ -274,6 +263,7 @@ fn index_column() -> ColumnViewColumn {
         item.set_child(Some(&Label::builder().label(item.position().to_string()).xalign(1.0).build()));
     });
     ColumnViewColumn::builder()
+        .id("Index")
         .title(tr("TorrentContentLayoutModel", "Index"))
         .factory(&factory)
         .resizable(true)
@@ -307,6 +297,7 @@ fn path_column(inner: &Rc<Inner>) -> ColumnViewColumn {
         inner.bound.borrow_mut().retain(|known| known != item);
     });
     ColumnViewColumn::builder()
+        .id("Path")
         .title(tr("TorrentContentLayoutModel", "Path"))
         .factory(&factory)
         .resizable(true)

@@ -642,7 +642,8 @@ mod tests {
         assert_eq!(outdated("# a: 1.0\r\n\r\nfixture: 1.2\r\n"), Ok(Vec::new()));
         assert_eq!(outdated("fixture:1.10\nmissing: 1"), Ok(vec!["fixture".to_owned(), "missing".to_owned()]));
         let wrong = "Incorrect update info received for 3 out of 4 plugins.";
-        assert_eq!(outdated("a\nb: x\nc: 1: 2\nfixture: 1.1"), Err(wrong.to_owned()));
+        // Comments and empty lines do not count.
+        assert_eq!(outdated("# 1\n\na\nb: x\n\nc: 1: 2\nfixture: 1.1\n"), Err(wrong.to_owned()));
     }
 
     #[tokio::test]

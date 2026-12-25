@@ -17,12 +17,13 @@ use crate::texts::{Phrase, phrase, tr, tr_as};
 
 use Place::{Flag, Not, Number, Shared, Text};
 
+/// In upstream's order, which is not that of the numbers in the settings.
 const DOUBLE_CLICKS: [(Phrase, i32); 5] = [
     (phrase("OptionsDialog", "Start / stop torrent", ""), 0),
     (phrase("OptionsDialog", "Open destination folder", ""), 1),
     (phrase("OptionsDialog", "Preview file, otherwise open destination folder", ""), 2),
-    (phrase("OptionsDialog", "Open torrent options dialog", ""), 3),
-    (phrase("OptionsDialog", "No action", ""), 4),
+    (phrase("OptionsDialog", "Open torrent options dialog", ""), 4),
+    (phrase("OptionsDialog", "No action", ""), 3),
 ];
 const RATES: Numbers = Numbers::new(0, 2_000_000).times(1024);
 

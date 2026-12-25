@@ -17,6 +17,8 @@
     {"do": "GET torrents/saveMetadata", "note": "empty", "query": {"source": " "}},
     {"do": "POST torrents/fetchMetadata", "note": "empty", "form": {"source": ""}},
     {"do": "POST torrents/fetchMetadata", "note": "no link", "form": {"source": "nonsense"}},
+    {"do": "POST torrents/fetchMetadata", "note": "stays encoded", "form": {"source": "%6eonsense%2B"}},
+    {"do": "GET torrents/saveMetadata", "note": "an encoded hash is no hash", "query": {"source": "%30123456789abcdef0123456789abcdef01234567"}},
     {"do": "POST torrents/fetchMetadata", "note": "without peers", "form": {"source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce"}},
     {"do": "POST torrents/fetchMetadata", "note": "still without", "form": {"source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce"}},
     {"do": "GET torrents/saveMetadata", "note": "not there yet", "query": {"source": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=only+a+link&tr=http://127.0.0.1:9/announce"}},

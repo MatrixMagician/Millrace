@@ -188,7 +188,7 @@ fn program(rows: &mut Rows) -> gtk4::CheckButton {
     rows.flag(
         &tr("AdvancedSettings", "Display notifications for added torrents"),
         "",
-        Flag("GUI/Notifications/TorrentAdded", false),
+        Flag("Application/GUI/Notifications/TorrentAdded", false),
     );
     let timeout = rows.fields.number(Number("GUI/Notifications/Timeout", -1), Numbers::new(-1, i32::MAX));
     let title = &tr("AdvancedSettings", "Notification timeout [0: infinite, -1: system default]");

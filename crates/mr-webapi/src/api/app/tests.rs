@@ -17,6 +17,7 @@ use super::preferences::{self, Access, PREFERENCES};
 use crate::WebConfig;
 use crate::api::{ApiError, Body, Context, Request, parse};
 use crate::json::to_bytes;
+use crate::password::verify_password;
 
 const RECORDING: &str = include_str!("../../../tests/recorded/preferences.json");
 /// Upstream keeps an unknown number of these in memory and shows it until the next start. We show the
@@ -304,6 +305,25 @@ fn preferences_that_upstream_cannot_be_asked_about() {
         rig.reopen();
         assert_eq!(rig.read()[name], 2048);
     }
+    let mut rig = Rig::new("");
+    rig.write(&object(&json!({"use_https": true, "web_ui_password": "long password"}))).unwrap();
+    assert_eq!(rig.file()["WebUI/HTTPS\\Enabled"], "true");
+    assert!(rig.file()[PASSWORD].starts_with("\"@ByteArray("), "{}", rig.file()[PASSWORD]);
+    rig.reopen();
+    assert_eq!(rig.read()["use_https"], true);
+    assert!(verify_password(&rig.store.get(PASSWORD, Vec::new()), "long password"));
+}
+
+/// The recordings come from libtorrent 2.0, which does not have this type. Upstream stores nothing for a type
+/// that it does not know.
+#[test]
+fn libtorrent_2_1_has_one_more_type_of_disk_io() {
+    let mut rig = Rig::new("");
+    rig.write(&object(&json!({"disk_io_type": 4}))).unwrap();
+    let is_new = !mr_engine::versions().libtorrent.starts_with("2.0.");
+    let expected = if is_new { (json!(4), "PreadPwrite") } else { (json!(0), "") };
+    let file = rig.file();
+    assert_eq!((rig.read()["disk_io_type"].clone(), &*file["BitTorrent/Session\\DiskIOType"]), expected);
 }
 
 /// The session has defaults of its own. One that differs from ours shows up here, because spelling out

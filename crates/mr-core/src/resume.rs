@@ -376,7 +376,7 @@ mod tests {
 
     use super::{ResumeStore, adopt_torrents, files};
     use crate::bencode::Dictionary;
-    use crate::{Log, OperatingMode, Tag, TorrentId, TorrentParams};
+    use crate::{ContentLayout, Log, OperatingMode, Tag, TorrentId, TorrentParams};
 
     /// A profile that upstream wrote. `cargo xtask record-profile` records it again.
     const CORPUS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus/upstream-profile");
@@ -505,6 +505,84 @@ mod tests {
         assert_eq!(infos.len(), 13);
     }
 
+    /// The recorded profile has no finished torrent and none with a certificate.
+    #[test]
+    fn the_end_of_a_download_and_the_certificate_are_kept_by_both_stores() {
+        const SSL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/parity/fixtures/ssl");
+        let [certificate, key, dh] =
+            ["certificate", "key", "dh"].map(|name| fs::read(format!("{SSL}/{name}.pem")).unwrap());
+        let texts = [("Certificate", &certificate), ("PrivateKey", &key), ("DhParams", &dh)];
+        let root = TempDir::new().unwrap();
+        let (store, _, backup) = upstream(&root);
+        let id = store.torrents()[0];
+        drop(store);
+        let file = backup.join(format!("{id}.fastresume"));
+        let mut data = Dictionary::parse(&fs::read(&file).unwrap()).unwrap();
+        assert_eq!(data.integer("qBt-seedStatus"), Some(0));
+        data.set_integer("qBt-seedStatus", 1);
+        texts.iter().for_each(|(name, text)| data.set_string(&format!("qBt-ssl{name}"), text));
+        fs::write(&file, data.encode()).unwrap();
+
+        let check = |store: &ResumeStore| {
+            let params = store.load(id).unwrap();
+            assert!(params.finished);
+            assert_eq!(
+                [&params.ssl.certificate, &params.ssl.private_key, &params.ssl.dh_params],
+                [&certificate, &key, &dh]
+            );
+        };
+        let (store, ..) = open_as(&root, false, true);
+        check(&store);
+        restore_all(&store);
+        drop(store);
+        let columns = "SELECT has_seed_status, ssl_certificate, ssl_private_key, ssl_dh_params FROM torrents \
+            WHERE torrent_id = ?1";
+        let row: (i64, String, String, String) = Connection::open(database_path(&root))
+            .unwrap()
+            .query_row(columns, [id.to_string()], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
+            .unwrap();
+        let text = |bytes: &[u8]| String::from_utf8(bytes.to_vec()).unwrap();
+        assert_eq!(row, (1, text(&certificate), text(&key), text(&dh)));
+        let (store, ..) = open_as(&root, false, true);
+        assert!(!store.is_moving());
+        check(&store);
+        drop(store);
+
+        let (store, ..) = open(&root, false);
+        restore_all(&store);
+        drop(store);
+        let data = Dictionary::parse(&fs::read(&file).unwrap()).unwrap();
+        assert_eq!(data.integer("qBt-seedStatus"), Some(1));
+        for (name, text) in texts {
+            assert_eq!(data.string(&format!("qBt-ssl{name}")), Some(&text[..]), "{name}");
+        }
+    }
+
+    #[test]
+    fn fields_of_older_versions_are_understood() {
+        let root = TempDir::new().unwrap();
+        let (store, _, backup) = upstream(&root);
+        let id = store.torrents()[0];
+        let file = backup.join(format!("{id}.fastresume"));
+        let recorded = Dictionary::parse(&fs::read(&file).unwrap()).unwrap();
+        for (has_root, layout) in [
+            (Some(1), ContentLayout::Original),
+            (Some(0), ContentLayout::NoSubfolder),
+            (None, ContentLayout::NoSubfolder),
+        ] {
+            let mut old = Dictionary::default();
+            let mut rest = Dictionary::parse(&recorded.encode()).unwrap();
+            for key in recorded.keys().filter(|key| key != "qBt-contentLayout") {
+                rest.move_to(&mut old, &key);
+            }
+            has_root.inspect(|has_root| old.set_integer("qBt-hasRootFolder", *has_root));
+            old.set_string("qBt-ratioLimit", "1.25");
+            fs::write(&file, old.encode()).unwrap();
+            let params = store.load(id).unwrap();
+            assert_eq!((params.content_layout, params.share_limits.ratio), (layout, 1.25), "{has_root:?}");
+        }
+    }
+
     #[test]
     fn a_portable_profile_can_move() {
         let source = TempDir::new().unwrap();
@@ -628,6 +706,11 @@ mod tests {
         let ((our_schema, ours), (schema, theirs)) =
             (rows(&database_path(&root)), rows(Utf8Path::from_path(&copy).unwrap()));
         assert_eq!(our_schema, schema);
+        let version = |path: &Utf8Path| -> (String, Value) {
+            let read = |row: &rusqlite::Row| Ok((row.get(0)?, row.get(1)?));
+            Connection::open(path).unwrap().query_row("SELECT name, value FROM meta", [], read).unwrap()
+        };
+        assert_eq!(version(&database_path(&root)), version(Utf8Path::from_path(&copy).unwrap()));
         assert_eq!((ours.len(), theirs.len()), (13, 13));
         for (ours, theirs) in ours.iter().zip(&theirs) {
             let Value::Text(id) = &theirs[1].1 else { panic!("{:?}", theirs[1]) };

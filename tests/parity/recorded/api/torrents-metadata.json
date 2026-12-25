@@ -441,6 +441,26 @@
     },
     {
       "do": "POST torrents/fetchMetadata",
+      "note": "stays encoded",
+      "status": 400,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Unable to parse '%6eonsense%2B'"
+    },
+    {
+      "do": "GET torrents/saveMetadata",
+      "note": "an encoded hash is no hash",
+      "status": 404,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Not Found"
+    },
+    {
+      "do": "POST torrents/fetchMetadata",
       "note": "without peers",
       "status": 202,
       "headers": {

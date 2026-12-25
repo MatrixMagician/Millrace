@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
@@ -398,6 +398,8 @@ fn options_also_come_from_the_environment() -> Result<()> {
     output.read_to_string(&mut text)?;
     assert!(text.contains("*** Rechtshinweis ***\nMillrace ist ein Filesharing Programm."), "{text}");
     assert_eq!(run(&["--confirm-legal-notice"])?, "");
+    let settings = fs::read_to_string(rig.path("millrace_two/config/millrace.conf"))?;
+    assert!(settings.contains("[LegalNotice]\nAccepted=true\n"), "{settings}");
     assert_eq!(run(&[])?, "");
     Ok(())
 }
@@ -654,4 +656,23 @@ long getrandom(void *buffer, size_t size, unsigned flags) {
     errors.read_to_string(&mut text)?;
     ensure!(text.contains("refused"), "nothing asked for random numbers: {text}");
     Ok(())
+}
+
+#[test]
+fn it_runs_on_without_the_web_ui() -> Result<()> {
+    let rig = Rig::new("")?;
+    let _busy = TcpListener::bind(("::", rig.web_port))?;
+    let errors = rig.path("errors");
+    let mut command = rig.command(&[]);
+    let program = Running(command.stdout(Stdio::null()).stderr(fs::File::create(&errors)?).spawn()?);
+    let reason = format!("Unable to bind to IP: *, port: {}. Reason: ", rig.web_port);
+    rig.wait_for_log(&format!("WebUI: {reason}"), 1)?;
+    // The user of a terminal hears of it too.
+    let failure = format!("WebUI configuration failed. Reason: {reason}");
+    wait("error", || fs::read_to_string(&errors).is_ok_and(|errors| errors.contains(&failure)))?;
+
+    let second = rig.output(&["--add-stopped=true", text(&rig.write_torrent("v1")?)?])?;
+    assert!(second.status.success(), "{second:?}");
+    rig.wait_for_log("Added new torrent. Torrent: \"single.bin\"", 1)?;
+    program.stop(Signal::SIGTERM)
 }

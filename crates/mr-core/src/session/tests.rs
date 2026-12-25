@@ -291,6 +291,27 @@ fn replacing_the_trackers_tells_the_engine_once() {
     assert!(take(&rig.calls).is_empty());
 }
 
+#[test]
+fn only_the_named_trackers_hear_from_us_and_none_when_one_is_removed() {
+    let mut rig = Rig::new();
+    rig.add(A);
+    let id = *rig.view().torrents.keys().next().unwrap();
+    let spec = |url: &str| TrackerSpec { url: url.to_owned(), tier: 1 };
+    rig.session.add_trackers(id, &[spec("http://b/"), spec("http://c/")]);
+    let announces = |rig: &Rig| {
+        let mut calls = take(&rig.calls);
+        calls.retain(|call| call.contains("announce"));
+        calls.into_iter().map(|call| call.split_once(' ').unwrap().1.to_owned()).collect::<Vec<_>>()
+    };
+    announces(&rig);
+    rig.session.reannounce(id, Some(&["http://b/".to_owned(), "http://none/".to_owned()]));
+    assert_eq!(announces(&rig), ["force_reannounce Some(1)"]);
+    rig.session.reannounce(id, None);
+    assert_eq!(announces(&rig), ["force_reannounce None", "force_dht_announce"]);
+    rig.session.remove_trackers(id, &["http://b/".to_owned()]);
+    assert!(announces(&rig).is_empty());
+}
+
 /// The storage of one torrent may be slow. The queue still gets the order of the commands.
 #[test]
 fn torrents_reach_the_engine_in_the_order_of_the_commands() {

@@ -2,15 +2,15 @@
 //! menu for them. The layout is JSON under a key of its own, because upstream stores a Qt type.
 
 use crate::texts::tr;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gtk4::gio::{ListModel, Menu, MenuItem, SimpleAction, SimpleActionGroup};
 use gtk4::prelude::*;
 use gtk4::{
-    ColumnView, ColumnViewColumn, ColumnViewSorter, CustomSorter, MultiSorter, Orientation, SortType, Sorter, Widget,
-    glib,
+    ColumnView, ColumnViewColumn, ColumnViewSorter, CustomSorter, MultiSorter, Ordering, Orientation, SortType, Sorter,
+    SorterChange, Widget, glib,
 };
 use mr_config::SettingsStore;
 use serde_json::{Value, json};
@@ -31,11 +31,45 @@ pub enum Hides {
 /// The ID of a column, and whether it sorts in descending order.
 type Sorting = (String, bool);
 
+/// Hears of a new column that sorts what is equal.
+type OnSecond = Box<dyn Fn(&str, bool)>;
+
 pub struct ColumnLayout {
     table: ColumnView,
     actions: SimpleActionGroup,
     main: String,
-    second: Sorting,
+    second: Rc<Second>,
+}
+
+/// The column that sorts what is equal. As in upstream, it is the one that sorted before the current one.
+struct Second {
+    sorting: RefCell<Sorting>,
+    /// The sorter of that column, and whether it is turned around.
+    by: Rc<RefCell<(Option<Sorter>, bool)>>,
+    sorter: CustomSorter,
+    on_change: RefCell<Option<OnSecond>>,
+}
+
+impl Second {
+    fn new(table: &ColumnView, sorting: Sorting) -> Rc<Self> {
+        let by: Rc<RefCell<(Option<Sorter>, bool)>> = Rc::default();
+        let current = Rc::clone(&by);
+        let sorter = CustomSorter::new(move |left, right| match &*current.borrow() {
+            (Some(sorter), false) => sorter.compare(left, right),
+            (Some(sorter), true) => sorter.compare(right, left),
+            (None, _) => Ordering::Equal,
+        });
+        let second = Rc::new(Self { sorting: RefCell::default(), by, sorter, on_change: RefCell::default() });
+        second.set(table, sorting);
+        second
+    }
+
+    fn set(&self, table: &ColumnView, sorting: Sorting) {
+        let sorter = find(table, &sorting.0).and_then(|column| column.sorter());
+        self.by.replace((sorter, sorting.1));
+        self.sorting.replace(sorting);
+        self.sorter.changed(SorterChange::Different);
+    }
 }
 
 impl ColumnLayout {
@@ -106,8 +140,15 @@ impl ColumnLayout {
         for column in columns(table) {
             column.set_header_menu(Some(&menu));
         }
-        follow(table, Arc::clone(settings), key, second.clone());
+        let second = Second::new(table, second);
+        follow(table, Arc::clone(settings), key, Rc::clone(&second));
         Self { table: table.clone(), actions, main: main.to_owned(), second }
+    }
+
+    /// Replaces the column that sorts what is equal. `on_change` hears when the user gets another one.
+    pub fn keep_second(&self, id: String, is_descending: bool, on_change: impl Fn(&str, bool) + 'static) {
+        self.second.set(&self.table, (id, is_descending));
+        self.second.on_change.replace(Some(Box::new(on_change)));
     }
 
     /// Sorts by the headers. GTK remembers the header that was clicked before, but forgets it when the program ends.
@@ -116,13 +157,7 @@ impl ColumnLayout {
         if let Some(headers) = self.table.sorter() {
             sorter.append(headers);
         }
-        let (id, is_descending) = &self.second;
-        if let Some(second) = find(&self.table, id).and_then(|column| column.sorter()) {
-            let is_descending = *is_descending;
-            sorter.append(CustomSorter::new(move |left, right| {
-                if is_descending { second.compare(right, left) } else { second.compare(left, right) }
-            }));
-        }
+        sorter.append(self.second.sorter.clone());
         sorter.upcast()
     }
 
@@ -220,33 +255,37 @@ fn restore(table: &ColumnView, layout: &Value, order: SortType) {
     }
 }
 
+/// What sorts now.
+fn first(table: &ColumnView) -> Option<Sorting> {
+    let sorter = table.sorter().and_downcast::<ColumnViewSorter>()?;
+    let id = sorter.primary_sort_column()?.id()?;
+    Some((id.into(), sorter.primary_sort_order() == SortType::Descending))
+}
+
 fn describe(table: &ColumnView, second: &Sorting) -> Value {
     let column = |column: ColumnViewColumn| {
         let id = column.id().map(String::from);
         json!({ "id": id, WIDTH: column.fixed_width(), IS_VISIBLE: column.is_visible() })
     };
-    let sorter = table.sorter().and_downcast::<ColumnViewSorter>();
-    let clicked =
-        sorter.iter().flat_map(|sorter| (0..sorter.n_sort_columns()).map(|index| sorter.nth_sort_column(index)));
-    let clicked = clicked.filter_map(|(column, order)| Some((column?.id()?.into(), order == SortType::Descending)));
-    let sort = clicked.chain([second.clone()]).take(2);
+    let sort = first(table).into_iter().chain([second.clone()]);
     let sort = sort.map(|(id, is_descending)| json!({ "id": id, IS_DESCENDING: is_descending }));
     json!({ "columns": columns(table).map(column).collect::<Vec<_>>(), "sort": sort.collect::<Vec<_>>() })
 }
 
 /// Saves the layout after every change. A drag changes a width many times, so it waits until the program is idle.
-fn follow(table: &ColumnView, settings: Arc<SettingsStore>, key: String, second: Sorting) {
+fn follow(table: &ColumnView, settings: Arc<SettingsStore>, key: String, second: Rc<Second>) {
     let is_waiting = Rc::new(Cell::new(false));
     let owner = table.downgrade();
+    let noted = Rc::clone(&second);
     let save = move || {
         if is_waiting.replace(true) {
             return;
         }
         let (is_waiting, owner) = (Rc::clone(&is_waiting), owner.clone());
-        let (settings, key, second) = (Arc::clone(&settings), key.clone(), second.clone());
+        let (settings, key, second) = (Arc::clone(&settings), key.clone(), Rc::clone(&second));
         glib::idle_add_local_once(move || {
             is_waiting.set(false);
-            owner.upgrade().inspect(|table| settings.set(&key, &describe(table, &second).to_string()));
+            owner.upgrade().inspect(|table| settings.set(&key, &describe(table, &second.sorting.borrow()).to_string()));
         });
     };
     for column in columns(table) {
@@ -257,8 +296,20 @@ fn follow(table: &ColumnView, settings: Arc<SettingsStore>, key: String, second:
     let moved = save.clone();
     table.columns().connect_items_changed(move |_: &ListModel, _, _, _| moved());
     if let Some(sorter) = table.sorter().and_downcast::<ColumnViewSorter>() {
-        let turned = save.clone();
-        sorter.connect_primary_sort_column_notify(move |_| save());
+        let (last, owner) = (RefCell::new(first(table)), table.downgrade());
+        let turned = Rc::new(move || {
+            save();
+            let Some((table, now)) = owner.upgrade().and_then(|table| Some((table.clone(), first(&table)?))) else {
+                return;
+            };
+            let before = last.replace(Some(now.clone())).filter(|before| before.0 != now.0);
+            if let Some(before) = before {
+                noted.on_change.borrow().as_ref().inspect(|on_change| on_change(&before.0, before.1));
+                noted.set(&table, before);
+            }
+        });
+        let changed = Rc::clone(&turned);
+        sorter.connect_primary_sort_column_notify(move |_| changed());
         sorter.connect_primary_sort_order_notify(move |_| turned());
     }
 }

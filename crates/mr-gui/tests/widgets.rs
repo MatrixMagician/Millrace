@@ -182,12 +182,19 @@ fn run_tests() -> Outcome {
         ("search_results_can_be_filtered", search_and_panel::search_results_can_be_filtered),
         ("search_results_have_a_menu", search_and_panel::search_results_have_a_menu),
         ("searches_ask_the_chosen_plugins", search_and_panel::searches_ask_the_chosen_plugins),
+        ("the_search_follows_its_options", search_and_panel::the_search_follows_its_options),
         ("search_tabs_have_a_menu", search_and_panel::search_tabs_have_a_menu),
         ("search_tabs_can_be_moved_and_closed", search_and_panel::search_tabs_can_be_moved_and_closed),
         (
             "a_search_result_cannot_open_a_file_of_the_user",
             search_and_panel::a_search_result_cannot_open_a_file_of_the_user,
         ),
+        (
+            "the_window_remembers_its_state_as_upstream_does",
+            search_and_panel::the_window_remembers_its_state_as_upstream_does,
+        ),
+        ("the_window_opens_as_it_was_left", search_and_panel::the_window_opens_as_it_was_left),
+        ("files_are_dragged_if_the_user_wants", search_and_panel::files_are_dragged_if_the_user_wants),
         ("search_plugins_come_from_files_and_links", search_and_panel::search_plugins_come_from_files_and_links),
         ("lua_plugins_come_from_files", search_and_panel::lua_plugins_come_from_files),
         ("the_panel_has_menus", search_and_panel::the_panel_has_menus),
@@ -195,6 +202,11 @@ fn run_tests() -> Outcome {
         ("the_preview_lists_files", search_and_panel::the_preview_lists_files),
         ("the_desktop_opens_files_and_pages", search_and_panel::the_desktop_opens_files_and_pages),
         ("the_creator_writes_what_was_filled_in", dialogs::the_creator_writes_what_was_filled_in),
+        (
+            "the_creator_remembers_its_fields_as_upstream_does",
+            dialogs::the_creator_remembers_its_fields_as_upstream_does,
+        ),
+        ("the_options_of_the_window_have_upstreams_keys", dialogs::the_options_of_the_window_have_upstreams_keys),
         ("every_torrent_option_reaches_the_torrents", dialogs::every_torrent_option_reaches_the_torrents),
         ("small_dialogs_keep_what_they_are_told", dialogs::small_dialogs_keep_what_they_are_told),
         ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
@@ -634,7 +646,9 @@ fn the_menu_changes_the_selected_torrents() -> Outcome {
     assert_eq!(edits(), [Edit::AutoTmm(true), Edit::ClearTags]);
     settings.set("Preferences/Advanced/confirmTorrentRecheck", &false);
     run("recheck", None)?;
-    assert_eq!(edits(), [Edit::Recheck]);
+    settings.set("Preferences/Advanced/confirmRemoveAllTags", &false);
+    run("clear-tags", None)?;
+    assert_eq!(edits(), [Edit::Recheck, Edit::ClearTags]);
 
     run("add-tags", None)?;
     let adding = dialog("Add tags").ok_or("no dialog for tags")?;
@@ -690,7 +704,27 @@ fn the_menu_changes_the_selected_torrents() -> Outcome {
     model.select_item(u32::try_from(position)?, true);
 
     // The enter key and a double click stop a torrent that is not finished.
-    main.list().table.emit_by_name::<()>("activate", &[&0_u32]);
+    let activate = || main.list().table.emit_by_name::<()>("activate", &[&0_u32]);
+    activate();
+    assert_eq!(commands.take(), [Asked::Stop(vec![ids[0]])]);
+
+    // The user can choose something else, with upstream's numbers.
+    settings.set("Preferences/Downloads/DblClOnTorDl", &3);
+    activate();
+    pause()?;
+    assert!(commands.take().is_empty() && dialog("Torrent Options").is_none());
+    settings.set("Preferences/Downloads/DblClOnTorDl", &4);
+    activate();
+    wait_for("the options of the torrent", || dialog("Torrent Options"))?.close();
+    wait_for("their end", || dialog("Torrent Options").is_none().then_some(()))?;
+    // A finished torrent has a choice of its own.
+    let mut finished = (*session.torrents[&ids[0]]).clone();
+    finished.status.state = 5;
+    let mut session = session.clone();
+    session.torrents.insert(ids[0], Arc::new(finished));
+    main.update(&session);
+    settings.set("Preferences/Downloads/DblClOnTorFn", &0);
+    activate();
     assert_eq!(commands.take(), [Asked::Stop(vec![ids[0]])]);
     main.window.destroy();
     Ok(())
@@ -845,6 +879,8 @@ fn the_menus_do_what_they_say() -> Outcome {
     let sent = wait_for("the file", || Some(asked()).filter(|asked| !asked.is_empty()))?;
     assert_eq!(sent, [Asked::Add(vec![path(&file)?])]);
     assert_eq!(settings.get("MainWindow/LastDir", String::new()), path(folder.path())?);
+    choose_in_bar("_Add Torrent File...")?;
+    chooser_starts_in("Open Torrent Files", folder.path())?;
     let chosen = folder.path().join("chosen");
     std::fs::create_dir(&chosen)?;
     let target = Utf8PathBuf::try_from(chosen.clone())?;
@@ -882,6 +918,7 @@ fn the_menus_do_what_they_say() -> Outcome {
         assert!(settings.get(key, false), "{action}");
     }
     choose_in_bar("S_peed in Title Bar")?;
+    assert!(settings.get("Preferences/General/SpeedInTitleBar", false));
     main.configure();
     assert!(main.window.title().is_some_and(|title| title.starts_with("[D: ")));
     const EXITS: &str = "Preferences/Downloads/AutoShutDownqBTOnCompletion";
@@ -1092,27 +1129,30 @@ fn the_columns_keep_their_layout() -> Outcome {
     status.set_fixed_width(77);
     sort_by(&main, "Name", SortType::Descending)?;
     assert_eq!(names(&main), "cba");
-    // Where the categories are the same, the names decide.
+    // Where the categories are the same, what sorted before decides. Upstream has the name as column 1.
     sort_by(&main, "Category", SortType::Ascending)?;
-    assert_eq!(names(&main), "cab");
+    assert_eq!(names(&main), "cba");
+    let second = || (settings.get("TransferList/SubSortColumn", -1), settings.get("TransferList/SubSortOrder", -1));
+    assert_eq!(second(), (1, 1));
     let expected = layout(&main);
     pause()?;
     main.window.destroy();
 
-    // GTK notes the header that was clicked before, but nothing here can click like a user.
-    const LAYOUT: &str = "GUI/Layout/TransferList";
-    let mut saved: serde_json::Value = serde_json::from_str(&settings.get(LAYOUT, String::new()))?;
+    let saved: serde_json::Value = serde_json::from_str(&settings.get("GUI/Layout/TransferList", String::new()))?;
     assert_eq!(saved["sort"][0], serde_json::json!({ "id": "Category", "descending": false }));
-    assert_eq!(saved["sort"][1], serde_json::json!({ "id": "Name", "descending": false }));
-    saved["sort"][1]["descending"] = true.into();
-    settings.set(LAYOUT, &saved.to_string());
+    settings.set("TransferList/SubSortOrder", &0);
+    let main = open();
+    assert_eq!(names(&main), "cab");
+    main.window.destroy();
+    settings.set("TransferList/SubSortOrder", &1);
     let main = open();
     assert_eq!(layout(&main), expected);
     assert_eq!(expected[0], (Some("Status".into()), true, 77));
     assert!(!column(&main, "Size")?.is_visible() && column(&main, "SavePath")?.is_visible());
     assert_eq!(names(&main), "cba");
+    // The other direction of the same column keeps the second one.
     sort_by(&main, "Category", SortType::Descending)?;
-    assert_eq!(names(&main), "bac");
+    assert_eq!((names(&main).as_str(), second()), ("bac", (1, 1)));
 
     // The columns fit what they show.
     pause()?;
@@ -1328,6 +1368,10 @@ fn the_panel_edits_trackers_peers_and_web_seeds() -> Outcome {
     click(&asking, "Add")?;
     assert_eq!(edits(), edit(Edit::AddTrackers(vec![spec("http://d/", 2), spec("http://e/", 2)])));
     assert_eq!(settings.get("AddTrackersDialog/TrackersListURL", String::new()), "http://list/");
+    run("add")?;
+    let asking = dialog("Add trackers").ok_or("no dialog")?;
+    assert_eq!(find::<Entry>(asking.upcast_ref(), &|_| true).ok_or("no address")?.text(), "http://list/");
+    click(&asking, "Cancel")?;
 
     main.window.activate_action("win.tab-2", None)?;
     let peer = |address: &str, port| {
@@ -2006,6 +2050,16 @@ fn files_can_be_chosen_and_renamed() -> Outcome {
     let message = "Absolute path isn't allowed: '/new/c.bin'.\nThere are 1 more renaming error(s).";
     dismiss(message)?;
     assert!(apply.is_sensitive() && list.contents().paths()[1] == "t/new/c.bin");
+    let path_column = |batch: &Window| {
+        let table = find::<ColumnView>(batch.upcast_ref(), &|_| true)?;
+        table.columns().item(1).and_downcast::<ColumnViewColumn>()
+    };
+    path_column(&batch).ok_or("no column")?.set_fixed_width(222);
+    pause()?;
+    click(&batch, "Close")?;
+    run("batch-rename")?;
+    let batch = dialog("Manage Torrent Content").ok_or("no batch dialog")?;
+    assert_eq!(path_column(&batch).map(|column| column.fixed_width()), Some(222));
     click(&batch, "Close")?;
     let size: String = settings.get("GUI/Layout/TorrentContentDialog", String::new());
     assert!(size.contains("\"width\":"), "{size}");
@@ -2203,6 +2257,8 @@ fn searches_run_and_come_back() -> Outcome {
     wait_for("the stop", || tab_with("Search aborted"))?;
     search("none");
     wait_for("nothing", || tab_with("Search returned no results"))?;
+    // A new tab starts with the mode that was chosen last.
+    assert_eq!(find::<DropDown>(main.window.upcast_ref(), &modes).map(|mode| mode.selected()), Some(1));
     search("fail");
     pause()?;
     pattern.activate_action("search.close", None)?;
@@ -2300,21 +2356,44 @@ fn feeds_can_be_read_and_changed() -> Outcome {
     let rss = runtime.block_on(start)?;
 
     let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
-    let sent = Rc::clone(&commands);
-    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
-    let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
-    main.window.present();
-    main.offer_rss(RssEngine {
+    let engine = RssEngine {
         rss: rss.clone(),
         images: Arc::new(Images::new(&profile.directories.cache, downloader)),
         log: Arc::clone(&log),
         runtime: runtime.handle().clone(),
+    };
+    let open = || {
+        let sent = Rc::clone(&commands);
+        let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+        let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+        main.window.present();
+        main.offer_rss(engine.clone());
+        main
+    };
+    // The tab is there if the last window had it, and so are its open folders.
+    settings.set("GUI/RSSWidget/Enabled", &true);
+    settings.set("GUI/RSSWidget/OpenedFolders", &vec!["open".to_owned()]);
+    for path in ["open", "open\\inner", "closed", "closed\\hidden"] {
+        rss.add_folder(path)?;
+    }
+    let main = open();
+    main.window.activate_action("win.show-rss", None)?;
+    pause()?;
+    let shown = ["RSS (0)", "open  (0)", "inner  (0)", "closed  (0)", "hidden  (0)"].map(|text| {
+        let is_wanted = |label: &Label| label.is_mapped() && label.text() == text;
+        find::<Label>(main.window.upcast_ref(), &is_wanted).is_some()
     });
+    main.window.destroy();
+    ["open", "closed"].into_iter().try_for_each(|path| rss.remove_item(path))?;
+    settings.set("GUI/RSSWidget/OpenedFolders", &Vec::<String>::new());
+    settings.set("GUI/RSSWidget/Enabled", &false);
+    let main = open();
     // The session has to end before an error can be shown, because dropping it while it runs blocks.
-    let outcome = feeds_and_rules_work(&main, &rss, &commands, &profile, folder.path());
+    let outcome = feeds_and_rules_work(&main, &rss, &commands, &profile, &settings, folder.path());
     main.window.destroy();
     runtime.block_on(rss.stop());
     runtime.block_on(core.shut_down());
+    assert_eq!(shown, [true, true, true, true, false]);
     outcome
 }
 
@@ -2323,6 +2402,7 @@ fn feeds_and_rules_work(
     rss: &Rss,
     commands: &RefCell<Vec<Asked>>,
     profile: &Profile,
+    settings: &SettingsStore,
     folder: &std::path::Path,
 ) -> Outcome {
     let label = |text: &str| {
@@ -2335,6 +2415,7 @@ fn feeds_and_rules_work(
     for is_shown in [true, false] {
         choose_entry(&bar, &main.window, "_RSS Reader")?;
         pause()?;
+        assert_eq!(settings.get("GUI/RSSWidget/Enabled", !is_shown), is_shown);
         assert_eq!(label("RSS (0)").is_some(), is_shown);
     }
     main.window.activate_action("win.show-rss", None)?;
@@ -2379,6 +2460,7 @@ fn feeds_and_rules_work(
     let left = |text: &str| Some(label(text)?.compute_bounds(&feeds)?.x());
     let is_indented = || (left("Shows  (2)")? > left("films  (2)")?).then_some(());
     wait_for("the feed to the right of its folder", is_indented)?;
+    assert_eq!(settings.get("GUI/RSSWidget/OpenedFolders", Vec::<String>::new()), ["films"]);
 
     // The newest article is the first. It counts as read once the next one shows.
     let table = || {
@@ -2930,6 +3012,11 @@ fn the_options_reach_the_settings() -> Outcome {
     let is_apply = |button: &Button| button.label().as_deref() == Some("Apply");
     let apply = find::<Button>(window.upcast_ref(), &is_apply).ok_or("no button")?;
     assert_eq!(shown_page(), Some(0));
+    let mut labels = Vec::new();
+    all::<Label>(window.upcast_ref(), &mut labels);
+    let wiki = "<a href=\"https://github.com/qbittorrent/qBittorrent/wiki/List-of-known-alternate-WebUIs\">List of \
+        alternative WebUI</a>";
+    assert!(labels.iter().any(|label| label.label() == wiki), "no link to the list of other WebUIs");
     assert!(!apply.is_sensitive());
     check("Append .!qB extension to incomplete files")?.set_active(true);
     assert!(apply.is_sensitive());
@@ -2977,6 +3064,10 @@ fn the_options_reach_the_settings() -> Outcome {
     assert_eq!(settings.get("WebUI/AuthSubnetWhitelist", Vec::<String>::new()), ["172.17.32.0/24"]);
     close(&window, "OK")?;
     assert_eq!(settings.get("OptionsDialog/LastViewedPage", -1), 7);
+    let window = open("options")?;
+    let pages = find::<ListBox>(window.upcast_ref(), &|_| true).ok_or("no list of pages")?;
+    assert_eq!(pages.selected_row().map(|row| row.index()), Some(7));
+    close(&window, "Cancel")?;
 
     // A new cookie comes after the selected one.
     let downloader = core.handle.downloader();
@@ -3107,6 +3198,8 @@ fn the_options_reach_the_settings() -> Outcome {
     runtime.block_on(web.stop());
     runtime.block_on(rss.stop());
     runtime.block_on(core.shut_down());
+    // Its last pass turned everything on.
+    assert!(outcome.is_err() || settings.get("WebUI/Enabled", false));
     outcome
 }
 
@@ -3182,7 +3275,7 @@ fn option_buttons_work(
         let key = match title {
             "Bring torrent dialog to the front" => "AddNewTorrentDialog/TopLevel".to_owned(),
             "Display notifications" => "GUI/Notifications/Enabled".to_owned(),
-            "Display notifications for added torrents" => "GUI/Notifications/TorrentAdded".to_owned(),
+            "Display notifications for added torrents" => "Application/GUI/Notifications/TorrentAdded".to_owned(),
             _ => format!("Preferences/{key}"),
         };
         for is_on in [!is_on, is_on] {
@@ -3330,6 +3423,9 @@ fn option_buttons_work(
     find_check(&asking, "Recursive mode")?.set_active(true);
     click(&asking, "OK")?;
     assert!(row(&window).is_some() && watched.folders().is_empty());
+    assert_eq!(settings.get("Preferences/Downloads/ScanDirsLastPath", String::new()), monitored.as_str());
+    find::<Button>(window.upcast_ref(), &is_add).ok_or("no button to add a folder")?.emit_clicked();
+    chooser_starts_in("Select folder to monitor", folder)?;
     find_check(&window, "Update my dynamic domain name")?.set_active(true);
     let service = field(&window, "Service:")?.downcast::<DropDown>().map_err(|_| "no choice")?;
     for (index, link) in [(0, "https://account.dyn.com/entrance/"), (1, "https://www.noip.com/remote-access")] {
@@ -3490,10 +3586,15 @@ fn the_rows_follow_the_options() -> Outcome {
     list.configure();
     assert_eq!(empty_speeds(), 0);
 
+    const FOLLOWS_TEXT: &str = "GUI/TransferList/ProgressBarFollowsTextColor";
+    assert!(!list.table.has_css_class("bar-colors"));
+    settings.set(FOLLOWS_TEXT, &true);
+    list.configure();
+    assert!(list.table.has_css_class("bar-colors"));
     settings.set("GUI/TransferList/UseTorrentStatesColors", &false);
     settings.set("Preferences/General/AlternatingRowColors", &false);
     list.configure();
-    assert!(!list.table.has_css_class("striped"));
+    assert!(!list.table.has_css_class("striped") && !list.table.has_css_class("bar-colors"));
     wait_for("one color for all", || (color("torrent 1") == color("torrent 3")).then_some(()))?;
     window.destroy();
     Ok(())
@@ -3904,6 +4005,27 @@ fn the_manager_looks_after_its_dialogs() -> Outcome {
     click(&wait_for("the question", || window_with(question))?, "Yes")?;
     wait_for("the tracker", || trackers("s").filter(|urls| *urls == [tracker]))?;
 
+    // Without the question nothing is merged, as in upstream unless the session merges on its own.
+    settings.set("GUI/ConfirmActions/MergeTrackers", &false);
+    add(&format!("magnet:?xt=urn:btih:{hash}&tr=http://127.0.0.1:9/other"), None);
+    pause()?;
+    assert!(window_with(question).is_none());
+    assert_eq!(trackers("s"), Some(vec![tracker.to_owned()]));
+    settings.set("GUI/ConfirmActions/MergeTrackers", &true);
+
+    // The dialog belongs to the window only if the user wants that.
+    let parent = Window::new();
+    parent.present();
+    manager.set_parent(&parent);
+    for (is_attached, digit) in [(false, "4"), (true, "5")] {
+        settings.set("AddNewTorrentDialog/Attached", &is_attached);
+        add(&format!("magnet:?xt=urn:btih:{}&dn=attached", digit.repeat(40)), None);
+        let adding = wait_for("the dialog", || dialog("attached"))?;
+        assert_eq!(adding.transient_for().as_ref(), is_attached.then_some(&parent));
+        click(&adding, "Cancel")?;
+    }
+    parent.destroy();
+
     let (private, _) = file("p", "7:privatei1e")?;
     add(&private, Some(true));
     wait_for("the private torrent", || trackers("p"))?;
@@ -4003,6 +4125,18 @@ fn choose_file(title: &str, path: &std::path::Path) -> Outcome {
     };
     wait_for("the chosen file", is_chosen)??;
     window.downcast::<gtk4::Dialog>().map_err(|_| "not a dialog")?.response(gtk4::ResponseType::Accept);
+    wait_for("the end of the chooser", || dialog(title).is_none().then_some(()))?;
+    Ok(())
+}
+
+/// Leaves a file chooser once it shows this folder.
+#[allow(deprecated)]
+fn chooser_starts_in(title: &str, folder: &std::path::Path) -> Outcome {
+    let window = wait_for(title, || dialog(title))?;
+    let chooser = window.clone().dynamic_cast::<gtk4::FileChooser>().map_err(|_| "not a file chooser")?;
+    let is_there = || chooser.current_folder()?.path().filter(|shown| shown == folder).map(drop);
+    wait_for("the first folder", is_there)?;
+    window.downcast::<gtk4::Dialog>().map_err(|_| "not a dialog")?.response(gtk4::ResponseType::Cancel);
     wait_for("the end of the chooser", || dialog(title).is_none().then_some(()))?;
     Ok(())
 }
@@ -4109,9 +4243,18 @@ fn every_field_of_the_add_dialog_counts() -> Outcome {
     assert_eq!(options, expected);
 
     // The next dialog starts with what was remembered. In automatic mode, the category decides.
+    let paths = |name: &str| settings.get(&format!("AddNewTorrentDialog/{name}"), Vec::<String>::new());
+    assert_eq!(
+        (paths("SavePathHistory"), paths("DownloadPathHistory")),
+        (vec!["/saved".into()], vec!["/partial".into()])
+    );
+    assert!(settings.get("AddNewTorrentDialog/RememberLastSavePath", false));
+    assert_eq!(settings.get("AddNewTorrentDialog/DefaultCategory", String::new()), "films");
     let dialog = open(whole.clone());
-    let [save, _, _, filter] = entries(&dialog)?;
-    assert_eq!(save.text(), "/saved");
+    let [save, download, _, filter] = entries(&dialog)?;
+    assert_eq!((save.text().as_str(), download.text().as_str()), ("/saved", "/partial"));
+    let category = choice(&dialog, "Category:")?.selected_item().and_downcast::<StringObject>();
+    assert_eq!(category.ok_or("no category")?.string(), "films");
     choice(&dialog, "Torrent Management Mode:")?.set_selected(1);
     assert_eq!((save.text().as_str(), save.is_sensitive()), ("/films", false));
     let menu = filter.extra_menu().ok_or("no formats")?;
@@ -4120,6 +4263,8 @@ fn every_field_of_the_add_dialog_counts() -> Outcome {
         [("Plain text", false, false), ("Wildcards", true, false), ("Regular expression", true, true)]
     {
         choose_entry(&menu, &filter, format)?;
+        let saved: String = settings.get("GUI/AddNewTorrentDialog/FilterPatternFormat", String::new());
+        assert_eq!(saved, format.replace("Plain text", "PlainText").replace("Regular expression", "Regex"));
         let shown = dialog.files().shown();
         let has = |path: &str| shown.iter().any(|shown| shown.as_str() == path);
         assert_eq!((has("t/a.txt"), has("t/sub")), (shows_a, shows_sub), "{format}: {shown:?}");
@@ -4128,6 +4273,19 @@ fn every_field_of_the_add_dialog_counts() -> Outcome {
     assert!(!keeps_file);
     assert_eq!((options.auto_tmm, options.save_path.as_str(), options.use_download_path), (Some(true), "", None));
     assert_eq!(options.category, "films");
+
+    // The history is as long as the user wants.
+    settings.set("AddNewTorrentDialog/SavePathHistoryLength", &2);
+    settings.set("AddNewTorrentDialog/SavePathHistory", &["/a", "/b", "/c"].map(str::to_owned).to_vec());
+    let dialog = open(whole.clone());
+    let [save, _, _, filter] = entries(&dialog)?;
+    assert_eq!(save.text(), "/a");
+    // It still takes the filter for a regular expression. No other format finds the folder.
+    filter.set_text("a?txt");
+    assert!(dialog.files().shown().iter().any(|shown| shown == "t/sub"));
+    save.set_text("/new");
+    accept(&dialog)?;
+    assert_eq!(paths("SavePathHistory"), ["/new", "/a"]);
 
     // Only a torrent with metadata can be saved.
     let dialog = open(magnet);
@@ -4174,7 +4332,7 @@ fn the_sidebar_keeps_its_state() -> Outcome {
     assert_eq!(sidebar.filter().tag.as_deref(), Some("linux"));
 
     settings.set("TransferListFilters/SeparateTrackerStatusFilter", &true);
-    let next = Sidebar::new(settings, |_| ());
+    let next = Sidebar::new(Arc::clone(&settings), |_| ());
     assert_eq!(next.filter(), completed);
     next.update(&session);
     assert_eq!(next.filter(), completed);
@@ -4182,5 +4340,33 @@ fn the_sidebar_keeps_its_state() -> Outcome {
     assert!(section(&next, "Tracker status")?.0.get_visible());
     let trackers = texts(&section(&next, "Trackers")?.1);
     assert_eq!(trackers, ["All (1)", "Trackerless (1)"]);
+
+    // Each section has a key of its own.
+    let sections = [
+        ("Status", "statusFilterState"),
+        ("Categories", "CategoryFilterState"),
+        ("Tags", "TagFilterState"),
+        ("Tracker status", "TrackerStatusFilterState"),
+        ("Trackers", "trackerFilterState"),
+    ];
+    section(&next, "Categories")?.0.set_expanded(true);
+    for (title, name) in sections {
+        let key = format!("TransferListFilters/{name}");
+        settings.set(&key, &false);
+        let sidebar = Sidebar::new(Arc::clone(&settings), |_| ());
+        for (other, _) in sections {
+            assert_eq!(section(&sidebar, other)?.0.is_expanded(), other != title, "{other} without {title}");
+        }
+        section(&sidebar, title)?.0.set_expanded(true);
+        assert!(settings.get(&key, false), "{key}");
+    }
+
+    choose(&next, "Status", "All (1)")?;
+    let has_empty =
+        || -> Result<bool, String> { Ok(texts(&section(&next, "Status")?.1).iter().any(|text| text.ends_with("(0)"))) };
+    assert!(has_empty()?);
+    settings.set("TransferListFilters/HideZeroStatusFilters", &true);
+    next.update(&session);
+    assert!(!has_empty()?);
     Ok(())
 }
