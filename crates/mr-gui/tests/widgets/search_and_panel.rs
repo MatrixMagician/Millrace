@@ -554,6 +554,21 @@ pub fn search_plugins_come_from_files_and_links() -> Outcome {
     press(&plugins, "Check for updates")?;
     dismiss("All your plugins are already up to date.")?;
 
+    // Several updates end in one message, which names all of them.
+    let older = files.path().join("other.py");
+    std::fs::write(
+        &older,
+        std::fs::read_to_string(fixtures().join("search/other.py"))?.replace("VERSION: 3", "VERSION: 2"),
+    )?;
+    for (name, file) in [("other", older), ("fixture", fixtures().join("search/older/fixture.py"))] {
+        rig.runtime.block_on(rig.plugins.uninstall(name));
+        rig.runtime.block_on(rig.plugins.install(file.to_str().ok_or("no path")?));
+    }
+    wait_text(&plugins, "Fixture Search (older)")?;
+    press(&plugins, "Check for updates")?;
+    dismiss("Plugins installed or updated: fixture, other")?;
+    wait_text(&plugins, "Other (from the index)")?;
+
     press(&plugins, "Close")?;
     assert!(dialog("Search plugins").is_none());
     rig.end();
