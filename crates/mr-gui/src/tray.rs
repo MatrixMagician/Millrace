@@ -20,7 +20,7 @@ const ENABLED: &str = "Preferences/General/SystrayEnabled";
 const STYLE: &str = "Appearance/TrayIconStyle";
 /// In pixels. The desktop takes the one that suits it.
 const SIZES: [i32; 5] = [16, 22, 32, 48, 64];
-/// In pixels, as Qt sends the icons of a menu.
+/// In pixels, as in the menus of the window.
 const MENU_ICON_SIZE: i32 = 16;
 /// How long the start of the program waits to hear whether there is a notification area.
 const FIRST_WAIT: Duration = Duration::from_secs(2);
