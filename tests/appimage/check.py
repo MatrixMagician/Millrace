@@ -52,11 +52,17 @@ def program_id():
     """The program itself, not the start of the AppImage that waits for it."""
     for folder in pathlib.Path("/proc").glob("[0-9]*"):
         try:
-            if os.readlink(folder / "exe").endswith("/usr/bin/millrace"):
+            if program_file((folder / "maps").read_text()):
                 return int(folder.name)
         except OSError:
             pass
     return None
+
+
+def program_file(maps):
+    """The link `exe` would be simpler, but with Rosetta it leads to Rosetta."""
+    files = (line.split(None, 5)[5] for line in maps.splitlines() if len(line.split(None, 5)) == 6)
+    return next((file for file in files if file.endswith("/usr/bin/millrace")), None)
 
 
 def password_hash(password):
@@ -170,7 +176,7 @@ def main():
 
     maps = pathlib.Path(f"/proc/{program_id()}/maps").read_text()
     files = {line.split(None, 5)[5] for line in maps.splitlines() if len(line.split(None, 5)) == 6 and "/" in line}
-    folder = os.readlink(f"/proc/{program_id()}/exe").removesuffix("/usr/bin/millrace")
+    folder = program_file(maps).removesuffix("/usr/bin/millrace")
     from_image = {pathlib.Path(file).name for file in files if file.startswith(folder)}
     from_system = {pathlib.Path(file).name for file in files if not file.startswith(folder) and ".so" in file}
     for name in ["libgtk-4.so", "libglib-2.0.so", "libpango-1.0.so", "libssl.so"]:
