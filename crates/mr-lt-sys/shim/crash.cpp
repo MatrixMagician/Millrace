@@ -158,6 +158,40 @@ namespace
         return _Unwind_Find_FDE(reinterpret_cast<void *>(address), bases.data()) != nullptr;
     }
 
+    // Moves the place of an interruption while a trace is made. The unwinder of LLVM, which comes with musl, takes every
+    // place for a return address and describes the stack as it was before that instruction. Right after the stack pointer
+    // has moved that is wrong, and after an overflow it leads into memory that cannot be read.
+    class PlaceForUnwinder
+    {
+    public:
+        explicit PlaceForUnwinder([[maybe_unused]] ucontext_t &context)
+#if !defined(__GLIBC__) && defined(__aarch64__)
+            : m_place {&context.uc_mcontext.pc}
+#elif !defined(__GLIBC__) && defined(__x86_64__)
+            : m_place {&context.uc_mcontext.gregs[REG_RIP]}
+#endif
+        {
+            if (m_place)
+                ++*m_place;
+        }
+
+        ~PlaceForUnwinder()
+        {
+            if (m_place)
+                --*m_place;
+        }
+
+        PlaceForUnwinder(const PlaceForUnwinder &) = delete;
+        PlaceForUnwinder &operator=(const PlaceForUnwinder &) = delete;
+
+    private:
+#if defined(__x86_64__)
+        greg_t *m_place = nullptr;
+#else
+        decltype(mcontext_t::pc) *m_place = nullptr;
+#endif
+    };
+
     // Linkers can leave the stubs that call into libraries without a description of their stack, and a wild pointer to a
     // function leads to no code at all. The trace would end there, so it goes on from the call that led there, which
     // has only stored its return address yet.
@@ -170,8 +204,13 @@ namespace
         {
             trace.place = place;
             place = trace.caller = context.uc_mcontext.regs[30] - 4;
+            _Unwind_Backtrace(add_frame, nullptr);
         }
-        _Unwind_Backtrace(add_frame, nullptr);
+        else
+        {
+            const PlaceForUnwinder moved {context};
+            _Unwind_Backtrace(add_frame, nullptr);
+        }
         // A core dump shows the place itself.
         place = old_place;
 #elif defined(__x86_64__)
@@ -179,18 +218,20 @@ namespace
         greg_t &stack = context.uc_mcontext.gregs[REG_RSP];
         const greg_t old_place = place;
         const greg_t old_stack = stack;
-        if (!can_unwind(place))
+        const greg_t caller = can_unwind(place) ? 0 : (*reinterpret_cast<const greg_t *>(stack) - 1);
+        if ((caller != 0) && can_unwind(caller))
         {
-            const greg_t caller = *reinterpret_cast<const greg_t *>(stack) - 1;
-            if (can_unwind(caller))
-            {
-                trace.place = place;
-                trace.caller = caller;
-                place = caller;
-                stack += sizeof(greg_t);
-            }
+            trace.place = place;
+            trace.caller = caller;
+            place = caller;
+            stack += sizeof(greg_t);
+            _Unwind_Backtrace(add_frame, nullptr);
         }
-        _Unwind_Backtrace(add_frame, nullptr);
+        else
+        {
+            const PlaceForUnwinder moved {context};
+            _Unwind_Backtrace(add_frame, nullptr);
+        }
         // A core dump shows the place itself.
         place = old_place;
         stack = old_stack;
@@ -323,7 +364,11 @@ namespace
             sigemptyset(&aborts);
             sigaddset(&aborts, SIGABRT);
             ::pthread_sigmask(SIG_UNBLOCK, &aborts, nullptr);
-            rust_action.sa_sigaction(signal, info, context);
+            {
+                // The trace of that abort leads through this place too.
+                const PlaceForUnwinder moved {*static_cast<ucontext_t *>(context)};
+                rust_action.sa_sigaction(signal, info, context);
+            }
             ::pthread_sigmask(SIG_BLOCK, &aborts, nullptr);
         }
 
@@ -346,19 +391,83 @@ namespace
     }
 }
 
+#if !defined(__GLIBC__) && defined(__x86_64__)
+// Takes the place of the one in musl, to which a handler returns. That one does not tell where the registers of the
+// interrupted code are, so a trace would end at the handler. The stack pointer leads to an `ucontext_t`, and the numbers
+// are places in it. The unwinder looks at the byte before a return address, hence the `nop`.
+asm(R"(
+.macro mr_saved register, low, high
+    .cfi_escape 0x10, \register, 3, 0x77, \low, \high
+.endm
+.macro mr_saved_near register, place
+    .cfi_escape 0x10, \register, 2, 0x77, \place
+.endm
+.pushsection .text
+    .cfi_startproc
+    .cfi_signal_frame
+    .cfi_escape 0x0f, 4, 0x77, 0xa0, 0x01, 0x06
+    mr_saved_near 8, 0x28
+    mr_saved_near 9, 0x30
+    mr_saved_near 10, 0x38
+    mr_saved 11, 0xc0, 0x00
+    mr_saved 12, 0xc8, 0x00
+    mr_saved 13, 0xd0, 0x00
+    mr_saved 14, 0xd8, 0x00
+    mr_saved 15, 0xe0, 0x00
+    mr_saved 5, 0xe8, 0x00
+    mr_saved 4, 0xf0, 0x00
+    mr_saved 6, 0xf8, 0x00
+    mr_saved 3, 0x80, 0x01
+    mr_saved 1, 0x88, 0x01
+    mr_saved 0, 0x90, 0x01
+    mr_saved 2, 0x98, 0x01
+    mr_saved 16, 0xa8, 0x01
+    nop
+.type __restore_rt, @function
+.hidden __restore_rt
+.globl __restore_rt
+__restore_rt:
+    movq $15, %rax
+    syscall
+    .cfi_endproc
+.size __restore_rt, . - __restore_rt
+.popsection
+)");
+#endif
+
 #if !defined(__GLIBC__)
-// Takes the place of the one in musl, which has no description of its stack, so a trace would end there. The handler
-// finds its way out of `syscall`, which leads back to this function.
+// Sends SIGABRT to this thread. The functions of musl have no description of their stack either, so this must not be one
+// of them, or a trace would end there.
+[[gnu::always_inline]] static inline void abort_thread(const long process, const long thread)
+{
+#if defined(__x86_64__)
+    long result = SYS_tgkill;
+    asm volatile("syscall" : "+a"(result) : "D"(process), "S"(thread), "d"(static_cast<long>(SIGABRT))
+        : "rcx", "r11", "memory");
+#elif defined(__aarch64__)
+    register long number asm("x8") = SYS_tgkill;
+    register long first asm("x0") = process;
+    register long second asm("x1") = thread;
+    register long third asm("x2") = SIGABRT;
+    asm volatile("svc 0" : "+r"(first) : "r"(number), "r"(second), "r"(third) : "memory", "cc");
+#else
+    ::syscall(SYS_tgkill, process, thread, SIGABRT);
+#endif
+}
+
+// Takes the place of the one in musl, where a trace would end.
 extern "C" [[noreturn]] void abort()
 {
-    ::syscall(SYS_tgkill, ::getpid(), ::gettid(), SIGABRT);
+    const long process = ::getpid();
+    const long thread = ::gettid();
+    abort_thread(process, thread);
     // Something ignores or blocks the signal.
     ::signal(SIGABRT, SIG_DFL);
     sigset_t aborts;
     sigemptyset(&aborts);
     sigaddset(&aborts, SIGABRT);
     ::pthread_sigmask(SIG_UNBLOCK, &aborts, nullptr);
-    ::syscall(SYS_tgkill, ::getpid(), ::gettid(), SIGABRT);
+    abort_thread(process, thread);
     ::_exit(127);
 }
 #endif
