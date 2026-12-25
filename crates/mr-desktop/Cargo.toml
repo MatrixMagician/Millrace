@@ -1,0 +1,24 @@
+[package]
+name = "mr-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+mr-config = { path = "../mr-config" }
+mr-core = { path = "../mr-core" }
+serde = "1"
+thiserror = "2"
+tokio = { version = "1.55", features = ["fs", "macros", "process", "rt", "sync"] }
+url = "2"
+zbus = { version = "6.8", default-features = false, features = ["tokio"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1.55", features = ["io-util", "net", "rt-multi-thread", "time"] }
