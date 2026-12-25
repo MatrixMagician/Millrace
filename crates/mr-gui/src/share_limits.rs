@@ -1,11 +1,14 @@
 //! The fields for share limits. Ported from upstream's `torrentsharelimitswidget.cpp`.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gtk4::prelude::*;
 use gtk4::{DropDown, Grid, Label, SpinButton, StringList};
 use mr_core::{ShareLimitAction, ShareLimits, ShareLimitsMode};
+
+use crate::texts::{fill, tr, tr_as};
 
 const DEFAULT: u32 = 0;
 const UNLIMITED: u32 = 1;
@@ -19,21 +22,21 @@ const ACTIONS: [ShareLimitAction; 5] = [
     ShareLimitAction::EnableSuperSeeding,
 ];
 
-fn mode_name(mode: ShareLimitsMode) -> &'static str {
+fn mode_name(mode: ShareLimitsMode) -> Cow<'static, str> {
     match mode {
-        ShareLimitsMode::Default => "Default",
-        ShareLimitsMode::MatchAny => "Match any limit",
-        ShareLimitsMode::MatchAll => "Match all the limits",
+        ShareLimitsMode::Default => tr("TorrentShareLimitsWidget", "Default"),
+        ShareLimitsMode::MatchAny => tr("TorrentShareLimitsWidget", "Match any limit"),
+        ShareLimitsMode::MatchAll => tr("TorrentShareLimitsWidget", "Match all the limits"),
     }
 }
 
-fn action_name(action: ShareLimitAction) -> &'static str {
+fn action_name(action: ShareLimitAction) -> Cow<'static, str> {
     match action {
-        ShareLimitAction::Default => "Default",
-        ShareLimitAction::Stop => "Stop torrent",
-        ShareLimitAction::Remove => "Remove torrent",
-        ShareLimitAction::RemoveWithContent => "Remove torrent and its content",
-        ShareLimitAction::EnableSuperSeeding => "Enable super seeding for torrent",
+        ShareLimitAction::Default => tr("TorrentShareLimitsWidget", "Default"),
+        ShareLimitAction::Stop => tr("TorrentShareLimitsWidget", "Stop torrent"),
+        ShareLimitAction::Remove => tr("TorrentShareLimitsWidget", "Remove torrent"),
+        ShareLimitAction::RemoveWithContent => tr("TorrentShareLimitsWidget", "Remove torrent and its content"),
+        ShareLimitAction::EnableSuperSeeding => tr("TorrentShareLimitsWidget", "Enable super seeding for torrent"),
     }
 }
 
@@ -84,10 +87,14 @@ struct Limit {
 
 impl Limit {
     fn new(grid: &Grid, row: i32, label: &str, unit: &str, number: SpinButton, assigned: f64) -> Rc<Self> {
-        let choice = DropDown::from_strings(&["Default", "Unlimited", "Set to"]);
+        let choice = DropDown::from_strings(&[
+            &tr("TorrentShareLimitsWidget", "Default"),
+            &tr("TorrentShareLimitsWidget", "Unlimited"),
+            &tr("TorrentShareLimitsWidget", "Set to"),
+        ]);
         let value = gtk4::Box::builder().spacing(4).build();
         value.append(&number);
-        value.append(&Label::new(Some(unit)));
+        value.append(&Label::new(Some(unit.trim_start())));
         grid.attach(&Label::builder().label(label).xalign(0.0).build(), 0, row, 1, 1);
         grid.attach(&choice, 1, row, 1, 1);
         grid.attach(&value, 2, row, 1, 1);
@@ -163,13 +170,30 @@ impl ShareLimitFields {
         let minutes = || SpinButton::with_range(0.0, 9_999_999.0, 1.0);
         let ratio = SpinButton::with_range(0.0, f64::from(i32::MAX), 0.05);
         ratio.set_digits(2);
-        let ratio = Limit::new(&grid, 0, "Ratio:", "", ratio, 1.0);
-        let seeding = Limit::new(&grid, 1, "Seeding time:", "min", minutes(), 1440.0);
-        let inactive = Limit::new(&grid, 2, "Inactive seeding time:", "min", minutes(), 1440.0);
-        let mode = DropDown::from_strings(&MODES.map(mode_name));
-        let action = DropDown::from_strings(&ACTIONS.map(action_name));
-        for (row, label, choice) in [(3, "Mode:", &mode), (4, "Action when the limit is reached:", &action)] {
-            grid.attach(&Label::builder().label(label).xalign(0.0).build(), 0, row, 1, 1);
+        let ratio = Limit::new(&grid, 0, &tr("TorrentShareLimitsWidget", "Ratio:"), "", ratio, 1.0);
+        let seeding = Limit::new(
+            &grid,
+            1,
+            &tr("TorrentShareLimitsWidget", "Seeding time:"),
+            &tr("TorrentShareLimitsWidget", " min"),
+            minutes(),
+            1440.0,
+        );
+        let inactive = Limit::new(
+            &grid,
+            2,
+            &tr("TorrentShareLimitsWidget", "Inactive seeding time:"),
+            &tr("TorrentShareLimitsWidget", " min"),
+            minutes(),
+            1440.0,
+        );
+        let mode = DropDown::from_strings(&MODES.map(mode_name).each_ref().map(AsRef::as_ref));
+        let action = DropDown::from_strings(&ACTIONS.map(action_name).each_ref().map(AsRef::as_ref));
+        for (row, label, choice) in [
+            (3, &tr("TorrentShareLimitsWidget", "Mode:"), &mode),
+            (4, &tr("TorrentShareLimitsWidget", "Action when the limit is reached:"), &action),
+        ] {
+            grid.attach(&Label::builder().label(&**label).xalign(0.0).build(), 0, row, 1, 1);
             grid.attach(choice, 1, row, 2, 1);
         }
         Self { widget: grid, ratio, seeding, inactive, mode, action }
@@ -177,22 +201,38 @@ impl ShareLimitFields {
 
     /// What applies where nothing is chosen, either from a category or from the session.
     pub fn set_defaults(&self, defaults: ShareLimits, are_from_category: bool) {
-        let name = if are_from_category { "From category" } else { "Default" };
+        let (name, with_mode, with_action) = if are_from_category {
+            (
+                tr("TorrentShareLimitsWidget", "From category"),
+                tr_as("TorrentShareLimitsWidget", "From category (%1)", "From category (share limits mode)"),
+                tr_as("TorrentShareLimitsWidget", "From category (%1)", "From category (share limit action)"),
+            )
+        } else {
+            (
+                tr("TorrentShareLimitsWidget", "Default"),
+                tr_as("TorrentShareLimitsWidget", "Default (%1)", "Default (share limits mode)"),
+                tr_as("TorrentShareLimitsWidget", "Default (%1)", "Default (share limit action)"),
+            )
+        };
         for (limit, value) in [
             (&self.ratio, defaults.ratio),
             (&self.seeding, defaults.seeding_minutes.into()),
             (&self.inactive, defaults.inactive_seeding_minutes.into()),
         ] {
             limit.default.set(value);
-            rename_first(&limit.choice, name);
+            rename_first(&limit.choice, &name);
             limit.show();
         }
-        let with =
-            |is_default: bool, value: &str| if is_default { name.to_owned() } else { format!("{name} ({value})") };
-        let is_default = defaults.mode == ShareLimitsMode::Default;
-        rename_first(&self.mode, &with(is_default, mode_name(defaults.mode)));
-        let is_default = defaults.action == ShareLimitAction::Default;
-        rename_first(&self.action, &with(is_default, action_name(defaults.action)));
+        let mode = match defaults.mode {
+            ShareLimitsMode::Default => name.to_string(),
+            mode => fill(&with_mode, &[&mode_name(mode)]),
+        };
+        rename_first(&self.mode, &mode);
+        let action = match defaults.action {
+            ShareLimitAction::Default => name.to_string(),
+            action => fill(&with_action, &[&action_name(action)]),
+        };
+        rename_first(&self.action, &action);
     }
 
     pub fn set(&self, limits: ShareLimits) {

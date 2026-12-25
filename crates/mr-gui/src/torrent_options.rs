@@ -20,9 +20,9 @@ use crate::dialogs::{add_buttons, new_dialog};
 use crate::path_field::PathField;
 use crate::saved_size::keep_size;
 use crate::share_limits::{ChosenLimits, ShareLimitFields};
+use crate::texts::tr;
 use crate::torrent_offer::has;
 
-const CURRENT_CATEGORIES: &str = "--Currently used categories--";
 const MAX_SPEED: f64 = 2_000_000.0;
 /// The torrents have different limits.
 const DIFFERENT: f64 = -1.0;
@@ -115,6 +115,11 @@ struct Inner {
     is_showing: Cell<bool>,
 }
 
+/// Stands for the categories of torrents that have different ones.
+fn current_categories() -> String {
+    format!("--{}--", tr("TorrentOptionsDialog", "Currently used categories"))
+}
+
 /// The value that all torrents have.
 fn shared<T: PartialEq>(torrents: &[Arc<TorrentView>], value: impl Fn(&TorrentView) -> T) -> Option<T> {
     let (first, others) = torrents.split_first()?;
@@ -130,7 +135,7 @@ pub fn ask_for_options(
     torrents: &[Arc<TorrentView>],
     on_accept: impl Fn(TorrentOptions) + 'static,
 ) {
-    let (window, outer) = new_dialog(parent, "Torrent Options");
+    let (window, outer) = new_dialog(parent, &tr("TorrentOptionsDialog", "Torrent Options"));
     let content = gtk4::Box::new(Orientation::Vertical, 6);
     let scrolled = ScrolledWindow::builder()
         .child(&content)
@@ -140,68 +145,81 @@ pub fn ask_for_options(
         .vexpand(true);
     outer.append(&scrolled.build());
 
-    let auto_tmm = check("Automatic Torrent Management", shared(torrents, |torrent| torrent.is_auto_tmm));
+    let auto_tmm = check(
+        &tr("TorrentOptionsDialog", "Automatic Torrent Management"),
+        shared(torrents, |torrent| torrent.is_auto_tmm),
+    );
     auto_tmm.set_tooltip_text(Some(
-        "Automatic mode means that various torrent properties (e.g. save path) will be decided by the associated category",
+        &tr("TorrentOptionsDialog", "Automatic mode means that various torrent properties (e.g. save path) will be decided by the associated category"),
     ));
     content.append(&auto_tmm);
 
     let paths = gtk4::Box::new(Orientation::Vertical, 6);
-    let (save_path, download_path) = (PathField::new("Choose save path"), PathField::new("Choose save path"));
+    let (save_path, download_path) = (
+        PathField::new(&tr("TorrentOptionsDialog", "Choose save path")),
+        PathField::new(&tr("TorrentOptionsDialog", "Choose save path")),
+    );
     let common_path = |field: &PathField, path: Option<Utf8PathBuf>| {
         field.entry.set_text(path.unwrap_or_default().as_str());
     };
     common_path(&save_path, shared(torrents, |torrent| torrent.save_path.clone()));
     let common_download_path = shared(torrents, |torrent| torrent.download_path.clone());
     let uses_download_path = check(
-        "Use another path for incomplete torrent",
+        &tr("TorrentOptionsDialog", "Use another path for incomplete torrent"),
         common_download_path.as_ref().map(|path| !path.as_str().is_empty()),
     );
     common_path(&download_path, common_download_path);
     paths.append(&save_path.widget);
     paths.append(&uses_download_path);
     paths.append(&download_path.widget);
-    content.append(&group("Save at", &paths));
+    content.append(&group(&tr("TorrentOptionsDialog", "Save at"), &paths));
 
     let category = CategoryField::new(&categories, shared(torrents, |torrent| torrent.category.clone()));
     let row = gtk4::Box::new(Orientation::Horizontal, 6);
-    row.append(&Label::new(Some("Category:")));
+    row.append(&Label::new(Some(&tr("TorrentOptionsDialog", "Category:"))));
     row.append(&category.widget);
     content.append(&row);
 
     let speeds = Grid::builder().row_spacing(6).column_spacing(6).build();
     let (global_download, global_upload) = session.speed_limits(session.uses_alternative_limits());
     let kib = |limit: i32| f64::from(limit.max(0) / 1024);
-    let speed = |row, label, global, limit: fn(&TorrentView) -> i32| {
+    let speed = |row, label: &str, global, limit: fn(&TorrentView) -> i32| {
         let first = torrents.first().map_or(0.0, |torrent| kib(limit(torrent)));
         let is_shared = shared(torrents, |torrent| limit(torrent).max(0)).is_some();
         speed_field(&speeds, row, label, first, is_shared, kib(global))
     };
-    let upload = speed(0, "Upload:", global_upload, |torrent| torrent.upload_limit);
-    let download = speed(1, "Download:", global_download, |torrent| torrent.download_limit);
-    speeds.attach(&Label::new(Some("These will not exceed the global limits")), 0, 2, 4, 1);
-    content.append(&group("Torrent Speed Limits", &speeds));
+    let upload = speed(0, &tr("TorrentOptionsDialog", "Upload:"), global_upload, |torrent| torrent.upload_limit);
+    let download =
+        speed(1, &tr("TorrentOptionsDialog", "Download:"), global_download, |torrent| torrent.download_limit);
+    speeds.attach(
+        &Label::new(Some(&tr("TorrentOptionsDialog", "These will not exceed the global limits"))),
+        0,
+        2,
+        4,
+        1,
+    );
+    content.append(&group(&tr("TorrentOptionsDialog", "Torrent Speed Limits"), &speeds));
 
     let limits = ShareLimitFields::new();
     limits.set_shared(torrents.iter().map(|torrent| torrent.share_limits));
-    content.append(&group("Torrent Share Limits", &limits.widget));
+    content.append(&group(&tr("TorrentOptionsDialog", "Torrent Share Limits"), &limits.widget));
 
     let is_private = |torrent: &TorrentView| torrent.metadata.as_ref().is_some_and(|metadata| metadata.is_private);
     let are_private = torrents.iter().all(|torrent| is_private(torrent));
-    let disables = |label, flag| {
+    let disables = |label: &str, flag| {
         let state = if are_private { Some(true) } else { shared(torrents, |torrent| has(torrent, flag)) };
         let check = check(label, state);
         check.set_sensitive(!are_private);
-        check.set_tooltip_text(Some("Not applicable to private torrents"));
+        check.set_tooltip_text(Some(&tr("TorrentOptionsDialog", "Not applicable to private torrents")));
         check
     };
-    let disables_dht = disables("Disable DHT for this torrent", TorrentFlags::DISABLE_DHT);
-    let disables_pex = disables("Disable PeX for this torrent", TorrentFlags::DISABLE_PEX);
-    let disables_lsd = disables("Disable LSD for this torrent", TorrentFlags::DISABLE_LSD);
+    let disables_dht = disables(&tr("TorrentOptionsDialog", "Disable DHT for this torrent"), TorrentFlags::DISABLE_DHT);
+    let disables_pex = disables(&tr("TorrentOptionsDialog", "Disable PeX for this torrent"), TorrentFlags::DISABLE_PEX);
+    let disables_lsd = disables(&tr("TorrentOptionsDialog", "Disable LSD for this torrent"), TorrentFlags::DISABLE_LSD);
     let is_sequential = shared(torrents, |torrent| has(torrent, TorrentFlags::SEQUENTIAL_DOWNLOAD));
-    let sequential = check("Download in sequential order", is_sequential);
+    let sequential = check(&tr("TorrentOptionsDialog", "Download in sequential order"), is_sequential);
     let first_last = shared(torrents, |torrent| torrent.has_first_last_piece_priority);
-    let first_last = check("Download first and last pieces first", first_last);
+    let first_last = check(&tr("TorrentOptionsDialog", "Download first and last pieces first"), first_last);
     let flags = Grid::builder().row_spacing(6).column_spacing(24).build();
     for (check, column, row) in
         [(&disables_dht, 0, 0), (&sequential, 1, 0), (&disables_pex, 0, 1), (&first_last, 1, 1), (&disables_lsd, 0, 2)]
@@ -404,7 +422,7 @@ fn speed_field(grid: &Grid, row: i32, label: &str, first: f64, is_shared: bool, 
     grid.attach(&Label::builder().label(label).xalign(0.0).build(), 0, row, 1, 1);
     grid.attach(&slider, 1, row, 1, 1);
     grid.attach(&number, 2, row, 1, 1);
-    grid.attach(&Label::new(Some("KiB/s")), 3, row, 1, 1);
+    grid.attach(&Label::new(Some(tr("TorrentOptionsDialog", " KiB/s").trim_start())), 3, row, 1, 1);
     number
 }
 
@@ -424,15 +442,16 @@ impl CategoryField {
         names.sort_by(|left, right| natural(left, right).then_with(|| left.cmp(right)));
         let menu = Menu::new();
         if current.is_none() {
-            menu.append(Some(CURRENT_CATEGORIES), Some("category.keep"));
+            menu.append(Some(&current_categories()), Some("category.keep"));
         }
-        for (label, name) in [("Uncategorized", "")].into_iter().chain(names.into_iter().map(|name| (name, name))) {
+        let uncategorized = tr("CategoryFilterModel", "Uncategorized");
+        for (label, name) in [(&*uncategorized, "")].into_iter().chain(names.into_iter().map(|name| (name, name))) {
             let item = MenuItem::new(Some(&label.replace('_', "__")), None);
             item.set_action_and_target_value(Some("category.pick"), Some(&name.to_variant()));
             menu.append_item(&item);
         }
         let entry = Entry::builder().hexpand(true).activates_default(true).build();
-        entry.set_placeholder_text(current.is_none().then_some(CURRENT_CATEGORIES));
+        entry.set_placeholder_text(current.is_none().then(current_categories).as_deref());
         entry.set_text(current.as_deref().unwrap_or_default());
         let widget = gtk4::Box::new(Orientation::Horizontal, 4);
         widget.append(&entry);
@@ -451,7 +470,7 @@ impl CategoryField {
             action.connect_activate(move |_, name| {
                 let Some(entry) = entry.upgrade() else { return };
                 state.set(keeps);
-                entry.set_placeholder_text(keeps.then_some(CURRENT_CATEGORIES));
+                entry.set_placeholder_text(keeps.then(current_categories).as_deref());
                 entry.set_text(name.and_then(Variant::str).unwrap_or_default());
                 // The text may be empty as before.
                 on_change();
