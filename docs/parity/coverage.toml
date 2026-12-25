@@ -886,3 +886,1075 @@ by = "`crates/mr-gui/src/columns.rs`"
 [[covered]]
 items = "7.9/transferlistmodel:TR_AMOUNT_LEFT"
 by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/tabSelection"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/optionsdialog/comboStyle"
+deviation = "V3 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/optionsdialog/confirmDeletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAltRowColors"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseTorrentStatesColors"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProgressBarFollowsTextColor"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkHideZero"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboHideZero"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/actionTorrentDlOnDblClBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/actionTorrentFnOnDblClBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxHideZeroStatusFilters"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxUseSeparateTrackerStatusFilter"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkTorrentContentDrag"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxFreeDiskSpaceStatusBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxExternalIPStatusBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkStartup"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkShowSplash"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/windowStateComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProgramExitConfirm"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProgramAutoExitConfirm"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkAssociateTorrents"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkAssociateMagnetLinks"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/buttonOpenDefaultApps"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkProgramUpdates"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkShowSpeedInDock"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkShowMenuBarIcon"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/optionsdialog/textFileLogPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkFileLogBackup"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinFileLogSize"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkFileLogDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinFileLogAge"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboFileLogAgeType"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxPerformanceWarning"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/contentLayoutComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAddToQueueTop"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAddStopped"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/stopConditionComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMergeTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkConfirmMergeTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/backupDirCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/backupDirPathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/finishedBackupDirCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/finishedBackupDirPathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/removeBackupTorrentFileCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/deleteCancelledTorrentBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkPreallocateAll"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAppendqB"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUnwantedFolder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkRecursiveDownload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboSavingMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboTorrentCategoryChanged"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboCategoryDefaultPathChanged"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboCategoryChanged"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseCategoryPaths"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textSavePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textExcludedFileNames"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/senderEmailTxt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/lineEditDestEmail"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/lineEditSMTPServer"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboSMTPEncryption"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/mailNotifUsername"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/mailNotifPassword"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/lineEditRunOnAdded"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/lineEditRunOnFinished"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/optionsdialog/autoRunConsole"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboProtocol"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinPort"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUPnP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxConnections"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxConnec"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxConnectionsPerTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxConnecPerTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxUploads"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxUploads"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxUploadsPerTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxUploadsPerTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textI2PHost"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinI2PPort"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkI2PMixed"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkI2PPeX"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboProxyType"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textProxyIP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinProxyPort"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyHostnameLookup"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textProxyUsername"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textProxyPassword"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyPeerConnections"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyRSS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyMisc"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkIPFilter"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textFilterPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/banListButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkIpFilterTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinUploadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinDownloadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinUploadLimitAlt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinDownloadLimitAlt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/timeEditScheduleFrom"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/timeEditScheduleTo"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboBoxScheduleDays"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkLimituTPConnections"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkLimitTransportOverhead"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkLimitLocalPeerRate"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkDHT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkPeX"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkLSD"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboEncryption"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAnonymousMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinBoxMaxActiveCheckingTorrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxActiveDownloads"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxActiveUploads"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxActiveTorrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinDownloadRateForSlowTorrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinUploadRateForSlowTorrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinSlowTorrentsInactivityTimer"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxRatio"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxRatio"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxSeedingMinutes"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxSeedingMinutes"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxInactiveSeedingMinutes"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxInactiveSeedingMinutes"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/radioButtonShareLimitsModeAny"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/radioButtonShareLimitsModeAll"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboRatioLimitAct"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textTrackersURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkStoreSearchJobResults"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/searchHistoryLengthSpinBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkCloseSearchTabWithMiddleClick"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkRSSEnable"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinRSSRefreshInterval"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinRSSFetchDelay"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinRSSMaxArticlesPerFeed"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkRSSAutoDownloaderEnable"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkSmartFilterDownloadRepacks"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textSmartEpisodeFilters"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIAddress"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinWebUIPort"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkWebUIUPnP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIHttpsCert"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIHttpsKey"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIUsername"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBypassLocalAuth"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBypassAuthSubnetWhitelist"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/IPSubnetWhitelistButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinBanCounter"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinBanDuration"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinSessionTimeout"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinBoxWebUISessionsCountLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIRootFolder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkClickjacking"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkCSRFProtection"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkSecureCookie"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textServerDomains"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUICustomHTTPHeaders"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textTrustedReverseProxiesList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboDNSService"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/domainNameTxt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/DNSUsernameTxt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/DNSPasswordTxt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkFileLog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAdditionDialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/deleteTorrentBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupExcludedFileNames"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupMailNotification"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupMailNotifAuth"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupBoxRunOnAdded"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupBoxRunOnFinished"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupI2P"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyAuth"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyBitTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupBoxSchedule"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkEnableQueueing"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkIgnoreSlowTorrentsForQueueing"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkEnableAddTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAddTrackersFromURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupStoreSearchJobs"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkWebUI"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkWebUIHttps"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupAltWebUI"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupHostHeaderValidation"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupWebUIAddCustomHTTPHeaders"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupEnableReverseProxySupport"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkDynDNS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:RESUME_DATA_STORAGE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TORRENT_CONTENT_REMOVE_OPTION"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:NETWORK_IFACE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:NETWORK_IFACE_ADDRESS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SAVE_RESUME_DATA_INTERVAL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SAVE_STATISTICS_INTERVAL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TORRENT_FILE_SIZE_LIMIT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CONFIRM_RECHECK_TORRENT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:RECHECK_COMPLETED"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:APP_INSTANCE_NAME"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:LIST_REFRESH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:RESOLVE_HOSTS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:RESOLVE_COUNTRIES"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CONFIRM_REMOVE_ALL_TAGS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CONFIRM_REMOVE_TRACKER_FROM_ALL_TORRENTS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:REANNOUNCE_WHEN_ADDRESS_CHANGED"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DOWNLOAD_TRACKER_FAVICON"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SAVE_PATH_HISTORY_LENGTH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ENABLE_SPEED_WIDGET"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:USE_ATTACHED_ADD_NEW_TORRENT_DIALOG"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TRACKER_STATUS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TRACKER_PORT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TRACKER_PORT_FORWARDING"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:IGNORE_SSL_ERRORS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PYTHON_EXECUTABLE_PATH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:START_SESSION_PAUSED"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SESSION_SHUTDOWN_TIMEOUT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:BDECODE_DEPTH_LIMIT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:BDECODE_TOKEN_LIMIT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ASYNC_IO_THREADS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:HASHING_THREADS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:FILE_POOL_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CHECKING_MEM_USAGE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DISK_QUEUE_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DISK_IO_TYPE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DISK_IO_READ_MODE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DISK_IO_WRITE_MODE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PIECE_EXTENT_AFFINITY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SUGGEST_MODE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEND_BUF_WATERMARK"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEND_BUF_LOW_WATERMARK"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEND_BUF_WATERMARK_FACTOR"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CONNECTION_SPEED"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEEDING_OUTGOING_CONNECTIONS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SOCKET_SEND_BUFFER_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SOCKET_RECEIVE_BUFFER_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SOCKET_BACKLOG_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:OUTGOING_PORT_MIN"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:OUTGOING_PORT_MAX"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:UPNP_LEASE_DURATION"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PEER_DSCP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:UTP_MIX_MODE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:HOSTNAME_CACHE_TTL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:IDN_SUPPORT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:MULTI_CONNECTIONS_PER_IP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:MULTI_CONNECTIONS_PER_PEER_ID"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:VALIDATE_HTTPS_TRACKER_CERTIFICATE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SSRF_MITIGATION"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:BLOCK_PEERS_ON_PRIVILEGED_PORTS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CHOKING_ALGORITHM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEED_CHOKING_ALGORITHM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ANNOUNCE_ALL_TRACKERS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ANNOUNCE_ALL_TIERS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ANNOUNCE_IP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ANNOUNCE_PORT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:MAX_CONCURRENT_HTTP_ANNOUNCES"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:STOP_TRACKER_TIMEOUT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PEER_TURNOVER"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PEER_TURNOVER_CUTOFF"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PEER_TURNOVER_INTERVAL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:REQUEST_QUEUE_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:MAX_OUTSTANDING_BLOCK_REQUESTS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DHT_BOOTSTRAP_NODES"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:WEBTORRENT_STUN_SERVER"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_INBOUND_QUANTITY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_OUTBOUND_QUANTITY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_INBOUND_LENGTH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_OUTBOUND_LENGTH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_INBOUND_LENGTH_VARIANCE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_OUTBOUND_LENGTH_VARIANCE"
+by = "`crates/mr-gui/tests/widgets.rs`"
