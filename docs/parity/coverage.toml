@@ -712,6 +712,502 @@ items = "7.4/--skip-dialog"
 by = "`crates/millrace/tests/program.rs`"
 
 [[covered]]
+items = "7.8/5.3.1#25096"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.1#25145"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23975"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23887"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23878"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23837"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23818"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24283"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24404"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24376"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24708"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24710"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24686"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24804"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24816"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24838"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24848"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24879"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24984"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.3#24539"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24316"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24377"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24378"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24402"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24430"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.1#24240"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.1#24243"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:29"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:31"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:32"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:33"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:34"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:35"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:36"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:37"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:39"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:41"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:42"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:43"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:44"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:45"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:47"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:48"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:49"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:50"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:51"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:52"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:55"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:59"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:61"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:63"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:65"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:66"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:67"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:70"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:72"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:73"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:74"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:75"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:76"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.4:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:2"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:3"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:4"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:5"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:6"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:8"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:9"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:11"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:12"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:13"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:14"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:15"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:16"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:18"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:19"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:22"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:29"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:30"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:31"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:32"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:36"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:37"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:38"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:39"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:40"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:41"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:42"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:43"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:44"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:46"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:47"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:49"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:50"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:51"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:52"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:53"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:54"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:55"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:56"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:57"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:58"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.4:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.3:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.3:2"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.2:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.1:2"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.1:3"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.1:4"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:27"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:30"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:32"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:33"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:34"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:35"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:37"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:38"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:39"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:40"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:41"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:42"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:43"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:45"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
 items = "7.9/addnewtorrentdialog"
 by = "`crates/mr-gui/tests/widgets.rs`"
 
