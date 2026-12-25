@@ -1053,7 +1053,12 @@ mod tests {
         assert_eq!(options(""), (DiskIo::Default, true, true));
         assert_eq!(options("Session\\PeXEnabled=false\n"), (DiskIo::Default, false, true));
         assert_eq!(options("Session\\I2P\\PeXEnabled=false\n"), (DiskIo::Default, true, false));
-        for (name, disk_io) in [("MMap", DiskIo::Mmap), ("Posix", DiskIo::Posix), ("SimplePreadPwrite", DiskIo::Mmap)] {
+        for (name, disk_io) in [
+            ("MMap", DiskIo::Mmap),
+            ("Posix", DiskIo::Posix),
+            ("SimplePreadPwrite", DiskIo::Mmap),
+            ("PreadPwrite", DiskIo::Pread),
+        ] {
             assert_eq!(options(&format!("Session\\DiskIOType={name}\n")).0, disk_io);
         }
     }
