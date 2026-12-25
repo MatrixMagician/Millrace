@@ -324,7 +324,7 @@ fn preview_file(inner: &Rc<Inner>, torrent: &Arc<TorrentView>) {
 fn open_folder(inner: &Rc<Inner>, torrent: &TorrentView) {
     let path = shown_path(torrent);
     if torrent.files.len() == 1 {
-        open_containing_folder(&inner.window, &path);
+        open_containing_folder(&inner.window, &path, sender_of_commands(inner));
     } else {
         open_path(&inner.window, &path);
     }
@@ -335,19 +335,25 @@ pub fn open_path(window: &Window, path: &Utf8Path) {
     FileLauncher::new(Some(&File::for_path(path))).launch(Some(window), None::<&Cancellable>, |_| ());
 }
 
-pub fn open_containing_folder(window: &Window, path: &Utf8Path) {
-    let folder = path.parent().unwrap_or(path).to_owned();
+/// Asks for `Command::ShowInFolder` if the desktop has no service that can select the file.
+pub fn open_containing_folder(window: &Window, path: &Utf8Path, send: impl Fn(Command) + 'static) {
     if !path.exists() {
-        return open_path(window, &folder);
+        return open_path(window, path.parent().unwrap_or(path));
     }
     let launcher = FileLauncher::new(Some(&File::for_path(path)));
-    let parent = window.clone();
+    let path = path.to_owned();
     launcher.open_containing_folder(Some(window), None::<&Cancellable>, move |result| {
-        // Without a file manager that can select the file, its folder still opens.
         if result.is_err_and(|error| error.matches(DialogError::Failed)) {
-            open_path(&parent, &folder);
+            send(Command::ShowInFolder(path));
         }
     });
+}
+
+fn sender_of_commands(inner: &Rc<Inner>) -> impl Fn(Command) + 'static {
+    let weak = Rc::downgrade(inner);
+    move |command| {
+        weak.upgrade().inspect(|inner| inner.send(command));
+    }
 }
 
 fn set_location(inner: &Rc<Inner>) {

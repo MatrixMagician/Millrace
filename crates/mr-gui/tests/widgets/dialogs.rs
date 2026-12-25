@@ -15,6 +15,7 @@ pub struct Program {
     pub main: MainWindow,
     pub settings: Arc<SettingsStore>,
     pub core: CoreHandle,
+    pub rss: RssEngine,
 }
 
 /// Runs `test` and ends the session before it returns, also after an error. The next program in this folder has
@@ -30,7 +31,7 @@ pub fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> O
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
     let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let _guard = runtime.enter();
     let core = runtime.block_on(Core::start(CoreConfig {
         profile: Arc::clone(&profile),
@@ -43,6 +44,12 @@ pub fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> O
     let data = &profile.directories.data;
     let start = Rss::start(core.handle.clone(), &profile, Arc::clone(&settings), downloader.clone(), Arc::clone(&log));
     let rss = runtime.block_on(start)?;
+    let engine = RssEngine {
+        rss: rss.clone(),
+        images: Arc::new(Images::new(&profile.directories.cache, downloader.clone())),
+        log: Arc::clone(&log),
+        runtime: runtime.handle().clone(),
+    };
     let plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), data);
     let web = WebUi::new(WebConfig {
         core: core.handle.clone(),
@@ -76,7 +83,7 @@ pub fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> O
         core: core.handle.clone(),
         runtime: runtime.handle().clone(),
     });
-    let program = Program { main, settings, core: core.handle.clone() };
+    let program = Program { main, settings, core: core.handle.clone(), rss: engine };
     let outcome = test(&program);
     program.main.window.destroy();
     runtime.block_on(web.stop());
@@ -156,6 +163,9 @@ fn fill_in_the_creator(program: &Program, folder: &std::path::Path) -> Outcome {
 
     let window = open()?;
     let progress = found::<ProgressBar>(&window).pop().ok_or("no progress")?;
+    let sizes = found::<DropDown>(&window)[1].model().ok_or("no sizes")?;
+    let size = |index| sizes.item(index).and_downcast::<gtk4::StringObject>().map(|size| size.string());
+    assert_eq!(size(sizes.n_items() - 1).map(|size| size.replace('\u{a0}', " ")).as_deref(), Some("128 MiB"));
     choose(&window, "Select file", &single)?;
     assert_eq!(progress.fraction(), 0.0);
     let plain = create(&window, "plain")?;
@@ -549,6 +559,13 @@ pub fn every_torrent_option_reaches_the_torrents() -> Outcome {
 
     // The sliders move the numbers.
     let asking = open()?;
+    // On a small screen the options scroll, and the buttons below them stay.
+    let area = found::<gtk4::ScrolledWindow>(&asking).into_iter().next().ok_or("nothing scrolls")?;
+    asking.set_default_size(500, 200);
+    wait_for("the small window", || (asking.height() <= 200).then_some(()))?;
+    let scrolls = || (area.vadjustment().upper() > area.vadjustment().page_size()).then_some(());
+    wait_for("the scroll bar", scrolls)?;
+    assert!(!button(&asking, "OK")?.is_ancestor(&area));
     let (sliders, numbers) = (found::<gtk4::Scale>(&asking), found::<SpinButton>(&asking));
     sliders[0].set_value(300.0);
     sliders[1].set_value(400.0);

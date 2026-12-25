@@ -31,11 +31,17 @@ pub(super) fn torrents(directory: &Utf8Path, log: &Log) -> io::Result<(Vec<Torre
             String::new()
         }
     };
-    let positions: HashMap<TorrentId, usize> =
-        queue.lines().map_while(|line| line.trim().parse().ok()).zip(0..).collect();
-    torrents.sort_by_key(|id| positions.get(id).copied().unwrap_or(usize::MAX));
-    let queued = torrents.iter().take_while(|id| positions.contains_key(id)).count();
+    let queued = sort_by_queue(&mut torrents, &queue);
     Ok((torrents, queued))
+}
+
+/// Puts the torrents of the queue first and returns how many they are. As in upstream, an empty line ends the queue,
+/// and a damaged one is left out.
+fn sort_by_queue(torrents: &mut [TorrentId], queue: &str) -> usize {
+    let lines = queue.lines().map(str::trim).take_while(|line| !line.is_empty());
+    let positions: HashMap<TorrentId, usize> = lines.filter_map(|line| line.parse().ok()).zip(0..).collect();
+    torrents.sort_by_key(|id| positions.get(id).copied().unwrap_or(usize::MAX));
+    torrents.iter().take_while(|id| positions.contains_key(id)).count()
 }
 
 pub(super) fn load(
@@ -190,4 +196,35 @@ fn decode(
             dh_params: resume.string("qBt-sslDhParams").unwrap_or_default().to_vec(),
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::sort_by_queue;
+    use crate::TorrentId;
+
+    fn id(number: u32) -> TorrentId {
+        format!("{number:040x}").parse().unwrap()
+    }
+
+    #[test]
+    fn a_damaged_line_does_not_end_the_queue() {
+        let mut torrents = [1, 2, 3, 4].map(id);
+        let queue = format!("{}\nnonsense\n{}\n{}\n\n{}\n", id(3), id(9), id(2), id(1));
+        assert_eq!(sort_by_queue(&mut torrents, &queue), 2);
+        assert_eq!(torrents, [3, 2, 1, 4].map(id));
+    }
+
+    /// To look for each torrent in the whole list would take minutes.
+    #[test]
+    fn a_long_queue_is_sorted_quickly() {
+        let mut torrents: Vec<_> = (0..100_000).map(id).collect();
+        let queue: String = torrents.iter().rev().map(|id| format!("{id}\n")).collect();
+        let start = Instant::now();
+        assert_eq!(sort_by_queue(&mut torrents, &queue), 100_000);
+        assert!(start.elapsed() < Duration::from_secs(10), "{:?}", start.elapsed());
+        assert_eq!((torrents[0], torrents[99_999]), (id(99_999), id(0)));
+    }
 }

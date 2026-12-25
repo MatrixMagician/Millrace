@@ -188,6 +188,20 @@ fn a_torrent_from_the_command_line_downloads_and_survives() -> Result<()> {
 }
 
 #[test]
+fn the_profile_can_have_a_relative_path() -> Result<()> {
+    let rig = Rig::new("")?;
+    let folder = rig.path("elsewhere");
+    fs::create_dir(&folder)?;
+    let mut command = Command::new(env!("CARGO_BIN_EXE_millrace-nox"));
+    command.arg("--profile=..").current_dir(&folder).env("QBT_WEBUI_PORT", rig.web_port.to_string());
+    let program = Running(command.stdin(Stdio::null()).stdout(Stdio::null()).spawn()?);
+    rig.wait_for_log("WebUI: Now listening", 1)?;
+    program.stop(Signal::SIGTERM)?;
+    assert_eq!(fs::read_dir(folder)?.count(), 0);
+    Ok(())
+}
+
+#[test]
 fn a_kill_at_any_moment_leaves_a_profile_that_loads() -> Result<()> {
     let rig = Rig::new("")?;
     let torrents: Vec<_> = fixtures().map(|fixture| rig.write_torrent(fixture.name)).collect::<Result<_>>()?;
@@ -583,7 +597,7 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     let script = text(&script)?;
     let settings = serde_json::json!({
         "autorun_on_torrent_added_enabled": true,
-        "autorun_on_torrent_added_program": format!("\"{script}\" added \"%N; %L\" %G %C %Z"),
+        "autorun_on_torrent_added_program": format!("\"{script}\" added \"%N; %L\" %G %C %Z \"%M\""),
         "autorun_enabled": true,
         "autorun_program": format!("\"{script}\" finished \"%F\" \"%D\" \"%J\" %%N"),
     });
@@ -603,7 +617,7 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     };
     let descriptors = ["0", "1", "2", "3"];
     // Without tags the program still gets an argument for them.
-    let added = ["added", "multi; films", "", "5", "1040002"];
+    let added = ["added", "multi; films", "", "5", "1040002", "v1-multi"];
     assert_eq!(noted("added")?, [&added[..], &descriptors].concat());
     let folder = content.join("multi");
     let finished = ["finished", text(&folder)?, text(&content)?, "-", "%multi"];
@@ -627,6 +641,35 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     sleep(Duration::from_millis(500));
     assert_eq!(rig.log().matches("external program").count(), known);
     program.stop(Signal::SIGTERM)
+}
+
+/// Old kernels do not have this call, and some sandboxes refuse it.
+#[test]
+fn it_runs_without_getrandom() -> Result<()> {
+    const SOURCE: &str = "#include <errno.h>
+#include <stddef.h>
+#include <unistd.h>
+long getrandom(void *buffer, size_t size, unsigned flags) {
+    (void)buffer, (void)size, (void)flags;
+    write(2, \"refused\\n\", 8);
+    errno = ENOSYS;
+    return -1;
+}
+";
+    let rig = Rig::new("")?;
+    let (source, library) = (rig.path("refuse.c"), rig.path("refuse.so"));
+    fs::write(&source, SOURCE)?;
+    let compiled = Command::new("cc").args(["-shared", "-fPIC", "-o"]).arg(&library).arg(&source).status()?;
+    ensure!(compiled.success(), "{compiled}");
+    let mut program = Running(rig.command(&[]).env("LD_PRELOAD", &library).stderr(Stdio::piped()).spawn()?);
+    let mut errors = program.0.stderr.take().context("the errors are piped")?;
+    // It makes a password for the Web UI and an ID for the session on the way.
+    rig.wait_for_log("Peer ID", 1)?;
+    program.stop(Signal::SIGTERM)?;
+    let mut text = String::new();
+    errors.read_to_string(&mut text)?;
+    ensure!(text.contains("refused"), "nothing asked for random numbers: {text}");
+    Ok(())
 }
 
 #[test]

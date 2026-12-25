@@ -107,6 +107,8 @@ pub enum Command {
     Ask(Question),
     /// A title and a text for a notification of the desktop.
     Notify(Cow<'static, str>, Cow<'static, str>),
+    /// Selects the item in the file manager, or at least opens the folder it is in.
+    ShowInFolder(Utf8PathBuf),
     Quit,
 }
 

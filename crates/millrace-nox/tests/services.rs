@@ -70,6 +70,19 @@ impl Rig {
         fs::read_to_string(self.path("millrace/data/logs/millrace.log")).unwrap_or_default()
     }
 
+    /// How often the threads of the program have gone to sleep so far.
+    fn sleeps(&self) -> Result<u64> {
+        let id = self.program.as_ref().context("the program runs")?.id();
+        let mut sleeps = 0;
+        for thread in fs::read_dir(format!("/proc/{id}/task"))? {
+            // A thread may end meanwhile.
+            let status = fs::read_to_string(thread?.path().join("status")).unwrap_or_default();
+            let count = status.lines().find_map(|line| line.strip_prefix("voluntary_ctxt_switches:"));
+            sleeps += count.map_or(Ok(0), |count| count.trim().parse::<u64>())?;
+        }
+        Ok(sleeps)
+    }
+
     fn wait_for_log(&self, text: &str) -> Result<()> {
         let deadline = Instant::now() + PATIENCE;
         while !self.log().contains(text) {
@@ -115,7 +128,7 @@ impl Site {
         let listener = TcpListener::bind("127.0.0.1:0")?;
         let port = listener.local_addr()?.port();
         let (sender, requests) = channel();
-        let serve = |stream: TcpStream| -> Result<String> {
+        let serve = move |stream: TcpStream| -> Result<String> {
             let mut lines = BufReader::new(&stream).lines();
             let line = lines.next().context("a request has a line")??;
             while !lines.next().context("a request has an end")??.is_empty() {}
@@ -123,10 +136,17 @@ impl Site {
             let mut countries = GzEncoder::new(Vec::new(), Compression::default());
             countries.write_all(include_bytes!("../../mr-net/testdata/countries.mmdb"))?;
             let countries = countries.finish()?;
+            let feed = format!(
+                "<rss version='2.0'><channel><title>Shows</title><item><title>Film</title><guid>1</guid>\
+                 <enclosure url='http://127.0.0.1:{port}/torrent/film' type='application/x-bittorrent'/>\
+                 </item></channel></rss>"
+            );
             let body: &[u8] = match target.split('/').nth(1) {
                 Some("address_check") => b"<body>Current IP Address: 203.0.113.7</body>",
                 Some("geoip") => &countries,
                 Some("dyndns") => b"good 203.0.113.7",
+                Some("feed") => feed.as_bytes(),
+                Some("torrent") => include_bytes!("../../../tests/parity/fixtures/torrents/v1.torrent"),
                 _ => b"",
             };
             write!(&stream, "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", body.len())?;
@@ -440,5 +460,88 @@ fn the_log_file_follows_the_settings_at_once() -> Result<()> {
         ensure!(Instant::now() < deadline, "the full file is still in use");
         sleep(Duration::from_millis(10));
     }
+    Ok(())
+}
+
+#[test]
+fn feeds_are_read_at_their_own_intervals() -> Result<()> {
+    let mut rig = Rig::new()?;
+    rig.start("[RSS]\nSession\\EnableProcessing=true\nSession\\FetchDelay=0")?;
+    let site = format!("http://127.0.0.1:{}/feed", rig.site.port);
+    rig.post("rss/addFeed", &format!("url={site}/slow&path=slow"))?;
+    rig.post("rss/addFeed", &format!("url={site}/own&path=own&refreshInterval=1"))?;
+    let (mut own, mut slow) = (Vec::new(), 0);
+    while own.len() < 4 {
+        match rig.site.next()?.as_str() {
+            "/feed/own" => own.push(Instant::now()),
+            "/feed/slow" => slow += 1,
+            _ => {}
+        }
+    }
+    let time = own[3] - own[0];
+    ensure!(time > Duration::from_millis(2500), "three intervals took {time:?}");
+    ensure!(slow == 1, "the other feed was read {slow} times");
+    Ok(())
+}
+
+#[test]
+fn feeds_of_one_host_wait_for_each_other() -> Result<()> {
+    let mut rig = Rig::new()?;
+    rig.start("[RSS]\nSession\\EnableProcessing=true\nSession\\FetchDelay=2")?;
+    let site = format!("http://127.0.0.1:{}/feed", rig.site.port);
+    for name in ["a", "b"] {
+        rig.post("rss/addFeed", &format!("url={site}/{name}&path={name}"))?;
+    }
+    let mut times = Vec::new();
+    while times.len() < 2 {
+        if rig.site.next()?.starts_with("/feed/") {
+            times.push(Instant::now());
+        }
+    }
+    let pause = times[1] - times[0];
+    ensure!(pause > Duration::from_millis(1800), "only {pause:?}");
+    Ok(())
+}
+
+#[test]
+fn without_feeds_there_is_nothing_to_do() -> Result<()> {
+    let mut rig = Rig::new()?;
+    rig.start("[RSS]\nSession\\EnableProcessing=true")?;
+    sleep(Duration::from_millis(500));
+    let before = rig.sleeps()?;
+    sleep(Duration::from_secs(2));
+    // A timer that is always due would wake a thread every millisecond.
+    let sleeps = rig.sleeps()? - before;
+    println!("{sleeps} sleeps");
+    ensure!(sleeps < 1000, "the threads woke up {sleeps} times in two seconds");
+    Ok(())
+}
+
+#[test]
+fn an_article_with_a_known_torrent_counts_as_read() -> Result<()> {
+    let mut rig = Rig::new()?;
+    rig.start("[RSS]\nSession\\EnableProcessing=true\nSession\\FetchDelay=0\nAutoDownloader\\EnableProcessing=true")?;
+    let get = |action: &str| -> Result<Value> {
+        Ok(serde_json::from_str(&rig.request(&format!("GET /api/v2/{action}"), "")?)?)
+    };
+    let wait = |what: &str, is_done: &dyn Fn() -> Result<bool>| -> Result<()> {
+        let deadline = Instant::now() + PATIENCE;
+        while !is_done()? {
+            ensure!(Instant::now() < deadline, "no {what}:\n{}", rig.log());
+            sleep(Duration::from_millis(20));
+        }
+        Ok(())
+    };
+    let site = format!("http://127.0.0.1:{}", rig.site.port);
+    let count = || -> Result<usize> { Ok(get("torrents/info")?.as_array().map_or(0, Vec::len)) };
+    rig.post("torrents/add", &format!("urls={site}/torrent/first&stopped=true"))?;
+    wait("torrent", &|| Ok(count()? == 1))?;
+
+    let rule = json!({ "affectedFeeds": [format!("{site}/feed/shows")] });
+    rig.post("rss/setRule", &format!("ruleName=all&ruleDef={rule}"))?;
+    rig.post("rss/addFeed", &format!("url={site}/feed/shows&path=shows"))?;
+    let is_read = || Ok(get("rss/items?withData=true")?["shows"]["articles"][0]["isRead"] == true);
+    wait("read article", &is_read)?;
+    ensure!(count()? == 1, "the torrent is there twice");
     Ok(())
 }

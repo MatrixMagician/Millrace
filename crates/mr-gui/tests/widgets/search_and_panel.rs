@@ -130,7 +130,7 @@ struct Searching {
     plugins: Arc<SearchPlugins>,
     store: Arc<TabStore>,
     log: Arc<Log>,
-    runtime: tokio::runtime::Runtime,
+    runtime: TestRuntime,
     _folder: tempfile::TempDir,
 }
 
@@ -141,7 +141,7 @@ impl Searching {
         settings.set("Search/StoreSearchJobs", &true);
         settings.set("Search/StoreSearchJobResults", &true);
         let data = Utf8PathBuf::try_from(folder.path().join("data"))?;
-        let runtime = tokio::runtime::Runtime::new()?;
+        let runtime = TestRuntime::new()?;
         let log = Arc::new(Log::default());
         let downloader = mr_net::Downloader::new(Arc::clone(&settings));
         let plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader, &data);
@@ -371,6 +371,74 @@ pub fn searches_ask_the_chosen_plugins() -> Outcome {
     Ok(())
 }
 
+/// The action that these keys run in the widget or in one around it. The display of the tests has no keyboard.
+fn action_of_keys(widget: &impl IsA<Widget>, keys: &str) -> Option<String> {
+    // Two triggers are only equal if they are the same object, so their texts are compared.
+    let wanted = gtk4::ShortcutTrigger::parse_string(keys)?.to_str();
+    std::iter::successors(Some(widget.clone().upcast::<Widget>()), |at| at.parent()).find_map(|at| {
+        let controllers: Vec<_> = at.observe_controllers().iter::<glib::Object>().flatten().collect();
+        let controllers = controllers.into_iter().filter_map(|found| found.downcast::<gtk4::ShortcutController>().ok());
+        let mut shortcuts = controllers.flat_map(|controller| {
+            let found: Vec<_> = controller.iter::<glib::Object>().flatten().collect();
+            found.into_iter().filter_map(|found| found.downcast::<gtk4::Shortcut>().ok())
+        });
+        let shortcut =
+            shortcuts.find(|shortcut| shortcut.trigger().is_some_and(|trigger| trigger.to_str() == wanted))?;
+        let action = shortcut.action().and_downcast::<gtk4::NamedAction>()?;
+        Some(action.action_name().to_string())
+    })
+}
+
+pub fn search_tabs_can_be_moved_and_closed() -> Outcome {
+    let rig = Searching::new("film", vec![result("film", 1, 1)])?;
+    rig.wait("Results (showing 1 out of 1):")?;
+    wait_for("the plugin", || rig.choices().ok().filter(|choices| options(&choices[0]).len() == 4))?;
+    rig.search("fail")?;
+    let failed = "An error occurred during search...";
+    wait_for("the failure", || (rig.state("fail")? == failed).then_some(()))?;
+    let icon = rig.tab("fail")?.first_child().and_downcast::<Image>().ok_or("no icon")?;
+    assert_eq!(icon.icon_name().as_deref(), Some(icons::name("error").as_str()));
+    rig.search("show")?;
+    wait_for("the end", || (rig.state("show")? == "Search has finished").then_some(()))?;
+
+    let saved = || -> Vec<String> { rig.store.load(false).tabs.into_iter().map(|tab| tab.pattern).collect() };
+    wait_for("the tabs in their order", || (saved() == ["film", "fail", "show"]).then_some(()))?;
+    let title = rig.tab("show")?;
+    let pages = title.ancestor(Notebook::static_type()).and_downcast::<Notebook>().ok_or("no tabs")?;
+    let page = pages.nth_page(Some(2)).ok_or("no page")?;
+    assert!(pages.tab_is_reorderable(&page));
+    pages.reorder_child(&page, Some(0));
+    wait_for("the new order", || (saved() == ["show", "film", "fail"]).then_some(()))?;
+
+    // The button belongs to the tab, wherever that is now.
+    title.last_child().and_downcast::<Button>().ok_or("no button")?.emit_clicked();
+    assert!(rig.tab("show").is_err() && rig.tab("film").is_ok() && rig.tab("fail").is_ok());
+    wait_for("the rest", || (saved() == ["film", "fail"]).then_some(()))?;
+
+    let keys = action_of_keys(&rig.pattern()?, "<Control>w").ok_or("nothing listens to the keys")?;
+    rig.pattern()?.activate_action(&keys, None)?;
+    wait_for("the last tab", || (saved().len() == 1).then_some(()))?;
+    rig.end();
+    Ok(())
+}
+
+pub fn a_search_result_cannot_open_a_file_of_the_user() -> Outcome {
+    let file = "file:///etc/passwd";
+    let results = vec![SearchResult { description_url: file.to_owned(), ..result("film", 1, 1) }];
+    let rig = Searching::new("film", results)?;
+    rig.wait("Results (showing 1 out of 1):")?;
+    let table = rig.table()?;
+    table.model().ok_or("no model")?.select_all();
+    choose_entry(&context_menu(&table, &label(&table, "film")?)?, &table, "Open description page")?;
+    dismiss(
+        "Blocked opening search result description page URL. The following result URL is pointing to local file and it \
+        may be malicious behaviour:\nfilm",
+    )?;
+    assert_eq!(times_opened(file), 0);
+    rig.end();
+    Ok(())
+}
+
 pub fn the_search_follows_its_options() -> Outcome {
     const CLOSES: &str = "Search/CloseSearchTabWithMiddleClick";
     let rig = Searching::new("film", vec![result("film", 1, 1)])?;
@@ -430,6 +498,32 @@ pub fn search_tabs_have_a_menu() -> Outcome {
         context_menu(&title, &title)
     };
     let run = |pattern: &str, entry: &str| choose_entry(&menu(pattern)?, &rig.tab(pattern)?, entry);
+    let click_in_the_middle = |pattern: &str| -> Outcome {
+        let controllers = rig.tab(pattern)?.observe_controllers();
+        let mut clicks =
+            controllers.iter::<glib::Object>().flatten().filter_map(|found| found.downcast::<GestureClick>().ok());
+        let click = clicks.find(|click| click.button() == gdk::BUTTON_MIDDLE).ok_or("no middle click")?;
+        click.emit_by_name::<()>("pressed", &[&1_i32, &1.0_f64, &1.0_f64]);
+        Ok(())
+    };
+
+    rig.search("none")?;
+    wait_for("the tab", || rig.tab("none").ok())?;
+    rig.settings.set("Search/CloseSearchTabWithMiddleClick", &false);
+    click_in_the_middle("none")?;
+    assert!(rig.tab("none").is_ok());
+    rig.settings.set("Search/CloseSearchTabWithMiddleClick", &true);
+    click_in_the_middle("none")?;
+    assert!(rig.tab("none").is_err() && rig.tab("film").is_ok());
+
+    // The same keys go from one field to the other.
+    let (pattern, filter) = (rig.pattern()?, rig.field(|entry: &Entry| entry.placeholder_text().is_some())?);
+    filter.grab_focus();
+    for is_in_pattern in [true, false, true] {
+        rig.main.window.activate_action("win.find", None)?;
+        let focus = [&pattern, &filter].map(|entry| entry.focus_child().is_some());
+        assert_eq!(focus, [is_in_pattern, !is_in_pattern]);
+    }
 
     rig.search("slow")?;
     rig.wait("Results (showing 0 out of 1):")?;
@@ -536,6 +630,21 @@ pub fn search_plugins_come_from_files_and_links() -> Outcome {
     press(&plugins, "Check for updates")?;
     dismiss("All your plugins are already up to date.")?;
 
+    // Several updates end in one message, which names all of them.
+    let older = files.path().join("other.py");
+    std::fs::write(
+        &older,
+        std::fs::read_to_string(fixtures().join("search/other.py"))?.replace("VERSION: 3", "VERSION: 2"),
+    )?;
+    for (name, file) in [("other", older), ("fixture", fixtures().join("search/older/fixture.py"))] {
+        rig.runtime.block_on(rig.plugins.uninstall(name));
+        rig.runtime.block_on(rig.plugins.install(file.to_str().ok_or("no path")?));
+    }
+    wait_text(&plugins, "Fixture Search (older)")?;
+    press(&plugins, "Check for updates")?;
+    dismiss("Plugins installed or updated: fixture, other")?;
+    wait_text(&plugins, "Other (from the index)")?;
+
     let size = rig.settings.get("GUI/Layout/SearchPluginSourceDialog", String::new());
     assert!(size.contains("\"width\":"), "{size}");
     press(&plugins, "Close")?;
@@ -552,7 +661,7 @@ pub fn lua_plugins_come_from_files() -> Outcome {
     let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let _guard = runtime.enter();
     let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
     let core = runtime.block_on(Core::start(CoreConfig {
@@ -970,6 +1079,19 @@ pub fn the_files_have_a_menu() -> Outcome {
     press(&main.window, "Select All")?;
     assert_eq!(priorities(), [1; 4]);
     columns_can_be_fitted(&table)?;
+
+    // The selected files can be dragged to other programs, once the user turned that on.
+    let controllers = table.observe_controllers();
+    let mut drags =
+        controllers.iter::<glib::Object>().flatten().filter_map(|found| found.downcast::<gtk4::DragSource>().ok());
+    let drag = drags.next().ok_or("nothing to drag")?;
+    let dragged = || drag.emit_by_name::<Option<gdk::ContentProvider>>("prepare", &[&1.0_f64, &1.0_f64]);
+    model.select_item(2, true);
+    assert!(dragged().is_none());
+    settings.set("Preferences/General/TorrentContentDragEnabled", &true);
+    let files_in_hand = dragged().ok_or("no files")?.value(gdk::FileList::static_type())?.get::<gdk::FileList>()?;
+    let paths: Vec<_> = files_in_hand.files().iter().filter_map(|file| file.path()).collect();
+    assert_eq!(paths, [Path::new("/downloads/t/a.part")]);
     // A torrent without a place has nothing to open.
     main.update(&with_files("", &files));
     model.unselect_all();
@@ -1055,7 +1177,8 @@ pub fn the_desktop_opens_files_and_pages() -> Outcome {
     std::fs::write(root.join("open.sh"), format!("echo \"$1\" >>{path}/opened\n"))?;
     let entry = format!("[Desktop Entry]\nType=Application\nName=Test\nExec=/bin/sh {path}/open.sh %u\n");
     std::fs::write(root.join("data/applications/test.desktop"), entry)?;
-    let types = ["x-scheme-handler/http", "text/plain", "inode/directory"].map(|kind| format!("{kind}=test.desktop\n"));
+    let types = ["x-scheme-handler/http", "text/plain", "inode/directory", "video/x-matroska"]
+        .map(|kind| format!("{kind}=test.desktop\n"));
     std::fs::write(root.join("config/mimeapps.list"), format!("[Default Applications]\n{}", types.concat()))?;
     let program = std::env::current_exe()?;
     let mut on_bus = Command::new("dbus-run-session");
@@ -1131,12 +1254,7 @@ fn opens_on(root: &Path) -> Outcome {
     let path = |path: &str| location.join(path).to_str().map(ToOwned::to_owned);
     edits(&commands);
     // Without the second file, its folder opens all the same.
-    let cases = [
-        ("a.txt", "Open", "t/a.txt"),
-        ("t", "Open", "t"),
-        ("a.txt", "Open containing folder", "t"),
-        ("b.txt", "Open containing folder", "t"),
-    ];
+    let cases = [("a.txt", "Open", "t/a.txt"), ("t", "Open", "t"), ("b.txt", "Open containing folder", "t")];
     for (name, entry, expected) in cases {
         choose_entry(&file_menu(&table, name)?, &table, entry)?;
         // The desktop hands over a path or its address.
@@ -1145,6 +1263,28 @@ fn opens_on(root: &Path) -> Outcome {
         assert_eq!(Some(opened.to_owned()), path(expected), "{entry} {name}");
         assert_eq!(edits(&commands), [Asked::Edit(vec![id], Edit::FlushCache)]);
     }
+    // Nothing on the bus of this test can select a file, so the program has to start a file manager.
+    choose_entry(&file_menu(&table, "a.txt")?, &table, "Open containing folder")?;
+    let shown = Asked::ShowInFolder(location.join("t/a.txt").try_into()?);
+    wait_for("the file manager", || commands.borrow().contains(&shown).then_some(()))?;
+    assert_eq!(edits(&commands), [Asked::Edit(vec![id], Edit::FlushCache), shown]);
+
+    // A preview opens once its dialog is gone.
+    let mut session = with_files(location.to_str().ok_or("no path")?, &[("t/a.mkv", 1, 1), ("t/b.mkv", 1, 1)]);
+    for torrent in session.torrents.values_mut() {
+        let torrent = Arc::make_mut(torrent);
+        let files = torrent.files.iter().map(|file| FileView { disk_path: file.path.clone(), ..file.clone() });
+        torrent.files = files.collect();
+    }
+    for name in ["a", "b"] {
+        std::fs::write(root.join(format!("files/t/{name}.mkv")), "text")?;
+    }
+    main.update(&session);
+    main.list().table.model().ok_or("no model")?.select_all();
+    main.window.activate_action("torrent.preview", None)?;
+    click(&wait_for("the preview", || dialog("Preview selection"))?, "Preview")?;
+    assert!(dialog("Preview selection").is_none());
+    assert_eq!(Some(next()?.trim_start_matches("file://").to_owned()), path("t/a.mkv"));
     main.window.destroy();
     Ok(())
 }

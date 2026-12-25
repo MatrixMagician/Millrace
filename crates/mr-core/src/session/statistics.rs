@@ -179,3 +179,25 @@ impl Session {
         self.statistics.save(&self.log);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use mr_engine::AlertBody;
+
+    use crate::testing::Rig;
+
+    #[test]
+    fn the_totals_are_saved_when_their_interval_is_over() {
+        for (minutes, waited, is_saved) in [(3, 2, false), (3, 4, true), (0, 1000, false)] {
+            let mut rig = Rig::new();
+            rig.settings.set("BitTorrent/Session/SaveStatisticsInterval", &minutes);
+            let start = Instant::now().checked_sub(Duration::from_secs(60 * waited)).unwrap();
+            rig.session.statistics.saved = start;
+            rig.alert(AlertBody::SessionStats(vec![5; 1000]));
+            assert_eq!(!rig.session.statistics.is_dirty, is_saved, "{waited} of {minutes} minutes");
+            assert_eq!(rig.session.statistics.saved != start, is_saved);
+        }
+    }
+}

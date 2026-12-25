@@ -211,7 +211,7 @@ pub fn web(fields: &Fields, status: &WebUiStatus) -> WebPage {
     let alternative = column();
     let folder = fields.path(
         Shared("alternative_webui_path"),
-        PathField::new(&tr("OptionsDialog", "Choose Alternative UI files location")),
+        PathField::for_existing(&tr("OptionsDialog", "Choose Alternative UI files location")),
     );
     let list = "https://github.com/qbittorrent/qBittorrent/wiki/List-of-known-alternate-WebUIs";
     let known = tr(

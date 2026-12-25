@@ -127,6 +127,14 @@ pub fn run(
     let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
         Command::Quit => quit(None),
         Command::Notify(title, text) => told.show(&title, &text),
+        Command::ShowInFolder(path) => {
+            let (desktop, session) = (desktop.clone(), session.clone());
+            exporting.spawn(async move {
+                if let Err(error) = desktop.show_in_folder(&path).await {
+                    session.log().add(LogKind::Warning, error.to_string());
+                }
+            });
+        }
         // The receiver ends with the window.
         Command::Ask(question) => drop(ask.send(question)),
         Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
@@ -471,6 +479,7 @@ fn apply(session: &mut Session, command: Command) {
         | Command::Export(..)
         | Command::RemoveTracker(_)
         | Command::Notify(..)
+        | Command::ShowInFolder(_)
         | Command::Quit => {}
     }
 }

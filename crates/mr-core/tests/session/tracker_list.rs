@@ -15,10 +15,10 @@ use crate::{Rig, Running};
 const LIST: &str = "http://x/\n\nhttp://y/\n";
 const OWN: &str = "http://127.0.0.1:9/announce";
 
-/// Serves the list to the first request and never answers another.
-fn serve_once() -> Result<(String, Arc<AtomicUsize>)> {
+/// Answers the first request and never another.
+pub fn serve_once(answer: &'static str) -> Result<(String, Arc<AtomicUsize>)> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
-    let url = format!("http://{}/trackers.txt", listener.local_addr()?);
+    let url = format!("http://{}/announce", listener.local_addr()?);
     let requests = Arc::new(AtomicUsize::new(0));
     let count = Arc::clone(&requests);
     thread::spawn(move || {
@@ -27,9 +27,9 @@ fn serve_once() -> Result<(String, Arc<AtomicUsize>)> {
             let request = BufReader::new(&stream).lines().map_while(|line| line.ok().filter(|line| !line.is_empty()));
             request.for_each(drop);
             if count.fetch_add(1, Ordering::Relaxed) == 0 {
-                let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close", LIST.len());
+                let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close", answer.len());
                 // The client may be gone.
-                let _ = write!(stream, "{head}\r\n\r\n{LIST}");
+                let _ = write!(stream, "{head}\r\n\r\n{answer}");
             } else {
                 unanswered.push(stream);
             }
@@ -48,7 +48,7 @@ fn with_list() -> [(String, u8); 3] {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_downloaded_tracker_list_goes_to_public_torrents() -> Result<()> {
-    let (url, requests) = serve_once()?;
+    let (url, requests) = serve_once(LIST)?;
     let rig = Rig::new("")?;
     let file = rig.path("test/data/additional_trackers_from_url.txt");
     let mut running = rig.start().await?;

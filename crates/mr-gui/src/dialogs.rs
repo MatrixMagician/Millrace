@@ -50,7 +50,7 @@ pub fn close_on_escape(window: &Window) {
     window.add_controller(controller);
 }
 
-fn add_shortcut(window: &Window, shortcut: Shortcut) {
+pub fn add_shortcut(window: &Window, shortcut: Shortcut) {
     let controller = ShortcutController::new();
     controller.set_scope(ShortcutScope::Global);
     controller.add_shortcut(shortcut);

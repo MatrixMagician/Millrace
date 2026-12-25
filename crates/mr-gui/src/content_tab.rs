@@ -133,7 +133,8 @@ impl ContentTab {
             Request::OpenFolder(node) => {
                 let (Some(window), Some(path)) = (window, disk_path(&torrent, &node)) else { return };
                 self.change(torrent.id, Edit::FlushCache);
-                open_containing_folder(&window, &path);
+                let send = Rc::clone(&self.send);
+                open_containing_folder(&window, &path, move |command| send(command));
             }
             Request::CopyPath(node) => {
                 disk_path(&torrent, &node).inspect(|path| self.widget.clipboard().set_text(path.as_str()));
