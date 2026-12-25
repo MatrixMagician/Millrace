@@ -20,6 +20,7 @@ use crate::compare::natural;
 use crate::dialogs::{add_buttons, new_dialog};
 use crate::row_style::{configure_stripes, stripe};
 use crate::saved_size::keep_size;
+use crate::texts::{fill, tr};
 
 /// Those that count even if the system does not know their type. Ported from `Utils::Misc::isPreviewable`.
 const EXTENSIONS: [&str; 42] = [
@@ -64,10 +65,15 @@ pub fn preview(parent: &Window, settings: &Arc<SettingsStore>, torrent: &Torrent
         return;
     }
 
-    let (window, content) = new_dialog(parent, "Preview selection");
+    let (window, content) = new_dialog(parent, &tr("PreviewSelectDialog", "Preview selection"));
     keep_size(&window, settings, "PreviewSelectDialog", (640, 320));
-    let text =
-        format!("The following files from torrent \"{}\" support previewing, please select one of them:", torrent.name);
+    let text = fill(
+        &tr(
+            "PreviewSelectDialog",
+            "The following files from torrent \"%1\" support previewing, please select one of them:",
+        ),
+        &[&torrent.name],
+    );
     content.append(&Label::builder().label(text).wrap(true).xalign(0.0).build());
     let table = ColumnView::builder().reorderable(true).show_column_separators(true).build();
     configure_stripes(&table, settings);
@@ -81,7 +87,7 @@ pub fn preview(parent: &Window, settings: &Arc<SettingsStore>, torrent: &Torrent
     selection.set_selected(0);
     table.set_model(Some(&selection));
     content.append(&ScrolledWindow::builder().child(&table).vexpand(true).has_frame(true).build());
-    let (_, accept) = add_buttons(&window, &content, "Preview");
+    let (_, accept) = add_buttons(&window, &content, &tr("PreviewSelectDialog", "Preview"));
     let asking = window.downgrade();
     accept.connect_clicked(move |_| {
         let (Some(window), Some(item)) = (asking.upgrade(), selection.selected_item()) else { return };
@@ -97,8 +103,13 @@ pub fn preview(parent: &Window, settings: &Arc<SettingsStore>, torrent: &Torrent
 /// Returns false if there is no such file.
 fn open(parent: &Window, path: &Utf8Path) -> bool {
     if !path.exists() {
-        let text = format!("Sorry, we can't preview this file: \"{path}\".");
-        AlertDialog::builder().message("Preview impossible").detail(text).modal(true).build().show(Some(parent));
+        let text = fill(&tr("PreviewSelectDialog", "Sorry, we can't preview this file: \"%1\"."), &[path.as_str()]);
+        AlertDialog::builder()
+            .message(tr("PreviewSelectDialog", "Preview impossible"))
+            .detail(text)
+            .modal(true)
+            .build()
+            .show(Some(parent));
         return false;
     }
     // The desktop tells the user what went wrong, if it can. The dialog closes, so it cannot be the parent.
@@ -112,8 +123,8 @@ fn row(object: &glib::Object) -> Ref<'_, Row> {
 }
 
 fn columns() -> [ColumnViewColumn; 3] {
-    let column = |title: &str, width, factory: SignalListItemFactory, sorter: CustomSorter| {
-        let column = ColumnViewColumn::builder().id(title).title(title).factory(&factory).sorter(&sorter);
+    let column = |id: &str, title: &str, width, factory: SignalListItemFactory, sorter: CustomSorter| {
+        let column = ColumnViewColumn::builder().id(id).title(title).factory(&factory).sorter(&sorter);
         column.fixed_width(width).resizable(true).build()
     };
     let sorter = |compare: fn(&Row, &Row) -> std::cmp::Ordering| {
@@ -133,14 +144,27 @@ fn columns() -> [ColumnViewColumn; 3] {
         },
     );
     [
-        column("Name", 380, text(|row| row.name.clone(), 0.0), sorter(|a, b| natural(&a.name, &b.name))),
+        column(
+            "Name",
+            &tr("PreviewSelectDialog", "Name"),
+            380,
+            text(|row| row.name.clone(), 0.0),
+            sorter(|a, b| natural(&a.name, &b.name)),
+        ),
         column(
             "Size",
+            &tr("PreviewSelectDialog", "Size"),
             100,
             text(|row| friendly_unit(row.size.try_into().ok()), 1.0),
             sorter(|a, b| a.size.cmp(&b.size)),
         ),
-        column("Progress", 100, progress, sorter(|a, b| a.progress.total_cmp(&b.progress))),
+        column(
+            "Progress",
+            &tr("PreviewSelectDialog", "Progress"),
+            100,
+            progress,
+            sorter(|a, b| a.progress.total_cmp(&b.progress)),
+        ),
     ]
 }
 

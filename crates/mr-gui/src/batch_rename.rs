@@ -14,8 +14,9 @@ use gtk4::{
 };
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf, clean_path, relative_path};
 
-use crate::dialogs::new_dialog;
+use crate::dialogs::{close, new_dialog};
 use crate::saved_size::keep_size;
+use crate::texts::{tr, tr_plural};
 
 /// New paths by the number of the file.
 pub type NewPaths = BTreeMap<usize, Utf8PathBuf>;
@@ -88,7 +89,15 @@ fn describe(failures: &[(usize, String)]) -> Option<String> {
     let (_, first) = failures.first()?;
     Some(match failures.len() - 1 {
         0 => first.clone(),
-        more => format!("{first}\nThere are {more} more renaming error(s)."),
+        more => {
+            let others = tr_plural(
+                "TorrentContentLayoutDialog",
+                "There are %n more renaming error(s).",
+                "There are 5 more renaming errors.",
+                more,
+            );
+            format!("{first}\n{others}")
+        }
     })
 }
 
@@ -114,7 +123,7 @@ pub fn rename_files(
     selected: &BTreeSet<usize>,
     on_apply: impl Fn(&NewPaths) -> Failures + 'static,
 ) {
-    let (window, content) = new_dialog(parent, "Manage Torrent Content");
+    let (window, content) = new_dialog(parent, &tr("TorrentContentLayoutDialog", "Manage Torrent Content"));
     keep_size(&window, settings, "TorrentContentDialog", (600, 400));
     let texts: Vec<_> = paths.iter().map(|path| path.as_str()).collect();
     // Only the number of rows matters. The cells take their text from `renames`.
@@ -122,15 +131,16 @@ pub fn rename_files(
     let table = ColumnView::builder().show_column_separators(true).model(&selection).build();
     content.append(&ScrolledWindow::builder().child(&table).vexpand(true).has_frame(true).build());
 
-    let (common_label, common) = (Label::new(Some("Common path:")), Entry::builder().hexpand(true).build());
+    let (common_label, common) =
+        (Label::new(Some(&tr("TorrentContentLayoutDialog", "Common path:"))), Entry::builder().hexpand(true).build());
     let line = gtk4::Box::builder().spacing(6).build();
     line.append(&common_label);
     line.append(&common);
     content.append(&line);
-    let (apply, close) = (Button::with_label("Apply"), Button::with_label("Close"));
+    let (apply, done) = (Button::with_label("Apply"), Button::with_label(&close()));
     let buttons = gtk4::Box::builder().spacing(6).halign(Align::End).build();
     buttons.append(&apply);
-    buttons.append(&close);
+    buttons.append(&done);
     content.append(&buttons);
 
     let inner = Rc::new(Inner {
@@ -146,7 +156,7 @@ pub fn rename_files(
     });
     let columns = [index_column(), path_column(&inner)];
     let menu = Menu::new();
-    menu.append(Some("Resize columns"), Some("paths.resize-columns"));
+    menu.append(Some(&tr("TorrentContentLayoutDialog", "Resize columns")), Some("paths.resize-columns"));
     for column in &columns {
         column.set_header_menu(Some(&menu));
         table.append_column(column);
@@ -181,7 +191,7 @@ pub fn rename_files(
         inner.show_changes();
     });
     let closed = window.downgrade();
-    close.connect_clicked(move |_| {
+    done.connect_clicked(move |_| {
         closed.upgrade().inspect(Window::close);
     });
     // The button keeps the state alive until the window goes.
@@ -247,7 +257,11 @@ impl Inner {
         self.renames.borrow_mut().finish(&failures);
         self.show_changes();
         if let Some(text) = describe(&failures) {
-            let alert = AlertDialog::builder().message("Rename error").detail(text).modal(true).build();
+            let alert = AlertDialog::builder()
+                .message(tr("TorrentContentLayoutDialog", "Rename error"))
+                .detail(text)
+                .modal(true)
+                .build();
             alert.show(Some(&self.window));
         }
     }
@@ -259,7 +273,11 @@ fn index_column() -> ColumnViewColumn {
         let Some(item) = item.downcast_ref::<ListItem>() else { return };
         item.set_child(Some(&Label::builder().label(item.position().to_string()).xalign(1.0).build()));
     });
-    ColumnViewColumn::builder().title("Index").factory(&factory).resizable(true).build()
+    ColumnViewColumn::builder()
+        .title(tr("TorrentContentLayoutModel", "Index"))
+        .factory(&factory)
+        .resizable(true)
+        .build()
 }
 
 fn path_column(inner: &Rc<Inner>) -> ColumnViewColumn {
@@ -288,7 +306,12 @@ fn path_column(inner: &Rc<Inner>) -> ColumnViewColumn {
         let (Some(inner), Some(item)) = (cells.upgrade(), item.downcast_ref::<ListItem>()) else { return };
         inner.bound.borrow_mut().retain(|known| known != item);
     });
-    ColumnViewColumn::builder().title("Path").factory(&factory).resizable(true).expand(true).build()
+    ColumnViewColumn::builder()
+        .title(tr("TorrentContentLayoutModel", "Path"))
+        .factory(&factory)
+        .resizable(true)
+        .expand(true)
+        .build()
 }
 
 #[cfg(test)]

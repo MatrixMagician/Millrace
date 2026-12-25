@@ -1,5 +1,6 @@
 //! The tree of files, for the add dialog and for a torrent. Ported from upstream's `torrentcontentwidget.cpp`.
 
+use std::borrow::Cow;
 use std::cell::{Cell, Ref, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -21,13 +22,14 @@ use pcre2::bytes::Regex;
 
 use crate::batch_rename::{Failures, NewPaths, rename_files};
 use crate::column_layout::{ColumnLayout, Hides};
-use crate::columns::{NOT_AVAILABLE, percent};
+use crate::columns::percent;
 use crate::context_menu::pop_up;
 use crate::dialogs::ask_for_name;
 use crate::file_tree::{Check, Contents, Node, Priority, Progress};
 use crate::menus::append;
 use crate::row_style::stripe;
 use crate::text_filter::{PatternFormat, compile};
+use crate::texts::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Column {
@@ -40,14 +42,14 @@ enum Column {
 }
 
 impl Column {
-    fn title(self) -> &'static str {
+    fn title(self) -> Cow<'static, str> {
         match self {
-            Self::Name => "Name",
-            Self::Size => "Total Size",
-            Self::Progress => "Progress",
-            Self::Priority => "Download Priority",
-            Self::Remaining => "Remaining",
-            Self::Availability => "Availability",
+            Self::Name => tr("TorrentContentModel", "Name"),
+            Self::Size => tr("TorrentContentModel", "Total Size"),
+            Self::Progress => tr("TorrentContentModel", "Progress"),
+            Self::Priority => tr("TorrentContentModel", "Download Priority"),
+            Self::Remaining => tr("TorrentContentModel", "Remaining"),
+            Self::Availability => tr("TorrentContentModel", "Availability"),
         }
     }
 
@@ -344,7 +346,11 @@ impl Inner {
         ask_for_name(&window, &node.name.clone(), !node.is_folder(), move |name| {
             let Some(inner) = inner.upgrade() else { return };
             if let Err(message) = inner.rename(&node, name) {
-                let alert = AlertDialog::builder().message("Rename error").detail(message).modal(true).build();
+                let alert = AlertDialog::builder()
+                    .message(tr("TorrentContentWidget", "Rename error"))
+                    .detail(message)
+                    .modal(true)
+                    .build();
                 alert.show(parent.upgrade().as_ref());
             }
         });
@@ -439,10 +445,10 @@ impl Inner {
                 Column::Size => friendly_unit(u64::try_from(node.size).ok()),
                 Column::Remaining => friendly_unit(Some(contents.progress(&node).remaining as u64)),
                 Column::Availability => match contents.progress(&node).availability {
-                    ..0.0 => NOT_AVAILABLE.to_owned(),
+                    ..0.0 => tr("TorrentContentModelItem", "N/A").into_owned(),
                     availability => percent(availability),
                 },
-                _ => priority.text().to_owned(),
+                _ => priority.text().into_owned(),
             };
             if label.text() != text {
                 label.set_text(&text);
@@ -544,22 +550,22 @@ fn add_menu(cell: &gtk4::Widget, item: &ListItem, inner: &std::rc::Weak<Inner>, 
 fn menu(is_single: bool, has_location: bool) -> Menu {
     let menu = Menu::new();
     if is_single && has_location {
-        append(&menu, "Open", "files.open", "folder-documents");
-        append(&menu, "Open containing folder", "files.open-folder", "directory");
-        append(&menu, "Copy path", "files.copy-path", "edit-copy");
+        append(&menu, &tr("TorrentContentWidget", "Open"), "files.open", "folder-documents");
+        append(&menu, &tr("TorrentContentWidget", "Open containing folder"), "files.open-folder", "directory");
+        append(&menu, &tr("TorrentContentWidget", "Copy path"), "files.copy-path", "edit-copy");
     }
     if is_single {
-        append(&menu, "Rename...", "files.rename", "edit-rename");
+        append(&menu, &tr("TorrentContentWidget", "Rename..."), "files.rename", "edit-rename");
     }
-    append(&menu, "Batch rename...", "files.batch-rename", "edit-rename");
+    append(&menu, &tr("TorrentContentWidget", "Batch rename..."), "files.batch-rename", "edit-rename");
     let (priorities, by_order) = (Menu::new(), Menu::new());
     for priority in [Priority::Ignored, Priority::Normal, Priority::High, Priority::Maximum] {
         let number = priority.number().unwrap_or_default();
-        priorities.append(Some(priority.text()), Some(&format!("files.priority(byte {number})")));
+        priorities.append(Some(&priority.text()), Some(&format!("files.priority(byte {number})")));
     }
-    by_order.append(Some("By shown file order"), Some("files.priorities-by-order"));
+    by_order.append(Some(&tr("TorrentContentWidget", "By shown file order")), Some("files.priorities-by-order"));
     priorities.append_section(None, &by_order);
-    menu.append_submenu(Some("Priority"), &priorities);
+    menu.append_submenu(Some(&tr("TorrentContentWidget", "Priority")), &priorities);
     menu
 }
 

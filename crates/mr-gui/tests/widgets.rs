@@ -511,13 +511,13 @@ fn the_window_asks_before_it_quits() -> Outcome {
     main.window.close();
     // A second request does not ask twice.
     main.window.activate_action("win.quit", None)?;
-    answer("No")?;
+    answer("_No")?;
     assert_eq!((quits.take(), window_with(QUESTION).is_none()), (0, true));
     main.window.activate_action("win.quit", None)?;
-    answer("Yes")?;
+    answer("_Yes")?;
     assert_eq!((quits.take(), settings.get("Preferences/General/ExitConfirm", true)), (1, true));
     main.window.close();
-    answer("Always Yes")?;
+    answer("_Always Yes")?;
     assert_eq!((quits.take(), settings.get("Preferences/General/ExitConfirm", true)), (1, false));
     main.window.close();
     assert_eq!((quits.take(), window_with(QUESTION).is_none()), (1, true));

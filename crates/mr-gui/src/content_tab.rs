@@ -15,6 +15,7 @@ use crate::file_filter::file_filter;
 use crate::file_list::{FileList, Request};
 use crate::file_tree::{Contents, Node, Priority};
 use crate::main_window::Command;
+use crate::texts::tr;
 use crate::torrent_actions::{Edit, open_containing_folder, open_path};
 
 const FILTER_FORMAT: &str = "GUI/PropertiesWidget/FilterPatternFormat";
@@ -44,8 +45,11 @@ impl ContentTab {
             });
             filter.set_width_chars(36);
             let line = gtk4::Box::new(Orientation::Horizontal, 6);
-            for (title, priority) in [("Select All", Priority::Normal), ("Select None", Priority::Ignored)] {
-                let (button, changed) = (Button::with_label(title), weak.clone());
+            for (title, priority) in [
+                (tr("PropertiesWidget", "Select All"), Priority::Normal),
+                (tr("PropertiesWidget", "Select None"), Priority::Ignored),
+            ] {
+                let (button, changed) = (Button::with_label(&title), weak.clone());
                 button.connect_clicked(move |_| {
                     changed.upgrade().inspect(|tab| tab.files.set_all(priority));
                 });

@@ -10,6 +10,7 @@ use gtk4::prelude::*;
 use mr_config::SettingsStore;
 
 use crate::text_filter::PatternFormat;
+use crate::texts::tr;
 
 /// `key` keeps the format of the patterns, which the menu of the entry changes.
 pub fn file_filter(
@@ -18,12 +19,17 @@ pub fn file_filter(
     on_change: impl Fn(&str, PatternFormat) + 'static,
 ) -> Entry {
     let formats = Menu::new();
-    for (title, format) in [("Plain text", "PlainText"), ("Wildcards", "Wildcards"), ("Regular expression", "Regex")] {
-        formats.append(Some(title), Some(&format!("pattern.format::{format}")));
+    for (title, format) in [
+        (tr("FilterPatternFormatMenu", "Plain text"), "PlainText"),
+        (tr("FilterPatternFormatMenu", "Wildcards"), "Wildcards"),
+        (tr("FilterPatternFormatMenu", "Regular expression"), "Regex"),
+    ] {
+        formats.append(Some(&title), Some(&format!("pattern.format::{format}")));
     }
     let menu = Menu::new();
-    menu.append_submenu(Some("Pattern Format"), &formats);
-    let entry = Entry::builder().placeholder_text("Filter files...").extra_menu(&menu).build();
+    menu.append_submenu(Some(&tr("FilterPatternFormatMenu", "Pattern Format")), &formats);
+    let entry =
+        Entry::builder().placeholder_text(tr("AddNewTorrentDialog", "Filter files...")).extra_menu(&menu).build();
 
     let store = Arc::clone(settings);
     let apply = Rc::new(move |entry: &Entry| {
