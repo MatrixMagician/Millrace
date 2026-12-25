@@ -32,10 +32,14 @@ pub async fn run(action: &str, context: &Context, session: &SessionState, reques
     match action {
         "maindata" => {
             let mut state = lock(&session.sync);
+            let old = state.maindata.as_ref().map(|state| Arc::clone(&state.view));
             // Read under the lock, so that no request compares with a newer view than its own.
             let view = context.config.core.view();
             let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs().cast_signed());
-            Ok(Value::Object(state.maindata(view, accepted, now)).into())
+            let answer = state.maindata(view, accepted, now);
+            // Often the last one who has it. Freeing thousands of torrents would keep the client waiting.
+            tokio::task::spawn_blocking(move || drop(old));
+            Ok(Value::Object(answer).into())
         }
         "torrentPeers" => peers::run(context, session, request, accepted).await,
         _ => unknown_action(),
@@ -145,7 +149,8 @@ impl Maindata {
     fn compare_torrents(&mut self, old: &SessionView, new: &SessionView, now: i64) {
         // Trackers that gained or lost a torrent.
         let mut touched = BTreeSet::new();
-        for (id, torrent) in old.torrents.iter().filter(|(id, _)| !new.torrents.contains_key(id)) {
+        let (removed, changed) = differences(&old.torrents, &new.torrents);
+        for (id, torrent) in removed {
             for url in urls(torrent) {
                 self.forget_tracker(url, id);
                 touched.insert(url);
@@ -155,11 +160,7 @@ impl Maindata {
         }
         // Qt's invalid value equals a missing key, so upstream leaves a null `private` out of a new torrent.
         let unsent = Object::from_iter([("private".to_owned(), Value::Null)]);
-        for (id, torrent) in &new.torrents {
-            let before = old.torrents.get(id);
-            if before.is_some_and(|before| Arc::ptr_eq(before, torrent)) {
-                continue;
-            }
+        for (id, before, torrent) in changed {
             let known = before.map(|before| urls(before)).unwrap_or_default();
             let current = urls(torrent);
             for url in known.difference(&current) {
@@ -284,6 +285,28 @@ impl<K: Ord + ToString> Section<K, Arc<Object>> {
             self.changed.insert(key, Arc::new(changes));
         }
     }
+}
+
+type Views = BTreeMap<TorrentId, Arc<TorrentView>>;
+type Entry<'a> = (&'a TorrentId, &'a Arc<TorrentView>);
+type Change<'a> = (&'a TorrentId, Option<&'a Arc<TorrentView>>, &'a Arc<TorrentView>);
+
+/// The torrents that are gone, and those that are new or changed with what they were before. Goes through both maps
+/// side by side, because looking up each of thousands of torrents takes longer than the rest of an answer.
+fn differences<'a>(old: &'a Views, new: &'a Views) -> (Vec<Entry<'a>>, Vec<Change<'a>>) {
+    let (mut removed, mut changed) = (Vec::new(), Vec::new());
+    let mut old = old.iter().peekable();
+    for (id, torrent) in new {
+        while let Some(gone) = old.next_if(|(before, _)| *before < id) {
+            removed.push(gone);
+        }
+        let before = old.next_if(|(before, _)| *before == id).map(|(_, before)| before);
+        if !before.is_some_and(|before| Arc::ptr_eq(before, torrent)) {
+            changed.push((id, before, torrent));
+        }
+    }
+    removed.extend(old);
+    (removed, changed)
 }
 
 /// The values of `current` that differ from `previous`, and those that are not confirmed yet. A
