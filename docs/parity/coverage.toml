@@ -536,6 +536,406 @@ items = "7.7/nova3/socks.py"
 by = "`crates/mr-search/src/nova.rs`"
 
 [[covered]]
+items = "7.8/5.3.0#24043"
+by = "`crates/mr-core/src/session/share_limits.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23949"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23886"
+by = "`crates/mr-http/src/http.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23829"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23973"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23817"
+by = "`crates/mr-config/tests/profile.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23157"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23386"
+by = "`crates/mr-webapi/src/api/torrents/edit.rs` and `crates/mr-core/src/categories.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24083"
+by = "`crates/mr-gui/src/tray.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24084"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24117"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24122"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.8/5.3.0#24127"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.3.0#24150"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24152"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23989"
+by = "`crates/mr-gui/src/peer_rows.rs` and `crates/mr-webapi/src/api/sync/peers.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24061"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24090"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24158"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24260"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24266"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-gui/src/batch_rename.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24304"
+by = "`crates/mr-net/src/mail_tests.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24336"
+by = "`crates/mr-core/tests/session/main.rs` and `crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24346"
+by = "`tests/parity/scenarios/api/torrentcreator.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24253"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24641"
+by = "`crates/mr-core/tests/session/backup.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24644"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24684"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[excluded]]
+items = "7.8/5.3.0#24707"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.3.0#24724"
+by = "`tests/parity/scenarios/api/torrents-add-conditions.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24734"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24735"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24740"
+by = "`crates/mr-gui/tests/widgets.rs` and `tests/parity/scenarios/api/search-python.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24776"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24837"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24870"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24891"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24023"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#25017"
+by = "`crates/mr-search/src/version.rs` and `crates/mr-search/src/nova.rs`"
+
+[[covered]]
+items = "7.8/5.2.2#24340"
+by = "`crates/mr-desktop/tests/desktop.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:1"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:2"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:3"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:4"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:5"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:6"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:7"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:8"
+by = "`crates/mr-gui/src/texts.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:9"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:10"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:11"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:12"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:13"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:14"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:15"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:16"
+by = "`crates/mr-gui/tests/widgets/appearance.rs` for the color scheme. The Qt style falls under V3 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.2.0:17"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-desktop/tests/desktop.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:18"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:19"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:20"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:21"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:22"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:23"
+by = "`crates/mr-core/tests/session/tracker_list.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:24"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:25"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:26"
+by = "`crates/mr-i18n/src/lib.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:1"
+by = "`crates/mr-core/src/session/statistics.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:2"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:3"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-gui/src/status_bar.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:5"
+by = "`crates/mr-core/src/view.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:6"
+by = "`crates/mr-core/tests/session/tracker_list.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:7"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.0.5:1"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.1:1"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:1"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:2"
+by = "`crates/mr-core/src/session/tests.rs` and `crates/mr-core/src/tracker.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:3"
+by = "`crates/mr-gui/src/sidebar_rows.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:4"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:5"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:6"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[excluded]]
+items = "7.8/5.0.0:7"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.0.0:8"
+by = "`crates/mr-core/tests/session/edit.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:9"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:10"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:11"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:12"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:13"
+by = "`crates/mr-core/src/categories.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:14"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:15"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:16"
+by = "`crates/mr-core/src/session/share_limits.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:17"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:18"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:19"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:20"
+by = "`crates/mr-gui/tests/widgets.rs` and `tests/parity/scenarios/api/transfer-pause.json`"
+
+[[covered]]
+items = "7.8/5.0.0:21"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:22"
+by = "`crates/mr-core/src/content.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:23"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:24"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:25"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:26"
+by = "`crates/mr-core/src/peer.rs`"
+
+[[covered]]
 items = "7.6/signal:duplicateTorrentDetected"
 by = "`crates/millrace-nox/tests/services.rs`"
 

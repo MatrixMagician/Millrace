@@ -512,6 +512,15 @@ fn the_window_sends_commands() -> Outcome {
     assert_eq!(model.n_items(), 0);
     run("regex")?;
     assert_eq!(model.n_items(), 1);
+    let has_hashes = |choice: &DropDown| {
+        let model = choice.model().and_downcast::<gtk4::StringList>();
+        model.is_some_and(|model| model.string(2).as_deref() == Some("Info Hash v1"))
+    };
+    let filter_by = find::<DropDown>(main.window.upcast_ref(), &has_hashes).ok_or("no choice of the column")?;
+    entry.set_text("0202");
+    assert_eq!(model.n_items(), 0);
+    filter_by.set_selected(2);
+    assert_eq!(model.n_items(), 1);
     run("toolbar")?;
     assert_eq!(model.n_items(), 2);
     assert!(!settings.get("Preferences/General/ToolbarDisplayed", true));
@@ -3400,6 +3409,10 @@ fn option_buttons_work(
     choose_file("Select folder to monitor", monitored.as_std_path())?;
     let asking = wait_for("the options of the new folder", || dialog("Watched Folder Options"))?;
     find_check(&asking, "Recursive mode")?.set_active(true);
+    let ratio = find::<SpinButton>(asking.upcast_ref(), &|_| true).ok_or("no ratio")?;
+    let own_ratio = ratio.parent().and_then(|value| value.prev_sibling()).and_downcast::<DropDown>();
+    own_ratio.ok_or("no choice for the ratio")?.set_selected(2);
+    ratio.set_value(3.0);
     click(&asking, "OK")?;
     assert!(row(&window).is_some() && watched.folders().is_empty());
     find_check(&window, "Update my dynamic domain name")?.set_active(true);
@@ -3414,6 +3427,7 @@ fn option_buttons_work(
     close(&window, "OK")?;
     let is_watched = || watched.folders().get(&monitored).is_some_and(|options| options.recursive).then_some(());
     wait_for("the new watched folder", is_watched)?;
+    assert_eq!(watched.folders()[&monitored].add.share_limits.ratio, 3.0);
     watched.update(|folders| folders.clear());
     Ok(())
 }
