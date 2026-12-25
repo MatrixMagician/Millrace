@@ -89,11 +89,11 @@ The window also misses the goal for memory, which is 1.2 times upstream. With 10
 |---|---|---|---|---|
 | Start to Web API ready | 0.26 s | 0.26 s | 1.01 | 1.2 |
 | Resident memory when idle | 195 MiB | 186 MiB | 0.96 | 1.2 |
-| Full `sync/maindata` | 247 ms | 67 ms | 0.27 | 1.0 |
-| `sync/maindata` with 1% changed | 4.87 ms | 5.15 ms | 1.06 | 1.0 |
+| Full `sync/maindata` | 229 ms | 60 ms | 0.26 | 1.0 |
+| `sync/maindata` with 1% changed | 5.29 ms | 5.18 ms | 0.98 | 1.0 |
 | Download over loopback, TCP | 552 MiB/s | 584 MiB/s | 1.06 | 0.95 or more |
 
-The incremental answer misses its goal slightly. Five runs gave 4.82 to 5.61 ms, and upstream's 4.57 to 5.01 ms. An earlier measurement gave a ratio of 1.01. Single downloads vary from 469 to 939 MiB/s, and other containers ran at the same time, so the throughput shows no loss but does not prove the 5%.
+The incremental answer meets its goal only just, and the runs overlap: six gave 4.97 to 6.41 ms, and upstream's 4.94 to 5.84 ms. In the same alternating runs, the version before the last change took 5.96 ms. Single downloads vary from 469 to 939 MiB/s, and other containers ran at the same time, so the throughput shows no loss but does not prove the 5%.
 
 The window differs from upstream in these points:
 
