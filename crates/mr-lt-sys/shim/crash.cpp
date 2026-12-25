@@ -112,6 +112,9 @@ namespace
     Trace trace {};
     // Rust gives its threads 12 KiB for handlers with musl, and the unwinder of LLVM alone needs more.
     alignas(16) std::array<char, 256 * 1024> report_stack;
+    // For Rust's own handler and the signal of its abort. The stack that Rust gives its threads for handlers is too small
+    // for both signals on x86_64 with musl, where the program then ended with SIGSEGV.
+    alignas(16) std::array<char, 64 * 1024> overflow_stack;
     std::atomic<bool> main_thread_waits {false};
 
     void print(const char *text)
@@ -354,23 +357,61 @@ namespace
 #endif
     }
 
-    void handle(const int signal, siginfo_t *info, void *context)
+    // Another thread ends the program.
+    [[noreturn]] void wait_for_end()
     {
-        // Rust tells of a stack that overflows and then aborts, which leads back here. Otherwise it only takes its
-        // handler off. If SIGABRT were blocked, `abort` would end the program without a report.
-        if ((signal == SIGSEGV) && (rust_action.sa_flags & SA_SIGINFO))
+        if (::gettid() == ::getpid())
+            main_thread_waits = true;
+        for (;;) ::pause();
+    }
+
+    struct Fault
+    {
+        siginfo_t *info;
+        void *context;
+    };
+
+    // Rust tells of a stack that overflows and then aborts, which leads back to `handle`. Otherwise it only takes its
+    // handler off. If SIGABRT were blocked, `abort` would end the program without a report.
+    void ask_rust(Fault fault)
+    {
+        // All others wait, so the stack has one user.
+        static std::atomic<bool> is_asked {false};
+        if (is_asked.exchange(true))
+            wait_for_end();
+
+        const auto run = [](void *argument)
         {
+#if defined(__aarch64__) || defined(__x86_64__)
+            // The next signal would start at the top of the small stack again, over what is still in use there. Without
+            // that stack it goes on here. The end of the handler brings the small one back.
+            stack_t none {};
+            none.ss_flags = SS_DISABLE;
+            ::sigaltstack(&none, nullptr);
+#endif
+            const auto *fault = static_cast<const Fault *>(argument);
             sigset_t aborts;
             sigemptyset(&aborts);
             sigaddset(&aborts, SIGABRT);
             ::pthread_sigmask(SIG_UNBLOCK, &aborts, nullptr);
             {
                 // The trace of that abort leads through this place too.
-                const PlaceForUnwinder moved {*static_cast<ucontext_t *>(context)};
-                rust_action.sa_sigaction(signal, info, context);
+                const PlaceForUnwinder moved {*static_cast<ucontext_t *>(fault->context)};
+                rust_action.sa_sigaction(SIGSEGV, fault->info, fault->context);
             }
             ::pthread_sigmask(SIG_BLOCK, &aborts, nullptr);
-        }
+        };
+#if defined(__aarch64__) || defined(__x86_64__)
+        mr_call_on_stack(&fault, run, overflow_stack.data() + overflow_stack.size());
+#else
+        run(&fault);
+#endif
+    }
+
+    void handle(const int signal, siginfo_t *info, void *context)
+    {
+        if ((signal == SIGSEGV) && (rust_action.sa_flags & SA_SIGINFO))
+            ask_rust({info, context});
 
         static std::atomic<pid_t> reporter {0};
         const pid_t self = ::gettid();
@@ -378,12 +419,7 @@ namespace
         if (reporter.compare_exchange_strong(before, self))
             report_on_large_stack({((signal == SIGABRT) ? "SIGABRT" : "SIGSEGV"), static_cast<ucontext_t *>(context)});
         else if (before != self)
-        {
-            if (self == ::getpid())
-                main_thread_waits = true;
-            // The other thread ends the program.
-            for (;;) ::pause();
-        }
+            wait_for_end();
 
         // The signal waits until this function returns, so a core dump shows the place of the crash.
         ::signal(signal, SIG_DFL);
