@@ -2891,6 +2891,11 @@ fn the_options_reach_the_settings() -> Outcome {
     let is_apply = |button: &Button| button.label().as_deref() == Some("Apply");
     let apply = find::<Button>(window.upcast_ref(), &is_apply).ok_or("no button")?;
     assert_eq!(shown_page(), Some(0));
+    let mut labels = Vec::new();
+    all::<Label>(window.upcast_ref(), &mut labels);
+    let wiki = "<a href=\"https://github.com/qbittorrent/qBittorrent/wiki/List-of-known-alternate-WebUIs\">List of \
+        alternative WebUI</a>";
+    assert!(labels.iter().any(|label| label.label() == wiki), "no link to the list of other WebUIs");
     assert!(!apply.is_sensitive());
     check("Append .!qB extension to incomplete files")?.set_active(true);
     assert!(apply.is_sensitive());

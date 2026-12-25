@@ -716,8 +716,20 @@ items = "7.8/5.3.1#25096"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.3.1#25107"
+by = "`tests/parity/scenarios/api/search-download.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.3.1#25145"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.1#25080"
+by = "`crates/mr-webapi/src/api/sync/tests.rs`"
+
+[[covered]]
+items = "7.8/5.3.1#25113"
+by = "`tests/parity/scenarios/api/torrents-metadata.json` and `crates/mr-webapi/src/api/torrents/live.rs`"
 
 [[covered]]
 items = "7.8/5.3.0#23975"
@@ -732,6 +744,10 @@ items = "7.8/5.3.0#23878"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.3.0#23856"
+by = "`tests/parity/scenarios/api/app-free-space.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.3.0#23837"
 by = "`cargo xtask vendor --check`"
 
@@ -740,16 +756,56 @@ items = "7.8/5.3.0#23818"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.3.0#24109"
+by = "`crates/mr-webapi/src/api/app/tests.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24134"
+by = "`tests/parity/scenarios/api/transfer-limits.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24135"
+by = "`tests/parity/scenarios/api/torrents-download-file.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24210"
+by = "`tests/parity/scenarios/api/torrentcreator.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24246"
+by = "`tests/parity/scenarios/api/torrents-metadata.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.3.0#24283"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24379"
+by = "`tests/parity/scenarios/api/web-cross-site.json`"
 
 [[covered]]
 items = "7.8/5.3.0#24404"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.3.0#24427"
+by = "`tests/parity/scenarios/api/search-jobs.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24458"
+by = "`tests/parity/scenarios/api/web-host-list.json`"
+
+[[covered]]
 items = "7.8/5.3.0#24376"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24678"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24692"
+by = "`tests/parity/scenarios/api/torrents-metadata-address.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.3.0#24708"
@@ -760,8 +816,28 @@ items = "7.8/5.3.0#24710"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.3.0#24720"
+by = "`tests/parity/scenarios/api/auth-session-limit.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#23784"
+by = "`tests/parity/scenarios/api/search-store.json` and `tests/parity/scenarios/api/search-jobs.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24249"
+by = "`tests/parity/scenarios/api/prefs-advanced.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24269"
+by = "`tests/parity/scenarios/api/transfer-pause.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.3.0#24686"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24792"
+by = "`tests/parity/scenarios/api/web-cross-site.json`"
 
 [[covered]]
 items = "7.8/5.3.0#24804"
@@ -776,6 +852,10 @@ items = "7.8/5.3.0#24838"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.3.0#24842"
+by = "`tests/parity/scenarios/api/rss-rules.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.3.0#24848"
 by = "`cargo xtask vendor --check`"
 
@@ -784,8 +864,36 @@ items = "7.8/5.3.0#24879"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.3.0#24889"
+by = "`tests/parity/scenarios/api/proxy-client-address.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24920"
+by = "`tests/parity/scenarios/api/prefs-behaviour.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24970"
+by = "`tests/parity/scenarios/api/web-cross-site.json`"
+
+[[covered]]
 items = "7.8/5.3.0#24984"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24791"
+by = "`tests/parity/scenarios/api/search-requests.json` and `tests/parity/scenarios/api/rss-items.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24798"
+by = "`tests/parity/scenarios/api/torrents-categories.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24875"
+by = "`crates/mr-webapi/src/api/sync/tests.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24341"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json` and `tests/parity/scenarios/api/torrentcreator.json` and `crates/mr-webapi/src/api/torrents/query.rs`"
 
 [[covered]]
 items = "7.8/5.2.3#24539"
@@ -808,8 +916,20 @@ items = "7.8/5.2.2#24402"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.2.2#24422"
+by = "`tests/parity/scenarios/api/auth-login.json`"
+
+[[covered]]
 items = "7.8/5.2.2#24430"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24457"
+by = "`tests/parity/scenarios/api/proxy-headers.json` and `tests/parity/scenarios/api/proxy-headers-ignored.json`"
+
+[[covered]]
+items = "7.8/5.2.1#24211"
+by = "`tests/parity/scenarios/api/search-downloader.json`"
 
 [[covered]]
 items = "7.8/5.2.1#24240"
@@ -822,6 +942,10 @@ by = "`cargo xtask vendor --check`"
 [[covered]]
 items = "7.8/5.2.0:29"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:30"
+by = "`tests/parity/scenarios/api/torrentcreator.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.2.0:31"
@@ -852,8 +976,16 @@ items = "7.8/5.2.0:37"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.2.0:38"
+by = "`crates/mr-webapi/src/api/sync/tests.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.2.0:39"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:40"
+by = "`tests/parity/scenarios/api/auth-session-timeout.json` and `tests/parity/scenarios/api/prefs-web.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.2.0:41"
@@ -874,6 +1006,10 @@ by = "`cargo xtask vendor --check`"
 [[covered]]
 items = "7.8/5.2.0:45"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:46"
+by = "`tests/parity/scenarios/api/trackers-edit.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.2.0:47"
@@ -900,20 +1036,52 @@ items = "7.8/5.2.0:52"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.2.0:53"
+by = "`tests/parity/scenarios/api/torrents-categories.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:54"
+by = "`crates/mr-core/src/session/tests.rs` and `tests/parity/scenarios/api/trackers-answers.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.2.0:55"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:56"
+by = "`tests/parity/scenarios/api/torrents-share-limits.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:57"
+by = "`tests/parity/scenarios/api/torrents-metadata.json` and `tests/parity/scenarios/api/torrents-add-priorities.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:58"
+by = "`tests/parity/scenarios/api/trackers-answers.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.2.0:59"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.2.0:60"
+by = "`tests/parity/scenarios/api/trackers-edit.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.2.0:61"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.2.0:62"
+by = "`tests/parity/scenarios/api/search-downloader.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.2.0:63"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:64"
+by = "`crates/mr-webapi/src/api/sync/peers.rs`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.2.0:65"
@@ -928,8 +1096,20 @@ items = "7.8/5.2.0:67"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.2.0:68"
+by = "`tests/parity/scenarios/api/clientdata.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:69"
+by = "`tests/parity/scenarios/api/auth-basic.json`"
+
+[[covered]]
 items = "7.8/5.2.0:70"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:71"
+by = "`tests/parity/scenarios/api/peers-download.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.2.0:72"
@@ -952,8 +1132,80 @@ items = "7.8/5.2.0:76"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.2.0:77"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:78"
+by = "`tests/parity/scenarios/api/sync-torrents.json` and `crates/mr-gui/src/columns.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:79"
+by = "`crates/mr-webapi/src/api/sync/tests.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:80"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json`"
+
+[[covered]]
+items = "7.8/5.2.0:81"
+by = "`tests/parity/scenarios/api/torrents-rename.json`"
+
+[[covered]]
+items = "7.8/5.2.0:82"
+by = "`tests/parity/scenarios/api/app-directory.json`"
+
+[[covered]]
+items = "7.8/5.2.0:83"
+by = "`tests/parity/scenarios/api/torrents-rename.json`"
+
+[[covered]]
+items = "7.8/5.2.0:84"
+by = "`tests/parity/scenarios/api/torrents-missing-parameters.json`"
+
+[[covered]]
+items = "7.8/5.2.0:85"
+by = "`tests/parity/scenarios/api/clientdata.json`"
+
+[[covered]]
+items = "7.8/5.2.0:86"
+by = "`tests/parity/scenarios/api/auth-login.json`"
+
+[[covered]]
+items = "7.8/5.2.0:87"
+by = "`tests/parity/scenarios/api/auth-api-key.json`"
+
+[[covered]]
+items = "7.8/5.2.0:88"
+by = "`tests/parity/scenarios/api/auth-cookie-refresh.json`"
+
+[[covered]]
+items = "7.8/5.2.0:89"
+by = "`tests/parity/scenarios/api/app-info.json`"
+
+[[covered]]
+items = "7.8/5.2.0:90"
+by = "`tests/parity/scenarios/api/torrents-categories.json`"
+
+[[covered]]
 items = "7.8/5.1.4:1"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.3:1"
+by = "`tests/parity/scenarios/api/proxy-headers.json`"
+
+[[covered]]
+items = "7.8/5.1.3:2"
+by = "`tests/parity/scenarios/api/app-directory.json`"
+
+[[covered]]
+items = "7.8/5.1.2:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.2:2"
+by = "`tests/parity/scenarios/api/prefs-mail-programs.json`"
 
 [[covered]]
 items = "7.8/5.1.1:1"
@@ -988,6 +1240,10 @@ items = "7.8/5.1.0:9"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.1.0:10"
+by = "`tests/parity/scenarios/api/app-directory.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.1.0:11"
 by = "`cargo xtask vendor --check`"
 
@@ -1012,6 +1268,10 @@ items = "7.8/5.1.0:16"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.1.0:17"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.1.0:18"
 by = "`cargo xtask vendor --check`"
 
@@ -1020,8 +1280,40 @@ items = "7.8/5.1.0:19"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.1.0:20"
+by = "`crates/mr-gui/tests/widgets.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:21"
+by = "`tests/parity/scenarios/api/prefs-behaviour.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.1.0:22"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:23"
+by = "`crates/millrace-nox/tests/services.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:24"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:25"
+by = "`tests/parity/scenarios/api/trackers-edit.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:26"
+by = "`tests/parity/scenarios/api/prefs-bittorrent.json` and `tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:27"
+by = "`tests/parity/scenarios/api/prefs-behaviour.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:28"
+by = "`tests/parity/scenarios/api/torrents-web-seeds.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.1.0:29"
@@ -1038,6 +1330,18 @@ by = "`cargo xtask vendor --check`"
 [[covered]]
 items = "7.8/5.1.0:32"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:33"
+by = "`tests/parity/scenarios/api/app-cookies.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:34"
+by = "`tests/parity/scenarios/api/rss-items.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:35"
+by = "`tests/parity/scenarios/api/search-jobs.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.1.0:36"
@@ -1076,12 +1380,20 @@ items = "7.8/5.1.0:44"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.1.0:45"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.1.0:46"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
 items = "7.8/5.1.0:47"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:48"
+by = "`tests/parity/scenarios/api/torrents-details-magnet.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.1.0:49"
@@ -1124,8 +1436,32 @@ items = "7.8/5.1.0:58"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.1.0:59"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:60"
+by = "`tests/parity/scenarios/api/torrents-web-seeds.json`"
+
+[[covered]]
+items = "7.8/5.1.0:61"
+by = "`tests/parity/scenarios/api/torrents-add-options.json`"
+
+[[covered]]
+items = "7.8/5.1.0:62"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json`"
+
+[[covered]]
+items = "7.8/5.1.0:63"
+by = "`tests/parity/scenarios/api/torrents-tags.json`"
+
+[[covered]]
 items = "7.8/5.0.4:1"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.4:2"
+by = "`tests/parity/scenarios/api/rss-items.json`"
 
 [[covered]]
 items = "7.8/5.0.3:1"
@@ -1134,6 +1470,10 @@ by = "`cargo xtask vendor --check`"
 [[covered]]
 items = "7.8/5.0.3:2"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.3:3"
+by = "`tests/parity/scenarios/api/torrentcreator.json`"
 
 [[covered]]
 items = "7.8/5.0.2:1"
@@ -1152,12 +1492,32 @@ items = "7.8/5.0.1:4"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.0.1:5"
+by = "`tests/parity/scenarios/api/prefs-connection.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.1:6"
+by = "`crates/mr-webapi/src/sessions.rs`"
+
+[[covered]]
 items = "7.8/5.0.0:27"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.0.0:28"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:29"
+by = "`crates/mr-core/src/torrent.rs` and `crates/mr-webapi/src/api/torrents/info.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.0.0:30"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:31"
+by = "`tests/parity/scenarios/api/prefs-behaviour.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.0.0:32"
@@ -1174,6 +1534,10 @@ by = "`cargo xtask vendor --check`"
 [[covered]]
 items = "7.8/5.0.0:35"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:36"
+by = "`tests/parity/scenarios/api/search-stop.json`, and `cargo xtask vendor --check` for the page"
 
 [[covered]]
 items = "7.8/5.0.0:37"
@@ -1204,8 +1568,56 @@ items = "7.8/5.0.0:43"
 by = "`cargo xtask vendor --check`"
 
 [[covered]]
+items = "7.8/5.0.0:44"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
 items = "7.8/5.0.0:45"
 by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:46"
+by = "`tests/parity/scenarios/api/prefs-downloads.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.0:47"
+by = "`tests/parity/scenarios/api/prefs-downloads.json` and `tests/parity/scenarios/api/torrents-add-duplicate.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.0:48"
+by = "`tests/parity/scenarios/api/torrents-details-magnet.json`"
+
+[[covered]]
+items = "7.8/5.0.0:49"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json`"
+
+[[covered]]
+items = "7.8/5.0.0:50"
+by = "`tests/parity/scenarios/api/torrentcreator.json`"
+
+[[covered]]
+items = "7.8/5.0.0:51"
+by = "`tests/parity/scenarios/api/torrents-ssl.json`"
+
+[[covered]]
+items = "7.8/5.0.0:52"
+by = "`tests/parity/scenarios/api/app-directory.json`"
+
+[[covered]]
+items = "7.8/5.0.0:53"
+by = "`tests/parity/scenarios/api/torrents-details-private.json`"
+
+[[covered]]
+items = "7.8/5.0.0:54"
+by = "`tests/parity/scenarios/api/search-download.json`"
+
+[[covered]]
+items = "7.8/5.0.0:55"
+by = "`tests/parity/scenarios/api/torrents-info-filter.json`"
+
+[[covered]]
+items = "7.8/5.0.0:56"
+by = "`tests/parity/scenarios/api/torrents-add-files.json`"
 
 [[covered]]
 items = "7.9/addnewtorrentdialog"

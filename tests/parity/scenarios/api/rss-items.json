@@ -47,6 +47,7 @@
     {"do": "POST rss/removeItem", "form": {"path": "Spaces"}},
     {"do": "POST rss/removeItem", "form": {"path": " Spaces "}},
     {"do": "GET rss/addFolder", "note": "the wrong method", "query": {"path": "x"}},
+    {"do": "GET rss/setFeedRefreshInterval", "note": "the wrong method", "query": {"path": "Shows", "refreshInterval": "60"}},
     {"do": "POST app/shutdown"},
     {"do": "restart"},
     {"do": "POST auth/login", "form": {"username": "{user}", "password": "{password}"}, "silent": true},
