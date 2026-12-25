@@ -157,6 +157,17 @@ mod tests {
     }
 
     #[test]
+    fn a_text_has_as_many_forms_as_the_language() {
+        for (forms, expected) in [("1", "1\0\0"), ("1234", "1\x002\x003")] {
+            let forms: String = forms.chars().map(|form| format!("<numerusform>{form}</numerusform>")).collect();
+            let found = catalogue(&format!(
+                "<message numerus=\"yes\"><source>%n</source><translation>{forms}</translation></message>"
+            ));
+            assert_eq!(found.listing(), format!("C\0%n\0\0{expected}\0\0"));
+        }
+    }
+
+    #[test]
     fn entities_become_their_characters() {
         let found =
             catalogue(&message("a &amp; &apos;b&apos;", "", "<translation>&lt;&#x41;&gt; &quot;</translation>"));
