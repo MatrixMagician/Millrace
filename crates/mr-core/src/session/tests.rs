@@ -79,6 +79,20 @@ fn buffer_sizes_wait_until_no_proxy_takes_the_peers() {
 }
 
 #[test]
+fn the_number_of_peers_comes_with_the_state_of_the_tracker() {
+    let mut rig = Rig::new();
+    let key = rig.add(A);
+    let url = "http://a/".to_owned();
+    let event = TrackerEvent { url, local: Endpoint::default(), protocol_version: 1, num_peers: 9 };
+    rig.event(key, TorrentEvent::TrackerWarning(event.clone()));
+    // The engine has not answered the question about the warning yet.
+    rig.event(key, TorrentEvent::TrackerReply(event));
+    assert_eq!(rig.answer_questions(), 1);
+    let status = rig.view().torrents.values().next().unwrap().trackers[0].status.clone();
+    assert_eq!((status.state, status.num_peers), (TrackerState::Working, 9));
+}
+
+#[test]
 fn a_pause_forgets_what_trackers_said() {
     let mut rig = Rig::new();
     let key = rig.add(A);
