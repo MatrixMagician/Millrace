@@ -121,10 +121,11 @@ Rules:
 | `mr-plugins` | Lua engine and API | `src/base/plugins` |
 | `mr-webapi` | HTTP server, sessions, controllers, static WebUI, translation substitution | `src/base/http`, `src/webui` |
 | `mr-i18n` | Translation catalogues built from upstream `.ts` files | `src/lang`, Qt Linguist |
+| `mr-linguist` | Reader of `.ts` and `.qm` files, conversion for the build scripts of `mr-i18n` and `mr-webapi`, plural rules | Qt Linguist, `QTranslator` |
 | `mr-desktop` | D-Bus notifications, sleep inhibition, power actions, tray, file-manager integration | `src/gui/notifications`, `powermanagement`, `desktopintegration` |
 | `mr-gui` | GTK 4 application | `src/gui` |
 | `mr-app` | Entry points, command line, single instance, daemonise, signals, crash reporting, profile upgrade and import | `src/app` |
-| `xtask` | Vendoring, `.ts` conversion, parity harness driver | (none) |
+| `xtask` | Vendoring, parity harness driver | (none) |
 
 Dependency direction: `mr-gui` and `mr-webapi` depend on `mr-core`, `mr-rss`, `mr-search` and `mr-plugins`. None of those depend on GTK or on HTTP server types. `millrace-nox` links no GTK.
 
@@ -359,7 +360,7 @@ Other shell behaviour:
 
 ### 6.14 Internationalisation
 
-Upstream ships 61 GUI translation files in `src/lang` and 61 WebUI translation files in `src/webui/www/translations`, in Qt Linguist `.ts` format keyed by context and source string. `xtask` converts them at build time into per-locale catalogues keyed by (context, source, disambiguation) with Qt's plural rules. `mr-i18n` exposes `tr(context, source)` and a plural variant. Source strings in Millrace code are copied from upstream so existing translations apply. The converter rewrites Qt `&` mnemonics to GTK `_` mnemonics and keeps `%1`-style placeholders. The WebUI catalogues feed the substitution in 6.10. Locale comes from the `locale` preference.
+Upstream ships 61 GUI translation files in `src/lang` and 61 WebUI translation files in `src/webui/www/translations`, in Qt Linguist `.ts` format keyed by context and source string. `cargo xtask vendor` copies them into the repository. The build scripts of `mr-i18n` and `mr-webapi` convert them with `mr-linguist` into per-locale catalogues keyed by (context, source, disambiguation) with Qt's plural rules, so no generated catalogue is in the repository. `mr-i18n` exposes `tr(context, source)` and a plural variant. Source strings in Millrace code are copied from upstream so existing translations apply. `tr` rewrites Qt `&` mnemonics to GTK `_` mnemonics and keeps `%1`-style placeholders. The WebUI catalogues feed the substitution in 6.10. Locale comes from the `locale` preference.
 
 ## 7. Feature inventory
 

@@ -13,6 +13,7 @@ A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 
 - `mr-rss`, the feeds and the rules that download from them
 - `mr-search`, which finds torrents with qBittorrent's search plugins in Python
 - `mr-plugins`, which runs Lua plugins
+- `mr-i18n`, qBittorrent's translations of the window, and `mr-linguist`, which reads the files of Qt Linguist for it and for the WebUI
 - `mr-gui`, the window, and `millrace`, the program with it
 - `mr-parity`, which compares the Web API with recorded answers of qBittorrent
 - `mr-swarm`, a BitTorrent swarm on the loopback interface for tests
@@ -46,6 +47,7 @@ cargo xtask record-preferences  # record what upstream makes of app/setPreferenc
 cargo xtask record-upgrades  # record what upstream makes of old settings
 cargo xtask record-profile   # record a profile that upstream wrote
 cargo xtask record-database  # record the database that upstream makes of that profile
+cargo xtask record-translations folder  # record what is in the .qm files that Qt's lrelease made
 cargo xtask cross-profile    # take a profile from upstream to Millrace and back
 ```
 
@@ -81,6 +83,19 @@ The same image records the date formats of every locale for `mr-net`:
 ```sh
 container run --rm -v "$PWD/crates/mr-net:/net" --entrypoint /build/date-formats \
   millrace-qsettings-oracle:1 /net/src /net/testdata
+```
+
+It also records the plural forms of every language for `mr-linguist`, and makes the `.qm` files that upstream's build would make:
+
+```sh
+container run --rm --env LC_ALL=C.UTF-8 -v "$PWD/crates/mr-linguist:/linguist" -v "$PWD/vendor/upstream/src/lang:/lang" \
+  --entrypoint /build/plural-forms millrace-qsettings-oracle:1 /lang /linguist/testdata/plural-forms.tsv
+mkdir -p target/qm
+container run --rm --env LC_ALL=C.UTF-8 -v "$PWD:/work" -w /work --entrypoint sh millrace-qsettings-oracle:1 -c '
+  for file in vendor/upstream/src/lang/*.ts vendor/upstream/src/webui/www/translations/*.ts; do
+    /usr/lib/qt6/bin/lrelease -removeidentical -silent "$file" -qm "target/qm/$(basename "$file" .ts).qm"
+  done'
+cargo xtask record-translations target/qm
 ```
 
 ## Licence

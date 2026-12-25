@@ -6,8 +6,11 @@ mod parity;
 mod preferences;
 mod preprocess;
 mod states;
+mod translations;
 mod upstream;
 mod vendor;
+
+use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -84,6 +87,8 @@ enum Command {
         #[arg(long, default_value_t = 18087)]
         port: u16,
     },
+    /// Record what is in the `.qm` files that Qt made of upstream's translations.
+    RecordTranslations { folder: PathBuf },
 }
 
 fn main() -> Result<()> {
@@ -103,5 +108,6 @@ fn main() -> Result<()> {
         Command::RecordPreferences { port } => preferences::record(port),
         Command::RecordProfile { port } => parity::record_profile(port),
         Command::RecordDatabase { port } => parity::record_database(port),
+        Command::RecordTranslations { folder } => translations::record(&folder),
     }
 }

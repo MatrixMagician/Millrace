@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
 use mr_core::{Core, CoreConfig, Identity, Log, SessionSettings, WatchedFolders};
+use mr_linguist::system_locale;
 use mr_net::{Downloader, Services, Sites};
 use mr_search::{SearchJobs, SearchPlugins};
 use serde_json::{Map, Value, json};
@@ -16,7 +17,6 @@ use super::preferences::{self, Access, PREFERENCES};
 use crate::WebConfig;
 use crate::api::{ApiError, Body, Context, Request, parse};
 use crate::json::to_bytes;
-use crate::translation::system_locale;
 
 const RECORDING: &str = include_str!("../../../tests/recorded/preferences.json");
 /// Upstream keeps an unknown number of these in memory and shows it until the next start. We show the

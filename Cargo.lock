@@ -1616,6 +1616,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mr-linguist"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "flate2",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "mr-lt-sys"
 version = "0.1.0"
 dependencies = [
@@ -1735,6 +1747,7 @@ dependencies = [
  "mr-core",
  "mr-engine",
  "mr-http",
+ "mr-linguist",
  "mr-net",
  "mr-rss",
  "mr-search",
@@ -1742,7 +1755,6 @@ dependencies = [
  "nix",
  "pbkdf2",
  "percent-encoding",
- "quick-xml",
  "rand",
  "regex",
  "serde",
@@ -3322,6 +3334,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "clap",
+ "mr-linguist",
  "mr-parity",
  "pbkdf2",
  "quick-xml",
