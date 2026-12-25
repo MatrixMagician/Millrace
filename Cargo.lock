@@ -1616,6 +1616,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mr-i18n"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "mr-linguist",
+]
+
+[[package]]
 name = "mr-linguist"
 version = "0.1.0"
 dependencies = [
