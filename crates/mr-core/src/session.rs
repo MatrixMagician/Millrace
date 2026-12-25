@@ -748,12 +748,16 @@ impl Session {
         }
     }
 
+    pub(crate) fn is_restored(&self) -> bool {
+        self.restored
+    }
+
     pub(crate) fn has_pending_adds(&self) -> bool {
         !self.pending_adds.is_empty()
     }
 
     /// Ported from the signal `startupProgressUpdated`.
-    fn restore_progress(&self) -> u8 {
+    pub(crate) fn restore_progress(&self) -> u8 {
         if self.restored {
             return 100;
         }
