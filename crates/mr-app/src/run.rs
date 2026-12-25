@@ -17,15 +17,13 @@ use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::mpsc;
 
-use crate::UPSTREAM_VERSION;
 use crate::file_log::LogFile;
 use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
 use crate::upgrade::upgrade;
-use crate::{events, programs, web};
+use crate::{UPSTREAM_VERSION, VERSION, events, programs, web};
 
-const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The environment variable with a server that stands in for all that the network services ask.
 const TEST_SITE: &str = "MILLRACE_TEST_SITE";
 const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
@@ -56,10 +54,12 @@ pub struct Running {
 
 /// A graphical interface. Its functions run on the main thread, which GTK needs.
 pub trait Interface {
-    /// Connects to the display. Called once, before the other two.
+    /// Connects to the display. Called once, before the others.
     fn open(&self) -> Result<()>;
     /// Shows a text and returns once the user has closed it.
     fn show_notice(&self, title: &str, text: &str);
+    /// Shows the report of a crash and returns once the user has closed it.
+    fn show_crash(&self, signal: &str, trace: &str);
     /// Returns once the session has ended. The channel closes early if the session cannot start.
     fn run(&self, running: Receiver<Running>);
 }
@@ -67,6 +67,15 @@ pub trait Interface {
 /// Runs the program, without a graphical interface if there is none.
 pub fn run(program: &str, interface: Option<&dyn Interface>) -> ExitCode {
     let arguments = std::env::args_os().skip(1).map(|argument| argument.to_string_lossy().into_owned());
+    #[cfg(feature = "stacktrace")]
+    let arguments = {
+        let arguments: Vec<_> = arguments.collect();
+        if let Some(code) = crate::crash::finish_report(&arguments, interface) {
+            return code;
+        }
+        crate::crash::watch();
+        arguments.into_iter()
+    };
     let options = match Options::parse(arguments, |name| std::env::var(name).ok(), interface.is_some()) {
         Ok(options) => options,
         Err(error) => {

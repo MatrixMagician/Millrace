@@ -408,6 +408,10 @@ pub mod ffi {
         fn versions() -> Versions;
         /// Programs that start after this get none of our files and sockets but the standard three.
         fn close_descriptors_on_exec();
+        /// From now on, SIGABRT and SIGSEGV print the heading and their name to stderr. Then this program runs again with
+        /// the option, the name of the signal and the addresses of the stack, and the signal takes its usual course
+        /// once that has ended. The addresses are those of this process, which is the parent of the new one.
+        fn report_crashes(heading: &str, option: &str);
         /// Seconds on libtorrent's monotonic clock.
         fn clock_now() -> i64;
         fn session_metrics() -> Vec<Metric>;

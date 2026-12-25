@@ -21,6 +21,13 @@ pub fn close_descriptors_on_exec() {
     ffi::close_descriptors_on_exec();
 }
 
+/// From now on, SIGABRT and SIGSEGV print the heading and their name to stderr. Then this program runs again with the
+/// option, the name of the signal and the addresses of the stack, and the signal takes its usual course once that has
+/// ended. The addresses are those of this process, which is the parent of the new one.
+pub fn report_crashes(heading: &str, option: &str) {
+    ffi::report_crashes(heading, option);
+}
+
 /// Seconds on libtorrent's monotonic clock, for comparison with the times in `TorrentStatus` and
 /// `AnnounceInfo` that use it.
 pub fn clock_now() -> i64 {

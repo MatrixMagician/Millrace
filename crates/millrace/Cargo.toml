@@ -18,3 +18,4 @@ mr-gui = { path = "../mr-gui" }
 [dev-dependencies]
 nix = { version = "0.31", features = ["signal"] }
 tempfile = "3"
+x11rb = { version = "0.14", default-features = false }

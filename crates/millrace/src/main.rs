@@ -16,6 +16,10 @@ impl Interface for Gui {
         mr_gui::show_notice(title, text);
     }
 
+    fn show_crash(&self, signal: &str, trace: &str) {
+        mr_gui::show_crash(signal, trace);
+    }
+
     fn run(&self, running: Receiver<Running>) {
         // Without a session there is nothing to show, and the caller reports why.
         let Ok(running) = running.recv() else { return };

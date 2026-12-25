@@ -33,7 +33,7 @@ const LICENSE_NOTE: &str = "The source code of Millrace is licensed under the GN
 const THANKS: &str = include_str!("../../../vendor/upstream/src/gui/thanks.html");
 const TRANSLATORS: &str = include_str!("../../../vendor/upstream/src/gui/translators.html");
 
-fn versions() -> [(&'static str, String); 4] {
+pub fn versions() -> [(&'static str, String); 4] {
     let engine = mr_engine::versions();
     let gtk = format!("{}.{}.{}", gtk4::major_version(), gtk4::minor_version(), gtk4::micro_version());
     [
@@ -102,7 +102,7 @@ fn text(markup: &str) -> Label {
 }
 
 /// Shows a page of upstream, where the names and links are.
-fn html_page(html: &str, window: &Window) -> Rc<ArticlePane> {
+pub fn html_page(html: &str, window: &Window) -> Rc<ArticlePane> {
     let window = window.downgrade();
     let open = move |link: &str| {
         UriLauncher::new(link).launch(window.upgrade().as_ref(), None::<&Cancellable>, |_| ());

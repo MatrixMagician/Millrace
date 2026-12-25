@@ -34,6 +34,8 @@ use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
 use mr_webapi::{WebConfig, WebUi};
 
+#[path = "widgets/crash.rs"]
+mod crash;
 #[path = "widgets/dialogs.rs"]
 mod dialogs;
 #[path = "widgets/search_and_panel.rs"]
@@ -117,7 +119,7 @@ fn wait_for_link(link: &str) -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 47] = [
+    let tests: [(&str, Test); 48] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -165,6 +167,7 @@ fn run_tests() -> Outcome {
         ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
         ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
         ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
+        ("the_crash_dialog_shows_the_report", crash::the_crash_dialog_shows_the_report),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();
