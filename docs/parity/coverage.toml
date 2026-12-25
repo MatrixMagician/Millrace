@@ -3882,3 +3882,71 @@ deviation = "V2 in `docs/spec.md`"
 [[excluded]]
 items = "7.9/torrentcreatordialog/checkOptimizeAlignment"
 deviation = "V2 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/mainwindow/actionLock"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionToggleVisibility"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#&Set Password"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#&Clear Password"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMinimizeToSysTray"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkCloseToSystray"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoSuspend"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoHibernate"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoShutdown"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoReboot"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkShowSystray"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboTrayIcon"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkPreventFromSuspendWhenDownloading"
+by = "`crates/mr-gui/src/sleep.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkPreventFromSuspendWhenSeeding"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PROGRAM_NOTIFICATIONS"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TORRENT_ADDED_NOTIFICATIONS"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:NOTIFICATION_TIMEOUT"
+by = "`crates/millrace/tests/desktop.rs`"
