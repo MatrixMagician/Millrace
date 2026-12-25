@@ -1511,6 +1511,7 @@ dependencies = [
  "mr-core",
  "mr-engine",
  "mr-net",
+ "mr-parity",
  "mr-plugins",
  "mr-rss",
  "mr-search",

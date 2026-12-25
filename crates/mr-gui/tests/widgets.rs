@@ -34,6 +34,9 @@ use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
 use mr_webapi::{WebConfig, WebUi};
 
+#[path = "widgets/search_and_panel.rs"]
+mod search_and_panel;
+
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
 type OpenWindow<'a> = &'a dyn Fn(&str) -> Result<Window, Box<dyn std::error::Error>>;
@@ -81,7 +84,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 31] = [
+    let tests: [(&str, Test); 41] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -113,6 +116,16 @@ fn run_tests() -> Outcome {
         ("statistics_and_speed_limits_open", statistics_and_speed_limits_open),
         ("the_toolbar_shows_icons_or_text", the_toolbar_shows_icons_or_text),
         ("lua_plugins_can_be_managed_and_run", lua_plugins_can_be_managed_and_run),
+        ("search_results_can_be_filtered", search_and_panel::search_results_can_be_filtered),
+        ("search_results_have_a_menu", search_and_panel::search_results_have_a_menu),
+        ("searches_ask_the_chosen_plugins", search_and_panel::searches_ask_the_chosen_plugins),
+        ("search_tabs_have_a_menu", search_and_panel::search_tabs_have_a_menu),
+        ("search_plugins_come_from_files_and_links", search_and_panel::search_plugins_come_from_files_and_links),
+        ("lua_plugins_come_from_files", search_and_panel::lua_plugins_come_from_files),
+        ("the_panel_has_menus", search_and_panel::the_panel_has_menus),
+        ("the_files_have_a_menu", search_and_panel::the_files_have_a_menu),
+        ("the_preview_lists_files", search_and_panel::the_preview_lists_files),
+        ("the_desktop_opens_files_and_pages", search_and_panel::the_desktop_opens_files_and_pages),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();

@@ -25,6 +25,7 @@ serde_json = "1"
 tokio = { version = "1.55", features = ["fs", "rt", "sync"] }
 
 [dev-dependencies]
+mr-parity = { path = "../mr-parity" }
 tempfile = "3"
 tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
 
