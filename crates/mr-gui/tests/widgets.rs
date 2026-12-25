@@ -45,6 +45,8 @@ mod dialogs;
 mod dialogs_language;
 #[path = "widgets/language.rs"]
 mod language;
+#[path = "widgets/loading.rs"]
+mod loading;
 #[path = "widgets/menu_icons.rs"]
 mod menu_icons;
 #[path = "widgets/options_language.rs"]
@@ -195,6 +197,7 @@ fn run_tests() -> Outcome {
         ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
         ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
         ("the_crash_dialog_shows_the_report", crash::the_crash_dialog_shows_the_report),
+        ("the_user_sees_how_many_torrents_are_back", loading::the_user_sees_how_many_torrents_are_back),
         ("the_menu_bar_shows_icons", menu_icons::the_menu_bar_shows_icons),
         ("the_torrent_menu_shows_icons", menu_icons::the_torrent_menu_shows_icons),
         ("the_sidebar_menu_shows_icons", menu_icons::the_sidebar_menu_shows_icons),

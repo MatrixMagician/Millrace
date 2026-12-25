@@ -3,10 +3,13 @@
 mod rig;
 
 use std::os::unix::process::ExitStatusExt;
+use std::path::Path;
+use std::process::Command;
 use std::time::{Duration, Instant};
 use std::{fs, thread};
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
+use mr_swarm::fixtures;
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
 use rig::{Rig, Running};
@@ -145,4 +148,53 @@ fn the_splash_screen_shows_only_if_wanted() -> Result<()> {
         ensure!(find_window(&display, "Millrace")?.is_none(), "it stays");
     }
     Ok(())
+}
+
+/// Opens a file and a link as a file manager and a browser do.
+#[test]
+fn the_desktop_entry_opens_torrents_and_magnet_links() -> Result<()> {
+    const ENTRY: &str = include_str!("../../../dist/org.millrace.Millrace.desktop");
+    let value = |key: &str| ENTRY.lines().find_map(|line| line.strip_prefix(key)?.strip_prefix('=')).context("no key");
+    let rig = Rig::new()?;
+    let applications = rig.path("share/applications");
+    fs::create_dir_all(&applications)?;
+    fs::write(applications.join("org.millrace.Millrace.desktop"), ENTRY)?;
+    // `update-desktop-database` writes this when a package is installed.
+    let types = value("MimeType")?.split_terminator(';').map(|kind| format!("{kind}=org.millrace.Millrace.desktop;\n"));
+    fs::write(applications.join("mimeinfo.cache"), format!("[MIME Cache]\n{}", types.collect::<String>()))?;
+
+    let binary = Path::new(env!("CARGO_BIN_EXE_millrace")).parent().context("no folder")?;
+    let path = format!("{}:{}", binary.display(), std::env::var("PATH")?);
+    let open = |what: &str| -> Result<()> {
+        let mut command = Command::new("gio");
+        let program = rig.command(&[]);
+        command.envs(program.get_envs().filter_map(|(name, value)| Some((name, value?))));
+        command.env_remove("WAYLAND_DISPLAY").env("PATH", &path);
+        command.env("XDG_DATA_HOME", rig.path("share")).env("XDG_CONFIG_HOME", rig.path("no-config"));
+        command.env("QBT_PROFILE", rig.root.path());
+        command.envs([("QBT_CONFIRM_LEGAL_NOTICE", "1"), ("QBT_SKIP_DIALOG", "true")]);
+        ensure!(command.args(["open", what]).status()?.success(), "{what} did not open");
+        Ok(())
+    };
+    let fixture = fixtures().find(|fixture| fixture.name == "v1").context("no fixture")?;
+    // A space shows that the name arrives whole.
+    let torrent = rig.path("a file.torrent");
+    fs::write(&torrent, fixture.create(&rig.path("content"), "http://127.0.0.1:9/announce", None)?)?;
+    open(torrent.to_str().context("no UTF-8")?)?;
+    rig.wait_for_log("Added new torrent. Torrent: \"single.bin\"")?;
+    open(&format!("magnet:?xt=urn:btih:{}&dn=linked", "1".repeat(40)))?;
+    rig.wait_for_log("Added new torrent. Torrent: \"linked\"")?;
+
+    // The desktop finds the entry of a window by its class.
+    let (display, _) = x11rb::connect(Some(&rig.display))?;
+    let title = concat!("Millrace ", env!("CARGO_PKG_VERSION"));
+    let window = find_window(&display, title)?.context("no window")?;
+    let class = display.get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::ANY, 0, 100)?.reply()?.value;
+    let wanted = value("StartupWMClass")?;
+    ensure!(class.split(|byte| *byte == 0).any(|name| name == wanted.as_bytes()), "{:?}", String::from_utf8(class));
+
+    let log = rig.log();
+    let id = log.split_once("Process ID: ").and_then(|(_, rest)| rest.lines().next()).context("no process")?;
+    kill(Pid::from_raw(id.parse()?), Signal::SIGTERM)?;
+    rig.wait_for_log("Millrace is now ready to exit")
 }

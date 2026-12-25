@@ -640,6 +640,74 @@ items = "7.6/signal:tagRemoved"
 by = "`crates/mr-core/tests/session/control.rs`"
 
 [[covered]]
+items = "7.6/signal:startupProgressUpdated"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.6/signal:restored"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentsLoaded"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.6/signal:addTorrentFailed"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:categoryAdded"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:categoryRemoved"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:categoryOptionsChanged"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:tagAdded"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentIOError"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:allTorrentsFinished"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.6/signal:IPFilterParsed"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:paused"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:resumed"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:speedLimitModeChanged"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:statsUpdated"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:freeDiskSpaceChecked"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:metadataDownloaded"
+by = "`crates/mr-core/tests/session/metadata.rs`"
+
+[[covered]]
 items = "7.4/--skip-dialog"
 by = "`crates/millrace/tests/program.rs`"
 
