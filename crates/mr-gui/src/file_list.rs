@@ -20,7 +20,7 @@ use mr_net::friendly_unit;
 use pcre2::bytes::Regex;
 
 use crate::batch_rename::{Failures, NewPaths, rename_files};
-use crate::column_layout::ColumnLayout;
+use crate::column_layout::{ColumnLayout, Hides};
 use crate::columns::{NOT_AVAILABLE, percent};
 use crate::context_menu::pop_up;
 use crate::dialogs::ask_for_name;
@@ -82,6 +82,8 @@ struct Inner {
     is_showing: Cell<bool>,
     /// The files of a torrent only change once the session has changed them.
     is_torrent: bool,
+    /// Whether the files have a place on the disk.
+    has_location: Cell<bool>,
     on_request: Box<dyn Fn(Request)>,
 }
 
@@ -124,7 +126,7 @@ impl FileList {
             let node = node(object);
             node.is_folder().then(|| store(&node.children).upcast())
         });
-        let table = ColumnView::builder().show_column_separators(true).reorderable(is_torrent).build();
+        let table = ColumnView::builder().show_column_separators(true).reorderable(true).build();
         let sorted = SortListModel::new(Some(tree.clone()), None::<TreeListRowSorter>);
         let selection = MultiSelection::new(Some(sorted.clone()));
         let inner = Rc::new(Inner {
@@ -137,6 +139,7 @@ impl FileList {
             bound: RefCell::default(),
             is_showing: Cell::new(false),
             is_torrent,
+            has_location: Cell::new(false),
             on_request: Box::new(on_request),
         });
         let columns: &[Column] = if is_torrent {
@@ -148,12 +151,10 @@ impl FileList {
         for column in columns {
             table.append_column(&new_column(*column, &inner, &table));
         }
-        let sorter = if is_torrent {
-            Some(ColumnLayout::new(&table, &settings, "TorrentContent", "Name", SortType::Ascending).sorter())
-        } else {
-            table.sorter()
-        };
-        sorted.set_sorter(Some(&TreeListRowSorter::new(sorter)));
+        let (name, hides) =
+            if is_torrent { ("TorrentContent", Hides::AnyButMain) } else { ("AddDialogContent", Hides::None) };
+        let layout = ColumnLayout::with_menu(&table, &settings, name, "Name", SortType::Ascending, hides);
+        sorted.set_sorter(Some(&TreeListRowSorter::new(Some(layout.sorter()))));
         table.set_model(Some(&selection));
         add_actions(&table, &inner);
         let weak = Rc::downgrade(&inner);
@@ -167,6 +168,11 @@ impl FileList {
         });
         let widget = ScrolledWindow::builder().child(&table).hexpand(true).vexpand(true).build();
         Self { widget, table, inner }
+    }
+
+    /// Only files with a place on the disk can be opened.
+    pub fn set_has_location(&self, has_location: bool) {
+        self.inner.has_location.set(has_location);
     }
 
     pub fn contents(&self) -> Ref<'_, Contents> {
@@ -529,14 +535,14 @@ fn add_menu(cell: &gtk4::Widget, item: &ListItem, inner: &std::rc::Weak<Inner>, 
             inner.selection.select_item(item.position(), true);
         }
         let Some(cell) = source.upgrade() else { return };
-        pop_up(&menu(inner.selected().len() == 1, inner.is_torrent), &table, &cell, x, y);
+        pop_up(&menu(inner.selected().len() == 1, inner.has_location.get()), &table, &cell, x, y);
     });
     cell.add_controller(click);
 }
 
-fn menu(is_single: bool, is_torrent: bool) -> Menu {
+fn menu(is_single: bool, has_location: bool) -> Menu {
     let menu = Menu::new();
-    if is_single && is_torrent {
+    if is_single && has_location {
         menu.append(Some("Open"), Some("files.open"));
         menu.append(Some("Open containing folder"), Some("files.open-folder"));
         menu.append(Some("Copy path"), Some("files.copy-path"));

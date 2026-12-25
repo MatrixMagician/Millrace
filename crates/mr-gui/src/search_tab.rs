@@ -414,20 +414,22 @@ impl SearchTab {
         close.connect_clicked(move |_| {
             weak.upgrade().inspect(|tab| tab.close(&id));
         });
-        let click = GestureClick::builder().button(0).build();
-        let (weak, id) = (Rc::downgrade(self), page.id.clone());
-        click.connect_pressed(move |click, count, x, y| {
-            let Some(tab) = weak.upgrade() else { return };
-            match click.current_button() {
-                gdk::BUTTON_PRIMARY if count == 2 => {
-                    tab.find(&id).inspect(|found| tab.pattern.set_text(&found.page.pattern()));
+        for button in [gdk::BUTTON_PRIMARY, gdk::BUTTON_MIDDLE, gdk::BUTTON_SECONDARY] {
+            let click = GestureClick::builder().button(button).build();
+            let (weak, id) = (Rc::downgrade(self), page.id.clone());
+            click.connect_pressed(move |_, count, x, y| {
+                let Some(tab) = weak.upgrade() else { return };
+                match button {
+                    gdk::BUTTON_PRIMARY if count == 2 => {
+                        tab.find(&id).inspect(|found| tab.pattern.set_text(&found.page.pattern()));
+                    }
+                    gdk::BUTTON_MIDDLE if tab.settings.get(CLOSES_WITH_MIDDLE_CLICK, true) => tab.close(&id),
+                    gdk::BUTTON_SECONDARY => tab.show_menu(&id, x, y),
+                    _ => {}
                 }
-                gdk::BUTTON_MIDDLE if tab.settings.get(CLOSES_WITH_MIDDLE_CLICK, true) => tab.close(&id),
-                gdk::BUTTON_SECONDARY => tab.show_menu(&id, x, y),
-                _ => {}
-            }
-        });
-        title.add_controller(click);
+            });
+            title.add_controller(click);
+        }
 
         // The first page becomes the current one before `append_page` returns.
         let tab = Tab { page: Rc::clone(page), title: title.clone(), icon, text };
