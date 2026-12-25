@@ -375,32 +375,42 @@ namespace mr
 
     // Creation
 
-    CreatedTorrent create_torrent(const CreateRequest &request, const CreateProgress &progress)
+    namespace
     {
-        if (request.files.empty())
-            throw lt::system_error {lt::errors::make_error_code(lt::errors::no_files_in_torrent)};
-        // libtorrent only corrects or refuses such a size in torrents that have a v2 hash.
-        if ((request.piece_size < 0) && (request.format == TorrentFormat::V1))
-            throw lt::system_error {lt::errors::make_error_code(lt::errors::invalid_piece_size)};
-        ensure_utf8_locale();
-
-        const auto attributes = [](const NewFile &file) -> lt::file_flags_t
-        {
-            if (file.is_executable)
-                return lt::file_storage::flag_executable;
-            return {};
-        };
 #if LIBTORRENT_VERSION_NUM >= 20100
-        std::vector<lt::create_file_entry> files;
-        for (const NewFile &file : request.files)
-            files.emplace_back(native(file.path), file.size, attributes(file));
+        using FileList = std::vector<lt::create_file_entry>;
 #else
-        lt::file_storage files;
-        for (const NewFile &file : request.files)
-            files.add_file(native(file.path), file.size, attributes(file));
+        using FileList = lt::file_storage;
 #endif
 
-        const auto flags = [format = request.format]() -> lt::create_flags_t
+        FileList list_files(const CreateRequest &request)
+        {
+            if (request.files.empty())
+                throw lt::system_error {lt::errors::make_error_code(lt::errors::no_files_in_torrent)};
+            // libtorrent only corrects or refuses such a size in torrents that have a v2 hash.
+            if ((request.piece_size < 0) && (request.format == TorrentFormat::V1))
+                throw lt::system_error {lt::errors::make_error_code(lt::errors::invalid_piece_size)};
+            ensure_utf8_locale();
+
+            const auto attributes = [](const NewFile &file) -> lt::file_flags_t
+            {
+                if (file.is_executable)
+                    return lt::file_storage::flag_executable;
+                return {};
+            };
+            FileList files;
+            for (const NewFile &file : request.files)
+            {
+#if LIBTORRENT_VERSION_NUM >= 20100
+                files.emplace_back(native(file.path), file.size, attributes(file));
+#else
+                files.add_file(native(file.path), file.size, attributes(file));
+#endif
+            }
+            return files;
+        }
+
+        lt::create_flags_t to_flags(const TorrentFormat format)
         {
             switch (format)
             {
@@ -411,8 +421,20 @@ namespace mr
             default:
                 return {};
             }
-        }();
-        lt::create_torrent torrent {files, request.piece_size, flags};
+        }
+    }
+
+    std::int32_t count_pieces(const CreateRequest &request)
+    {
+        FileList files = list_files(request);
+        return lt::create_torrent {files, request.piece_size, to_flags(request.format)}.num_pieces();
+    }
+
+    CreatedTorrent create_torrent(const CreateRequest &request, const CreateProgress &progress)
+    {
+        // libtorrent 2.0 keeps a reference to it.
+        FileList files = list_files(request);
+        lt::create_torrent torrent {files, request.piece_size, to_flags(request.format)};
         for (const rust::String &url : request.url_seeds)
             torrent.add_url_seed(native(url));
         for (const TrackerSpec &tracker : request.trackers)

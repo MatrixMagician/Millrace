@@ -25,9 +25,9 @@ use mr_engine::{
     TrackerSpec, create_torrent,
 };
 use mr_gui::{
-    AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, Edit, Favicons, FileList, Images,
-    MainWindow, OptionsEngine, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar, SpeedLimits,
-    TorrentOptions, TransferList, follow_downloads, icons,
+    AddDialog, AddManager, Answer, ChosenLimits, Command as Asked, Contents, CreatorDialog, Edit, Favicons, FileList,
+    Images, MainWindow, OptionsEngine, PatternFormat, Peer, Priority, Question, RssEngine, SearchEngine, Sidebar,
+    SpeedLimits, TorrentOptions, TransferList, follow_downloads, icons,
 };
 use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
@@ -2220,6 +2220,57 @@ fn the_options_reach_the_settings() -> Outcome {
     assert!(starts(2, "GNU GENERAL PUBLIC LICENSE"));
     // PICTURE
     window.close();
+
+    main.window.activate_action("win.create-torrent", None)?;
+    wait_for("the creator", || dialog("Torrent Creator"))?.close();
+    wait_for("its end", || dialog("Torrent Creator").is_none().then_some(()))?;
+    let source = Utf8PathBuf::try_from(folder.path().join("shared"))?;
+    std::fs::create_dir(&source)?;
+    std::fs::write(source.join("large"), vec![1; 40_000])?;
+    std::fs::write(source.join(".hidden"), "hidden")?;
+    let handle = &core.handle;
+    wait_for("the session", || handle.view().is_restored.then_some(()))?;
+    let creator = CreatorDialog::new(&main.window, &settings, handle.clone(), runtime.handle().clone());
+    creator.window.present();
+    let window = creator.window.clone();
+    creator.set_source(source.as_str());
+    let mut choices = Vec::new();
+    all::<DropDown>(window.upcast_ref(), &mut choices);
+    assert_eq!(choices.iter().map(DropDown::selected).collect::<Vec<_>>(), [1, 0]);
+    // V1 with pieces of 16 KiB.
+    choices[0].set_selected(2);
+    choices[1].set_selected(1);
+    click(&window, "Calculate number of pieces:")?;
+    let has = |wanted: &str| find::<Label>(window.upcast_ref(), &|label: &Label| label.text() == wanted).is_some();
+    wait_for("the count", || has("3").then_some(()))?;
+    let mut texts = Vec::new();
+    all::<TextView>(window.upcast_ref(), &mut texts);
+    texts[0].buffer().set_text("http://127.0.0.1:1/a\n\nhttp://127.0.0.1:1/b\n");
+    texts[2].buffer().set_text("a comment");
+    let limits = find_check(&window, "Ignore share ratio limits for this torrent")?;
+    assert!(!limits.is_sensitive());
+    find_check(&window, "Start seeding immediately")?.set_active(true);
+    limits.set_active(true);
+    // PICTURE CREATOR
+    creator.create(source.with_file_name("made"));
+    let file = source.with_file_name("made.torrent");
+    dismiss(&format!("Torrent created:\n{file}"))?;
+    let made = || handle.view().torrents.values().find(|torrent| torrent.name == "shared").cloned();
+    let torrent = wait_for("the torrent", || made().filter(|torrent| torrent.state == TorrentState::StalledUploading))?;
+    assert_eq!(torrent.save_path, folder.path().to_str().ok_or("no path")?);
+    assert_eq!(torrent.share_limits.ratio, -1.0);
+    let read = AddParams::from_torrent(&std::fs::read(&file)?, handle.load_limits())?;
+    let trackers: Vec<_> = read.fields().trackers.into_iter().map(|tracker| (tracker.url, tracker.tier)).collect();
+    assert_eq!(trackers, [("http://127.0.0.1:1/a".to_owned(), 0), ("http://127.0.0.1:1/b".to_owned(), 1)]);
+    // Without its content, there is nothing to make.
+    creator.set_source(source.join(".hidden").as_str());
+    creator.create(source.with_file_name("other.torrent"));
+    let reason =
+        "Create new torrent file failed. Reason: All files have been filtered out by 'Ignore dotfiles' option.";
+    dismiss(reason)?;
+    window.close();
+    assert_eq!(settings.get("TorrentCreator/TorrentFormat", 0), 2);
+    assert_eq!(settings.get("TorrentCreator/Comments", String::new()), "a comment");
 
     // The connection button of the status bar leads to its page.
     let window = open("connection-options")?;

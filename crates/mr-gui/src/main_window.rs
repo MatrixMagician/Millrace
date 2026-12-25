@@ -19,7 +19,7 @@ use mr_core::{
     Categories, CategoryOptions, Log, LogKind, OperatingMode, QueueStep, SessionSettings, SessionStatus, SessionView,
     Tag, TorrentId, TorrentView,
 };
-use mr_net::friendly_unit;
+use mr_net::{Downloader, friendly_unit};
 
 use crate::about_dialog::show_about;
 use crate::add_options_form::AddOptionsForm;
@@ -28,7 +28,9 @@ use crate::category_dialog::{create_category, edit_category};
 use crate::compare::natural;
 use crate::context_menu::pop_up;
 use crate::cookies_dialog::edit_cookies;
+use crate::creator_dialog::CreatorDialog;
 use crate::dialogs::{ask_for_links, ask_for_tag, confirm_exit, confirm_removal, confirm_tracker_removal};
+use crate::drops::accept_drops;
 use crate::icons::titled;
 use crate::log_tab::LogTab;
 use crate::options_dialog::{Links, OptionsEngine, Target, open_options};
@@ -129,6 +131,7 @@ pub struct Inner {
     status: RefCell<SessionStatus>,
     /// While it is open.
     statistics: RefCell<Option<Statistics>>,
+    creator: RefCell<Option<Rc<CreatorDialog>>>,
     sidebar: Sidebar,
     properties: Rc<Properties>,
     status_bar: StatusBar,
@@ -172,6 +175,8 @@ impl MainWindow {
         toolbar.append(&button("win.start", "torrent-start", "Start"));
         toolbar.append(&button("win.stop", "torrent-stop", "Stop"));
         toolbar.append(&queue_buttons);
+        toolbar.append(&Separator::new(Orientation::Vertical));
+        toolbar.append(&button("win.create-torrent", "torrent-creator", "Torrent Creator"));
         toolbar.append(&Separator::new(Orientation::Vertical));
         toolbar.append(&button("win.options", "configure", "Preferences"));
         toolbar.append(&gtk4::Box::builder().hexpand(true).build());
@@ -243,6 +248,7 @@ impl MainWindow {
             is_opening_options: Cell::default(),
             status: RefCell::default(),
             statistics: RefCell::default(),
+            creator: RefCell::default(),
             sidebar,
             properties,
             status_bar,
@@ -258,6 +264,10 @@ impl MainWindow {
         inner.add_actions();
         torrent_actions::add_actions(&inner);
         inner.open_menu_on_click();
+        let weak = Rc::downgrade(&inner);
+        accept_drops(&inner.list.widget, move |sources| {
+            weak.upgrade().inspect(|inner| inner.take_drop(sources));
+        });
         let weak = Rc::downgrade(&inner);
         inner.tabs.connect_switch_page(move |_, page, _| {
             let search = weak.upgrade().and_then(|inner| inner.search.borrow().clone());
@@ -460,6 +470,7 @@ impl Inner {
         self.on("rss-rules", |inner| inner.open_rules(&inner.window));
         self.on("options", |inner| inner.open_options(None));
         self.on("statistics", Self::open_statistics);
+        self.on("create-torrent", |inner| inner.open_creator(None));
         self.on("about", |inner| show_about(&inner.window, &inner.settings));
         self.on("cookies", |inner| {
             let Some(engine) = inner.options_engine.get() else { return };
@@ -564,6 +575,34 @@ impl Inner {
         });
         statistics.window.present();
         self.statistics.replace(Some(statistics));
+    }
+
+    fn open_creator(self: &Rc<Self>, source: Option<&str>) {
+        let Some(engine) = self.options_engine.get() else { return };
+        let open = self.creator.borrow().clone();
+        let dialog = open.unwrap_or_else(|| {
+            let (core, runtime) = (engine.core.clone(), engine.runtime.clone());
+            let dialog = CreatorDialog::new(&self.window, &self.settings, core, runtime);
+            let weak = Rc::downgrade(self);
+            dialog.window.connect_close_request(move |_| {
+                weak.upgrade().inspect(|inner| drop(inner.creator.take()));
+                Propagation::Proceed
+            });
+            self.creator.replace(Some(Rc::clone(&dialog)));
+            dialog
+        });
+        source.inspect(|source| dialog.set_source(source));
+        dialog.window.present();
+    }
+
+    /// Adds the torrents among what was dropped. Without any, the first file is to become one.
+    fn take_drop(self: &Rc<Self>, sources: Vec<String>) {
+        let (torrents, others): (Vec<_>, Vec<_>) = sources.into_iter().partition(|source| is_torrent(source));
+        if !torrents.is_empty() {
+            self.send(Command::Add(torrents));
+        } else if let Some(source) = others.first() {
+            self.open_creator(Some(source));
+        }
     }
 
     fn open_options(self: &Rc<Self>, target: Option<Target>) {
@@ -842,8 +881,11 @@ fn menus() -> Menu {
     for (title, choice) in [("_Do nothing", NOTHING), ("_Exit Millrace", EXIT)] {
         when_done.append(Some(title), Some(&format!("win.{WHEN_DONE}::{choice}")));
     }
-    tools.append_submenu(Some("On Downloads _Done"), &when_done);
+    let done = Menu::new();
+    done.append_submenu(Some("On Downloads _Done"), &when_done);
+    tools.append_section(None, &menu(&[&[("Torrent _Creator", "create-torrent")]]));
     tools.append_section(None, &menu(&[&[("Manage Cookies...", "cookies"), ("Preferences", "options")]]));
+    tools.append_section(None, &done);
     bar.append_submenu(Some("_Tools"), &tools);
     let help =
         menu(&[&[("_Documentation", "documentation")], &[("Do_nate to qBittorrent", "donate"), ("_About", "about")]]);
@@ -852,10 +894,17 @@ fn menus() -> Menu {
 }
 
 const WHEN_DONE: &str = "when-done";
+/// `Utils::Misc::isTorrentLink`
+fn is_torrent(source: &str) -> bool {
+    let source = source.to_ascii_lowercase();
+    source.starts_with("magnet:") || source.ends_with(".torrent") || Downloader::supports(&source)
+}
+
 const NOTHING: &str = "nothing";
 const EXIT: &str = "exit";
 
 const SHORTCUTS: &[(&str, &str)] = &[
+    ("<Control>n", "win.create-torrent"),
     ("<Control>o", "win.open"),
     ("<Control><Shift>o", "win.open-links"),
     ("<Control>q", "win.quit"),

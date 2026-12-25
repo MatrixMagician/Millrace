@@ -17,7 +17,7 @@ pub use mr_lt_sys::ffi::{
     PartialPiece, PeerInfo, PortProtocol, PortmapEvent, RenamedFile, SessionOptions, TorrentFormat, TorrentStatus,
     TrackerEndpoint, TrackerEntry, TrackerEvent, TrackerSpec, Versions,
 };
-pub use torrent::{AddParams, TorrentInfo, TorrentState, create_torrent};
+pub use torrent::{AddParams, TorrentInfo, TorrentState, count_pieces, create_torrent};
 
 /// A request libtorrent refused. The text comes from libtorrent.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]

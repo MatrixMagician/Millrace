@@ -111,6 +111,11 @@ pub fn create_torrent(
     Ok(ffi::create_torrent(request, &CreateProgress::new(on_piece))?)
 }
 
+/// How many pieces the torrent of `request` would have. Reads no file.
+pub fn count_pieces(request: &CreateRequest) -> Result<i32> {
+    Ok(ffi::count_pieces(request)?)
+}
+
 /// `lt::torrent_status::state_t`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TorrentState {

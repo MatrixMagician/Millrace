@@ -98,28 +98,10 @@ impl Task {
     /// Reads and hashes every file, so it blocks.
     fn create(self: &Arc<Self>) -> Result<CreatedFile, String> {
         let params = Arc::clone(&lock(&self.state).params);
-        let files = find_files(&params.source, params.ignore_dotfiles);
-        if params.ignore_dotfiles && files.is_empty() {
+        let request = request_for(&params);
+        if params.ignore_dotfiles && request.files.is_empty() {
             return Err("All files have been filtered out by 'Ignore dotfiles' option".to_owned());
         }
-        let request = CreateRequest {
-            parent_path: parent_of(&params.source).to_string(),
-            files,
-            piece_size: params.piece_size,
-            format: params.format,
-            trackers: tiers(&params.trackers),
-            url_seeds: params
-                .url_seeds
-                .iter()
-                .map(|url| url.trim())
-                .filter(|url| !url.is_empty())
-                .map(str::to_owned)
-                .collect(),
-            creator: format!("Millrace v{}", env!("CARGO_PKG_VERSION")),
-            comment: params.comment.clone(),
-            source: params.source_tag.clone(),
-            is_private: params.is_private,
-        };
         let task = Arc::clone(self);
         let on_piece = move |piece: i32, total: i32| {
             let percent = i64::from(piece) * 100 / i64::from(total.max(1));
@@ -130,7 +112,7 @@ impl Task {
         if self.is_cancelled() {
             return Err("Operation aborted".to_owned());
         }
-        let is_temporary = !is_valid(&params.torrent_file);
+        let is_temporary = !is_valid_path(&params.torrent_file);
         let saved = if is_temporary {
             save_temporary(&created.data)
         } else {
@@ -163,9 +145,34 @@ impl Task {
     }
 }
 
-/// Nothing here follows the settings, which could keep the torrent from seeding.
-async fn seed(core: &CoreHandle, torrent: &Utf8Path, source: &Utf8Path) -> bool {
-    let options = AddOptions {
+fn request_for(params: &CreatorParams) -> CreateRequest {
+    let url_seeds = params.url_seeds.iter().map(|url| url.trim()).filter(|url| !url.is_empty());
+    CreateRequest {
+        parent_path: parent_of(&params.source).to_string(),
+        files: find_files(&params.source, params.ignore_dotfiles),
+        piece_size: params.piece_size,
+        format: params.format,
+        trackers: tiers(&params.trackers),
+        url_seeds: url_seeds.map(str::to_owned).collect(),
+        creator: format!("Millrace v{}", env!("CARGO_PKG_VERSION")),
+        comment: params.comment.clone(),
+        source: params.source_tag.clone(),
+        is_private: params.is_private,
+    }
+}
+
+/// How many pieces the torrent would have. Looks at every file, so it blocks. 0 without any file.
+pub fn count_pieces(params: &CreatorParams) -> i32 {
+    if params.source.as_str().is_empty() {
+        return 0;
+    }
+    mr_engine::count_pieces(&request_for(params)).unwrap_or(0)
+}
+
+/// How to seed a torrent that was made from `source`. Nothing here follows the settings, which could keep the torrent
+/// from seeding.
+pub fn seed_options(source: &Utf8Path) -> AddOptions {
+    AddOptions {
         save_path: parent_of(source).to_owned(),
         use_download_path: Some(false),
         stopped: Some(false),
@@ -174,8 +181,11 @@ async fn seed(core: &CoreHandle, torrent: &Utf8Path, source: &Utf8Path) -> bool 
         content_layout: Some(ContentLayout::Original),
         auto_tmm: Some(false),
         ..AddOptions::default()
-    };
-    let outcome = core.add_source(torrent.as_str(), &options).await;
+    }
+}
+
+async fn seed(core: &CoreHandle, torrent: &Utf8Path, source: &Utf8Path) -> bool {
+    let outcome = core.add_source(torrent.as_str(), &seed_options(source)).await;
     !matches!(outcome, AddOutcome::Refused | AddOutcome::Duplicate)
 }
 
@@ -300,7 +310,7 @@ fn is_dotfile(path: &str) -> bool {
 }
 
 /// `Path::isValid`
-fn is_valid(path: &Utf8Path) -> bool {
+pub fn is_valid_path(path: &Utf8Path) -> bool {
     let is_name = |name: &str| name.len() <= 255 && !name.bytes().any(|byte| byte < 32 || byte == 127);
     !path.as_str().is_empty() && path.as_str().split('/').all(is_name)
 }
@@ -474,6 +484,34 @@ mod tests {
     }
 
     #[test]
+    fn pieces_are_counted_as_the_format_needs() {
+        let (_root, path) = tree();
+        let count = |source: &str, format| {
+            count_pieces(&CreatorParams {
+                source: if source.is_empty() { Utf8PathBuf::new() } else { path.join(source) },
+                torrent_file: Utf8PathBuf::new(),
+                format,
+                piece_size: 16384,
+                is_private: false,
+                ignore_dotfiles: true,
+                comment: String::new(),
+                source_tag: String::new(),
+                trackers: Vec::new(),
+                url_seeds: Vec::new(),
+            })
+        };
+        // In v2, no two files share a piece.
+        let files = names(&path.join("d"), true).len();
+        assert_eq!(count("d", TorrentFormat::V1), 1);
+        assert_eq!(usize::try_from(count("d", TorrentFormat::V2)), Ok(files));
+        fs::write(path.join("large"), vec![0; 40_000]).unwrap();
+        assert_eq!(count("large", TorrentFormat::V1), 3);
+        for source in ["", "nothing", "d/.h"] {
+            assert_eq!(count(source, TorrentFormat::Hybrid), 0, "{source}");
+        }
+    }
+
+    #[test]
     fn only_a_single_file_is_marked_as_executable() {
         let (_root, path) = tree();
         let file = path.join("d/plain");
@@ -519,10 +557,10 @@ mod tests {
     #[test]
     fn names_that_cannot_be_files() {
         for path in ["a", "/a/../b.torrent", "é"] {
-            assert!(is_valid(path.into()), "{path}");
+            assert!(is_valid_path(path.into()), "{path}");
         }
         for path in ["", "a\n", &"a".repeat(256), "a/\u{7f}/b"] {
-            assert!(!is_valid(path.into()), "{path}");
+            assert!(!is_valid_path(path.into()), "{path}");
         }
     }
 }

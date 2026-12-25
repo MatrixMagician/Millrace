@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use gtk4::gio::{File, ListStore, Menu, SimpleAction, SimpleActionGroup};
 use gtk4::prelude::*;
-use gtk4::{Align, Button, DropTarget, FileDialog, FileFilter, Label, Orientation, SortType, Window, gdk, glib};
+use gtk4::{Align, Button, FileDialog, FileFilter, Label, Orientation, SortType, Window, glib};
 use mr_config::SettingsStore;
 use mr_net::Downloader;
 use mr_search::{PluginEvent, SearchPlugin};
@@ -16,6 +16,7 @@ use tokio::sync::broadcast::error::RecvError;
 
 use crate::compare::ignoring_case;
 use crate::dialogs::{ask_for_text, new_dialog};
+use crate::drops::accept_drops;
 use crate::row_table::{Row, RowTable};
 use crate::saved_size::keep_size;
 use crate::search_page::SearchEngine;
@@ -141,7 +142,10 @@ pub fn show_plugins(parent: &Window, settings: &Arc<SettingsStore>, engine: &Sea
         closed.upgrade().inspect(Window::close);
     });
     dialog.add_actions();
-    dialog.accept_drops();
+    let weak = Rc::downgrade(&dialog);
+    accept_drops(&window, move |sources| {
+        weak.upgrade().inspect(|dialog| dialog.install(sources));
+    });
     // The dialog lives as long as this listens.
     let listening = glib::spawn_future_local(Rc::clone(&dialog).listen());
     let listening = Cell::new(Some(listening));
@@ -299,31 +303,6 @@ impl Dialog {
             menu.append_section(None, &last);
             menu
         });
-    }
-
-    fn accept_drops(self: &Rc<Self>) {
-        let target = DropTarget::new(glib::Type::INVALID, gdk::DragAction::COPY);
-        target.set_types(&[gdk::FileList::static_type(), String::static_type()]);
-        let weak = Rc::downgrade(self);
-        target.connect_drop(move |_, value, _, _| {
-            let Some(dialog) = weak.upgrade() else { return false };
-            let sources: Vec<String> = if let Ok(files) = value.get::<gdk::FileList>() {
-                let source = |file: &File| match file.path() {
-                    Some(path) => path.into_os_string().into_string().ok(),
-                    None => Some(file.uri().into()),
-                };
-                files.files().iter().filter_map(source).collect()
-            } else {
-                let text = value.get::<String>().unwrap_or_default();
-                text.lines().map(str::trim).filter(|line| !line.is_empty()).map(str::to_owned).collect()
-            };
-            let has_sources = !sources.is_empty();
-            if has_sources {
-                dialog.install(sources);
-            }
-            has_sources
-        });
-        self.window.add_controller(target);
     }
 
     fn ask_for_source(self: &Rc<Self>) {

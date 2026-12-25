@@ -450,6 +450,8 @@ pub mod ffi {
 
         /// Blocking. Reads and hashes every file.
         fn create_torrent(request: &CreateRequest, progress: &CreateProgress) -> Result<CreatedTorrent>;
+        /// How many pieces `create_torrent` would make. Reads no file.
+        fn count_pieces(request: &CreateRequest) -> Result<i32>;
 
         type Session;
         type SessionProxy;

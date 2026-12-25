@@ -59,7 +59,9 @@ pub use source::{AddOutcome, Addition, LoadedTorrent, is_link, parse_magnet};
 pub use status::{SessionStatus, TrafficRates};
 pub use tag::Tag;
 pub use torrent::TorrentState;
-pub use torrent_creator::{CreatedFile, CreatorParams, CreatorTask, TorrentCreator};
+pub use torrent_creator::{
+    CreatedFile, CreatorParams, CreatorTask, TorrentCreator, count_pieces, is_valid_path, seed_options,
+};
 pub use tracker::{AnnounceStatus, TrackerEndpoint, TrackerState, TrackerStatus};
 pub use view::{Event, FileView, FolderRename, MAX_ETA, SessionView, TorrentView, TrackerAnswer};
 pub use watcher::{WatchedFolderOptions, WatchedFolders, pretty_json};
