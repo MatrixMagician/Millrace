@@ -402,6 +402,18 @@ pub fn search_tabs_have_a_menu() -> Outcome {
     wait_for("the search", || (rig.state("slow")? == "Searching...").then_some(()))?;
     assert!(shows(&rig.main.window, "3: show in books"));
 
+    // The program tells of the end if the user looks at something else.
+    assert!(!rig.commands.borrow().iter().any(|command| matches!(command, Asked::SearchEnded(_))));
+    rig.main.window.activate_action("win.show-transfers", None)?;
+    rig.main.window.activate_action("win.show-search", None)?;
+    run("slow", "Stop search")?;
+    assert!(rig.commands.take().is_empty());
+    run("show", "Refresh tab")?;
+    rig.main.window.activate_action("win.show-transfers", None)?;
+    wait_for("the news", || (*rig.commands.borrow() == [Asked::SearchEnded(false)]).then_some(()))?;
+    rig.main.window.activate_action("win.show-search", None)?;
+    pause()?;
+
     run("film", "Close all tabs")?;
     assert!(["film", "slow", "show"].iter().all(|pattern| rig.tab(pattern).is_err()));
     // The end of the search tab waits until everything is written.

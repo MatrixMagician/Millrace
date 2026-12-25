@@ -11,16 +11,19 @@ use mr_core::{
     Addition, CategoryOptions, CoreHandle, LogKind, PeerView, Session, SessionView, TorrentId, count_by_source,
     tracker_host, valid_file_name,
 };
+use mr_desktop::{Desktop, Notifier, PowerAction, SleepInhibitor};
 use mr_engine::TorrentFlags;
 use mr_net::{Countries, Downloaded, Downloader, HostNames};
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::add_manager::AddManager;
-use crate::after_download::follow_downloads;
+use crate::after_download::{Quit, follow_downloads};
 use crate::favicons::{Favicons, Fetched};
 use crate::lua_plugins_dialog::PluginEngine;
+use crate::notices::Notices;
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
+use crate::sleep::keep_awake;
 use crate::{
     Answer, Command, Edit, MainWindow, OptionsEngine, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons,
     splash,
@@ -30,6 +33,8 @@ use crate::{
 const PAUSE: Duration = Duration::from_millis(100);
 /// The time between two looks at the log and the settings, which do not change with the session.
 const LOG_PAUSE: Duration = Duration::from_millis(250);
+/// How long the end of the program waits for the desktop.
+const LAST_WAIT: Duration = Duration::from_secs(5);
 /// In bytes. Upstream has no limit, but any tracker can send what it likes.
 const LARGEST_ICON: u64 = 1 << 20;
 /// The same for a list of trackers.
@@ -48,6 +53,7 @@ pub struct Engines {
     pub rss: RssEngine,
     pub options: OptionsEngine,
     pub plugins: PluginEngine,
+    pub desktop: Desktop,
 }
 
 /// Connects to the display.
@@ -65,18 +71,27 @@ pub fn show_notice(title: &str, text: &str) {
 }
 
 /// Shows the main window. Returns once the session has ended. The runtime of the engines is that of the session.
+///
+/// `quit` gets what to do with the computer once the program has ended.
 pub fn run(
     core: &CoreHandle,
     settings: Arc<SettingsStore>,
     mut additions: UnboundedReceiver<Addition>,
     engines: Engines,
     shows_splash: bool,
-    quit: impl Fn() + 'static,
+    quit: impl Fn(Option<PowerAction>) + 'static,
 ) {
     let context = glib::MainContext::default();
-    let Engines { lookups, search, rss, options, plugins } = engines;
+    let Engines { lookups, search, rss, options, plugins, desktop } = engines;
     let session = core.clone();
     let runtime = search.runtime.clone();
+    let (notifier, inhibitor) = {
+        let _guard = runtime.enter();
+        (Notifier::new(&desktop), Arc::new(SleepInhibitor::new(&desktop, Arc::clone(&search.log))))
+    };
+    let (notifier, mut clicks) = notifier;
+    let notices = Rc::new(Notices::new(notifier, Arc::clone(&settings)));
+    let waking = glib::spawn_future_local(keep_awake(core.clone(), Arc::clone(&settings), Arc::clone(&inhibitor)));
     let (downloader, network) = (core.downloader().clone(), runtime.clone());
     let favicons = Favicons::new(Arc::clone(&settings), move |url| -> Fetched {
         let downloader = downloader.clone();
@@ -88,16 +103,20 @@ pub fn run(
             }
         })
     });
-    let exporting = runtime.clone();
+    let (exporting, ending) = (runtime.clone(), runtime.clone());
     let adding = AddManager::new(core.clone(), Arc::clone(&settings), runtime);
     let manager = Rc::clone(&adding);
     let (ask, mut questions) = tokio::sync::mpsc::unbounded_channel();
     let answers =
         Rc::new(Answers { core: core.clone(), settings: Arc::clone(&settings), lookups, runtime: exporting.clone() });
-    let quit: Rc<dyn Fn()> = Rc::new(quit);
+    let quit: Quit = Rc::new(quit);
     let (exit, own_settings) = (Rc::clone(&quit), Arc::clone(&settings));
+    let told = Rc::clone(&notices);
     let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
-        Command::Quit => quit(),
+        Command::Quit => quit(None),
+        Command::SearchEnded(has_failed) => {
+            told.show("Search Engine", if has_failed { "Search has failed" } else { "Search has finished" });
+        }
         // The receiver ends with the window.
         Command::Ask(question) => drop(ask.send(question)),
         Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
@@ -151,8 +170,14 @@ pub fn run(
         splash::show(&main.window);
     }
     let parent = main.window.clone().upcast();
-    let finishing =
-        glib::spawn_future_local(follow_downloads(core.clone(), own_settings, Rc::clone(&adding), parent, exit));
+    let finishing = follow_downloads(core.clone(), own_settings, Rc::clone(&adding), parent, notices, exit);
+    let finishing = glib::spawn_future_local(finishing);
+    let clicked = main.window.downgrade();
+    glib::spawn_future_local(async move {
+        while clicks.recv().await.is_some() {
+            clicked.upgrade().inspect(|window| window.present());
+        }
+    });
     let answered = main.clone();
     let answering = glib::spawn_future_local(async move {
         while let Some(question) = questions.recv().await {
@@ -189,7 +214,12 @@ pub fn run(
     finishing.abort();
     answering.abort();
     logging.abort();
+    waking.abort();
     main.window.destroy();
+    // Otherwise it would forbid the computer to sleep right after the program. The program does not wait for long.
+    if let Some(inhibitor) = Arc::into_inner(inhibitor) {
+        let _ = ending.block_on(async { tokio::time::timeout(LAST_WAIT, inhibitor.stop()).await });
+    }
 }
 
 struct Answers {
@@ -409,6 +439,7 @@ fn apply(session: &mut Session, command: Command) {
         | Command::Ban(_)
         | Command::Export(..)
         | Command::RemoveTracker(_)
+        | Command::SearchEnded(_)
         | Command::Quit => {}
     }
 }

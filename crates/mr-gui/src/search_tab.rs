@@ -94,11 +94,15 @@ struct Tab {
     text: Label,
 }
 
+type OnEnd = Box<dyn Fn(&SearchTab, bool)>;
+
 pub struct SearchTab {
     pub widget: gtk4::Box,
     settings: Arc<SettingsStore>,
     engine: SearchEngine,
     send: Rc<dyn Fn(Command)>,
+    /// Gets whether the search failed.
+    on_end: OnEnd,
     pattern: Entry,
     category: DropDown,
     /// The IDs of what the field above offers.
@@ -124,7 +128,12 @@ pub struct SearchTab {
 }
 
 impl SearchTab {
-    pub fn new(settings: Arc<SettingsStore>, engine: SearchEngine, send: Rc<dyn Fn(Command)>) -> Rc<Self> {
+    pub fn new(
+        settings: Arc<SettingsStore>,
+        engine: SearchEngine,
+        send: Rc<dyn Fn(Command)>,
+        on_end: impl Fn(&Self, bool) + 'static,
+    ) -> Rc<Self> {
         let pattern = Entry::builder().hexpand(true).tooltip_markup(HINT).build();
         let (category, choice) = (DropDown::from_strings(&[]), DropDown::from_strings(&[]));
         let search = Button::builder().child(&titled("edit-find", "Search").0).build();
@@ -154,6 +163,7 @@ impl SearchTab {
             settings,
             engine,
             send,
+            on_end: Box::new(on_end),
             pattern,
             category,
             categories: RefCell::default(),
@@ -512,7 +522,11 @@ impl SearchTab {
         let Some(tab) = self.find(&page.id) else { return };
         show_state(&tab);
         self.adjust_buttons();
-        if page.state() != SearchState::Ongoing && self.kept.get().results {
+        if page.state() == SearchState::Ongoing {
+            return;
+        }
+        (self.on_end)(self, page.state() == SearchState::Failed);
+        if self.kept.get().results {
             self.save_results(page);
         }
     }

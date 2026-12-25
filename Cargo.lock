@@ -1387,10 +1387,15 @@ name = "millrace"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "futures-util",
  "mr-app",
+ "mr-desktop",
  "mr-gui",
+ "mr-swarm",
  "nix",
  "tempfile",
+ "tokio",
+ "zbus",
 ]
 
 [[package]]
@@ -1547,6 +1552,7 @@ dependencies = [
  "gtk4",
  "mr-config",
  "mr-core",
+ "mr-desktop",
  "mr-engine",
  "mr-net",
  "mr-parity",

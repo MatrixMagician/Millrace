@@ -8,16 +8,33 @@ use gtk4::prelude::*;
 use gtk4::{AlertDialog, CheckButton, Image, Label, Orientation, Window, glib};
 use mr_config::{SettingsStore, Utf8PathBuf};
 use mr_core::{AddOptions, Addition, CoreHandle, Event, LogKind, TorrentView};
+use mr_desktop::PowerAction;
 
 use crate::add_manager::AddManager;
 use crate::dialogs::{add_buttons, new_dialog};
 use crate::icons;
+use crate::notices::Notices;
 
-pub const EXITS: &str = "Preferences/Downloads/AutoShutDownqBTOnCompletion";
+const EXITS: &str = "Preferences/Downloads/AutoShutDownqBTOnCompletion";
+const SUSPENDS: &str = "Preferences/Downloads/AutoSuspendOnCompletion";
+const HIBERNATES: &str = "Preferences/Downloads/AutoHibernateOnCompletion";
+const REBOOTS: &str = "Preferences/Downloads/AutoRebootOnCompletion";
+const SHUTS_DOWN: &str = "Preferences/Downloads/AutoShutDownOnCompletion";
+/// The entries of the menu, their names and their settings. At most one of them is on.
+pub const CHOICES: [(&str, &str, &str); 5] = [
+    ("_Exit Millrace", "exit", EXITS),
+    ("_Suspend System", "suspend", SUSPENDS),
+    ("_Hibernate System", "hibernate", HIBERNATES),
+    ("_Reboot System", "reboot", REBOOTS),
+    ("Sh_utdown System", "shutdown", SHUTS_DOWN),
+];
 const SKIPS_QUESTION: &str = "ShutdownConfirmDlg/DontConfirmAutoExit";
 const IGNORES_INNER_TORRENTS: &str = "Preferences/Advanced/DisableRecursiveDownload";
 /// In seconds.
 const COUNTDOWN: u32 = 15;
+
+/// Ends the program, and then does something with the computer if there is an action.
+pub type Quit = Rc<dyn Fn(Option<PowerAction>)>;
 
 /// Runs until the session ends. Nothing happens for the saved torrents while they return.
 pub async fn follow_downloads(
@@ -25,7 +42,8 @@ pub async fn follow_downloads(
     settings: Arc<SettingsStore>,
     adding: Rc<AddManager>,
     window: Window,
-    quit: Rc<dyn Fn()>,
+    notices: Rc<Notices>,
+    quit: Quit,
 ) {
     let mut events = core.subscribe();
     // The answer shows that the subscription is in place, so `Restored` is in the view or still to come.
@@ -33,6 +51,9 @@ pub async fn follow_downloads(
     let mut is_restored = core.view().is_restored;
     let is_asking = Rc::new(Cell::new(false));
     while let Some(event) = events.recv().await {
+        if is_restored {
+            notices.tell(&event);
+        }
         match event {
             Event::Restored => is_restored = true,
             Event::TorrentFinished(torrent) if is_restored && !settings.get(IGNORES_INNER_TORRENTS, false) => {
@@ -42,16 +63,28 @@ pub async fn follow_downloads(
                     glib::spawn_future_local(offer(core.clone(), settings, adding, window.clone(), torrent, files));
                 }
             }
-            Event::AllTorrentsFinished if is_restored && settings.get(EXITS, false) => {
-                if settings.get(SKIPS_QUESTION, false) {
-                    quit();
-                } else if !is_asking.replace(true) {
-                    confirm_exit(&window, &settings, Rc::clone(&is_asking), Rc::clone(&quit));
+            Event::AllTorrentsFinished if is_restored => match wanted(&settings) {
+                Some(None) if settings.get(SKIPS_QUESTION, false) => quit(None),
+                Some(action) if !is_asking.replace(true) => {
+                    confirm(&window, &settings, action, Rc::clone(&is_asking), Rc::clone(&quit));
                 }
-            }
+                _ => {}
+            },
             _ => {}
         }
     }
+}
+
+/// What the user wants once all downloads have finished. Only the program ends if there is no action.
+fn wanted(settings: &SettingsStore) -> Option<Option<PowerAction>> {
+    let choices = [
+        (SUSPENDS, Some(PowerAction::Suspend)),
+        (HIBERNATES, Some(PowerAction::Hibernate)),
+        (SHUTS_DOWN, Some(PowerAction::ShutDown)),
+        (REBOOTS, Some(PowerAction::Reboot)),
+        (EXITS, None),
+    ];
+    choices.into_iter().find(|(key, _)| settings.get(key, false)).map(|(_, action)| action)
 }
 
 /// The torrent files among the content.
@@ -93,24 +126,47 @@ async fn offer(
     }
 }
 
-/// Exits after a while unless the user cancels.
-fn confirm_exit(parent: &Window, settings: &Arc<SettingsStore>, is_asking: Rc<Cell<bool>>, quit: Rc<dyn Fn()>) {
-    let (window, content) = new_dialog(parent, "Exit confirmation");
-    let text = |seconds| format!("Millrace will now exit.\nYou can cancel the action within {seconds} seconds.");
+/// Goes ahead after a while unless the user cancels.
+fn confirm(
+    parent: &Window,
+    settings: &Arc<SettingsStore>,
+    action: Option<PowerAction>,
+    is_asking: Rc<Cell<bool>>,
+    quit: Quit,
+) {
+    let (title, news, button) = match action {
+        None => ("Exit confirmation", "Millrace will now exit.", "Exit Now"),
+        Some(PowerAction::ShutDown) => ("Shutdown confirmation", "The computer is going to shutdown.", "Shutdown Now"),
+        Some(PowerAction::Suspend) => {
+            ("Suspend confirmation", "The computer is going to enter suspend mode.", "Suspend Now")
+        }
+        Some(PowerAction::Hibernate) => {
+            ("Hibernate confirmation", "The computer is going to enter hibernation mode.", "Hibernate Now")
+        }
+        Some(PowerAction::Reboot) => ("Reboot confirmation", "The computer is going to reboot.", "Reboot Now"),
+    };
+    let (window, content) = new_dialog(parent, title);
+    let text = move |seconds| format!("{news}\nYou can cancel the action within {seconds} seconds.");
     let label = Label::builder().label(text(COUNTDOWN)).xalign(0.0).build();
     let message = gtk4::Box::new(Orientation::Horizontal, 12);
     message.append(&Image::builder().icon_name(icons::name("dialog-warning")).pixel_size(32).build());
     message.append(&label);
     content.append(&message);
-    let never_again = CheckButton::with_label("Don't show again");
+    let never_again = CheckButton::builder().label("Don't show again").visible(action.is_none()).build();
     content.append(&never_again);
-    let (cancel, accept) = add_buttons(&window, &content, "Exit Now");
+    let (cancel, accept) = add_buttons(&window, &content, button);
 
     let (settings, closed) = (Arc::clone(settings), window.downgrade());
     accept.connect_clicked(move |_| {
         settings.set(SKIPS_QUESTION, &never_again.is_active());
+        if action.is_some() {
+            // The next downloads must not do it again.
+            for key in [SHUTS_DOWN, SUSPENDS, HIBERNATES, REBOOTS] {
+                settings.set(key, &false);
+            }
+        }
         closed.upgrade().inspect(Window::close);
-        quit();
+        quit(action);
     });
     let countdown = Cell::new(COUNTDOWN);
     let timer = glib::timeout_add_seconds_local(1, move || {

@@ -23,7 +23,7 @@ use mr_net::{Downloader, friendly_unit};
 
 use crate::about_dialog::show_about;
 use crate::add_options_form::AddOptionsForm;
-use crate::after_download::EXITS;
+use crate::after_download::CHOICES;
 use crate::category_dialog::{create_category, edit_category};
 use crate::compare::natural;
 use crate::context_menu::pop_up;
@@ -102,6 +102,8 @@ pub enum Command {
     LimitSpeed(SpeedLimits),
     /// The answer goes to `MainWindow::answer`.
     Ask(Question),
+    /// A search ended while the user looked at something else. True if it failed.
+    SearchEnded(bool),
     Quit,
 }
 
@@ -608,7 +610,13 @@ impl Inner {
             }
             return;
         };
-        let tab = SearchTab::new(Arc::clone(&self.settings), engine.clone(), Rc::clone(&self.on_command));
+        let (tabs, send) = (self.tabs.downgrade(), Rc::clone(&self.on_command));
+        let on_end = move |tab: &SearchTab, has_failed| {
+            if tabs.upgrade().is_some_and(|tabs| tabs.current_page() != tabs.page_num(&tab.widget)) {
+                send(Command::SearchEnded(has_failed));
+            }
+        };
+        let tab = SearchTab::new(Arc::clone(&self.settings), engine.clone(), Rc::clone(&self.on_command), on_end);
         self.tabs.insert_page(&tab.widget, Some(&titled("edit-find", "Search").0), Some(1));
         self.search.replace(Some(tab));
     }
@@ -830,13 +838,23 @@ impl Inner {
 
     /// What to do once every download has finished.
     fn add_exit_choice(&self) {
-        let state = if self.settings.get(EXITS, false) { EXIT } else { NOTHING };
-        let action = SimpleAction::new_stateful(WHEN_DONE, Some(glib::VariantTy::STRING), &state.to_variant());
         let settings = Arc::clone(&self.settings);
+        let choose = move |chosen: &str| {
+            for (_, name, key) in CHOICES {
+                if settings.get(key, false) != (name == chosen) {
+                    settings.set(key, &(name == chosen));
+                }
+            }
+        };
+        // If several are on, upstream keeps the last one in this order.
+        let is_on = |name: &&str| CHOICES.iter().any(|(_, known, key)| known == name && self.settings.get(key, false));
+        let state = ["shutdown", "reboot", "suspend", "hibernate", "exit"].into_iter().rfind(is_on).unwrap_or(NOTHING);
+        choose(state);
+        let action = SimpleAction::new_stateful(WHEN_DONE, Some(glib::VariantTy::STRING), &state.to_variant());
         action.connect_activate(move |action, choice| {
             let Some(choice) = choice else { return };
             action.set_state(choice);
-            settings.set(EXITS, &(choice.str() == Some(EXIT)));
+            choose(choice.str().unwrap_or(NOTHING));
         });
         self.actions.add_action(&action);
     }
@@ -973,7 +991,7 @@ fn menus(plugins: &Menu) -> Menu {
     view.append_section(None, &menu(&[&[("_Statistics", "statistics")]]));
     bar.append_submenu(Some("_View"), &view);
     let (tools, when_done) = (Menu::new(), Menu::new());
-    for (title, choice) in [("_Do nothing", NOTHING), ("_Exit Millrace", EXIT)] {
+    for (title, choice) in [("_Do nothing", NOTHING)].into_iter().chain(CHOICES.map(|(title, name, _)| (title, name))) {
         when_done.append(Some(title), Some(&format!("win.{WHEN_DONE}::{choice}")));
     }
     let done = Menu::new();
@@ -1014,7 +1032,6 @@ fn style_toolbar(toolbar: &gtk4::Box, style: i32) {
 
 const WHEN_DONE: &str = "when-done";
 const NOTHING: &str = "nothing";
-const EXIT: &str = "exit";
 
 const SHORTCUTS: &[(&str, &str)] = &[
     ("<Control>n", "win.create-torrent"),
