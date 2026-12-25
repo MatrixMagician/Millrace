@@ -23,6 +23,10 @@ pub fn read_option(settings: &SettingsStore) {
     SHOWS_ICONS.set(settings.get(ENABLED, true));
 }
 
+pub fn shows_icons() -> bool {
+    SHOWS_ICONS.get()
+}
+
 /// An entry has no icon if `icon` is empty.
 pub fn entry(label: &str, action: &str, icon: &str) -> MenuItem {
     with_icon(MenuItem::new(Some(label), Some(action)), icon)
@@ -57,7 +61,7 @@ pub fn with_icon(item: MenuItem, icon: &str) -> MenuItem {
 /// GTK makes an image for the icon of an entry, but hides it if there is a label too. To show that image leaves
 /// everything else about the entry to GTK, which widgets of our own would have to do again.
 pub fn show_icons(menu: &impl IsA<Widget>) {
-    if SHOWS_ICONS.get() {
+    if shows_icons() {
         follow(menu.upcast_ref());
     }
 }

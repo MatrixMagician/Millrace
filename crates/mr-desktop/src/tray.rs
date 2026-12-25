@@ -33,6 +33,8 @@ pub enum TrayEntry {
         is_enabled: bool,
         /// `None` without a check mark.
         is_checked: Option<bool>,
+        /// The data of a PNG picture. Empty without an icon.
+        icon: Vec<u8>,
     },
 }
 
@@ -155,13 +157,18 @@ impl ksni::Tray for Item {
 }
 
 fn menu_item(entry: &TrayEntry) -> MenuItem<Item> {
-    let TrayEntry::Action { id, label, is_enabled, is_checked } = entry else { return MenuItem::Separator };
-    let (id, label, enabled) = (*id, label.clone(), *is_enabled);
+    let TrayEntry::Action { id, label, is_enabled, is_checked, icon } = entry else { return MenuItem::Separator };
+    let (id, label, enabled, icon_data) = (*id, label.clone(), *is_enabled, icon.clone());
     let activate = Box::new(move |item: &mut Item, token| item.tell(TrayEvent::Chosen(id, token)));
     match *is_checked {
-        Some(checked) => {
-            MenuItem::Checkmark(CheckmarkItem { label, enabled, checked, activate, ..CheckmarkItem::default() })
-        }
-        None => MenuItem::Standard(StandardItem { label, enabled, activate, ..StandardItem::default() }),
+        Some(checked) => MenuItem::Checkmark(CheckmarkItem {
+            label,
+            enabled,
+            checked,
+            icon_data,
+            activate,
+            ..CheckmarkItem::default()
+        }),
+        None => MenuItem::Standard(StandardItem { label, enabled, icon_data, activate, ..StandardItem::default() }),
     }
 }
