@@ -83,7 +83,7 @@ impl Row for ArticleRow {
     }
 
     fn class(&self) -> Option<&'static str> {
-        Some(if self.0.is_read { "dim-label" } else { "unread-article" })
+        Some(if self.0.is_read { "read-article" } else { "unread-article" })
     }
 }
 

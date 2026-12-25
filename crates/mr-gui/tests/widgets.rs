@@ -35,6 +35,8 @@ use mr_rss::Rss;
 use mr_search::{SavedTab, SavedTabs, SearchJobs, SearchPlugins, SearchResult, TabStore};
 use mr_webapi::{WebConfig, WebUi};
 
+#[path = "widgets/appearance.rs"]
+mod appearance;
 #[path = "widgets/crash.rs"]
 mod crash;
 #[path = "widgets/dialogs.rs"]
@@ -124,7 +126,7 @@ fn wait_for_link(link: &str) -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 54] = [
+    let tests: [(&str, Test); 57] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -179,6 +181,9 @@ fn run_tests() -> Outcome {
         ("the_icons_can_be_turned_off", menu_icons::the_icons_can_be_turned_off),
         ("the_window_hides_in_the_notification_area", visibility::the_window_hides_in_the_notification_area),
         ("the_window_can_be_locked", visibility::the_window_can_be_locked),
+        ("the_color_scheme_follows_its_setting", appearance::the_color_scheme_follows_its_setting),
+        ("icons_come_from_the_desktop_or_the_theme", appearance::icons_come_from_the_desktop_or_the_theme),
+        ("a_theme_colors_the_window", appearance::a_theme_colors_the_window),
     ];
     // A panic would otherwise wait forever for the session of its test.
     let report = std::panic::take_hook();

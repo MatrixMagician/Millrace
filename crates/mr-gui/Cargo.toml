@@ -23,11 +23,11 @@ mr-webapi = { path = "../mr-webapi" }
 pangocairo = "0.22"
 pcre2 = "0.2"
 serde_json = "1"
+tempfile = "3"
 tokio = { version = "1.55", features = ["fs", "rt", "sync", "time"] }
 
 [dev-dependencies]
 mr-parity = { path = "../mr-parity" }
-tempfile = "3"
 tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
 
 [[test]]
