@@ -22,6 +22,7 @@ use crate::dialogs::{add_buttons, new_dialog};
 use crate::icons;
 use crate::path_field::filters;
 use crate::saved_size::keep_size;
+use crate::texts::{fill, tr};
 use crate::theme::{COLORS, CONFIG_FILE, Mode, Theme, default_color, icon_folder, own_folder};
 use crate::trackers_tab::warn;
 
@@ -132,12 +133,12 @@ struct Swatch<T> {
 }
 
 impl<T: Clone + 'static> Swatch<T> {
-    /// `edit` is the title of the entry in the menu that lets the user choose, and `choose` does it.
+    /// `edit` and `reset` are the titles in the menu. `choose` lets the user choose.
     fn new(
         content: &impl IsA<Widget>,
         (current, default): (Option<T>, Option<T>),
         show: impl Fn(Option<&T>) + 'static,
-        edit: &str,
+        (edit, reset): (&str, &str),
         choose: fn(Rc<Self>),
     ) -> Rc<Self> {
         let widget = Frame::builder().child(content).valign(Align::Center).build();
@@ -155,7 +156,7 @@ impl<T: Clone + 'static> Swatch<T> {
         swatch.widget.insert_action_group("swatch", Some(&actions));
         let menu = Menu::new();
         menu.append(Some(edit), Some("swatch.edit"));
-        menu.append(Some("Reset"), Some("swatch.reset"));
+        menu.append(Some(reset), Some("swatch.reset"));
         let right = GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
         right.connect_pressed(move |click, _, x, y| {
             click.widget().inspect(|widget| pop_up(&menu, widget, widget, x, y));
@@ -181,7 +182,7 @@ impl<T: Clone + 'static> Swatch<T> {
 
 fn color_swatch(id: &str, theme: &Theme, mode: Mode) -> Rc<Swatch<RGBA>> {
     let content = gtk4::Box::builder().width_request(64).height_request(20).build();
-    let label = Label::builder().label("System").hexpand(true).build();
+    let label = Label::builder().label(tr("ColorWidget", "System")).hexpand(true).build();
     let area = DrawingArea::builder().hexpand(true).build();
     content.append(&label);
     content.append(&area);
@@ -196,7 +197,8 @@ fn color_swatch(id: &str, theme: &Theme, mode: Mode) -> Rc<Swatch<RGBA>> {
             });
         }
     };
-    Swatch::new(&content, (theme.own_color(id, mode), default_color(id, mode)), show, "Edit...", choose_color)
+    let titles = (&*tr("ColorWidget", "Edit..."), &*tr("ColorWidget", "Reset"));
+    Swatch::new(&content, (theme.own_color(id, mode), default_color(id, mode)), show, titles, choose_color)
 }
 
 fn choose_color(swatch: Rc<Swatch<RGBA>>) {
@@ -220,12 +222,14 @@ fn icon_swatch(id: &'static str, theme: &Theme, mode: Mode) -> Rc<Swatch<Utf8Pat
         None if id == icons::MONOCHROME_TRAY => shown.clear(),
         None => shown.set_icon_name(Some(&icons::own_name(id))),
     };
-    Swatch::new(&image, (theme.own_icon(id, mode), None), show, "Browse...", choose_icon)
+    let titles = (&*tr("IconWidget", "Browse..."), &*tr("IconWidget", "Reset"));
+    Swatch::new(&image, (theme.own_icon(id, mode), None), show, titles, choose_icon)
 }
 
 fn choose_icon(swatch: Rc<Swatch<Utf8PathBuf>>) {
-    let kinds = filters(&[("Supported image files (*.svg *.png)", &["*.svg", "*.png"])]);
-    let dialog = FileDialog::builder().title("Select icon").modal(true).filters(&kinds).build();
+    let kind = format!("{} (*.svg *.png)", tr("IconWidget", "Supported image files"));
+    let kinds = filters(&[(&kind, &["*.svg", "*.png"])]);
+    let dialog = FileDialog::builder().title(tr("IconWidget", "Select icon")).modal(true).filters(&kinds).build();
     dialog.set_initial_folder(Some(&File::for_path(glib::home_dir())));
     let window = swatch.window();
     glib::spawn_future_local(async move {
@@ -240,7 +244,7 @@ fn choose_icon(swatch: Rc<Swatch<Utf8PathBuf>>) {
 /// A page with a line for each name.
 fn page(title: &str, note: Option<&str>) -> (ScrolledWindow, Grid) {
     let grid = Grid::builder().row_spacing(6).column_spacing(15).build();
-    for (column, title) in (0..).zip([title, "Light Mode", "Dark Mode"]) {
+    for (column, title) in (0..).zip([title, &tr("UIThemeDialog", "Light Mode"), &tr("UIThemeDialog", "Dark Mode")]) {
         let label = Label::builder().label(title).css_classes(["heading"]).hexpand(column == 0).build();
         label.set_xalign(if column == 0 { 0.0 } else { 0.5 });
         grid.attach(&label, column, 0, 1, 1);
@@ -259,7 +263,7 @@ fn page(title: &str, note: Option<&str>) -> (ScrolledWindow, Grid) {
     (page, grid)
 }
 
-fn fill<T: 'static>(
+fn add_lines<T: 'static>(
     grid: &Grid,
     ids: impl Iterator<Item = &'static str>,
     new: impl Fn(&'static str, Mode) -> Rc<Swatch<T>>,
@@ -278,19 +282,20 @@ fn fill<T: 'static>(
 
 /// The changes show after a restart, as the options say.
 pub fn customize_theme(parent: &Window, settings: &Arc<SettingsStore>, core: CoreHandle) {
-    let (window, content) = new_dialog(parent, "UI Theme Configuration");
+    let (window, content) = new_dialog(parent, &tr("UIThemeDialog", "UI Theme Configuration"));
     keep_size(&window, settings, "UIThemeDialog", (560, 560));
     let (theme, warnings) = Theme::load(settings.folder(), None);
     for warning in warnings {
         core.log().add(LogKind::Warning, warning);
     }
-    let note = "Note that some custom colors may not be applied in some desktop environments.";
-    let ((colors_page, colors), (icons_page, icons)) = (page("Color ID", Some(note)), page("Icon ID", None));
-    let colors = fill(&colors, COLORS.iter().map(|(id, _)| *id), |id, mode| color_swatch(id, &theme, mode));
-    let icons = fill(&icons, ICONS.into_iter(), |id, mode| icon_swatch(id, &theme, mode));
+    let note = &tr("UIThemeDialog", "Note that some custom colors may not be applied in some desktop environments.");
+    let ((colors_page, colors), (icons_page, icons)) =
+        (page(&tr("UIThemeDialog", "Color ID"), Some(note)), page(&tr("UIThemeDialog", "Icon ID"), None));
+    let colors = add_lines(&colors, COLORS.iter().map(|(id, _)| *id), |id, mode| color_swatch(id, &theme, mode));
+    let icons = add_lines(&icons, ICONS.into_iter(), |id, mode| icon_swatch(id, &theme, mode));
     let pages = Notebook::builder().vexpand(true).build();
-    pages.append_page(&colors_page, Some(&Label::new(Some("Colors"))));
-    pages.append_page(&icons_page, Some(&Label::new(Some("Icons"))));
+    pages.append_page(&colors_page, Some(&Label::new(Some(&tr("UIThemeDialog", "Colors")))));
+    pages.append_page(&icons_page, Some(&Label::new(Some(&tr("UIThemeDialog", "Icons")))));
     content.append(&pages);
 
     let (_, accept) = add_buttons(&window, &content, "OK");
@@ -303,8 +308,11 @@ pub fn customize_theme(parent: &Window, settings: &Arc<SettingsStore>, core: Cor
         errors.extend(save_icons(&folder, changed.filter(|(id, mode, file)| *file != theme.own_icon(id, *mode))));
         closed.upgrade().inspect(Window::close);
         if !errors.is_empty() {
-            let text = "The UI Theme changes could not be fully applied. The details can be found in the Log.";
-            parent.upgrade().inspect(|parent| warn(parent, "UI Theme Configuration.", text));
+            let text = &tr(
+                "UIThemeDialog",
+                "The UI Theme changes could not be fully applied. The details can be found in the Log.",
+            );
+            parent.upgrade().inspect(|parent| warn(parent, &tr("UIThemeDialog", "UI Theme Configuration."), text));
         }
         for error in errors {
             core.log().add(LogKind::Warning, error);
@@ -339,7 +347,9 @@ fn save_colors(
     }
     let text = format!("{:#}\n", Value::from(config));
     let saved = fs::create_dir_all(folder).and_then(|()| write_atomic(&folder.join(CONFIG_FILE), text.as_bytes()));
-    saved.map_err(|error| format!("Couldn't save UI Theme configuration. Reason: {error}"))
+    saved.map_err(|error| {
+        fill(&tr("UIThemeDialog", "Couldn't save UI Theme configuration. Reason: %1"), &[&error.to_string()])
+    })
 }
 
 /// Puts the files in the folder of the user. An icon without a file is that of the program again. Returns the errors.
@@ -370,7 +380,7 @@ fn save_icons(
         let failed =
             old.iter().find(|old| fs::remove_file(old).is_err_and(|error| error.kind() != ErrorKind::NotFound));
         if let Some(failed) = failed {
-            errors.push(format!("Couldn't remove icon file. File: {failed}."));
+            errors.push(fill(&tr("UIThemeDialog", "Couldn't remove icon file. File: %1."), &[failed.as_str()]));
             continue;
         }
         if let Some((data, file, target)) = new
@@ -383,7 +393,9 @@ fn save_icons(
 }
 
 fn copy_error(file: &Utf8Path, target: &Utf8Path, error: &io::Error) -> String {
-    format!("Couldn't copy icon file. Source: {file}. Destination: {target}. Reason: {error}")
+    let text = tr("UIThemeDialog", "Couldn't copy icon file. Source: %1. Destination: %2.");
+    // Upstream does not tell the reason.
+    format!("{} {error}", fill(&text, &[file.as_str(), target.as_str()]))
 }
 
 #[cfg(test)]
