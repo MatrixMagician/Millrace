@@ -100,13 +100,15 @@ fn send(mut stream: impl Write, path: &str, fixtures: &Path, world: &str) -> Res
     Ok(stream.write_all(&body)?)
 }
 
-/// A feed, in which `{world}` stands for this server.
+/// A feed, in which `{world}` stands for this server and `{padding}` for spaces that take some milliseconds to read.
+/// Upstream orders articles by the time at which it began to read the feed and by the time at which it had read it, and
+/// the order varies if both are the same.
 fn feed(path: &Path, world: &str) -> Answer {
     match fs::read(path) {
         Ok(bytes) => {
             // Not every feed is UTF-8.
-            let body = String::from_utf8(bytes)
-                .map_or_else(|error| error.into_bytes(), |text| text.replace("{world}", world).into_bytes());
+            let fill = |text: String| text.replace("{world}", world).replace("{padding}", &" ".repeat(1 << 20));
+            let body = String::from_utf8(bytes).map_or_else(|error| error.into_bytes(), |text| fill(text).into_bytes());
             Answer { status: "200 OK", headers: "", body }
         }
         Err(_) => Answer { status: "404 Not Found", headers: "", body: Vec::new() },
