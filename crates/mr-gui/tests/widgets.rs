@@ -41,6 +41,8 @@ mod appearance;
 mod crash;
 #[path = "widgets/dialogs.rs"]
 mod dialogs;
+#[path = "widgets/dialogs_language.rs"]
+mod dialogs_language;
 #[path = "widgets/language.rs"]
 mod language;
 #[path = "widgets/menu_icons.rs"]
