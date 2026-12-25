@@ -570,8 +570,9 @@ fn it_ends_after_the_downloads_if_the_settings_say_so() -> Result<()> {
 fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     let rig = Rig::new("\n[WebUI]\nLocalHostAuth=false\n")?;
     let script = rig.path("a script");
-    // `ls` itself opens the folder that it lists.
-    fs::write(&script, "#!/bin/sh\n(printf '%s\\n' \"$@\"; ls /proc/self/fd) >\"$0.new\"\nmv \"$0.new\" \"$0.$1\"\n")?;
+    // `ls` itself opens the folder that it lists. Both events can run the script at the same time.
+    let code = "#!/bin/sh\n(printf '%s\\n' \"$@\"; ls /proc/self/fd) >\"$0.$1.new\"\nmv \"$0.$1.new\" \"$0.$1\"\n";
+    fs::write(&script, code)?;
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
     let torrent = rig.write_torrent("v1-multi")?;
     let content = rig.path("content");
