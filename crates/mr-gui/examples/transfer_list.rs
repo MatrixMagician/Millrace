@@ -1,4 +1,6 @@
-//! Measures the transfer list with many torrents. usage: transfer_list [rows] [percent that change per update] [all] [picture.png]
+//! Measures the transfer list with many torrents. usage: transfer_list [rows] [percent that change per update] [all] [sorts] [middle] [picture.png]
+//! With `sorts` it only sorts, 20 times by each column, and prints the medians. With `middle`
+//! the list is scrolled to its middle before that, and its top cuts through a row.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -113,21 +115,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         start.elapsed().as_secs_f64() * 1000.0
     );
 
-    // The work of each frame, from its start to the end of its painting.
+    // The work of each frame, from its start to the end of its painting, and the part of it before the painting.
     let frames: Rc<RefCell<Vec<Duration>>> = Rc::default();
+    let layouts: Rc<RefCell<Vec<Duration>>> = Rc::default();
     let begin = Rc::new(RefCell::new(Instant::now()));
     let clock = window.frame_clock().ok_or("the window has no clock")?;
     clock.connect_before_paint({
         let begin = Rc::clone(&begin);
         move |_| *begin.borrow_mut() = Instant::now()
     });
+    // GTK paints before other handlers of `paint` run, so the last layout tells when the painting starts.
+    let laid_out = Rc::new(RefCell::new(Duration::ZERO));
+    clock.connect_layout({
+        let (begin, laid_out) = (Rc::clone(&begin), Rc::clone(&laid_out));
+        move |_| *laid_out.borrow_mut() = begin.borrow().elapsed()
+    });
     clock.connect_after_paint({
         let (begin, frames) = (Rc::clone(&begin), Rc::clone(&frames));
-        move |_| frames.borrow_mut().push(begin.borrow().elapsed())
+        let (laid_out, layouts) = (Rc::clone(&laid_out), Rc::clone(&layouts));
+        move |_| {
+            frames.borrow_mut().push(begin.borrow().elapsed());
+            layouts.borrow_mut().push(laid_out.take());
+        }
     });
     run_for(Duration::from_secs(1), || ());
     println!("renderer: {}", window.renderer().map(|renderer| renderer.type_().name().to_owned()).unwrap_or_default());
     frames.borrow_mut().clear();
+    layouts.borrow_mut().clear();
 
     if let Some(path) = std::env::args().find(|argument| argument.ends_with(".png")) {
         let snapshot = gtk4::Snapshot::new();
@@ -140,15 +154,48 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let columns: Vec<_> = list.table.columns().iter::<gtk4::ColumnViewColumn>().flatten().collect();
     let sorted_by = |column: Column| &columns[Column::ALL.iter().position(|known| *known == column).unwrap_or(0)];
-    for column in [Column::DownSpeed, Column::Name, Column::AddedOn] {
-        for order in [SortType::Ascending, SortType::Descending] {
-            let start = Instant::now();
-            list.table.sort_by_column(Some(sorted_by(column)), order);
-            println!("sort by {column:?} {order:?}: {:.1} ms", start.elapsed().as_secs_f64() * 1000.0);
-            run_for(Duration::from_millis(300), || ());
-            report("    frames after it", &mut frames.borrow_mut());
+    if std::env::args().any(|argument| argument == "middle") {
+        let scroll = list.widget.vadjustment();
+        scroll.set_value((scroll.upper() / 2.0).floor() + 7.0);
+        run_for(Duration::from_millis(300), || ());
+        println!("scrolled to {} of {}", scroll.value(), scroll.upper());
+    }
+    let sorts_only = std::env::args().any(|argument| argument == "sorts");
+    // The first round has work that is only needed once, such as shaders, so the rounds after it are apart.
+    for rounds in [1, 20].into_iter().take(if sorts_only { 2 } else { 1 }) {
+        let mut times: BTreeMap<_, [Vec<Duration>; 4]> = BTreeMap::new();
+        for _ in 0..rounds {
+            for (place, column) in [Column::DownSpeed, Column::Name, Column::AddedOn].into_iter().enumerate() {
+                for order in [SortType::Ascending, SortType::Descending] {
+                    frames.borrow_mut().clear();
+                    layouts.borrow_mut().clear();
+                    let start = Instant::now();
+                    list.table.sort_by_column(Some(sorted_by(column)), order);
+                    let sort = start.elapsed();
+                    run_for(Duration::from_millis(150), || ());
+                    // The first frame lays out and paints the new order.
+                    let first = |times: &RefCell<Vec<Duration>>| times.borrow().first().copied().unwrap_or_default();
+                    let (layout, frame) = (first(&layouts), first(&frames));
+                    let key = (place, order == SortType::Descending, format!("{column:?} {order:?}"));
+                    let parts = times.entry(key).or_default();
+                    for (part, time) in parts.iter_mut().zip([sort, layout, frame, sort + frame]) {
+                        part.push(time);
+                    }
+                }
+            }
+        }
+        for ((_, _, name), mut parts) in times {
+            println!("sort by {name}, {rounds} times");
+            let names = ["the sort", "next frame before painting", "next frame", "both"];
+            for (name, part) in names.into_iter().zip(&mut parts) {
+                report(&format!("    {name}"), part);
+            }
         }
     }
+    if sorts_only {
+        return Ok(());
+    }
+    frames.borrow_mut().clear();
 
     let adjustment = list.widget.vadjustment();
     let scroll = |step: f64| {
