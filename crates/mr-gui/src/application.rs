@@ -25,7 +25,7 @@ use crate::lua_plugins_dialog::PluginEngine;
 use crate::notices::Notices;
 use crate::peers_tab::{RESOLVES_COUNTRIES, RESOLVES_HOST_NAMES};
 use crate::sleep::keep_awake;
-use crate::texts::choose_language;
+use crate::texts::{choose_language, tr};
 use crate::tray::Tray;
 use crate::{
     Answer, Command, Edit, MainWindow, OptionsEngine, Peer, Question, RssEngine, SearchEngine, TorrentOptions, icons,
@@ -122,7 +122,7 @@ pub fn run(
     let told = Rc::clone(&notices);
     let main = MainWindow::new(settings, core.settings().clone(), move |command| match command {
         Command::Quit => quit(None),
-        Command::Notify(title, text) => told.show(title, text),
+        Command::Notify(title, text) => told.show(&title, &text),
         // The receiver ends with the window.
         Command::Ask(question) => drop(ask.send(question)),
         Command::Add(sources) => manager.add(Addition { sources, ..Addition::default() }),
@@ -156,8 +156,15 @@ pub fn run(
                 if export.await.unwrap_or(false) {
                     return;
                 }
-                let text = "Errors occurred when exporting .torrent files. Check execution log for details.";
-                AlertDialog::builder().message("Export .torrent file error").detail(text).build().show(None::<&Window>);
+                let text = tr(
+                    "TransferListWidget",
+                    "Errors occurred when exporting .torrent files. Check execution log for details.",
+                );
+                AlertDialog::builder()
+                    .message(tr("TransferListWidget", "Export .torrent file error"))
+                    .detail(text)
+                    .build()
+                    .show(None::<&Window>);
             });
         }
         command => {
@@ -286,7 +293,7 @@ impl Answers {
 async fn tracker_list(downloader: Downloader, url: String) -> Result<String, String> {
     match downloader.download(&url, LARGEST_LIST).await {
         Ok(Downloaded::Data(data)) => Ok(String::from_utf8_lossy(&data).into_owned()),
-        Ok(Downloaded::Magnet(_)) => Err("Redirected to magnet URI".to_owned()),
+        Ok(Downloaded::Magnet(_)) => Err(tr("Net::DownloadHandlerImpl", "Redirected to magnet URI").into_owned()),
         Err(error) => Err(error.to_string()),
     }
 }

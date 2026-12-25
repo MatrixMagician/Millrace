@@ -6,9 +6,10 @@ use gtk4::prelude::*;
 use gtk4::{Button, Image, Label, Orientation, Separator, ToggleButton};
 use mr_config::SettingsStore;
 use mr_core::SessionStatus;
-use mr_net::friendly_unit;
+use mr_net::{friendly_speed, friendly_unit};
 
 use crate::icons;
+use crate::texts::{fill, tr};
 
 pub struct StatusBar {
     pub widget: gtk4::Box,
@@ -82,21 +83,28 @@ impl StatusBar {
     pub fn update(&self, status: &SessionStatus) {
         let is_on = |key, default| self.settings.get(key, default);
         self.free_space.set_visible(is_on("Preferences/General/StatusbarFreeDiskSpaceDisplayed", false));
-        self.free_space.widget.set_text(&format!("Free space: {}", size(status.free_disk_space)));
+        self.free_space
+            .widget
+            .set_text(&(tr("StatusBar", "Free space: ").into_owned() + &size(status.free_disk_space)));
         self.addresses.set_visible(is_on("Preferences/General/StatusbarExternalIPDisplayed", false));
         self.addresses.widget.set_text(&addresses(&status.external_ipv4, &status.external_ipv6));
         self.dht.set_visible(is_on("BitTorrent/Session/DHTEnabled", true));
-        self.dht.widget.set_text(&format!("DHT: {} nodes", status.dht_nodes));
+        self.dht.widget.set_text(&fill(&tr("StatusBar", "DHT: %1 nodes"), &[&status.dht_nodes.to_string()]));
 
         let (icon, tooltip) = connection(status);
         self.connection.set_icon_name(&icons::name(icon));
-        self.connection.set_tooltip_markup(Some(&format!("<b>Connection Status:</b>\n{tooltip}")));
+        self.connection
+            .set_tooltip_markup(Some(&format!("<b>{}</b>\n{tooltip}", tr("StatusBar", "Connection Status:"))));
 
         let is_alternative = status.uses_alternative_limits;
         self.alternative_limits.set_active(is_alternative);
         self.alternative_limits.set_icon_name(&icons::name(if is_alternative { "slow" } else { "slow_off" }));
-        let other = if is_alternative { "regular" } else { "alternative" };
-        self.alternative_limits.set_tooltip_text(Some(&format!("Click to switch to {other} speed limits")));
+        let hint = if is_alternative {
+            tr("StatusBar", "Click to switch to regular speed limits")
+        } else {
+            tr("StatusBar", "Click to switch to alternative speed limits")
+        };
+        self.alternative_limits.set_tooltip_text(Some(&hint));
 
         let download = (status.payload_download_rate, status.download_limit, status.total_payload_download);
         self.download.set_text(&speed(download));
@@ -111,28 +119,31 @@ fn size(bytes: i64) -> String {
 
 /// The rate, the limit if there is one, and the bytes since the start.
 fn speed((rate, limit, total): (i64, i32, i64)) -> String {
-    let limit = if limit > 0 { format!(" [{}/s]", size(limit.into())) } else { String::new() };
-    format!("{}/s{limit} ({})", size(rate), size(total))
+    let limit = if limit > 0 { format!(" [{}]", friendly_speed(limit.try_into().ok())) } else { String::new() };
+    format!("{}{limit} ({})", friendly_speed(rate.try_into().ok()), size(total))
 }
 
 fn addresses(ipv4: &str, ipv6: &str) -> String {
     match (ipv4, ipv6) {
-        ("", "") => "External IP: N/A".to_owned(),
-        (one, "") | ("", one) => format!("External IP: {one}"),
-        (ipv4, ipv6) => format!("External IPs: {ipv4}, {ipv6}"),
+        ("", "") => tr("StatusBar", "External IP: N/A").into_owned(),
+        (one, "") | ("", one) => fill(&tr("StatusBar", "External IP: %1%2"), &[one, ""]),
+        (ipv4, ipv6) => fill(&tr("StatusBar", "External IPs: %1, %2"), &[ipv4, ipv6]),
     }
 }
 
 /// The name of the icon and the explanation.
-fn connection(status: &SessionStatus) -> (&'static str, &'static str) {
+fn connection(status: &SessionStatus) -> (&'static str, String) {
     if !status.is_listening {
-        let text =
-            "Offline. This usually means that Millrace failed to listen on the selected port for incoming connections.";
-        ("disconnected", text)
+        let text = tr(
+            "StatusBar",
+            "Offline. This usually means that qBittorrent failed to listen on the selected port for incoming connections.",
+        );
+        ("disconnected", text.into_owned())
     } else if status.has_incoming_connections {
-        ("connected", "Online")
+        ("connected", tr("StatusBar", "Online").into_owned())
     } else {
-        ("firewalled", "<i>No direct connections. This may indicate network configuration problems.</i>")
+        let text = tr("StatusBar", "No direct connections. This may indicate network configuration problems.");
+        ("firewalled", format!("<i>{text}</i>"))
     }
 }
 

@@ -13,6 +13,7 @@ use crate::number_field::name_least;
 use crate::option_fields::{Numbers, spin_button};
 use crate::option_pages::{label, with_unit};
 use crate::saved_size::keep_size;
+use crate::texts::tr;
 
 /// In KiB/s. A higher limit makes its slider longer.
 const SLIDER_END: i32 = 10_000;
@@ -33,14 +34,16 @@ pub fn edit_speed_limits(
     session: &SessionSettings,
     on_accept: impl Fn(SpeedLimits) + 'static,
 ) {
-    let (window, content) = new_dialog(parent, "Global Speed Limits");
+    let (window, content) = new_dialog(parent, &tr("SpeedLimitDialog", "Global Speed Limits"));
     keep_size(&window, settings, "SpeedLimitDialog", (480, 320));
     let mut pairs = Vec::new();
-    for (is_alternative, title) in [(false, "Speed limits"), (true, "Alternative speed limits")] {
+    for (is_alternative, title) in
+        [(false, &tr("SpeedLimitDialog", "Speed limits")), (true, &tr("SpeedLimitDialog", "Alternative speed limits"))]
+    {
         let (download, upload) = session.speed_limits(is_alternative);
         let grid = Grid::builder().row_spacing(6).column_spacing(6).build();
-        let upload = limit(&grid, 0, "Upload:", upload);
-        let download = limit(&grid, 1, "Download:", download);
+        let upload = limit(&grid, 0, &tr("SpeedLimitDialog", "Upload:"), upload);
+        let download = limit(&grid, 1, &tr("SpeedLimitDialog", "Download:"), download);
         content.append(&framed(title, &grid));
         pairs.push((is_alternative, download, upload));
     }
@@ -81,7 +84,7 @@ fn limit(grid: &Grid, line: i32, title: &str, bytes: i32) -> Limit {
     let slider = Scale::with_range(Orientation::Horizontal, 0.0, f64::from(SLIDER_END.max(before)), 1.0);
     slider.set_hexpand(true);
     slider.set_value(field.value());
-    name_least(&field, "∞");
+    name_least(&field, &tr("SpeedLimitDialog", "∞"));
 
     let moved = field.clone();
     slider.connect_value_changed(move |slider| moved.set_value(slider.value().round()));
@@ -95,6 +98,6 @@ fn limit(grid: &Grid, line: i32, title: &str, bytes: i32) -> Limit {
     });
     grid.attach(&label(title), 0, line, 1, 1);
     grid.attach(&slider, 1, line, 1, 1);
-    grid.attach(&with_unit(&field, "KiB/s"), 2, line, 1, 1);
+    grid.attach(&with_unit(&field, &tr("SpeedLimitDialog", " KiB/s")), 2, line, 1, 1);
     Limit { field, before }
 }

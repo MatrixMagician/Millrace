@@ -1,6 +1,7 @@
 //! The folders that the program takes torrents from. Ported from upstream's `watchedfoldersmodel.cpp` and
 //! `watchedfolderoptionsdialog.cpp`.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -16,8 +17,9 @@ use mr_core::{WatchedFolderOptions, WatchedFolders};
 use crate::add_dialog::{check, framed, row};
 use crate::add_options_form::AddOptionsForm;
 use crate::dialogs::{add_buttons, new_dialog};
-use crate::option_pages::{append, column};
+use crate::option_pages::{append, column, without_tags};
 use crate::saved_size::keep_size;
+use crate::texts::{fill, tr};
 use crate::trackers_tab::warn;
 
 const LAST_FOLDER: &str = "Preferences/Downloads/ScanDirsLastPath";
@@ -59,8 +61,11 @@ impl WatchedList {
         on_change: Rc<dyn Fn()>,
     ) -> Rc<Self> {
         let list = ListBox::builder().activate_on_single_click(false).build();
-        let (add, edit, remove) =
-            (Button::with_label("Add..."), Button::with_label("Options.."), Button::with_label("Remove"));
+        let (add, edit, remove) = (
+            Button::with_label(&tr("OptionsDialog", "Add...")),
+            Button::with_label(&tr("OptionsDialog", "Options..")),
+            Button::with_label(&tr("OptionsDialog", "Remove")),
+        );
         edit.set_sensitive(false);
         remove.set_sensitive(false);
         let widget = column();
@@ -125,7 +130,7 @@ impl WatchedList {
     }
 
     fn choose(self: &Rc<Self>) {
-        let dialog = FileDialog::builder().title("Select folder to monitor").build();
+        let dialog = FileDialog::builder().title(tr("OptionsDialog", "Select folder to monitor")).build();
         let last: Utf8PathBuf = self.settings.get(LAST_FOLDER, Utf8PathBuf::new());
         last.parent().inspect(|folder| dialog.set_initial_folder(Some(&File::for_path(folder))));
         let watched = Rc::clone(self);
@@ -136,7 +141,9 @@ impl WatchedList {
             let adding = Rc::clone(&watched);
             watched.ask(&WatchedFolderOptions::default(), move |options| {
                 if let Some(problem) = problem(&folder, &adding.folders.borrow()) {
-                    adding.window().inspect(|window| warn(window, "Adding entry failed", &problem));
+                    adding
+                        .window()
+                        .inspect(|window| warn(window, &tr("OptionsDialog", "Adding entry failed"), &problem));
                     return;
                 }
                 adding.settings.set(LAST_FOLDER, &folder);
@@ -159,17 +166,18 @@ impl WatchedList {
 
     fn ask(&self, options: &WatchedFolderOptions, on_accept: impl Fn(WatchedFolderOptions) + 'static) {
         let Some(parent) = self.window() else { return };
-        let (window, content) = new_dialog(&parent, "Watched Folder Options");
+        let (window, content) = new_dialog(&parent, &tr("WatchedFolderOptionsDialog", "Watched Folder Options"));
         keep_size(&window, &self.settings, "WatchedFolderOptionsDialog", (520, 620));
-        let recursive = check("Recursive mode", options.recursive);
-        recursive.set_tooltip_text(Some(
-            "Will watch the folder and all its subfolders. In Manual torrent management mode it will also add \
-            subfolder name to the selected Save path.",
-        ));
+        let recursive = check(&tr("WatchedFolderOptionsDialog", "Recursive mode"), options.recursive);
+        recursive.set_tooltip_text(Some(&without_tags(&tr(
+            "WatchedFolderOptionsDialog",
+            "<html><head/><body><p>Will watch the folder and all its subfolders. In Manual torrent management mode it \
+            will also add subfolder name to the selected Save path.</p></body></html>",
+        ))));
         let form = (self.new_form)();
         form.set(options.add.clone());
         let parameters = ScrolledWindow::builder().child(&form.widget).vexpand(true).build();
-        append(&content, &[&recursive, &framed("Torrent parameters", &parameters)]);
+        append(&content, &[&recursive, &framed(&tr("WatchedFolderOptionsDialog", "Torrent parameters"), &parameters)]);
         let (_, accept) = add_buttons(&window, &content, "OK");
         let closed = window.downgrade();
         accept.connect_clicked(move |_| {
@@ -181,13 +189,17 @@ impl WatchedList {
 }
 
 fn problem(folder: &Utf8Path, known: &Folders) -> Option<String> {
+    let about = |text: Cow<str>| Some(fill(&text, &[folder.as_str()]));
     if known.contains_key(folder) {
-        return Some(format!("Folder '{folder}' is already in watch list."));
+        return about(tr("WatchedFoldersModel", "Folder '%1' is already in watch list."));
     }
     if !folder.is_dir() {
-        return Some(format!("Folder '{folder}' doesn't exist."));
+        return about(tr("WatchedFoldersModel", "Folder '%1' doesn't exist."));
     }
-    fs::read_dir(folder).is_err().then(|| format!("Folder '{folder}' isn't readable."))
+    if fs::read_dir(folder).is_err() {
+        return about(tr("WatchedFoldersModel", "Folder '%1' isn't readable."));
+    }
+    None
 }
 
 #[cfg(test)]

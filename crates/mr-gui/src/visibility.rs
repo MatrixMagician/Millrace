@@ -1,5 +1,6 @@
 //! Hides the window in the notification area and locks it. Ported from upstream's `mainwindow.cpp`.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -11,6 +12,7 @@ use mr_webapi::{hash_password, verify_password};
 
 use crate::Command;
 use crate::dialogs::{add_buttons, new_dialog};
+use crate::texts::tr;
 
 const START_STATE: &str = "GUI/StartUpWindowState";
 const CLOSES_TO_TRAY: &str = "Preferences/General/CloseToTray";
@@ -117,7 +119,7 @@ impl Visibility {
         let hides = self.has_tray.get() && self.settings.get(CLOSES_TO_TRAY, true) && self.window.is_visible();
         if hides {
             self.hide();
-            self.tell_once(TOLD_OF_CLOSING, "Millrace is closed to tray");
+            self.tell_once(TOLD_OF_CLOSING, tr("MainWindow", "qBittorrent is closed to tray"));
         }
         hides
     }
@@ -144,12 +146,12 @@ impl Visibility {
     }
 
     fn tell_of_minimizing(&self) {
-        self.tell_once(TOLD_OF_MINIMIZING, "Millrace is minimized to tray");
+        self.tell_once(TOLD_OF_MINIMIZING, tr("MainWindow", "qBittorrent is minimized to tray"));
     }
 
-    fn tell_once(&self, key: &str, title: &'static str) {
+    fn tell_once(&self, key: &str, title: Cow<'static, str>) {
         if !self.settings.get(key, false) {
-            let text = "This behavior can be changed in the settings. You won't be reminded again.";
+            let text = tr("MainWindow", "This behavior can be changed in the settings. You won't be reminded again.");
             (self.send)(Command::Notify(title, text));
             self.settings.set(key, &true);
         }
@@ -177,7 +179,7 @@ impl Visibility {
         self.ask(move |this, password| {
             // As upstream counts, in units of UTF-16.
             if password.encode_utf16().count() < SHORTEST_PASSWORD {
-                return this.refuse("The password must be at least 3 characters long");
+                return this.refuse(&tr("MainWindow", "The password must be at least 3 characters long"));
             }
             this.settings.set(PASSWORD, &hash_password(password));
             next(this);
@@ -185,8 +187,10 @@ impl Visibility {
     }
 
     pub fn clear_password(self: &Rc<Self>) {
-        let question = AlertDialog::builder().message("Clear the password").modal(true);
-        let question = question.detail("Are you sure you want to clear the password?").buttons(["Yes", "No"]);
+        let question = AlertDialog::builder().message(tr("MainWindow", "Clear the password")).modal(true);
+        let question = question
+            .detail(tr("MainWindow", "Are you sure you want to clear the password?"))
+            .buttons([tr("TransferListModel", "Yes"), tr("TransferListModel", "No")].map(Cow::into_owned));
         let question = question.default_button(1).cancel_button(1).build();
         let this = Rc::clone(self);
         glib::spawn_future_local(async move {
@@ -203,7 +207,7 @@ impl Visibility {
         }
         self.ask(move |this, password| {
             if !verify_password(&this.settings.get(PASSWORD, Vec::new()), password) {
-                return this.refuse("The password is invalid");
+                return this.refuse(&tr("MainWindow", "The password is invalid"));
             }
             this.set_locked(false);
             next(this);
@@ -212,7 +216,12 @@ impl Visibility {
 
     fn refuse(&self, reason: &str) {
         let parent = Some(&self.window).filter(|window| window.is_visible());
-        AlertDialog::builder().message("Invalid password").detail(reason).modal(true).build().show(parent);
+        AlertDialog::builder()
+            .message(tr("MainWindow", "Invalid password"))
+            .detail(reason)
+            .modal(true)
+            .build()
+            .show(parent);
     }
 
     /// Asks for a password, but not twice at the same time.
@@ -220,11 +229,12 @@ impl Visibility {
         if self.is_asking.replace(true) {
             return;
         }
-        let (dialog, content) = new_dialog(&self.window, "UI lock password");
+        let (dialog, content) = new_dialog(&self.window, &tr("MainWindow", "UI lock password"));
         if !self.window.is_visible() {
             dialog.set_transient_for(None::<&Window>);
         }
-        content.append(&Label::builder().label("Please type the UI lock password:").xalign(0.0).build());
+        content
+            .append(&Label::builder().label(tr("MainWindow", "Please type the UI lock password:")).xalign(0.0).build());
         let entry = PasswordEntry::builder().activates_default(true).width_chars(30).build();
         content.append(&entry);
         let (_, accept) = add_buttons(&dialog, &content, "OK");

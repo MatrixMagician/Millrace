@@ -11,9 +11,10 @@ use gtk4::{IconLookupFlags, IconTheme, TextDirection, gdk, gdk_pixbuf, gio, glib
 use mr_config::SettingsStore;
 use mr_core::SessionStatus;
 use mr_desktop::{Picture, TrayEntry, TrayEvent, TrayIcon, TrayLook};
-use mr_net::friendly_unit;
+use mr_net::friendly_speed;
 use tokio::runtime::Handle;
 
+use crate::texts::{fill, tr, tr_as};
 use crate::{MainWindow, icons, menus};
 
 const ENABLED: &str = "Preferences/General/SystrayEnabled";
@@ -105,28 +106,30 @@ impl Tray {
         };
         let limits = TrayEntry::Action {
             id: "alternative-limits",
-            label: "Alternative Speed Limits".to_owned(),
+            label: tr("MainWindow", "Alternative Speed Limits").into_owned(),
             is_enabled,
             is_checked: Some(status.uses_alternative_limits),
             icon: Vec::new(),
         };
         let session = if status.is_paused {
-            entry("resume-session", "R_esume Session", "torrent-start")
+            entry("resume-session", &tr("MainWindow", "R&esume Session"), "torrent-start")
         } else {
-            entry("pause-session", "Pau_se Session", "pause-session")
+            entry("pause-session", &tr("MainWindow", "Pau&se Session"), "pause-session")
         };
+        let is_visible = self.main.window.is_visible();
+        let toggle = if is_visible { tr("MainWindow", "Hide") } else { tr("MainWindow", "Show") };
         vec![
-            entry("toggle-visibility", if self.main.window.is_visible() { "Hide" } else { "Show" }, ""),
+            entry("toggle-visibility", &toggle, ""),
             TrayEntry::Separator,
-            entry("open", "_Add Torrent File...", "list-add"),
-            entry("open-links", "Add Torrent _Link...", "insert-link"),
+            entry("open", &tr("MainWindow", "&Add Torrent File..."), "list-add"),
+            entry("open-links", &tr("MainWindow", "Add Torrent &Link..."), "insert-link"),
             TrayEntry::Separator,
             limits,
-            entry("speed-limits", "Set Global Speed Limits...", "speedometer"),
+            entry("speed-limits", &tr("MainWindow", "Set Global Speed Limits..."), "speedometer"),
             TrayEntry::Separator,
             session,
             TrayEntry::Separator,
-            entry("quit", "E_xit", "application-exit"),
+            entry("quit", &tr("MainWindow", "E&xit"), "application-exit"),
         ]
     }
 
@@ -151,12 +154,14 @@ fn react(main: &MainWindow, event: TrayEvent) {
 }
 
 fn tooltip(status: &SessionStatus) -> String {
-    let speed = |rate: i64| format!("{}/s", friendly_unit(rate.try_into().ok()));
+    let speed = |rate: i64| friendly_speed(rate.try_into().ok());
     if status.is_paused {
-        return "Paused".to_owned();
+        return tr("MainWindow", "Paused").into_owned();
     }
     let (download, upload) = (speed(status.payload_download_rate), speed(status.payload_upload_rate));
-    format!("DL speed: {download}\nUP speed: {upload}")
+    let download = fill(&tr_as("MainWindow", "DL speed: %1", "e.g: Download speed: 10 KiB/s"), &[&download]);
+    let upload = fill(&tr_as("MainWindow", "UP speed: %1", "e.g: Upload speed: 10 KiB/s"), &[&upload]);
+    format!("{download}\n{upload}")
 }
 
 fn picture_name(style: &str, is_dark: bool) -> &'static str {

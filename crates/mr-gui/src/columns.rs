@@ -1,15 +1,19 @@
 //! The columns of the transfer list. Ported from upstream's `transferlistmodel.cpp` and
 //! `transferlistsortmodel.cpp`.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use mr_core::{MAX_ETA, Tag, TorrentState, TorrentView};
 use mr_net::time::short_date;
-use mr_net::{friendly_duration, friendly_unit};
+use mr_net::{friendly_duration, friendly_speed, friendly_unit};
 
 use crate::compare::{known_first, natural};
+use crate::texts::{fill, tr, tr_as};
 
-pub const NOT_AVAILABLE: &str = "N/A";
+pub fn not_available() -> String {
+    tr("TransferListModel", "N/A").into_owned()
+}
 pub const INFINITY: &str = "∞";
 
 /// In upstream's order.
@@ -107,46 +111,74 @@ impl Column {
         format!("{self:?}")
     }
 
-    pub fn title(self) -> &'static str {
+    pub fn title(self) -> Cow<'static, str> {
         match self {
-            Self::QueuePosition => "#",
-            Self::Name => "Name",
-            Self::Size => "Size",
-            Self::TotalSize => "Total Size",
-            Self::Progress => "Progress",
-            Self::Status => "Status",
-            Self::Seeds => "Seeds",
-            Self::Peers => "Peers",
-            Self::DownSpeed => "Down Speed",
-            Self::UpSpeed => "Up Speed",
-            Self::Eta => "ETA",
-            Self::Ratio => "Ratio",
-            Self::Popularity => "Popularity",
-            Self::Category => "Category",
-            Self::Tags => "Tags",
-            Self::AddedOn => "Added On",
-            Self::CompletedOn => "Completed On",
-            Self::Tracker => "Tracker",
-            Self::DownLimit => "Down Limit",
-            Self::UpLimit => "Up Limit",
-            Self::Downloaded => "Downloaded",
-            Self::Uploaded => "Uploaded",
-            Self::SessionDownloaded => "Session Downloaded",
-            Self::SessionUploaded => "Session Uploaded",
-            Self::Remaining => "Remaining",
-            Self::TimeActive => "Time Active",
-            Self::SavePath => "Save Path",
-            Self::Completed => "Completed",
-            Self::RatioLimit => "Ratio Limit",
-            Self::LastSeenComplete => "Last Seen Complete",
-            Self::LastActivity => "Last Activity",
-            Self::Availability => "Availability",
-            Self::IncompleteSavePath => "Incomplete Save Path",
-            Self::InfoHashV1 => "Info Hash v1",
-            Self::InfoHashV2 => "Info Hash v2",
-            Self::ReannounceIn => "Reannounce In",
-            Self::Private => "Private",
-            Self::CreatedOn => "Created On",
+            Self::QueuePosition => "#".into(),
+            Self::Name => tr_as("TransferListModel", "Name", "i.e: torrent name"),
+            Self::Size => tr_as("TransferListModel", "Size", "i.e: torrent size"),
+            Self::TotalSize => tr_as("TransferListModel", "Total Size", "i.e. Size including unwanted data"),
+            Self::Progress => tr_as("TransferListModel", "Progress", "% Done"),
+            Self::Status => tr_as("TransferListModel", "Status", "Torrent status (e.g. downloading, seeding, stopped)"),
+            Self::Seeds => tr_as("TransferListModel", "Seeds", "i.e. full sources (often untranslated)"),
+            Self::Peers => tr_as("TransferListModel", "Peers", "i.e. partial sources (often untranslated)"),
+            Self::DownSpeed => tr_as("TransferListModel", "Down Speed", "i.e: Download speed"),
+            Self::UpSpeed => tr_as("TransferListModel", "Up Speed", "i.e: Upload speed"),
+            Self::Eta => tr_as("TransferListModel", "ETA", "i.e: Estimated Time of Arrival / Time left"),
+            Self::Ratio => tr_as("TransferListModel", "Ratio", "Share ratio"),
+            Self::Popularity => tr("TransferListModel", "Popularity"),
+            Self::Category => tr("TransferListModel", "Category"),
+            Self::Tags => tr("TransferListModel", "Tags"),
+            Self::AddedOn => {
+                tr_as("TransferListModel", "Added On", "Torrent was added to transfer list on 01/01/2010 08:00")
+            }
+            Self::CompletedOn => {
+                tr_as("TransferListModel", "Completed On", "Torrent was completed on 01/01/2010 08:00")
+            }
+            Self::Tracker => tr("TransferListModel", "Tracker"),
+            Self::DownLimit => tr_as("TransferListModel", "Down Limit", "i.e: Download limit"),
+            Self::UpLimit => tr_as("TransferListModel", "Up Limit", "i.e: Upload limit"),
+            Self::Downloaded => tr_as("TransferListModel", "Downloaded", "Amount of data downloaded (e.g. in MB)"),
+            Self::Uploaded => tr_as("TransferListModel", "Uploaded", "Amount of data uploaded (e.g. in MB)"),
+            Self::SessionDownloaded => tr_as(
+                "TransferListModel",
+                "Session Downloaded",
+                "Amount of data downloaded since program open (e.g. in MB)",
+            ),
+            Self::SessionUploaded => tr_as(
+                "TransferListModel",
+                "Session Uploaded",
+                "Amount of data uploaded since program open (e.g. in MB)",
+            ),
+            Self::Remaining => tr_as("TransferListModel", "Remaining", "Amount of data left to download (e.g. in MB)"),
+            Self::TimeActive => {
+                tr_as("TransferListModel", "Time Active", "Time (duration) the torrent is active (not stopped)")
+            }
+            Self::SavePath => tr_as("TransferListModel", "Save Path", "Torrent save path"),
+            Self::Completed => tr_as("TransferListModel", "Completed", "Amount of data completed (e.g. in MB)"),
+            Self::RatioLimit => tr_as("TransferListModel", "Ratio Limit", "Upload share ratio limit"),
+            Self::LastSeenComplete => tr_as(
+                "TransferListModel",
+                "Last Seen Complete",
+                "Indicates the time when the torrent was last seen complete/whole",
+            ),
+            Self::LastActivity => {
+                tr_as("TransferListModel", "Last Activity", "Time passed since a chunk was downloaded/uploaded")
+            }
+            Self::Availability => {
+                tr_as("TransferListModel", "Availability", "The number of distributed copies of the torrent")
+            }
+            Self::IncompleteSavePath => {
+                tr_as("TransferListModel", "Incomplete Save Path", "Torrent incomplete save path")
+            }
+            Self::InfoHashV1 => tr_as("TransferListModel", "Info Hash v1", "i.e: torrent info hash v1"),
+            Self::InfoHashV2 => tr_as("TransferListModel", "Info Hash v2", "i.e: torrent info hash v2"),
+            Self::ReannounceIn => {
+                tr_as("TransferListModel", "Reannounce In", "Indicates the time until next trackers reannounce")
+            }
+            Self::Private => tr_as("TransferListModel", "Private", "Flags private torrents"),
+            Self::CreatedOn => {
+                tr_as("TransferListModel", "Created On", "Torrent was initially created on 01/01/2010 08:00")
+            }
         }
     }
 
@@ -218,27 +250,29 @@ impl Column {
             Self::DownLimit => limit(torrent.download_limit),
             Self::UpLimit => limit(torrent.upload_limit),
             Self::TimeActive if status.finished_seconds <= 0 => friendly_duration(status.active_seconds),
-            Self::TimeActive => format!(
-                "{} (seeded for {})",
-                friendly_duration(status.active_seconds),
-                friendly_duration(status.finished_seconds)
+            Self::TimeActive => fill(
+                &tr_as("TransferListModel", "%1 (seeded for %2)", "e.g. 4m39s (seeded for 3m10s)"),
+                &[&friendly_duration(status.active_seconds), &friendly_duration(status.finished_seconds)],
             ),
             Self::SavePath => torrent.save_path.to_string(),
             Self::IncompleteSavePath => torrent.download_path.to_string(),
             Self::LastActivity => match torrent.seconds_since_activity() {
                 // `< 1m` and not `0`.
-                Some(seconds) => format!("{} ago", friendly_duration(seconds.max(1))),
+                Some(seconds) => fill(
+                    &tr_as("TransferListModel", "%1 ago", "e.g.: 1h 20m ago"),
+                    &[&friendly_duration(seconds.max(1))],
+                ),
                 None => friendly_duration(-1),
             },
-            Self::Availability if status.distributed_copies < 0.0 => NOT_AVAILABLE.to_owned(),
+            Self::Availability if status.distributed_copies < 0.0 => not_available(),
             Self::Availability => cut(f64::from(status.distributed_copies), 3),
             Self::InfoHashV1 => hash(torrent.hashes.has_v1, &torrent.hashes.v1),
             Self::InfoHashV2 => hash(torrent.hashes.has_v2, &torrent.hashes.v2),
             Self::ReannounceIn => friendly_duration(status.next_announce_seconds),
             Self::Private => match torrent.metadata.as_deref() {
-                Some(metadata) if metadata.is_private => "Yes".to_owned(),
-                Some(_) => "No".to_owned(),
-                None => NOT_AVAILABLE.to_owned(),
+                Some(metadata) if metadata.is_private => tr("TransferListModel", "Yes").into_owned(),
+                Some(_) => tr("TransferListModel", "No").into_owned(),
+                None => not_available(),
             },
             Self::Size
             | Self::TotalSize
@@ -397,7 +431,7 @@ pub fn cut(value: f64, decimals: usize) -> String {
 }
 
 pub fn speed(rate: i32) -> String {
-    friendly_unit(rate.try_into().ok()) + "/s"
+    friendly_speed(rate.try_into().ok())
 }
 
 pub fn limit(rate: i32) -> String {
@@ -409,7 +443,7 @@ pub fn ratio(value: f64) -> String {
 }
 
 pub fn hash(is_known: bool, hash: &[u8]) -> String {
-    if is_known { hash.iter().map(|byte| format!("{byte:02x}")).collect() } else { NOT_AVAILABLE.to_owned() }
+    if is_known { hash.iter().map(|byte| format!("{byte:02x}")).collect() } else { not_available() }
 }
 
 /// Empty if the time is unknown.
@@ -429,23 +463,52 @@ pub fn total_leechers(torrent: &TorrentView) -> i32 {
 
 fn status_text(torrent: &TorrentView) -> String {
     let text = match torrent.state {
-        TorrentState::Downloading => "Downloading",
-        TorrentState::StalledDownloading => "Stalled",
-        TorrentState::DownloadingMetadata => "Downloading metadata",
-        TorrentState::ForcedDownloadingMetadata => "[F] Downloading metadata",
-        TorrentState::ForcedDownloading => "[F] Downloading",
-        TorrentState::Uploading | TorrentState::StalledUploading => "Seeding",
-        TorrentState::ForcedUploading => "[F] Seeding",
-        TorrentState::QueuedDownloading | TorrentState::QueuedUploading => "Queued",
-        TorrentState::CheckingDownloading | TorrentState::CheckingUploading => "Checking",
-        TorrentState::CheckingResumeData => "Checking resume data",
-        TorrentState::StoppedDownloading => "Stopped",
-        TorrentState::StoppedUploading => "Completed",
-        TorrentState::Moving => "Moving",
-        TorrentState::MissingFiles => "Missing Files",
-        TorrentState::Error => return format!("Errored: {}", torrent.error.as_deref().unwrap_or_default()),
+        TorrentState::Downloading => tr("TransferListModel", "Downloading"),
+        TorrentState::StalledDownloading => {
+            tr_as("TransferListModel", "Stalled", "Torrent is waiting for download to begin")
+        }
+        TorrentState::DownloadingMetadata => {
+            tr_as("TransferListModel", "Downloading metadata", "Used when loading a magnet link")
+        }
+        TorrentState::ForcedDownloadingMetadata => tr_as(
+            "TransferListModel",
+            "[F] Downloading metadata",
+            "Used when forced to load a magnet link. You probably shouldn't translate the F.",
+        ),
+        TorrentState::ForcedDownloading => tr_as(
+            "TransferListModel",
+            "[F] Downloading",
+            "Used when the torrent is forced started. You probably shouldn't translate the F.",
+        ),
+        TorrentState::Uploading | TorrentState::StalledUploading => {
+            tr_as("TransferListModel", "Seeding", "Torrent is complete and in upload-only mode")
+        }
+        TorrentState::ForcedUploading => tr_as(
+            "TransferListModel",
+            "[F] Seeding",
+            "Used when the torrent is forced started. You probably shouldn't translate the F.",
+        ),
+        TorrentState::QueuedDownloading | TorrentState::QueuedUploading => {
+            tr_as("TransferListModel", "Queued", "Torrent is queued")
+        }
+        TorrentState::CheckingDownloading | TorrentState::CheckingUploading => {
+            tr_as("TransferListModel", "Checking", "Torrent local data is being checked")
+        }
+        TorrentState::CheckingResumeData => tr_as(
+            "TransferListModel",
+            "Checking resume data",
+            "Used when loading the torrents from disk after qbt is launched. It checks the correctness of the .fastresume file. Normally it is completed in a fraction of a second, unless loading many many torrents.",
+        ),
+        TorrentState::StoppedDownloading => tr("TransferListModel", "Stopped"),
+        TorrentState::StoppedUploading => tr("TransferListModel", "Completed"),
+        TorrentState::Moving => tr_as("TransferListModel", "Moving", "Torrent local data are being moved/relocated"),
+        TorrentState::MissingFiles => tr("TransferListModel", "Missing Files"),
+        TorrentState::Error => {
+            let title = tr_as("TransferListModel", "Errored", "Torrent status, the torrent has an error");
+            return format!("{title}: {}", torrent.error.as_deref().unwrap_or_default());
+        }
     };
-    text.to_owned()
+    text.into_owned()
 }
 
 #[cfg(test)]

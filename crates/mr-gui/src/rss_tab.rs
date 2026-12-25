@@ -30,6 +30,7 @@ use crate::main_window::{Command, shortcuts};
 use crate::menus::{append, section};
 use crate::row_table::{Row, RowTable};
 use crate::rss_engine::RssEngine;
+use crate::texts::{fill, tr, without_tags};
 use crate::trackers_tab::warn;
 
 const SIDE_SPLITTER: &str = "GUI/Layout/RssSideSplitter";
@@ -115,25 +116,27 @@ impl RssTab {
         send: Rc<dyn Fn(Command)>,
         on_unread: impl Fn(usize) + 'static,
     ) -> Rc<Self> {
-        let warning = Label::builder()
-            .label("<a href=\"options\">Fetching of RSS feeds is disabled now! You can enable it in application settings.</a>")
-            .use_markup(true)
-            .css_classes(["error"])
-            .wrap(true)
-            .visible(false)
-            .build();
+        // Upstream's text has the look of the link in it.
+        let disabled = tr(
+            "RSSWidget",
+            "<html><head/><body><p><a href=\"#\"><span style=\" text-decoration: none; color:#ff0000;\">Fetching of RSS feeds is disabled now! You can enable it in application settings.</span></a></p></body></html>",
+        );
+        let disabled = format!("<a href=\"options\">{}</a>", without_tags(&disabled));
+        let warning =
+            Label::builder().label(disabled).use_markup(true).css_classes(["error"]).wrap(true).visible(false).build();
         opens(&warning, "win.rss-options");
-        let filter = Entry::builder().placeholder_text("Filter feed items...").width_chars(24).build();
+        let filter = Entry::builder().placeholder_text(tr("RSSWidget", "Filter feed items...")).width_chars(24).build();
         let line = gtk4::Box::new(Orientation::Horizontal, 6);
-        let button =
-            |icon, title, action: &str| Button::builder().child(&titled(icon, title).0).action_name(action).build();
-        line.append(&button("list-add", "New subscription", "feeds.new-feed"));
-        line.append(&button("task-complete", "Mark items read", "feeds.mark-read"));
-        let update = button("view-refresh", "Update all", "feeds.update-all");
-        update.set_tooltip_text(Some("Refresh RSS streams"));
+        let button = |icon, title: Cow<str>, action: &str| {
+            Button::builder().child(&titled(icon, &title).0).action_name(action).build()
+        };
+        line.append(&button("list-add", tr("RSSWidget", "New subscription"), "feeds.new-feed"));
+        line.append(&button("task-complete", tr("RSSWidget", "Mark items read"), "feeds.mark-read"));
+        let update = button("view-refresh", tr("RSSWidget", "Update all"), "feeds.update-all");
+        update.set_tooltip_text(Some(&tr("RSSWidget", "Refresh RSS streams")));
         line.append(&update);
         line.append(&gtk4::Box::builder().hexpand(true).build());
-        line.append(&button("downloading", "RSS Downloader...", "win.rss-rules"));
+        line.append(&button("downloading", tr("RSSWidget", "RSS Downloader..."), "win.rss-rules"));
         line.append(&filter);
 
         let tab = Rc::new_cyclic(|weak: &std::rc::Weak<Self>| {
@@ -158,7 +161,7 @@ impl RssTab {
             let articles = RowTable::new(None);
             let main = splitter(settings, MAIN_SPLITTER, 420, &articles.widget, &pane.widget);
             let right = gtk4::Box::new(Orientation::Vertical, 4);
-            let hint = "<b>Torrents: (double-click to download)</b>";
+            let hint = format!("<b>{}</b>", tr("RSSWidget", "Torrents: (double-click to download)"));
             right.append(&Label::builder().label(hint).use_markup(true).xalign(0.0).build());
             right.append(&main);
             let widget = gtk4::Box::builder().orientation(Orientation::Vertical).spacing(6).margin_top(6).build();
@@ -256,10 +259,10 @@ impl RssTab {
             let articles = weak.upgrade().map(|tab| tab.selected_articles()).unwrap_or_default();
             let menu = Menu::new();
             if articles.iter().any(|article| !article.torrent_url.is_empty()) {
-                append(&menu, "Download torrent", "table.download", "downloading");
+                append(&menu, &tr("RSSWidget", "Download torrent"), "table.download", "downloading");
             }
             if articles.iter().any(|article| !article.link.is_empty()) {
-                append(&menu, "Open news URL", "table.open-url", "application-url");
+                append(&menu, &tr("RSSWidget", "Open news URL"), "table.open-url", "application-url");
             }
             menu
         });
@@ -379,7 +382,7 @@ impl RssTab {
             ));
             bad.push(article.title);
         }
-        self.warn_of(&bad, "Blocked adding torrent from RSS article. The following article has an unsupported torrent URL and it may be malicious behaviour:");
+        self.warn_of(&bad, &tr("RSSWidget", "Blocked adding torrent from RSS article. The following article has an unsupported torrent URL and it may be malicious behaviour:\n%1"));
     }
 
     fn open_urls(&self) {
@@ -399,17 +402,19 @@ impl RssTab {
             }
         }
         if local.is_empty() {
-            self.warn_of(&without, "The following article has no news URL provided:");
+            self.warn_of(&without, &tr("RSSWidget", "The following article has no news URL provided:\n%1"));
         } else {
-            self.warn_of(&local, "Blocked opening RSS article URL. The following article URL is pointing to local file and it may be malicious behaviour:");
+            self.warn_of(&local, &tr("RSSWidget", "Blocked opening RSS article URL. The following article URL is pointing to local file and it may be malicious behaviour:\n%1"));
         }
     }
 
     fn warn_of(&self, titles: &[String], problem: &str) {
         let [first, more @ ..] = titles else { return };
-        let mut text = format!("{problem}\n{first}");
+        let mut text = fill(problem, &[first]);
         if !more.is_empty() {
-            text += &format!("\nThere are {} more articles with the same issue.", more.len());
+            text += "\n";
+            let rest = tr("RSSWidget", "There are %1 more articles with the same issue.");
+            text += &fill(&rest, &[&more.len().to_string()]);
         }
         self.window().inspect(|window| warn(window, "Millrace", &text));
     }
@@ -457,8 +462,8 @@ impl RssTab {
     fn add_folder(self: &Rc<Self>) {
         let Some(parent) = self.window() else { return };
         let (weak, folder) = (Rc::downgrade(self), self.folder());
-        let texts = ("Please choose a folder name", "Folder name:");
-        ask_for_text(&parent, texts, "New folder", -1, move |window, name| {
+        let texts = (tr("RSSWidget", "Please choose a folder name"), tr("RSSWidget", "Folder name:"));
+        ask_for_text(&parent, (&texts.0, &texts.1), &tr("RSSWidget", "New folder"), -1, move |window, name| {
             let Some(tab) = weak.upgrade().filter(|_| !name.trim().is_empty()) else { return true };
             let path = join_path(&folder, name.trim());
             let added = tab.engine.with(|rss| rss.add_folder(&path));
@@ -502,11 +507,11 @@ impl RssTab {
         let (Some(parent), [path]) = (self.window(), &self.paths()[..]) else { return };
         let Some(item) = self.view.borrow().item(path).cloned() else { return };
         let (weak, name) = (Rc::downgrade(self), item.name().to_owned());
-        let texts = ("Please choose a new name for this RSS feed", "New feed name:");
-        ask_for_text(&parent, texts, &name, -1, move |window, name| {
+        let texts = (tr("RSSWidget", "Please choose a new name for this RSS feed"), tr("RSSWidget", "New feed name:"));
+        ask_for_text(&parent, (&texts.0, &texts.1), &name, -1, move |window, name| {
             let Some(tab) = weak.upgrade() else { return true };
             let moved = tab.move_item(&item.path, &join_path(item.parent(), name));
-            report(window, "Rename failed", moved.map(|()| tab.update()))
+            report(window, &tr("RSSWidget", "Rename failed"), moved.map(|()| tab.update()))
         });
     }
 
@@ -533,9 +538,9 @@ impl RssTab {
             return;
         }
         let question = AlertDialog::builder()
-            .message("Deletion confirmation")
-            .detail("Are you sure you want to delete the selected RSS feeds?")
-            .buttons(["No", "Yes"])
+            .message(tr("RSSWidget", "Deletion confirmation"))
+            .detail(tr("RSSWidget", "Are you sure you want to delete the selected RSS feeds?"))
+            .buttons([tr("TransferListModel", "No"), tr("TransferListModel", "Yes")].map(Cow::into_owned))
             .cancel_button(0)
             .default_button(0)
             .modal(true)
@@ -597,36 +602,38 @@ pub fn splitter(
 fn feed_menu(selected: &[Key], view: &RssView) -> Menu {
     let item = |key: &Key| if let Key::Item(path) = key { view.item(path) } else { None };
     let is_feed = |item: &ItemView| item.feed.is_some();
-    let sections: Vec<Vec<(&str, &str, &str)>> = match selected {
+    let sections: Vec<Vec<(Cow<str>, &str, &str)>> = match selected {
         [] => vec![
             vec![
-                ("New subscription...", "feeds.new-feed", "list-add"),
-                ("New folder...", "feeds.new-folder", "folder-new"),
+                (tr("RSSWidget", "New subscription..."), "feeds.new-feed", "list-add"),
+                (tr("RSSWidget", "New folder..."), "feeds.new-folder", "folder-new"),
             ],
-            vec![("Update all feeds", "feeds.update-all", "view-refresh")],
+            vec![(tr("RSSWidget", "Update all feeds"), "feeds.update-all", "view-refresh")],
         ],
         [first, more @ ..] => {
             let first = item(first);
             let is_single = more.is_empty();
             let mut change = Vec::new();
             if let Some(first) = first.filter(|_| is_single) {
-                change.push(("Rename...", "feeds.rename", "edit-rename"));
+                change.push((tr("RSSWidget", "Rename..."), "feeds.rename", "edit-rename"));
                 if is_feed(first) {
-                    change.push(("Feed options...", "feeds.edit", "edit-rename"));
+                    change.push((tr("RSSWidget", "Feed options..."), "feeds.edit", "edit-rename"));
                 }
             }
             if first.is_some() || !is_single {
-                change.push(("Delete", "feeds.delete", "edit-clear"));
+                change.push((tr("RSSWidget", "Delete"), "feeds.delete", "edit-clear"));
             }
             let mut add = Vec::new();
             if first.is_some_and(|first| is_single && !is_feed(first)) {
-                add.push(("New folder...", "feeds.new-folder", "folder-new"));
+                add.push((tr("RSSWidget", "New folder..."), "feeds.new-folder", "folder-new"));
             }
-            add.push(("New subscription...", "feeds.new-feed", "list-add"));
-            let copy = first.filter(|first| is_feed(first)).map(|_| ("Copy feed URL", "feeds.copy-url", "edit-copy"));
+            add.push((tr("RSSWidget", "New subscription..."), "feeds.new-feed", "list-add"));
+            let copy = first
+                .filter(|first| is_feed(first))
+                .map(|_| (tr("RSSWidget", "Copy feed URL"), "feeds.copy-url", "edit-copy"));
             let update = vec![
-                ("Update", "feeds.update", "view-refresh"),
-                ("Mark items read", "feeds.mark-read", "task-complete"),
+                (tr("RSSWidget", "Update"), "feeds.update", "view-refresh"),
+                (tr("RSSWidget", "Mark items read"), "feeds.mark-read", "task-complete"),
             ];
             vec![update, change, add, copy.into_iter().collect()]
         }

@@ -411,7 +411,7 @@ pub fn search_tabs_have_a_menu() -> Outcome {
     run("show", "Refresh tab")?;
     rig.main.window.activate_action("win.show-transfers", None)?;
     wait_for("the news", || {
-        (*rig.commands.borrow() == [Asked::Notify("Search Engine", "Search has finished")]).then_some(())
+        (*rig.commands.borrow() == [Asked::Notify("Search Engine".into(), "Search has finished".into())]).then_some(())
     })?;
     rig.main.window.activate_action("win.show-search", None)?;
     pause()?;

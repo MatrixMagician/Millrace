@@ -20,15 +20,16 @@ use crate::favicons::site;
 use crate::icons;
 use crate::menus::section;
 use crate::sidebar_rows::{Key, Options, Row, Section};
+use crate::texts::{Phrase, phrase};
 
 const SELECTED_STATUS: &str = "TransferListFilters/selectedFilterIndex";
 const INDENT: i32 = 16;
 /// Of every section, for the torrents that the list shows.
-const TORRENT_ENTRIES: [(&str, &str, &str); 4] = [
-    ("Start torrents", "win.start-shown", "torrent-start"),
-    ("Force start torrents", "win.force-start-shown", "torrent-start-forced"),
-    ("Stop torrents", "win.stop-shown", "torrent-stop"),
-    ("Remove torrents", "win.remove-shown", "list-remove"),
+const TORRENT_ENTRIES: [(Phrase, &str, &str); 4] = [
+    (phrase("TagFilterWidget", "Start torrents", ""), "win.start-shown", "torrent-start"),
+    (phrase("TagFilterWidget", "Force start torrents", ""), "win.force-start-shown", "torrent-start-forced"),
+    (phrase("TagFilterWidget", "Stop torrents", ""), "win.stop-shown", "torrent-stop"),
+    (phrase("TagFilterWidget", "Remove torrents", ""), "win.remove-shown", "list-remove"),
 ];
 
 #[derive(Clone)]
@@ -235,9 +236,8 @@ fn show_icon(image: &Image, key: &Key, site_icons: &HashMap<String, gdk::Texture
 impl List {
     fn menu(&self) -> Menu {
         let menu = Menu::new();
-        for entries in [&self.section.entries(&self.selected.borrow())[..], &TORRENT_ENTRIES] {
-            menu.append_section(None, &section(entries));
-        }
+        menu.append_section(None, &section(&self.section.entries(&self.selected.borrow())));
+        menu.append_section(None, &section(&TORRENT_ENTRIES.map(|(label, action, icon)| (label.tr(), action, icon))));
         menu
     }
 
@@ -251,8 +251,8 @@ impl List {
                 if old.count != new.count
                     && let Some(label) = self.label(index)
                 {
-                    label.set_text(&new.text());
-                    label.set_tooltip_text(Some(&new.text()));
+                    label.set_text(&new.text);
+                    label.set_tooltip_text(Some(&new.text));
                 }
             }
             *self.rows.borrow_mut() = rows;
@@ -262,8 +262,8 @@ impl List {
         for row in &rows {
             let indent = INDENT * i32::try_from(row.depth).unwrap_or(0);
             let label = Label::builder()
-                .label(row.text())
-                .tooltip_text(row.text())
+                .label(&row.text)
+                .tooltip_text(&row.text)
                 .xalign(0.0)
                 .ellipsize(pango::EllipsizeMode::End)
                 .build();

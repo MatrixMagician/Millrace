@@ -18,6 +18,7 @@ use crate::icons::titled;
 use crate::main_window::shortcuts;
 use crate::menus::append;
 use crate::row_style::follow_darkness;
+use crate::texts::{fill, tr, tr_as};
 
 /// As many as the log itself keeps.
 const MOST_LINES: u32 = 20_000;
@@ -52,9 +53,14 @@ impl From<LogMessage> for Line {
 impl From<LoggedPeer> for Line {
     fn from(peer: LoggedPeer) -> Self {
         let text = if peer.blocked {
-            format!("{} was blocked. Reason: {}.", peer.address, peer.reason)
+            let text = tr_as(
+                "LogPeerModel",
+                "%1 was blocked. Reason: %2.",
+                "0.0.0.0 was blocked. Reason: reason for blocking.",
+            );
+            fill(&text, &[&peer.address.to_string(), &peer.reason])
         } else {
-            format!("{} was banned", peer.address)
+            fill(&tr_as("LogPeerModel", "%1 was banned", "0.0.0.0 was banned"), &[&peer.address.to_string()])
         };
         Self { unix_seconds: peer.unix_seconds, text, kind: LogKind::Normal, class: "banned" }
     }
@@ -79,8 +85,8 @@ impl LogTab {
         let messages = Lines::new(Some(filter.clone()));
         let peers = Lines::new(None);
         let widget = Notebook::builder().tab_pos(PositionType::Right).build();
-        widget.append_page(&messages.widget, Some(&titled("help-contents", "General").0));
-        widget.append_page(&peers.widget, Some(&titled("ip-blocked", "Blocked IPs").0));
+        widget.append_page(&messages.widget, Some(&titled("help-contents", &tr("ExecutionLogWidget", "General")).0));
+        widget.append_page(&peers.widget, Some(&titled("ip-blocked", &tr("ExecutionLogWidget", "Blocked IPs")).0));
         Self { widget, messages, peers, last_message: Cell::default(), last_peer: Cell::default(), kinds, filter }
     }
 
@@ -174,9 +180,9 @@ impl Lines {
     fn menu(&self) -> Menu {
         let menu = Menu::new();
         if self.list.model().is_some_and(|model| !model.selection().is_empty()) {
-            append(&menu, "Copy", "log.copy", "edit-copy");
+            append(&menu, &tr("ExecutionLogWidget", "Copy"), "log.copy", "edit-copy");
         }
-        append(&menu, "Clear", "log.clear", "edit-clear");
+        append(&menu, &tr("ExecutionLogWidget", "Clear"), "log.clear", "edit-clear");
         menu
     }
 }

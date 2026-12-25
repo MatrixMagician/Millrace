@@ -51,6 +51,8 @@ mod menu_icons;
 mod search_and_panel;
 #[path = "widgets/visibility.rs"]
 mod visibility;
+#[path = "widgets/window_language.rs"]
+mod window_language;
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -189,6 +191,7 @@ fn run_tests() -> Outcome {
         ("the_window_can_be_locked", visibility::the_window_can_be_locked),
         ("the_color_scheme_follows_its_setting", appearance::the_color_scheme_follows_its_setting),
         ("icons_come_from_the_desktop_or_the_theme", appearance::icons_come_from_the_desktop_or_the_theme),
+        ("the_window_speaks_the_language_of_the_user", window_language::the_window_speaks_the_language_of_the_user),
         ("a_theme_colors_the_window", appearance::a_theme_colors_the_window),
         ("the_theme_dialog_saves_colors_and_icons", appearance::the_theme_dialog_saves_colors_and_icons),
     ];
@@ -807,7 +810,7 @@ fn the_menus_do_what_they_say() -> Outcome {
 
     for (label, link) in [
         ("_Documentation", "https://wiki.qbittorrent.org"),
-        ("Do_nate to qBittorrent", "https://www.qbittorrent.org/donate"),
+        ("Do_nate! (qBittorrent)", "https://www.qbittorrent.org/donate"),
     ] {
         choose_in_bar(label)?;
         wait_for_link(link)?;
@@ -3579,7 +3582,7 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
         assert!(window_with(&text).is_some(), "{text}");
         assert!(!find_check(&asking, "Don't show again")?.is_visible());
         assert_eq!(exits.get(), count - 1);
-        click(&asking, &format!("{label} Now"))?;
+        click(&asking, &format!("_{label} Now"))?;
         assert_eq!((exits.get(), done.get()), (count, Some(action)));
         assert!(!settings.get(&key(name), true) && settings.get(EXITS, false), "{name}");
     }

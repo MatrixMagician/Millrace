@@ -12,6 +12,7 @@ use crate::columns::date;
 use crate::compare::natural;
 use crate::row_table::Row;
 use crate::text_filter::{PatternFormat, compile};
+use crate::texts::{tr, tr_as};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Column {
@@ -47,15 +48,14 @@ impl Row for ResultRow {
 
     fn title(column: Column) -> Cow<'static, str> {
         match column {
-            Column::Name => "Name",
-            Column::Size => "Size",
-            Column::Seeders => "Seeders",
-            Column::Leechers => "Leechers",
-            Column::Engine => "Engine",
-            Column::EngineUrl => "Engine URL",
-            Column::PublishedOn => "Published On",
+            Column::Name => tr_as("SearchJobWidget", "Name", "i.e: file name"),
+            Column::Size => tr_as("SearchJobWidget", "Size", "i.e: file size"),
+            Column::Seeders => tr_as("SearchJobWidget", "Seeders", "i.e: Number of full sources"),
+            Column::Leechers => tr_as("SearchJobWidget", "Leechers", "i.e: Number of partial sources"),
+            Column::Engine => tr("SearchJobWidget", "Engine"),
+            Column::EngineUrl => tr("SearchJobWidget", "Engine URL"),
+            Column::PublishedOn => tr("SearchJobWidget", "Published On"),
         }
-        .into()
     }
 
     fn is_number(column: Column) -> bool {

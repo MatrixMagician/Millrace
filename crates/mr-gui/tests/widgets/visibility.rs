@@ -61,7 +61,7 @@ pub fn the_window_hides_in_the_notification_area() -> Outcome {
     assert!(main.window.is_visible());
 
     // To close the window only hides it, and the user hears of that once.
-    let news = |title| vec![Asked::Notify(title, REMINDER)];
+    let news = |title: &'static str| vec![Asked::Notify(title.into(), REMINDER.into())];
     for expected in [news("Millrace is closed to tray"), Vec::new()] {
         main.window.close();
         assert!(!main.window.is_visible());

@@ -15,6 +15,7 @@ use mr_rss::ArticleView;
 use crate::article_html::{Piece, Style, is_web, read};
 use crate::favicons::Fetched;
 use crate::icons;
+use crate::texts::tr;
 
 pub struct ArticlePane {
     pub widget: gtk4::Box,
@@ -140,13 +141,20 @@ impl ArticlePane {
         add(&format!("<b>{}</b>", escape(&article.title)), "article-title");
         let date = article.date.map(|date| short_date(date.div_euclid(1000))).unwrap_or_default();
         let feed = if with_feed { article.feed_title.as_str() } else { "" };
-        for (title, value) in [("Date: ", date.as_str()), ("Feed: ", feed), ("Author: ", &article.author)] {
+        for (title, value) in [
+            (tr("RSSWidget", "Date: "), date.as_str()),
+            (tr("RSSWidget", "Feed: "), feed),
+            (tr("RSSWidget", "Author: "), &article.author),
+        ] {
             if !value.is_empty() {
                 add(&format!("<b>{title}</b>{}", escape(value)), "article-line");
             }
         }
         if !article.link.is_empty() {
-            let label = add(&format!("<a href=\"{}\"><b>Open link</b></a>", escape(&article.link)), "article-line");
+            let label = add(
+                &format!("<a href=\"{}\"><b>{}</b></a>", escape(&article.link), tr("RSSWidget", "Open link")),
+                "article-line",
+            );
             let weak = Rc::downgrade(self);
             label.connect_activate_link(move |_, link| {
                 // A feed must not make the program open a file of the user.

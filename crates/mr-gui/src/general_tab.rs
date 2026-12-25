@@ -5,46 +5,68 @@ use std::sync::{Arc, LazyLock};
 use gtk4::prelude::*;
 use gtk4::{Frame, Grid, Label, Orientation, PolicyType, ScrolledWindow, glib, pango};
 use mr_core::{MAX_ETA, TorrentState, TorrentView};
-use mr_net::{friendly_duration, friendly_unit};
+use mr_net::{friendly_duration, friendly_unit, per_second};
 use pcre2::bytes::Regex;
 
-use crate::columns::{INFINITY, NOT_AVAILABLE, cut, date, hash, limit, ratio, speed, total_leechers, total_seeds};
+use crate::columns::{INFINITY, cut, date, hash, limit, not_available, ratio, speed, total_leechers, total_seeds};
 use crate::pieces_bar::{Kind, PiecesBar};
+use crate::texts::{Phrase, fill, phrase, tr, tr_as};
 use crate::torrent_offer::is_finished;
 
-type Fact = (&'static str, fn(&TorrentView) -> String);
+type Fact = (Phrase, fn(&TorrentView) -> String);
 
 const TRANSFER: [&[Fact]; 6] = [
-    &[("Time Active:", time_active), ("ETA:", eta), ("Connections:", connections)],
-    &[("Downloaded:", downloaded), ("Uploaded:", uploaded), ("Seeds:", seeds)],
-    &[("Download Speed:", download_speed), ("Upload Speed:", upload_speed), ("Peers:", peers)],
     &[
-        ("Download Limit:", |torrent| limit(torrent.download_limit)),
-        ("Upload Limit:", |torrent| limit(torrent.upload_limit)),
-        ("Wasted:", |torrent| size(torrent.status.total_failed_bytes + torrent.status.total_redundant_bytes)),
+        (phrase("PropertiesWidget", "Time Active:", ""), time_active),
+        (phrase("PropertiesWidget", "ETA:", ""), eta),
+        (phrase("PropertiesWidget", "Connections:", ""), connections),
     ],
     &[
-        ("Share Ratio:", |torrent| ratio(torrent.ratio())),
-        ("Reannounce In:", |torrent| friendly_duration(torrent.status.next_announce_seconds)),
-        ("Last Seen Complete:", last_seen_complete),
+        (phrase("PropertiesWidget", "Downloaded:", ""), downloaded),
+        (phrase("PropertiesWidget", "Uploaded:", ""), uploaded),
+        (phrase("PropertiesWidget", "Seeds:", ""), seeds),
     ],
-    &[("Popularity:", |torrent| ratio(torrent.popularity()))],
+    &[
+        (phrase("PropertiesWidget", "Download Speed:", ""), download_speed),
+        (phrase("PropertiesWidget", "Upload Speed:", ""), upload_speed),
+        (phrase("PropertiesWidget", "Peers:", ""), peers),
+    ],
+    &[
+        (phrase("PropertiesWidget", "Download Limit:", ""), |torrent| limit(torrent.download_limit)),
+        (phrase("PropertiesWidget", "Upload Limit:", ""), |torrent| limit(torrent.upload_limit)),
+        (phrase("PropertiesWidget", "Wasted:", ""), |torrent| {
+            size(torrent.status.total_failed_bytes + torrent.status.total_redundant_bytes)
+        }),
+    ],
+    &[
+        (phrase("PropertiesWidget", "Share Ratio:", ""), |torrent| ratio(torrent.ratio())),
+        (phrase("PropertiesWidget", "Reannounce In:", ""), |torrent| {
+            friendly_duration(torrent.status.next_announce_seconds)
+        }),
+        (phrase("PropertiesWidget", "Last Seen Complete:", ""), last_seen_complete),
+    ],
+    &[(POPULARITY, |torrent| ratio(torrent.popularity()))],
 ];
 
 const INFORMATION: [&[Fact]; 7] = [
-    &[("Total Size:", total_size), ("Pieces:", pieces), ("Created By:", |torrent| torrent.creator.clone())],
     &[
-        ("Added On:", |torrent| date(torrent.status.added_time)),
-        ("Completed On:", |torrent| date(torrent.status.completed_time)),
-        ("Created On:", |torrent| date(torrent.creation_date)),
+        (phrase("PropertiesWidget", "Total Size:", ""), total_size),
+        (phrase("PropertiesWidget", "Pieces:", ""), pieces),
+        (phrase("PropertiesWidget", "Created By:", ""), |torrent| torrent.creator.clone()),
     ],
-    &[("Private:", is_private)],
-    &[("Info Hash v1:", |torrent| hash(torrent.hashes.has_v1, &torrent.hashes.v1))],
-    &[("Info Hash v2:", |torrent| hash(torrent.hashes.has_v2, &torrent.hashes.v2))],
-    &[("Save Path:", |torrent| torrent.save_path.to_string())],
+    &[
+        (phrase("PropertiesWidget", "Added On:", ""), |torrent| date(torrent.status.added_time)),
+        (phrase("PropertiesWidget", "Completed On:", ""), |torrent| date(torrent.status.completed_time)),
+        (phrase("PropertiesWidget", "Created On:", ""), |torrent| date(torrent.creation_date)),
+    ],
+    &[(phrase("PropertiesWidget", "Private:", ""), is_private)],
+    &[(phrase("PropertiesWidget", "Info Hash v1:", ""), |torrent| hash(torrent.hashes.has_v1, &torrent.hashes.v1))],
+    &[(phrase("PropertiesWidget", "Info Hash v2:", ""), |torrent| hash(torrent.hashes.has_v2, &torrent.hashes.v2))],
+    &[(phrase("PropertiesWidget", "Save Path:", ""), |torrent| torrent.save_path.to_string())],
     &[(COMMENT, |torrent| torrent.comment.clone())],
 ];
-const COMMENT: &str = "Comment:";
+const POPULARITY: Phrase = phrase("PropertiesWidget", "Popularity:", "");
+const COMMENT: Phrase = phrase("PropertiesWidget", "Comment:", "");
 
 pub struct GeneralTab {
     pub widget: ScrolledWindow,
@@ -63,8 +85,8 @@ impl GeneralTab {
         let bars = Grid::builder().row_spacing(4).column_spacing(6).margin_start(6).margin_end(6).build();
         let (progress, availability) = (PiecesBar::new(Kind::Progress), PiecesBar::new(Kind::Availability));
         let [progress_text, availability_text] = [(); 2].map(|()| Label::builder().xalign(0.0).width_chars(6).build());
-        let availability_label = Label::builder().label("Availability:").xalign(1.0).build();
-        bars.attach(&Label::builder().label("Progress:").xalign(1.0).build(), 0, 0, 1, 1);
+        let availability_label = Label::builder().label(tr("PropertiesWidget", "Availability:")).xalign(1.0).build();
+        bars.attach(&Label::builder().label(tr("PropertiesWidget", "Progress:")).xalign(1.0).build(), 0, 0, 1, 1);
         bars.attach(&progress.widget, 1, 0, 1, 1);
         bars.attach(&progress_text, 2, 0, 1, 1);
         bars.attach(&availability_label, 0, 1, 1, 1);
@@ -72,8 +94,8 @@ impl GeneralTab {
         bars.attach(&availability_text, 2, 1, 1, 1);
         content.append(&bars);
         let mut facts = Vec::new();
-        content.append(&group("Transfer", &TRANSFER, &mut facts));
-        content.append(&group("Information", &INFORMATION, &mut facts));
+        content.append(&group(&tr("PropertiesWidget", "Transfer"), &TRANSFER, &mut facts));
+        content.append(&group(&tr("PropertiesWidget", "Information"), &INFORMATION, &mut facts));
         let widget = ScrolledWindow::builder().child(&content).hscrollbar_policy(PolicyType::Automatic).build();
         let tab =
             Self { widget, facts, bars, progress, progress_text, availability, availability_text, availability_label };
@@ -127,14 +149,17 @@ fn group(title: &str, rows: &[&[Fact]], labels: &mut Vec<(Fact, Label)>) -> Fram
     let grid = grid.margin_top(4).margin_bottom(4).margin_start(6).margin_end(6).build();
     for (row, facts) in (0..).zip(rows) {
         for (column, fact) in (0..).step_by(2).zip(*facts) {
-            let is_popularity = fact.0 == "Popularity:";
-            let hint = is_popularity.then_some("Ratio / Time Active (in months), indicates how popular the torrent is");
-            let name = Label::builder().label(fact.0).xalign(1.0).valign(gtk4::Align::Start).build();
-            name.set_tooltip_text(hint);
+            let is_popularity = fact.0 == POPULARITY;
+            let hint = is_popularity.then_some(tr(
+                "PropertiesWidget",
+                "Ratio / Time Active (in months), indicates how popular the torrent is",
+            ));
+            let name = Label::builder().label(fact.0.tr()).xalign(1.0).valign(gtk4::Align::Start).build();
+            name.set_tooltip_text(hint.as_deref());
             grid.attach(&name, column, row, 1, 1);
             let value = Label::builder().xalign(0.0).hexpand(true).selectable(true).wrap(facts.len() == 1);
             let value = value.wrap_mode(pango::WrapMode::WordChar).build();
-            value.set_tooltip_text(hint);
+            value.set_tooltip_text(hint.as_deref());
             grid.attach(&value, column + 1, row, if facts.len() == 1 { 5 } else { 1 }, 1);
             labels.push((*fact, value));
         }
@@ -150,7 +175,8 @@ fn time_active(torrent: &TorrentView) -> String {
     let status = &torrent.status;
     let active = friendly_duration(status.active_seconds);
     if is_finished(torrent) {
-        format!("{active} (seeded for {})", friendly_duration(status.finished_seconds))
+        let text = tr_as("PropertiesWidget", "%1 (seeded for %2)", "e.g. 4m39s (seeded for 3m10s)");
+        fill(&text, &[&active, &friendly_duration(status.finished_seconds)])
     } else {
         active
     }
@@ -163,32 +189,43 @@ fn eta(torrent: &TorrentView) -> String {
 fn connections(torrent: &TorrentView) -> String {
     let status = &torrent.status;
     let max = if status.connections_limit < 0 { INFINITY.to_owned() } else { status.connections_limit.to_string() };
-    format!("{} ({max} max)", status.num_connections)
+    let text = tr_as("PropertiesWidget", "%1 (%2 max)", "%1 and %2 are numbers, e.g. 3 (10 max)");
+    fill(&text, &[&status.num_connections.to_string(), &max])
+}
+
+fn of_session(total: i64, session: i64) -> String {
+    fill(&tr("PropertiesWidget", "%1 (%2 this session)"), &[&size(total), &size(session)])
+}
+
+fn of_total(connected: i32, total: i32) -> String {
+    let text = tr_as("PropertiesWidget", "%1 (%2 total)", "%1 and %2 are numbers, e.g. 3 (10 total)");
+    fill(&text, &[&connected.to_string(), &total.to_string()])
 }
 
 fn downloaded(torrent: &TorrentView) -> String {
     let status = &torrent.status;
-    format!("{} ({} this session)", size(status.all_time_download), size(status.total_payload_download))
+    of_session(status.all_time_download, status.total_payload_download)
 }
 
 fn uploaded(torrent: &TorrentView) -> String {
     let status = &torrent.status;
-    format!("{} ({} this session)", size(status.all_time_upload), size(status.total_payload_upload))
+    of_session(status.all_time_upload, status.total_payload_upload)
 }
 
 fn seeds(torrent: &TorrentView) -> String {
-    format!("{} ({} total)", torrent.status.num_seeds, total_seeds(torrent))
+    of_total(torrent.status.num_seeds, total_seeds(torrent))
 }
 
 fn peers(torrent: &TorrentView) -> String {
-    format!("{} ({} total)", torrent.status.num_peers - torrent.status.num_seeds, total_leechers(torrent))
+    of_total(torrent.status.num_peers - torrent.status.num_seeds, total_leechers(torrent))
 }
 
 fn with_average(rate: i32, bytes: i64, seconds: i64) -> String {
     // As in upstream, bytes without any time have no known average.
     let average = bytes / if seconds == 0 { -1 } else { seconds };
-    let average = if average < 0 { size(average) } else { size(average) + "/s" };
-    format!("{} ({average} avg.)", speed(rate))
+    let average = if average < 0 { size(average) } else { size(average) + &per_second() };
+    let text = tr_as("PropertiesWidget", "%1 (%2 avg.)", "%1 and %2 are speed rates, e.g. 200KiB/s (100KiB/s avg.)");
+    fill(&text, &[&speed(rate), &average])
 }
 
 fn download_speed(torrent: &TorrentView) -> String {
@@ -204,7 +241,7 @@ fn upload_speed(torrent: &TorrentView) -> String {
 
 fn last_seen_complete(torrent: &TorrentView) -> String {
     let seconds = torrent.status.last_seen_complete_time;
-    if seconds > 0 { date(seconds) } else { "Never".to_owned() }
+    if seconds > 0 { date(seconds) } else { tr("PropertiesWidget", "Never").into_owned() }
 }
 
 fn total_size(torrent: &TorrentView) -> String {
@@ -214,14 +251,15 @@ fn total_size(torrent: &TorrentView) -> String {
 fn pieces(torrent: &TorrentView) -> String {
     let Some(metadata) = &torrent.metadata else { return String::new() };
     let length = size(metadata.piece_length.into());
-    format!("{} x {length} (have {})", metadata.num_pieces, torrent.status.num_pieces)
+    let text = tr_as("PropertiesWidget", "%1 x %2 (have %3)", "(torrent pieces) eg 152 x 4MB (have 25)");
+    fill(&text, &[&metadata.num_pieces.to_string(), &length, &torrent.status.num_pieces.to_string()])
 }
 
 fn is_private(torrent: &TorrentView) -> String {
     match &torrent.metadata {
-        Some(metadata) if metadata.is_private => "Yes".to_owned(),
-        Some(_) => "No".to_owned(),
-        None => NOT_AVAILABLE.to_owned(),
+        Some(metadata) if metadata.is_private => tr("PropertiesWidget", "Yes").into_owned(),
+        Some(_) => tr("PropertiesWidget", "No").into_owned(),
+        None => not_available(),
     }
 }
 
@@ -258,7 +296,7 @@ mod tests {
 
     fn fact(title: &str, torrent: &TorrentView) -> String {
         let mut facts = TRANSFER.iter().chain(&INFORMATION).copied().flatten();
-        let (_, text) = facts.find(|(name, _)| *name == title).unwrap();
+        let (_, text) = facts.find(|(name, _)| name.tr() == title).unwrap();
         text(torrent).replace('\u{a0}', " ")
     }
 

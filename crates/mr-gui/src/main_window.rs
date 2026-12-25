@@ -1,5 +1,6 @@
 //! The window with the menus, the toolbar and the list of torrents. Ported from upstream's `mainwindow.cpp`.
 
+use std::borrow::Cow;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeSet;
 use std::net::IpAddr;
@@ -19,7 +20,7 @@ use mr_core::{
     Categories, CategoryOptions, Log, LogKind, OperatingMode, QueueStep, SessionSettings, SessionStatus, SessionView,
     Tag, TorrentId, TorrentView,
 };
-use mr_net::{Downloader, friendly_unit};
+use mr_net::{Downloader, friendly_speed};
 
 use crate::about_dialog::show_about;
 use crate::add_options_form::AddOptionsForm;
@@ -46,6 +47,7 @@ use crate::search_tab::SearchTab;
 use crate::sidebar_rows::Section;
 use crate::speed_limits_dialog::{SpeedLimits, edit_speed_limits};
 use crate::statistics_dialog::Statistics;
+use crate::texts::{Phrase, fill, phrase, plain, tr, tr_as};
 use crate::torrent_actions::{self, Edit};
 use crate::torrent_menu::torrent_menu;
 use crate::torrent_offer::Offer;
@@ -67,11 +69,11 @@ const RSS: (&str, &str) = ("rss", "GUI/RSSWidget/Enabled");
 const LOG: (&str, &str) = ("log", "GUI/Log/Enabled");
 /// The bits of the kinds of messages that the log shows. All are set at first.
 const LOG_KINDS: &str = "GUI/Log/Types";
-const KINDS: [(&str, &str, LogKind); 4] = [
-    ("Normal Messages", "log-normal", LogKind::Normal),
-    ("Information Messages", "log-info", LogKind::Info),
-    ("Warning Messages", "log-warning", LogKind::Warning),
-    ("Critical Messages", "log-critical", LogKind::Critical),
+const KINDS: [(Phrase, &str, LogKind); 4] = [
+    (phrase("MainWindow", "Normal Messages", ""), "log-normal", LogKind::Normal),
+    (phrase("MainWindow", "Information Messages", ""), "log-info", LogKind::Info),
+    (phrase("MainWindow", "Warning Messages", ""), "log-warning", LogKind::Warning),
+    (phrase("MainWindow", "Critical Messages", ""), "log-critical", LogKind::Critical),
 ];
 
 /// What the user asks of the session.
@@ -104,7 +106,7 @@ pub enum Command {
     /// The answer goes to `MainWindow::answer`.
     Ask(Question),
     /// A title and a text for a notification of the desktop.
-    Notify(&'static str, &'static str),
+    Notify(Cow<'static, str>, Cow<'static, str>),
     Quit,
 }
 
@@ -173,47 +175,94 @@ impl MainWindow {
         let queue_buttons = gtk4::Box::new(Orientation::Horizontal, 0);
         queue_buttons.append(&Separator::new(Orientation::Vertical));
         for (action, icon, text, tooltip) in [
-            ("win.queue-top", "go-top", "Top of Queue", "Move to the top of the queue"),
-            ("win.queue-up", "go-up", "Move Up Queue", "Move up in the queue"),
-            ("win.queue-down", "go-down", "Move Down Queue", "Move down in the queue"),
-            ("win.queue-bottom", "go-bottom", "Bottom of Queue", "Move to the bottom of the queue"),
+            (
+                "win.queue-top",
+                "go-top",
+                tr("MainWindow", "Top of Queue"),
+                tr("MainWindow", "Move to the top of the queue"),
+            ),
+            ("win.queue-up", "go-up", tr("MainWindow", "Move Up Queue"), tr("MainWindow", "Move up in the queue")),
+            (
+                "win.queue-down",
+                "go-down",
+                tr("MainWindow", "Move Down Queue"),
+                tr("MainWindow", "Move down in the queue"),
+            ),
+            (
+                "win.queue-bottom",
+                "go-bottom",
+                tr("MainWindow", "Bottom of Queue"),
+                tr("MainWindow", "Move to the bottom of the queue"),
+            ),
         ] {
-            queue_buttons.append(&button(action, icon, text, tooltip));
+            queue_buttons.append(&button(action, icon, &text, &tooltip));
         }
         let toolbar_buttons = gtk4::Box::new(Orientation::Horizontal, 0);
         let plugin_menu = Menu::new();
-        toolbar_buttons.append(&button("win.open", "list-add", "Open", "Add Torrent File..."));
-        toolbar_buttons.append(&button("win.open-links", "insert-link", "Open URL", "Add Torrent Link..."));
-        toolbar_buttons.append(&button("win.remove", "list-remove", "Remove", "Remove"));
+        toolbar_buttons.append(&button(
+            "win.open",
+            "list-add",
+            &tr("MainWindow", "Open"),
+            &plain(&tr("MainWindow", "&Add Torrent File...")),
+        ));
+        toolbar_buttons.append(&button(
+            "win.open-links",
+            "insert-link",
+            &tr("MainWindow", "Open URL"),
+            &plain(&tr("MainWindow", "Add Torrent &Link...")),
+        ));
+        let remove = plain(&tr("MainWindow", "&Remove"));
+        toolbar_buttons.append(&button("win.remove", "list-remove", &remove, &remove));
         toolbar_buttons.append(&Separator::new(Orientation::Vertical));
-        toolbar_buttons.append(&button("win.start", "torrent-start", "Start", "Start"));
-        toolbar_buttons.append(&button("win.stop", "torrent-stop", "Stop", "Stop"));
-        toolbar_buttons.append(&button("torrent.open-folder", "directory", "Open Folder", "Open Destination Folder"));
+        let (start, stop) = (plain(&tr("MainWindow", "Sta&rt")), plain(&tr("MainWindow", "Sto&p")));
+        toolbar_buttons.append(&button("win.start", "torrent-start", &start, &start));
+        toolbar_buttons.append(&button("win.stop", "torrent-stop", &stop, &stop));
+        toolbar_buttons.append(&button(
+            "torrent.open-folder",
+            "directory",
+            &tr("MainWindow", "Open Folder"),
+            &tr("MainWindow", "Open Destination Folder"),
+        ));
         toolbar_buttons.append(&queue_buttons);
         toolbar_buttons.append(&Separator::new(Orientation::Vertical));
-        toolbar_buttons.append(&button("win.create-torrent", "torrent-creator", "Torrent Creator", "Torrent Creator"));
+        let creator = plain(&tr("MainWindow", "Torrent &Creator"));
+        toolbar_buttons.append(&button("win.create-torrent", "torrent-creator", &creator, &creator));
         toolbar_buttons.append(&Separator::new(Orientation::Vertical));
-        toolbar_buttons.append(&button("win.options", "configure", "Preferences", "Preferences"));
+        toolbar_buttons.append(&button(
+            "win.options",
+            "configure",
+            &tr("MainWindow", "Preferences"),
+            &tr("MainWindow", "Preferences"),
+        ));
         // With text they can need more room than the screen has.
         let scrolled = ScrolledWindow::builder().child(&toolbar_buttons).vscrollbar_policy(PolicyType::Never);
         let toolbar = gtk4::Box::new(Orientation::Horizontal, 0);
         toolbar.append(&scrolled.hexpand(true).build());
         let regex_menu = Menu::new();
-        regex_menu.append(Some("Use regular expressions"), Some("win.regex"));
-        let filter_text =
-            Entry::builder().placeholder_text("Filter torrents...").width_chars(24).extra_menu(&regex_menu).build();
-        let filter_column = DropDown::from_strings(&FILTER_COLUMNS.map(|column| column.title()));
+        regex_menu.append(Some(&tr("MainWindow", "Use regular expressions")), Some("win.regex"));
+        let filter_text = Entry::builder()
+            .placeholder_text(tr("MainWindow", "Filter torrents..."))
+            .width_chars(24)
+            .extra_menu(&regex_menu)
+            .build();
+        let titles = FILTER_COLUMNS.map(|column| column.title());
+        let filter_column = DropDown::from_strings(&titles.each_ref().map(|title| title.as_ref()));
         let filter = gtk4::Box::new(Orientation::Horizontal, 0);
         filter.append(&filter_text);
-        filter.append(&Label::builder().label("Filter by:").margin_start(6).margin_end(6).build());
+        filter.append(&Label::builder().label(tr("MainWindow", "Filter by:")).margin_start(6).margin_end(6).build());
         filter.append(&filter_column);
         toolbar.append(&filter);
         let lock_menu = Menu::new();
         let lock_choices = Menu::new();
-        lock_choices.append(Some("_Set Password"), Some("win.set-lock-password"));
-        lock_choices.append(Some("_Clear Password"), Some("win.clear-lock-password"));
+        lock_choices.append(Some(&tr("MainWindow", "&Set Password")), Some("win.set-lock-password"));
+        lock_choices.append(Some(&tr("MainWindow", "&Clear Password")), Some("win.clear-lock-password"));
         let lock_button = gtk4::Box::builder().visible(false).build();
-        lock_button.append(&button("win.lock", "object-locked", "Lock", "Lock Millrace"));
+        lock_button.append(&button(
+            "win.lock",
+            "object-locked",
+            &tr("MainWindow", "Lock"),
+            &plain(&tr("MainWindow", "L&ock qBittorrent")),
+        ));
         lock_button.append(&MenuButton::builder().menu_model(&lock_choices).has_frame(false).build());
         toolbar.append(&lock_button);
 
@@ -236,7 +285,7 @@ impl MainWindow {
             .vexpand(true)
             .build();
         let tabs = Notebook::new();
-        let (title, transfers_title) = titled("folder-remote", "Transfers");
+        let (title, transfers_title) = titled("folder-remote", &tr("MainWindow", "Transfers"));
         tabs.append_page(&content, Some(&title));
         // The filter is for the list of torrents, which is always the first tab.
         tabs.connect_switch_page(move |_, _, tab| filter.set_visible(tab == 0));
@@ -337,7 +386,7 @@ impl MainWindow {
         // The first view comes before the session has started, and does not know of the queue.
         inner.list.set_queueing(inner.session.queueing());
         inner.list.update(view);
-        inner.transfers_title.set_text(&format!("Transfers ({})", view.torrents.len()));
+        inner.transfers_title.set_text(&fill(&tr("MainWindow", "Transfers (%1)"), &[&view.torrents.len().to_string()]));
         inner.properties.update(view);
         inner.sidebar.update(view);
         inner.status_bar.update(&view.status);
@@ -374,9 +423,9 @@ impl MainWindow {
         inner.lock_menu.remove_all();
         if has_tray {
             let choices = Menu::new();
-            choices.append(Some("_Set Password"), Some("win.set-lock-password"));
-            choices.append(Some("_Clear Password"), Some("win.clear-lock-password"));
-            append_submenu(&inner.lock_menu, "L_ock Millrace", "object-locked", &choices);
+            choices.append(Some(&tr("MainWindow", "&Set Password")), Some("win.set-lock-password"));
+            choices.append(Some(&tr("MainWindow", "&Clear Password")), Some("win.clear-lock-password"));
+            append_submenu(&inner.lock_menu, &tr("MainWindow", "L&ock qBittorrent"), "object-locked", &choices);
         }
     }
 
@@ -681,12 +730,16 @@ impl Inner {
         let on_end = move |tab: &SearchTab, has_failed| {
             let (Some(tabs), Some(visibility)) = (tabs.upgrade(), visibility.upgrade()) else { return };
             if tabs.current_page() != tabs.page_num(&tab.widget) || !visibility.is_in_sight() {
-                let text = if has_failed { "Search has failed" } else { "Search has finished" };
-                send(Command::Notify("Search Engine", text));
+                let text = if has_failed {
+                    tr("MainWindow", "Search has failed")
+                } else {
+                    tr("MainWindow", "Search has finished")
+                };
+                send(Command::Notify(tr("MainWindow", "Search Engine"), text));
             }
         };
         let tab = SearchTab::new(Arc::clone(&self.settings), engine.clone(), Rc::clone(&self.on_command), on_end);
-        self.tabs.insert_page(&tab.widget, Some(&titled("edit-find", "Search").0), Some(1));
+        self.tabs.insert_page(&tab.widget, Some(&titled("edit-find", &tr("MainWindow", "Search")).0), Some(1));
         self.search.replace(Some(tab));
     }
 
@@ -787,7 +840,7 @@ impl Inner {
         // The next look at the log fills a new tab.
         let tab = is_visible.then(|| LogTab::new(self.settings.get(LOG_KINDS, -1)));
         if let Some(tab) = &tab {
-            self.tabs.append_page(&tab.widget, Some(&titled("help-contents", "Execution Log").0));
+            self.tabs.append_page(&tab.widget, Some(&titled("help-contents", &tr("MainWindow", "Execution Log")).0));
         }
         if let Some(old) = self.log.replace(tab) {
             self.tabs.remove_page(self.tabs.page_num(&old.widget));
@@ -879,12 +932,12 @@ impl Inner {
 
     fn open_files(self: &Rc<Self>) {
         let filter = FileFilter::new();
-        filter.set_name(Some("Torrent Files"));
+        filter.set_name(Some(&tr("MainWindow", "Torrent Files")));
         filter.add_suffix("torrent");
         let filters = ListStore::from_iter([filter]);
         let folder: String = self.settings.get(LAST_FOLDER, String::new());
         let folder = if folder.is_empty() { glib::home_dir() } else { folder.into() };
-        let dialog = FileDialog::builder().title("Open Torrent Files").filters(&filters).build();
+        let dialog = FileDialog::builder().title(tr("MainWindow", "Open Torrent Files")).filters(&filters).build();
         dialog.set_initial_folder(Some(&File::for_path(folder)));
         let inner = Rc::clone(self);
         glib::spawn_future_local(async move {
@@ -949,7 +1002,7 @@ impl Inner {
         self.actions.add_action(&action);
         let menu = Menu::new();
         for (style, title) in (0..).zip(TOOLBAR_STYLES) {
-            menu.append(Some(title), Some(&format!("win.toolbar-style({style})")));
+            menu.append(Some(&title.tr()), Some(&format!("win.toolbar-style({style})")));
         }
         let click = GestureClick::builder().button(gdk::BUTTON_SECONDARY).build();
         let toolbar = self.toolbar.downgrade();
@@ -1037,67 +1090,93 @@ fn menu_bar(plugins: &Menu, lock: &Menu) -> Menu {
     };
     let bar = Menu::new();
     let file = menu(&[
-        &[("_Add Torrent File...", "open", "list-add"), ("Add Torrent _Link...", "open-links", "insert-link")],
-        &[("E_xit", "quit", "application-exit")],
-    ]);
-    bar.append_submenu(Some("_File"), &file);
-    let edit = menu(&[
-        &[("Sta_rt", "start", "torrent-start"), ("Sto_p", "stop", "torrent-stop")],
         &[
-            ("_Remove", "remove", "list-remove"),
-            ("Top of Queue", "queue-top", "go-top"),
-            ("Move Up Queue", "queue-up", "go-up"),
-            ("Move Down Queue", "queue-down", "go-down"),
-            ("Bottom of Queue", "queue-bottom", "go-bottom"),
+            (&tr("MainWindow", "&Add Torrent File..."), "open", "list-add"),
+            (&tr("MainWindow", "Add Torrent &Link..."), "open-links", "insert-link"),
         ],
-        &[("Pau_se Session", "pause-session", "pause-session"), ("R_esume Session", "resume-session", "torrent-start")],
+        &[(&tr("MainWindow", "E&xit"), "quit", "application-exit")],
     ]);
-    bar.append_submenu(Some("_Edit"), &edit);
+    bar.append_submenu(Some(&tr("MainWindow", "&File")), &file);
+    let edit = menu(&[
+        &[
+            (&tr("MainWindow", "Sta&rt"), "start", "torrent-start"),
+            (&tr("MainWindow", "Sto&p"), "stop", "torrent-stop"),
+        ],
+        &[
+            (&tr("MainWindow", "&Remove"), "remove", "list-remove"),
+            (&tr("MainWindow", "Top of Queue"), "queue-top", "go-top"),
+            (&tr("MainWindow", "Move Up Queue"), "queue-up", "go-up"),
+            (&tr("MainWindow", "Move Down Queue"), "queue-down", "go-down"),
+            (&tr("MainWindow", "Bottom of Queue"), "queue-bottom", "go-bottom"),
+        ],
+        &[
+            (&tr("MainWindow", "Pau&se Session"), "pause-session", "pause-session"),
+            (&tr("MainWindow", "R&esume Session"), "resume-session", "torrent-start"),
+        ],
+    ]);
+    bar.append_submenu(Some(&tr("MainWindow", "&Edit")), &edit);
     let view = menu(&[&[
-        ("_Top Toolbar", TOOLBAR.0, ""),
-        ("Status _Bar", STATUS_BAR.0, ""),
-        ("Filters Sidebar", SIDEBAR.0, ""),
-        ("S_peed in Title Bar", SPEED_IN_TITLE.0, ""),
+        (&tr("MainWindow", "&Top Toolbar"), TOOLBAR.0, ""),
+        (&tr("MainWindow", "Status &Bar"), STATUS_BAR.0, ""),
+        (&tr("MainWindow", "Filters Sidebar"), SIDEBAR.0, ""),
+        (&tr("MainWindow", "S&peed in Title Bar"), SPEED_IN_TITLE.0, ""),
     ]]);
-    let (log, kinds) = (menu(&[&[("Show", LOG.0, "")]]), Menu::new());
+    let (log, kinds) = (menu(&[&[(&tr("MainWindow", "Show"), LOG.0, "")]]), Menu::new());
     for (title, name, _) in KINDS {
-        kinds.append(Some(title), Some(&format!("win.{name}")));
+        kinds.append(Some(&title.tr()), Some(&format!("win.{name}")));
     }
     log.append_section(None, &kinds);
-    let tabs = menu(&[&[("Search _Engine", SEARCH.0, ""), ("_RSS Reader", RSS.0, "")]]);
-    append_submenu(&tabs, "_Log", "help-contents", &log);
+    let tabs =
+        menu(&[&[(&tr("MainWindow", "Search &Engine"), SEARCH.0, ""), (&tr("MainWindow", "&RSS Reader"), RSS.0, "")]]);
+    append_submenu(&tabs, &tr("MainWindow", "&Log"), "help-contents", &log);
     view.append_section(None, &tabs);
-    view.append_section(None, &menu(&[&[("_Statistics", "statistics", "view-statistics")]]));
+    view.append_section(None, &menu(&[&[(&tr("MainWindow", "&Statistics"), "statistics", "view-statistics")]]));
     view.append_section(None, lock);
-    bar.append_submenu(Some("_View"), &view);
+    bar.append_submenu(Some(&tr("MainWindow", "&View")), &view);
     let (tools, when_done) = (Menu::new(), Menu::new());
-    for (title, choice) in [("_Do nothing", NOTHING)].into_iter().chain(CHOICES.map(|(title, name, _)| (title, name))) {
-        when_done.append(Some(title), Some(&format!("win.{WHEN_DONE}::{choice}")));
+    for (title, choice) in [(phrase("MainWindow", "&Do nothing", ""), NOTHING)]
+        .into_iter()
+        .chain(CHOICES.map(|(title, name, _)| (title, name)))
+    {
+        when_done.append(Some(&title.tr()), Some(&format!("win.{WHEN_DONE}::{choice}")));
     }
     let done = Menu::new();
-    append_submenu(&done, "On Downloads _Done", "task-complete", &when_done);
-    tools.append_section(None, &menu(&[&[("Torrent _Creator", "create-torrent", "torrent-creator")]]));
+    append_submenu(&done, &tr("MainWindow", "On Downloads &Done"), "task-complete", &when_done);
     tools.append_section(
         None,
-        &menu(&[&[("Manage Cookies...", "cookies", "browser-cookies"), ("Preferences", "options", "configure")]]),
+        &menu(&[&[(&tr("MainWindow", "Torrent &Creator"), "create-torrent", "torrent-creator")]]),
+    );
+    tools.append_section(
+        None,
+        &menu(&[&[
+            (&tr("MainWindow", "Manage Cookies..."), "cookies", "browser-cookies"),
+            (&tr("MainWindow", "Preferences"), "options", "configure"),
+        ]]),
     );
     tools.append_section(None, &done);
-    bar.append_submenu(Some("_Tools"), &tools);
-    let lua = menu(&[&[("Manage Plugins...", "plugins", "plugins")]]);
+    bar.append_submenu(Some(&tr("MainWindow", "&Tools")), &tools);
+    let lua = menu(&[&[(&tr("MainWindow", "Manage Plugins..."), "plugins", "plugins")]]);
     lua.append_section(None, plugins);
-    bar.append_submenu(Some("_Plugins"), &lua);
+    bar.append_submenu(Some(&tr("MainWindow", "&Plugins")), &lua);
+    // The money goes to the authors of upstream, which the name of this program would hide.
+    let donate = format!("{} (qBittorrent)", tr("MainWindow", "Do&nate!"));
     let help = menu(&[
-        &[("_Documentation", "documentation", "help-contents")],
-        &[("Do_nate to qBittorrent", "donate", "wallet-open"), ("_About", "about", "help-about")],
+        &[(&tr("MainWindow", "&Documentation"), "documentation", "help-contents")],
+        &[(&donate, "donate", "wallet-open"), (&tr("MainWindow", "&About"), "about", "help-about")],
     ]);
-    bar.append_submenu(Some("_Help"), &help);
+    bar.append_submenu(Some(&tr("MainWindow", "&Help")), &help);
     bar
 }
 
 const TOOLBAR_STYLE: &str = "Toolbar/textPosition";
 /// The settings hold the place in this list, which is that of `Qt::ToolButtonStyle`.
-const TOOLBAR_STYLES: [&str; 5] =
-    ["Icons Only", "Text Only", "Text Alongside Icons", "Text Under Icons", "Follow System Style"];
+const TOOLBAR_STYLES: [Phrase; 5] = [
+    phrase("MainWindow", "Icons Only", ""),
+    phrase("MainWindow", "Text Only", ""),
+    phrase("MainWindow", "Text Alongside Icons", ""),
+    phrase("MainWindow", "Text Under Icons", ""),
+    phrase("MainWindow", "Follow System Style", ""),
+];
 /// GTK has no such style, so this shows icons only.
 const FOLLOWS_SYSTEM: i32 = 4;
 
@@ -1167,13 +1246,15 @@ fn is_torrent(source: &str) -> bool {
 
 /// `instance` is what the user calls this instance of the program, or empty.
 fn title(status: &SessionStatus, shows_speed: bool, instance: &str) -> String {
-    let speed = |rate: i64| format!("{}/s", friendly_unit(rate.try_into().ok()));
+    let speed = |rate: i64| friendly_speed(rate.try_into().ok());
     let name = if instance.is_empty() { TITLE.to_owned() } else { format!("{TITLE} \u{2014} {instance}") };
     if status.is_paused {
-        format!("[PAUSED] {name}")
+        fill(&tr_as("MainWindow", "[PAUSED] %1", "%1 is the rest of the window title"), &[&name])
     } else if shows_speed {
         let (download, upload) = (speed(status.payload_download_rate), speed(status.payload_upload_rate));
-        format!("[D: {download}, U: {upload}] {name}")
+        let text =
+            tr_as("MainWindow", "[D: %1, U: %2] %3", "D = Download; U = Upload; %3 is the rest of the window title");
+        fill(&text, &[&download, &upload, &name])
     } else {
         name
     }

@@ -1,5 +1,6 @@
 //! The cookies that downloads send. Ported from upstream's `cookiesdialog.cpp` and `cookiesmodel.cpp`.
 
+use std::borrow::Cow;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -19,6 +20,7 @@ use crate::dialogs::{add_buttons, new_dialog};
 use crate::icons;
 use crate::row_style::stripe;
 use crate::saved_size::keep_size;
+use crate::texts::tr;
 
 /// How the user reads and writes a date, in local time.
 const DATE: &str = "%Y-%m-%d %H:%M";
@@ -33,13 +35,17 @@ enum Column {
 }
 
 impl Column {
-    const ALL: [(Self, &'static str); 5] = [
-        (Self::Domain, "Domain"),
-        (Self::Path, "Path"),
-        (Self::Name, "Name"),
-        (Self::Value, "Value"),
-        (Self::Expires, "Expiration Date"),
-    ];
+    const ALL: [Self; 5] = [Self::Domain, Self::Path, Self::Name, Self::Value, Self::Expires];
+
+    fn title(self) -> Cow<'static, str> {
+        match self {
+            Self::Domain => tr("CookiesModel", "Domain"),
+            Self::Path => tr("CookiesModel", "Path"),
+            Self::Name => tr("CookiesModel", "Name"),
+            Self::Value => tr("CookiesModel", "Value"),
+            Self::Expires => tr("CookiesModel", "Expiration Date"),
+        }
+    }
 
     fn text(self, cookie: &Cookie) -> String {
         match self {
@@ -83,7 +89,7 @@ fn new_cookie() -> Cookie {
 }
 
 pub fn edit_cookies(parent: &Window, settings: &Arc<SettingsStore>, downloader: Downloader) {
-    let (window, content) = new_dialog(parent, "Manage Cookies");
+    let (window, content) = new_dialog(parent, &tr("CookiesDialog", "Manage Cookies"));
     keep_size(&window, settings, "CookiesDialog", (780, 360));
     let store: ListStore = downloader.cookies().into_iter().map(BoxedAnyObject::new).collect();
     let selection = MultiSelection::new(Some(store.clone()));
@@ -91,8 +97,8 @@ pub fn edit_cookies(parent: &Window, settings: &Arc<SettingsStore>, downloader: 
     let table = ColumnView::builder().model(&selection).show_column_separators(true).reorderable(true).build();
     // The stripes are always there, whatever the settings say.
     table.add_css_class("striped");
-    for (column, title) in Column::ALL {
-        table.append_column(&new_column(column, title));
+    for column in Column::ALL {
+        table.append_column(&new_column(column));
     }
     // It lives as long as the table.
     ColumnLayout::new(&table, settings, "CookiesDialogColumns", "Domain", SortType::Ascending);
@@ -128,7 +134,7 @@ pub fn edit_cookies(parent: &Window, settings: &Arc<SettingsStore>, downloader: 
     window.present();
 }
 
-fn new_column(column: Column, title: &str) -> ColumnViewColumn {
+fn new_column(column: Column) -> ColumnViewColumn {
     let show = Rc::new(move |item: &ListItem| {
         let cookie = item.item().and_downcast::<BoxedAnyObject>();
         if let (Some(cookie), Some(label)) = (cookie, item.child().and_downcast::<EditableLabel>()) {
@@ -161,7 +167,13 @@ fn new_column(column: Column, title: &str) -> ColumnViewColumn {
     };
     // The menu of the header makes the names of its actions from the IDs, which must have no spaces.
     let id = format!("{column:?}");
-    ColumnViewColumn::builder().id(id).title(title).factory(&factory).resizable(true).fixed_width(width).build()
+    ColumnViewColumn::builder()
+        .id(id)
+        .title(column.title())
+        .factory(&factory)
+        .resizable(true)
+        .fixed_width(width)
+        .build()
 }
 
 #[cfg(test)]

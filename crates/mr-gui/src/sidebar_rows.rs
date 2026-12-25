@@ -1,11 +1,13 @@
 //! What the sidebar lists, without its widgets. Ported from upstream's `src/gui/transferlistfilters`.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use mr_core::{AnnounceProblem, SessionView, StatusFilter, TorrentFilter, tracker_host};
 
 use crate::compare::natural;
+use crate::texts::{Phrase, fill, phrase, tr};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
@@ -30,7 +32,7 @@ pub enum Key {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
     pub key: Key,
-    pub name: String,
+    pub text: String,
     pub count: usize,
     /// Above 0 for subcategories.
     pub depth: usize,
@@ -45,13 +47,13 @@ pub struct Options {
 impl Section {
     pub const ALL: [Self; 5] = [Self::Status, Self::Categories, Self::Tags, Self::TrackerStatus, Self::Trackers];
 
-    pub fn title(self) -> &'static str {
+    pub fn title(self) -> Cow<'static, str> {
         match self {
-            Self::Status => "Status",
-            Self::Categories => "Categories",
-            Self::Tags => "Tags",
-            Self::TrackerStatus => "Tracker status",
-            Self::Trackers => "Trackers",
+            Self::Status => tr("TransferListFiltersWidget", "Status"),
+            Self::Categories => tr("CategoryFilterModel", "Categories"),
+            Self::Tags => tr("TagFilterModel", "Tags"),
+            Self::TrackerStatus => tr("TransferListFiltersWidget", "Tracker status"),
+            Self::Trackers => tr("TransferListFiltersWidget", "Trackers"),
         }
     }
 
@@ -67,26 +69,33 @@ impl Section {
     }
 
     /// The entries of the context menu above those for the torrents, with their actions and icons.
-    pub fn entries(self, selected: &Key) -> Vec<(&'static str, &'static str, &'static str)> {
+    pub fn entries(self, selected: &Key) -> Vec<(Cow<'static, str>, &'static str, &'static str)> {
         let has_name = selected.name().is_some();
-        let entries: &[(&str, &str, &str, bool)] = match self {
+        let entries: &[(Phrase, &str, &str, bool)] = match self {
             Self::Status | Self::TrackerStatus => &[],
             Self::Categories => &[
-                ("Add category...", "win.add-category", "list-add", false),
-                ("Add subcategory...", "win.add-subcategory", "list-add", true),
-                ("Edit category...", "win.edit-category", "edit-rename", true),
-                ("Remove category", "win.remove-category", "edit-clear", true),
-                ("Remove unused categories", "win.remove-unused-categories", "edit-clear", false),
+                (phrase("CategoryFilterWidget", "Add category...", ""), "win.add-category", "list-add", false),
+                (phrase("CategoryFilterWidget", "Add subcategory...", ""), "win.add-subcategory", "list-add", true),
+                (phrase("CategoryFilterWidget", "Edit category...", ""), "win.edit-category", "edit-rename", true),
+                (phrase("CategoryFilterWidget", "Remove category", ""), "win.remove-category", "edit-clear", true),
+                (
+                    phrase("CategoryFilterWidget", "Remove unused categories", ""),
+                    "win.remove-unused-categories",
+                    "edit-clear",
+                    false,
+                ),
             ],
             Self::Tags => &[
-                ("Add tag...", "win.add-tag", "list-add", false),
-                ("Remove tag", "win.remove-tag", "edit-clear", true),
-                ("Remove unused tags", "win.remove-unused-tags", "edit-clear", false),
+                (phrase("TagFilterWidget", "Add tag...", ""), "win.add-tag", "list-add", false),
+                (phrase("TagFilterWidget", "Remove tag", ""), "win.remove-tag", "edit-clear", true),
+                (phrase("TagFilterWidget", "Remove unused tags", ""), "win.remove-unused-tags", "edit-clear", false),
             ],
-            Self::Trackers => &[("Remove tracker", "win.remove-tracker", "edit-clear", true)],
+            Self::Trackers => {
+                &[(phrase("TrackersFilterWidget", "Remove tracker", ""), "win.remove-tracker", "edit-clear", true)]
+            }
         };
-        let is_shown = |(.., needs_name): &&(&str, &str, &str, bool)| has_name || !needs_name;
-        entries.iter().filter(is_shown).map(|(label, action, icon, _)| (*label, *action, *icon)).collect()
+        let is_shown = |(.., needs_name): &&(Phrase, &str, &str, bool)| has_name || !needs_name;
+        entries.iter().filter(is_shown).map(|(label, action, icon, _)| (label.tr(), *action, *icon)).collect()
     }
 
     /// The first row, which accepts any torrent.
@@ -106,7 +115,7 @@ impl Section {
             Self::Tags => tags(view),
             Self::TrackerStatus => {
                 use AnnounceProblem::{OtherError, TrackerError, Warning};
-                let all = Row::new(self.any(), "All", view.torrents.len());
+                let all = Row::counted(self.any(), all_trackers(self), view.torrents.len());
                 [all].into_iter().chain(problems(view, [Warning, TrackerError, OtherError])).collect()
             }
             Self::Trackers => trackers(view, !options.separates_tracker_status),
@@ -151,40 +160,42 @@ impl Key {
 }
 
 impl Row {
+    /// For a name of the user, and for a title that upstream translates without the number.
     fn new(key: Key, name: &str, count: usize) -> Self {
-        Self { key, name: name.to_owned(), count, depth: 0 }
+        Self { key, text: format!("{name} ({count})"), count, depth: 0 }
     }
 
-    pub fn text(&self) -> String {
-        format!("{} ({})", self.name, self.count)
+    /// `text` has a place for the number.
+    fn counted(key: Key, text: Phrase, count: usize) -> Self {
+        Self { key, text: fill(&text.tr(), &[&count.to_string()]), count, depth: 0 }
     }
 }
 
 fn statuses(view: &SessionView, hides_empty: bool) -> Vec<Row> {
     let row = |status: StatusFilter| {
         let count = view.torrents.values().filter(|torrent| status.matches(torrent)).count();
-        Row::new(Key::Status(status), status_name(status), count)
+        Row::counted(Key::Status(status), status_text(status), count)
     };
     let is_shown = |row: &Row| !hides_empty || row.count > 0 || row.key == Section::Status.any();
     StatusFilter::ALL.into_iter().map(row).filter(is_shown).collect()
 }
 
-fn status_name(status: StatusFilter) -> &'static str {
+fn status_text(status: StatusFilter) -> Phrase {
     match status {
-        StatusFilter::All => "All",
-        StatusFilter::Downloading => "Downloading",
-        StatusFilter::Seeding => "Seeding",
-        StatusFilter::Completed => "Completed",
-        StatusFilter::Running => "Running",
-        StatusFilter::Stopped => "Stopped",
-        StatusFilter::Active => "Active",
-        StatusFilter::Inactive => "Inactive",
-        StatusFilter::Stalled => "Stalled",
-        StatusFilter::StalledUploading => "Stalled Uploading",
-        StatusFilter::StalledDownloading => "Stalled Downloading",
-        StatusFilter::Checking => "Checking",
-        StatusFilter::Moving => "Moving",
-        StatusFilter::Errored => "Errored",
+        StatusFilter::All => phrase("StatusFilterWidget", "All (%1)", ""),
+        StatusFilter::Downloading => phrase("StatusFilterWidget", "Downloading (%1)", ""),
+        StatusFilter::Seeding => phrase("StatusFilterWidget", "Seeding (%1)", ""),
+        StatusFilter::Completed => phrase("StatusFilterWidget", "Completed (%1)", ""),
+        StatusFilter::Running => phrase("StatusFilterWidget", "Running (%1)", ""),
+        StatusFilter::Stopped => phrase("StatusFilterWidget", "Stopped (%1)", ""),
+        StatusFilter::Active => phrase("StatusFilterWidget", "Active (%1)", ""),
+        StatusFilter::Inactive => phrase("StatusFilterWidget", "Inactive (%1)", ""),
+        StatusFilter::Stalled => phrase("StatusFilterWidget", "Stalled (%1)", ""),
+        StatusFilter::StalledUploading => phrase("StatusFilterWidget", "Stalled Uploading (%1)", ""),
+        StatusFilter::StalledDownloading => phrase("StatusFilterWidget", "Stalled Downloading (%1)", ""),
+        StatusFilter::Checking => phrase("StatusFilterWidget", "Checking (%1)", ""),
+        StatusFilter::Moving => phrase("StatusFilterWidget", "Moving (%1)", ""),
+        StatusFilter::Errored => phrase("StatusFilterWidget", "Errored (%1)", ""),
     }
 }
 
@@ -221,14 +232,13 @@ fn categories(view: &SessionView) -> Vec<Row> {
     let mut names: Vec<&str> = view.categories.iter().map(|(name, _)| name.as_str()).collect();
     names.sort_by(|left, right| tree_order(left, right));
     let mut rows = vec![
-        Row::new(Key::Category(None), "All", view.torrents.len()),
-        Row::new(Key::Category(Some(String::new())), "Uncategorized", count("")),
+        Row::new(Key::Category(None), &tr("CategoryFilterModel", "All"), view.torrents.len()),
+        Row::new(Key::Category(Some(String::new())), &tr("CategoryFilterModel", "Uncategorized"), count("")),
     ];
-    rows.extend(names.into_iter().map(|name| Row {
-        key: Key::Category(Some(name.to_owned())),
-        name: name.rsplit('/').next().unwrap_or(name).to_owned(),
-        count: count(name),
-        depth: name.matches('/').count(),
+    rows.extend(names.into_iter().map(|name| {
+        let shown = name.rsplit('/').next().unwrap_or(name);
+        let row = Row::new(Key::Category(Some(name.to_owned())), shown, count(name));
+        Row { depth: name.matches('/').count(), ..row }
     }));
     rows
 }
@@ -256,8 +266,8 @@ fn tags(view: &SessionView) -> Vec<Row> {
     let mut names: Vec<&str> = view.tags.iter().map(|tag| tag.as_str()).collect();
     names.sort_by(|left, right| natural(left, right).then_with(|| left.cmp(right)));
     let mut rows = vec![
-        Row::new(Key::Tag(None), "All", view.torrents.len()),
-        Row::new(Key::Tag(Some(String::new())), "Untagged", untagged),
+        Row::new(Key::Tag(None), &tr("TagFilterModel", "All"), view.torrents.len()),
+        Row::new(Key::Tag(Some(String::new())), &tr("TagFilterModel", "Untagged"), untagged),
     ];
     let row = |name: &str| Row::new(Key::Tag(Some(name.to_owned())), name, counts.get(name).copied().unwrap_or(0));
     rows.extend(names.into_iter().map(row));
@@ -267,14 +277,21 @@ fn tags(view: &SessionView) -> Vec<Row> {
 fn problems(view: &SessionView, order: [AnnounceProblem; 3]) -> impl Iterator<Item = Row> {
     order.into_iter().map(|problem| {
         let filter = TorrentFilter { problem: Some(problem), ..TorrentFilter::default() };
-        let name = match problem {
-            AnnounceProblem::Warning => "Warning",
-            AnnounceProblem::TrackerError => "Tracker error",
-            AnnounceProblem::OtherError => "Other error",
+        let text = match problem {
+            AnnounceProblem::Warning => phrase("TrackersFilterWidget", "Warning (%1)", ""),
+            AnnounceProblem::TrackerError => phrase("TrackersFilterWidget", "Tracker error (%1)", ""),
+            AnnounceProblem::OtherError => phrase("TrackersFilterWidget", "Other error (%1)", ""),
         };
         let count = view.torrents.values().filter(|torrent| filter.matches(torrent)).count();
-        Row::new(Key::Problem(problem), name, count)
+        Row::counted(Key::Problem(problem), text, count)
     })
+}
+
+fn all_trackers(section: Section) -> Phrase {
+    match section {
+        Section::TrackerStatus => phrase("TrackerStatusFilterWidget", "All (%1)", "this is for the tracker filter"),
+        _ => phrase("TrackersFilterWidget", "All (%1)", "this is for the tracker filter"),
+    }
 }
 
 fn trackers(view: &SessionView, has_problems: bool) -> Vec<Row> {
@@ -295,8 +312,12 @@ fn trackers(view: &SessionView, has_problems: bool) -> Vec<Row> {
     }
     let trackerless = view.torrents.values().filter(|torrent| torrent.trackers.is_empty()).count();
     let mut rows = vec![
-        Row::new(Key::Tracker(None), "All", view.torrents.len()),
-        Row::new(Key::Tracker(Some(String::new())), "Trackerless", trackerless),
+        Row::counted(Key::Tracker(None), all_trackers(Section::Trackers), view.torrents.len()),
+        Row::counted(
+            Key::Tracker(Some(String::new())),
+            phrase("TrackersFilterWidget", "Trackerless (%1)", ""),
+            trackerless,
+        ),
     ];
     if has_problems {
         use AnnounceProblem::{OtherError, TrackerError, Warning};
@@ -310,6 +331,7 @@ fn trackers(view: &SessionView, has_problems: bool) -> Vec<Row> {
 
 #[cfg(test)]
 mod tests {
+    use std::borrow::Cow;
     use std::sync::Arc;
 
     use mr_core::{
@@ -339,7 +361,7 @@ mod tests {
 
     fn texts(section: Section, view: &SessionView, options: Options) -> Vec<String> {
         let rows = section.rows(view, options);
-        rows.iter().map(|row| format!("{}{}", "-".repeat(row.depth), row.text())).collect()
+        rows.iter().map(|row| format!("{}{}", "-".repeat(row.depth), row.text)).collect()
     }
 
     /// Every row has to count what the list shows once it is selected.
@@ -380,7 +402,7 @@ mod tests {
 
     #[test]
     fn only_named_rows_can_be_removed() {
-        let labels = |section: Section, key: Key| -> Vec<&str> {
+        let labels = |section: Section, key: Key| -> Vec<Cow<str>> {
             section.entries(&key).into_iter().map(|(label, ..)| label).collect()
         };
         let tag = |name: &str| Key::Tag(Some(name.to_owned()));

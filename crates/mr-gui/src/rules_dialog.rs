@@ -34,7 +34,7 @@ use crate::row_table::{Row, RowTable};
 use crate::rss_engine::RssEngine;
 use crate::rss_tab::splitter;
 use crate::saved_size::keep_size;
-use crate::texts::{fill, tr, tr_as};
+use crate::texts::{fill, tr, tr_as, without_tags};
 use crate::trackers_tab::warn;
 
 const RULES_SPLITTER: &str = "GUI/Layout/RssDownloaderRulesSplitter";
@@ -48,8 +48,7 @@ fn markup(text: &str) -> String {
     if pango::parse_markup(text, '\0').is_ok() {
         return text.to_owned();
     }
-    let plain: String = text.split('<').map(|part| part.split_once('>').map_or(part, |(_, rest)| rest)).collect();
-    glib::markup_escape_text(&plain).into()
+    glib::markup_escape_text(&without_tags(text)).into()
 }
 
 /// Lines with a dot in front.

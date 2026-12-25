@@ -201,7 +201,7 @@ pub fn the_menu_bar_shows_icons() -> Outcome {
     let menu = open_in_bar(&main, "Help")?;
     expect(
         &menu,
-        &[("Documentation", "help-contents"), ("Donate to qBittorrent", "wallet-open"), ("About", "help-about")],
+        &[("Documentation", "help-contents"), ("Donate! (qBittorrent)", "wallet-open"), ("About", "help-about")],
     )?;
     close(&menu)?;
     main.window.destroy();

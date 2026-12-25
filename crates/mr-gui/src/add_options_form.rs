@@ -14,7 +14,7 @@ use crate::add_dialog::{check, framed, offered_categories, row};
 use crate::dialogs::choose_tags;
 use crate::path_field::PathField;
 use crate::share_limits::ShareLimitFields;
-use crate::texts::tr;
+use crate::texts::{tr, without_tags};
 
 const MODES: [Option<bool>; 3] = [None, Some(false), Some(true)];
 const ANSWERS: [Option<bool>; 3] = [None, Some(true), Some(false)];
@@ -71,11 +71,6 @@ fn choose<T: PartialEq>(field: &DropDown, offered: &[Option<T>], value: Option<T
 
 fn chosen<T: Copy>(field: &DropDown, offered: &[Option<T>]) -> Option<T> {
     offered.get(field.selected() as usize).copied().flatten()
-}
-
-/// The text of upstream is HTML, but has nothing in it but paragraphs.
-fn paragraphs(html: &str) -> String {
-    html.replace("</p><p>", "\n\n").replace("<p>", "").replace("</p>", "")
 }
 
 impl AddOptionsForm {
@@ -149,7 +144,7 @@ impl AddOptionsForm {
         }
         let seed_mode = check(&tr("AddTorrentParamsWidget", "Seed mode"), false);
         seed_mode.set_tooltip_text(Some(
-            &paragraphs(&tr("AddTorrentParamsWidget", "<p>If set, qBittorrent will assume that all files are present for this torrent and that they all match the hashes in the torrent file. The use case for this mode is if a torrent is created and seeded, or if the user already knows that all the files are complete, this is a way to perform only basic file checks and skip initial hash checks.</p><p>The piece hash will be checked when it is requested for the first time by a peer. If a hash check fails, all files in this torrent will be rechecked.</p>")),
+            &without_tags(&tr("AddTorrentParamsWidget", "<p>If set, qBittorrent will assume that all files are present for this torrent and that they all match the hashes in the torrent file. The use case for this mode is if a torrent is created and seeded, or if the user already knows that all the files are complete, this is a way to perform only basic file checks and skip initial hash checks.</p><p>The piece hash will be checked when it is requested for the first time by a peer. If a hash check fails, all files in this torrent will be rechecked.</p>")),
         ));
         let limits = ShareLimitFields::new();
 

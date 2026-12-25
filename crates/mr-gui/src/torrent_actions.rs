@@ -1,5 +1,6 @@
 //! What the menu of the selected torrents does. Ported from upstream's `transferlistwidget.cpp`.
 
+use std::borrow::Cow;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -16,6 +17,7 @@ use crate::category_dialog::create_category;
 use crate::dialogs::{ask_for_new_name, ask_for_tags, edit_trackers};
 use crate::main_window::{Command, Inner};
 use crate::preview::{has_preview, preview};
+use crate::texts::{fill, tr};
 use crate::torrent_offer::is_finished;
 use crate::torrent_options::{TorrentOptions, ask_for_options};
 
@@ -88,7 +90,10 @@ pub fn add_actions(inner: &Rc<Inner>) {
         ask_for_tags(&inner.window, move |tags| send(Edit::AddTags(tags)));
     });
     on(inner, "clear-tags", None, |inner, _| {
-        let question = ("Remove All Tags", "Remove all tags from selected torrents?");
+        let question = (
+            tr("TransferListWidget", "Remove All Tags"),
+            tr("TransferListWidget", "Remove all tags from selected torrents?"),
+        );
         confirm(inner, inner.settings.get(CONFIRMS_CLEARING_TAGS, true), question, Edit::ClearTags);
     });
     on(inner, "add-tag", Some(VariantTy::STRING), |inner, name| {
@@ -99,8 +104,11 @@ pub fn add_actions(inner: &Rc<Inner>) {
     });
     on(inner, "auto-tmm", Some(VariantTy::BOOLEAN), |inner, enabled| {
         let question = (
-            "Enable automatic torrent management",
-            "Are you sure you want to enable Automatic Torrent Management for the selected torrent(s)? They may be relocated.",
+            tr("TransferListWidget", "Enable automatic torrent management"),
+            tr(
+                "TransferListWidget",
+                "Are you sure you want to enable Automatic Torrent Management for the selected torrent(s)? They may be relocated.",
+            ),
         );
         confirm(inner, is_true(enabled), question, Edit::AutoTmm(is_true(enabled)));
     });
@@ -108,7 +116,10 @@ pub fn add_actions(inner: &Rc<Inner>) {
     on(inner, "sequential", Some(VariantTy::BOOLEAN), |inner, on| edit(inner, Edit::Sequential(is_true(on))));
     on(inner, "first-last", Some(VariantTy::BOOLEAN), |inner, on| edit(inner, Edit::FirstLast(is_true(on))));
     on(inner, "recheck", None, |inner, _| {
-        let question = ("Recheck confirmation", "Are you sure you want to recheck the selected torrent(s)?");
+        let question = (
+            tr("TransferListWidget", "Recheck confirmation"),
+            tr("TransferListWidget", "Are you sure you want to recheck the selected torrent(s)?"),
+        );
         confirm(inner, inner.settings.get(CONFIRMS_RECHECK, true), question, Edit::Recheck);
     });
     on(inner, "reannounce", None, |inner, _| edit(inner, Edit::Reannounce));
@@ -125,8 +136,13 @@ pub fn add_actions(inner: &Rc<Inner>) {
             if has_preview(&torrent) {
                 preview_file(inner, &torrent);
             } else {
-                let text = format!("The selected torrent \"{}\" does not contain previewable files", torrent.name);
-                let dialog = AlertDialog::builder().message("Unable to preview").detail(text).modal(true).build();
+                let text = tr("TransferListWidget", "The selected torrent \"%1\" does not contain previewable files");
+                let text = fill(&text, &[&torrent.name]);
+                let dialog = AlertDialog::builder()
+                    .message(tr("TransferListWidget", "Unable to preview"))
+                    .detail(text)
+                    .modal(true)
+                    .build();
                 dialog.show(Some(&inner.window));
             }
         }
@@ -217,12 +233,16 @@ fn sender(inner: &Rc<Inner>, torrents: &[Arc<TorrentView>]) -> impl Fn(Edit) + '
     }
 }
 
-fn confirm(inner: &Rc<Inner>, asks: bool, (title, question): (&str, &str), change: Edit) {
+fn confirm(inner: &Rc<Inner>, asks: bool, (title, question): (Cow<'_, str>, Cow<'_, str>), change: Edit) {
     if !asks {
         return edit(inner, change);
     }
     let send = sender(inner, &inner.list.selected_torrents());
-    let dialog = AlertDialog::builder().message(title).detail(question).buttons(["No", "Yes"]).cancel_button(0);
+    let dialog = AlertDialog::builder()
+        .message(title)
+        .detail(question)
+        .buttons([tr("TransferListModel", "No"), tr("TransferListModel", "Yes")].map(Cow::into_owned))
+        .cancel_button(0);
     let dialog = dialog.default_button(1).modal(true).build();
     dialog.choose(Some(&inner.window), None::<&Cancellable>, move |answer| {
         if answer == Ok(1) {
@@ -334,16 +354,26 @@ fn set_location(inner: &Rc<Inner>) {
     let torrents = inner.list.selected_torrents();
     let Some(first) = torrents.first() else { return };
     let send = sender(inner, &torrents);
-    choose_folder(&inner.window, "Choose save path", Some(first.save_path.clone()), move |folder| {
-        send(Edit::Location(folder));
-    });
+    choose_folder(
+        &inner.window,
+        &tr("TransferListWidget", "Choose save path"),
+        Some(first.save_path.clone()),
+        move |folder| {
+            send(Edit::Location(folder));
+        },
+    );
 }
 
 fn export(inner: &Rc<Inner>) {
     let (weak, ids) = (Rc::downgrade(inner), inner.list.selected());
-    choose_folder(&inner.window, "Choose folder to save exported .torrent files", None, move |folder| {
-        weak.upgrade().inspect(|inner| inner.send(Command::Export(ids.clone(), folder)));
-    });
+    choose_folder(
+        &inner.window,
+        &tr("TransferListWidget", "Choose folder to save exported .torrent files"),
+        None,
+        move |folder| {
+            weak.upgrade().inspect(|inner| inner.send(Command::Export(ids.clone(), folder)));
+        },
+    );
 }
 
 fn choose_folder(
