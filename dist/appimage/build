@@ -1,0 +1,81 @@
+#!/bin/bash
+# Makes the AppImage of `millrace`. Runs in the image of containers/appimage.Containerfile, see containers/appimage.
+set -euo pipefail
+shopt -s nullglob
+out=$CARGO_TARGET_DIR/appimage
+app=$out/AppDir
+target=$(rustc -vV | sed -n 's/^host: //p')
+mkdir -p "$out"
+rm -rf "$app"
+
+gcc -std=c11 -O2 -fPIC -Wall -Wextra -Werror -c dist/appimage/paths.c -o "$out/paths.o"
+# An RPATH also counts for the libraries of our libraries, which the newer RUNPATH does not. With `--target` the
+# flags do not reach build scripts.
+export RUSTFLAGS="-C link-arg=$out/paths.o -C link-arg=-Wl,--disable-new-dtags,-rpath,\$ORIGIN/../lib"
+cargo build --release --locked --package millrace --target "$target"
+env -u RUSTFLAGS cargo run --quiet --locked --package xtask -- install --only millrace \
+	--prefix /usr --destdir "$app" --binaries "$CARGO_TARGET_DIR/$target/release"
+
+usr=$app/usr
+lib=$usr/lib
+mkdir -p "$lib/gio/modules"
+cp /usr/lib64/gio/modules/libdconfsettings.so "$lib/gio/modules/"
+gio-querymodules-64 "$lib/gio/modules"
+loaders=(/usr/lib64/gdk-pixbuf-2.0/2.10.0/loaders/*.so)
+cp "${loaders[@]}" "$lib/"
+# The AppImage is mounted in another place each time. Names without a folder are searched in the RPATH.
+gdk-pixbuf-query-loaders-64 | sed 's|^"/.*/\(.*\.so\)"|"\1"|' >"$lib/loaders.cache"
+
+# These come from the system. Its graphics drivers need them as new as they were built with, or they belong to its
+# configuration, as fontconfig does. Follows the list that AppImage keeps for this:
+# https://github.com/AppImage/pkg2appimage/blob/master/excludelist
+from_system='ld-linux.*|lib(c|m|dl|rt|pthread|resolv|util|anl)|libstdc\+\+|libgcc_s'
+from_system+='|lib(GL|EGL|GLX|GLdispatch|OpenGL|glapi|gbm|drm)|lib(X11|X11-xcb|xcb|xcb-dri[23])|libwayland-client'
+from_system+='|lib(fontconfig|freetype|harfbuzz|fribidi|expat|z|uuid|com_err)'
+ldd "$usr/bin/millrace" "$lib"/*.so "$lib"/gio/modules/*.so | sed -n 's/.* => \(\/[^ ]*\) .*/\1/p' | sort -u |
+	while read -r file; do
+		if [[ $file = "$app"/* || $(basename "$file") =~ ^($from_system)\.so ]]; then continue; fi
+		echo "$file"
+	done >"$out/libraries"
+if ldd "$usr/bin/millrace" "$lib"/*.so | grep "not found"; then exit 1; fi
+xargs -a "$out/libraries" cp --dereference --target-directory "$lib"
+
+share=$usr/share
+mkdir -p "$share/glib-2.0/schemas" "$share/icons/Adwaita" "$share/licenses" "$share/mime"
+cp /usr/share/glib-2.0/schemas/org.g{tk,nome.desktop}.*.xml "$share/glib-2.0/schemas/"
+glib-compile-schemas --strict "$share/glib-2.0/schemas"
+cp /usr/share/mime/mime.cache "$share/mime/"
+# Without the cursors, which GTK has built in, and the sizes that no list or button uses.
+cp -r /usr/share/icons/Adwaita/{index.theme,8x8,16x16,22x22,24x24,32x32,48x48,scalable,scalable-up-to-32} \
+	"$share/icons/Adwaita/"
+cp /usr/share/icons/hicolor/index.theme "$share/icons/hicolor/"
+for file in /usr/share/locale/*/LC_MESSAGES/{gtk40,glib20,gdk-pixbuf}.mo; do
+	install -Dm644 "$file" "$usr/${file#/usr/}"
+done
+
+# What is in here, for the licences and for looking up known faults.
+xargs -a "$out/libraries" rpm -qf adwaita-icon-theme-"$(rpm -q --qf '%{version}' adwaita-icon-theme)" 2>/dev/null |
+	sort -u >"$share/licenses/packages" || true
+# The image replaces the one of the distribution.
+sed -i "s/^pango-.*/pango-$(pkg-config --modversion pango)/" "$share/licenses/packages"
+while read -r package; do
+	for folder in $(rpm -ql "$package" | grep -E '^/usr/share/licenses/[^/]+$'); do cp -r "$folder" "$share/licenses/"; done
+done < <(sed 's/^pango-.*/pango/' "$share/licenses/packages")
+echo "libtorrent-rasterbar-$(pkg-config --modversion libtorrent-rasterbar)" >>"$share/licenses/packages"
+
+id=org.millrace.Millrace
+cp "$share/applications/$id.desktop" "$share/icons/hicolor/scalable/apps/$id.svg" "$app/"
+cp "$share/icons/hicolor/128x128/apps/$id.png" "$app/.DirIcon"
+ln -s usr/bin/millrace "$app/AppRun"
+
+# The highest version of glibc that a file asks for is the oldest that runs it.
+glibc=$(find "$usr/bin" "$lib" -type f ! -name '*.cache' -exec objdump -T {} + |
+	grep -o 'GLIBC_2\.[0-9]*' | sort -Vu | tail -1)
+version=$(cargo metadata --no-deps --format-version 1 --locked |
+	python3 -c 'import json, sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "millrace"))')
+image=$out/millrace-$version-$(uname -m).AppImage
+mksquashfs "$app" "$out/files" -noappend -no-xattrs -root-owned -no-progress -quiet -comp zstd -Xcompression-level 19 -b 256K
+cat /opt/runtime "$out/files" >"$image"
+rm "$out/files"
+chmod 755 "$image"
+echo "$(basename "$image"): $(du -h "$image" | cut -f1), needs $glibc"
