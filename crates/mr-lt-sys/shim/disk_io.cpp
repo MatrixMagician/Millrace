@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <map>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 
@@ -45,11 +47,9 @@ namespace mr
 
         struct StorageData
         {
-            fs::path save_path;
-            lt::file_storage files;
-#if LIBTORRENT_VERSION_NUM >= 20100
-            lt::renamed_files renamed;
-#endif
+            std::string save_path;
+            // Only the names that `adopt_complete_files` needs. A copy of all files takes much memory with many torrents.
+            std::map<lt::file_index_t, std::string> incomplete;
             lt::aux::vector<lt::download_priority_t, lt::file_index_t> priorities;
         };
 
@@ -64,15 +64,23 @@ namespace mr
             lt::storage_holder new_torrent(const lt::storage_params &params, const std::shared_ptr<void> &torrent) override
             {
                 lt::storage_holder holder = m_inner->new_torrent(params, torrent);
+#if LIBTORRENT_VERSION_NUM >= 20100
+                const lt::filenames files {params.files, params.renamed_files};
+#else
+                const lt::file_storage &files = params.mapped_files ? *params.mapped_files : params.files;
+#endif
+                std::map<lt::file_index_t, std::string> incomplete;
+                for (const lt::file_index_t index : files.file_range())
+                {
+                    if (files.pad_file_at(index))
+                        continue;
+                    if (std::string path = files.file_path(index); is_incomplete(path))
+                        incomplete.emplace(index, std::move(path));
+                }
                 m_storages.insert_or_assign(static_cast<lt::storage_index_t>(holder), StorageData
                 {
-                    .save_path = params.path,
-#if LIBTORRENT_VERSION_NUM >= 20100
-                    .files = params.files,
-                    .renamed = params.renamed_files,
-#else
-                    .files = params.mapped_files ? *params.mapped_files : params.files,
-#endif
+                    .save_path = std::string(params.path),
+                    .incomplete = std::move(incomplete),
                     .priorities = params.priorities
                 });
                 return holder;
@@ -117,7 +125,7 @@ namespace mr
                     adopt_complete_files(storage, path);
 
                 m_inner->async_move_storage(storage, path, flags
-                    , [this, storage, target = fs::path(path), handler = std::move(handler)]
+                    , [this, storage, target = path, handler = std::move(handler)]
                         (const lt::status_t status, const std::string &path, const lt::storage_error &error)
                 {
                     if ((status != DiskStatus::fatal_disk_error) && (status != DiskStatus::file_exist))
@@ -157,11 +165,10 @@ namespace mr
                 {
                     if (const auto found = m_storages.find(storage); !error && (found != m_storages.end()))
                     {
-#if LIBTORRENT_VERSION_NUM >= 20100
-                        found->second.renamed.rename_file(found->second.files, index, name);
-#else
-                        found->second.files.rename_file(index, name);
-#endif
+                        if (is_incomplete(name))
+                            found->second.incomplete.insert_or_assign(index, name);
+                        else
+                            found->second.incomplete.erase(index);
                     }
                     handler(name, index, error);
                 });
@@ -207,20 +214,9 @@ namespace mr
                     return;
 
                 const StorageData &data = found->second;
-#if LIBTORRENT_VERSION_NUM >= 20100
-                const lt::filenames files {data.files, data.renamed};
-#else
-                const lt::file_storage &files = data.files;
-#endif
-                for (const lt::file_index_t index : files.file_range())
+                for (const auto &[index, path] : data.incomplete)
                 {
                     if ((data.priorities.end_index() > index) && (data.priorities[index] == lt::dont_download))
-                        continue;
-                    if (files.pad_file_at(index))
-                        continue;
-
-                    const std::string path = files.file_path(index);
-                    if (!is_incomplete(path))
                         continue;
 
                     const fs::path incomplete = save_path / path;

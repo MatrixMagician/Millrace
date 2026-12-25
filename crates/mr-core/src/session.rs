@@ -200,7 +200,8 @@ pub struct Session {
     backups: Backups,
     log: Arc<Log>,
 
-    torrents: BTreeMap<Slot, Torrent>,
+    /// Boxed, as the nodes of the map are about half empty and a torrent is large.
+    torrents: BTreeMap<Slot, Box<Torrent>>,
     by_key: HashMap<TorrentKey, Slot>,
     /// Includes the v1 ID of hybrid torrents.
     by_id: HashMap<TorrentId, Slot>,
@@ -339,7 +340,7 @@ impl Session {
     /// Every change goes through here, so that the next view shows it.
     fn torrent_mut(&mut self, slot: Slot) -> Option<&mut Torrent> {
         self.dirty.insert(slot);
-        self.torrents.get_mut(&slot)
+        self.torrents.get_mut(&slot).map(Box::as_mut)
     }
 
     fn slot(&self, id: TorrentId) -> Option<Slot> {
@@ -1030,7 +1031,7 @@ impl Session {
             self.log.add(LogKind::Warning, text);
         }
         self.by_key.insert(key, slot);
-        self.torrents.insert(slot, torrent);
+        self.torrents.insert(slot, Box::new(torrent));
         self.index(slot);
         self.dirty.insert(slot);
         self.apply_piece_priorities(slot);
@@ -1064,7 +1065,7 @@ impl Session {
                 self.log.add(LogKind::Warning, format!("Failed to load torrent. Reason: \"{message}\""));
             }
             PendingAdd::Reload(slot) => {
-                let id = self.torrents.get(&slot).map(Torrent::id);
+                let id = self.torrents.get(&slot).map(|torrent| torrent.id());
                 let id = id.map(|id| id.to_string()).unwrap_or_default();
                 self.log.add(LogKind::Critical, format!("Failed to reload torrent. Torrent: {id}. Reason: {message}"));
             }
@@ -1138,7 +1139,7 @@ impl Session {
         if let Some(position) = position {
             self.report(added.handle.queue_position_set(position));
         }
-        for command in self.torrents.get_mut(&slot).map(Torrent::take_waiting).unwrap_or_default() {
+        for command in self.torrents.get_mut(&slot).map(|torrent| torrent.take_waiting()).unwrap_or_default() {
             self.report(command(&*added.handle));
         }
         // The user may have started or stopped the torrent while it had no handle.
@@ -1792,7 +1793,7 @@ impl Session {
 
     fn start_move(&self) {
         let Some(job) = self.moves.front() else { return };
-        let name = self.torrents.get(&job.slot).map(Torrent::display_name).unwrap_or_default();
+        let name = self.torrents.get(&job.slot).map(|torrent| torrent.display_name()).unwrap_or_default();
         self.log
             .add(LogKind::Normal, format!("Start moving torrent. Torrent: \"{name}\". Destination: \"{}\"", job.path));
         let mode =

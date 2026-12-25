@@ -27,7 +27,7 @@ impl Session {
     /// Applies `edit` and saves the torrent if it says that something changed.
     fn edit(&mut self, id: TorrentId, edit: impl FnOnce(&mut Torrent) -> bool) -> bool {
         let Some(slot) = self.slot(id) else { return false };
-        if self.torrents.get_mut(&slot).is_some_and(edit) {
+        if self.torrents.get_mut(&slot).is_some_and(|torrent| edit(torrent)) {
             self.dirty.insert(slot);
             self.request_save(slot);
         }
