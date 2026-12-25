@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 
 use mr_config::{Profile, Setting, SettingsStore, Utf8PathBuf, Value as Stored, Variant, clean_path};
 use mr_core::WatchedFolders;
+use mr_linguist::system_locale;
 use serde_json::{Map, Value};
 
 use super::address::{HostAddress, normal_subnet};
@@ -14,7 +15,6 @@ use super::convert::{to_bool, to_double, to_int, to_lines, to_long, to_path, to_
 use super::{network, watched};
 use crate::api::ApiError;
 use crate::password::hash_password;
-use crate::translation::system_locale;
 
 /// The members of the JSON that a client sent.
 type Request = Map<String, Value>;
