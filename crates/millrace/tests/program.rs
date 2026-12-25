@@ -112,3 +112,36 @@ fn a_crash_shows_a_dialog() -> Result<()> {
     ensure!(status.signal() == Some(Signal::SIGSEGV as i32), "{status}");
     Ok(())
 }
+
+#[test]
+fn the_splash_screen_shows_only_if_wanted() -> Result<()> {
+    let main_title = concat!("Millrace ", env!("CARGO_PKG_VERSION"));
+    let wanted = "\n[Preferences]\nGeneral\\NoSplashScreen=false\n";
+    // Without the setting it stays away, as in upstream.
+    let cases: [(&str, &[&str], &[(&str, &str)], bool); 4] = [
+        (wanted, &[], &[], true),
+        (wanted, &["--no-splash"], &[], false),
+        (wanted, &[], &[("QBT_NO_SPLASH", "1")], false),
+        ("", &[], &[], false),
+    ];
+    for (settings, arguments, environment, expected) in cases {
+        let rig = Rig::with_settings(settings)?;
+        let (display, _) = x11rb::connect(Some(&rig.display))?;
+        let mut command = rig.command(&["--confirm-legal-notice"]);
+        let _program = Running(command.args(arguments).envs(environment.iter().copied()).spawn()?);
+        let end = Instant::now() + Duration::from_secs(30);
+        let (mut was_seen, mut main_since) = (false, None);
+        // It comes with the window and stays for less than two seconds.
+        while main_since.is_none_or(|since: Instant| since.elapsed() < Duration::from_secs(2)) {
+            ensure!(Instant::now() < end, "no window:\n{}", rig.log());
+            was_seen |= find_window(&display, "Millrace")?.is_some();
+            if main_since.is_none() && find_window(&display, main_title)?.is_some() {
+                main_since = Some(Instant::now());
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        ensure!(was_seen == expected, "{arguments:?} {environment:?} {settings:?}: {was_seen}");
+        ensure!(find_window(&display, "Millrace")?.is_none(), "it stays");
+    }
+    Ok(())
+}
