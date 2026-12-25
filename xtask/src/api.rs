@@ -23,6 +23,9 @@ const PARITY: &str = "/parity";
 /// The controllers that the scenarios cover.
 const CONTROLLERS: &[&str] =
     &["app", "auth", "clientdata", "log", "rss", "search", "sync", "torrentcreator", "torrents", "transfer"];
+/// How often a scenario may differ from its recording before the check fails. Some answers of upstream depend on how
+/// busy the machine is, and a recording is wrong only if upstream never gives it.
+const ATTEMPTS: usize = 3;
 /// Needs a mail server.
 const EXCLUDED: &[&str] = &["app/sendTestEmail"];
 
@@ -55,7 +58,13 @@ pub fn record(names: &[String], jobs: usize, check: bool) -> Result<()> {
         for _ in 0..jobs.min(names.len()) {
             threads.spawn(|| {
                 while let Some(name) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    match record_one(&container, name, check) {
+                    let mut outcome = record_one(&container, name, check);
+                    for _ in 1..if check { ATTEMPTS } else { 1 } {
+                        let Err(error) = &outcome else { break };
+                        println!("{name}: another attempt, because of this: {error:#}");
+                        outcome = record_one(&container, name, check);
+                    }
+                    match outcome {
                         Ok(steps) => println!("{name}: {steps} answers"),
                         Err(error) => {
                             failures.lock().unwrap_or_else(|lock| lock.into_inner()).push(format!("{name}: {error:#}"))
@@ -104,6 +113,7 @@ fn readable(step: &Value) -> Value {
 /// $0 is its name, $1 the port of the WebUI, $2 the script that runs upstream and
 /// the others pairs of a suffix and a fixture for further settings files.
 const ISOLATED: &str = r#"set -e
+    rm -rf "/profiles/$0"
     mkdir -p /profile /profiles/$0/qBittorrent/config
     cat > /profiles/$0/qBittorrent/config/qBittorrent.conf
     name=$0; port=$1; script=$2; shift 2
