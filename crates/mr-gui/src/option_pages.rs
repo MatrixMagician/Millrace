@@ -49,7 +49,17 @@ pub fn with_unit(field: &SpinButton, unit: &str) -> gtk4::Box {
 /// The language that stands for a locale such as `de_DE`. Ported from `OptionsDialog::setLocale`.
 fn language(locale: &str) -> &'static str {
     let known = |name: &str| LANGUAGES.iter().map(|(code, _)| *code).find(|code| *code == name);
-    known(locale).or_else(|| known(locale.split('_').next()?)).unwrap_or("en")
+    let lower = locale.to_lowercase();
+    // The names of these languages do not follow from the locale.
+    let special = match lower.split(['_', '-', '@', '.']).next().unwrap_or_default() {
+        "uz" => Some("uz@Latn"),
+        "az" => Some("az@latin"),
+        "sr" if lower.contains("latin") => Some("sr@latin"),
+        _ if lower.starts_with("eo") => Some("eo"),
+        _ if lower.starts_with("ltg") => Some("ltg"),
+        _ => None,
+    };
+    special.or_else(|| known(locale)).or_else(|| known(locale.split('_').next()?)).unwrap_or("en")
 }
 
 pub fn behavior(fields: &Fields) -> gtk4::Box {
@@ -323,6 +333,14 @@ mod tests {
             ("en_US", "en"),
             ("C", "en"),
             ("xx_YY", "en"),
+            ("eo_XX", "eo"),
+            ("ltg_LV", "ltg"),
+            ("uz", "uz@Latn"),
+            ("uz_UZ", "uz@Latn"),
+            ("az_AZ", "az@latin"),
+            ("sr@latin", "sr@latin"),
+            ("sr_RS@latin", "sr@latin"),
+            ("sr_RS", "sr"),
             ("", "en"),
         ] {
             assert_eq!(language(locale), expected, "{locale:?}");
