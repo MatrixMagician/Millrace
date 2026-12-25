@@ -371,6 +371,56 @@ pub fn searches_ask_the_chosen_plugins() -> Outcome {
     Ok(())
 }
 
+pub fn the_search_follows_its_options() -> Outcome {
+    const CLOSES: &str = "Search/CloseSearchTabWithMiddleClick";
+    let rig = Searching::new("film", vec![result("film", 1, 1)])?;
+    rig.wait("Results (showing 1 out of 1):")?;
+    let middle_click = || -> Outcome {
+        let controllers = rig.tab("film")?.observe_controllers();
+        let mut clicks = controllers.iter::<glib::Object>().flatten().filter_map(|found| found.downcast().ok());
+        let click = clicks.find(|click: &GestureClick| click.button() == gdk::BUTTON_MIDDLE).ok_or("no click")?;
+        click.emit_by_name::<()>("pressed", &[&1_i32, &1.0_f64, &1.0_f64]);
+        Ok(())
+    };
+    rig.settings.set(CLOSES, &false);
+    middle_click()?;
+    pause()?;
+    assert!(rig.tab("film").is_ok());
+    rig.settings.set(CLOSES, &true);
+    middle_click()?;
+    wait_for("the end of the tab", || rig.tab("film").is_err().then_some(()))?;
+
+    // Only the newest patterns are kept.
+    rig.settings.set("Search/HistoryLength", &2);
+    rig.main.configure();
+    for pattern in ["none", "show", "other"] {
+        rig.search(pattern)?;
+        wait_for(pattern, || rig.tab(pattern).is_ok().then_some(()))?;
+    }
+    wait_for("the history", || (rig.store.load_history() == ["show", "other"]).then_some(()))?;
+
+    // The next window has the tab only if this one had it.
+    const HAS_SEARCH: &str = "Preferences/Search/SearchEnabled";
+    assert!(rig.settings.get(HAS_SEARCH, false));
+    for is_there in [true, false] {
+        rig.settings.set(HAS_SEARCH, &is_there);
+        let (next, _) = window(&rig.settings);
+        next.offer_search(SearchEngine {
+            plugins: Arc::clone(&rig.plugins),
+            store: Arc::clone(&rig.store),
+            log: Arc::clone(&rig.log),
+            runtime: rig.runtime.handle().clone(),
+        });
+        pause()?;
+        assert_eq!(shows(&next.window, "Search"), is_there);
+        next.window.activate_action("win.search", None)?;
+        assert_eq!(rig.settings.get(HAS_SEARCH, is_there), !is_there);
+        next.window.destroy();
+    }
+    rig.end();
+    Ok(())
+}
+
 pub fn search_tabs_have_a_menu() -> Outcome {
     let rig = Searching::new("film", vec![result("film", 1, 1)])?;
     rig.wait("Results (showing 1 out of 1):")?;
@@ -715,6 +765,77 @@ fn with_files(location: &str, files: &[(&str, i64, u8)]) -> SessionView {
         torrent.metadata = Some(Arc::new(metadata));
         torrent.files = (0..).zip(files).map(file).collect();
     })])
+}
+
+/// What the window looked like comes back from upstream's keys, and changes go there.
+pub fn the_window_remembers_its_state_as_upstream_does() -> Outcome {
+    const FORMAT: &str = "GUI/PropertiesWidget/FilterPatternFormat";
+    const PERIOD: &str = "SpeedWidget/period";
+    const TAB: &str = "TorrentProperties/CurrentTab";
+    const WIDTH: &str = "GUI/MainWindow/FiltersSidebarWidth";
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("TorrentProperties/SplitterSizes", &"200,300".to_owned());
+    settings.set("TorrentProperties/Visible", &true);
+    settings.set(TAB, &4);
+    settings.set(WIDTH, &260);
+    settings.set(FORMAT, &"PlainText".to_owned());
+    settings.set(PERIOD, &3);
+    let (main, _) = window(&settings);
+    main.update(&with_files("/downloads", &[("t/a", 1, 1), ("t/a?", 1, 1)]));
+    main.list().table.model().ok_or("no model")?.select_all();
+    pause()?;
+    let sidebar = main.sidebar().widget.clone();
+    let paned = sidebar.ancestor(gtk4::Paned::static_type()).and_downcast::<gtk4::Paned>().ok_or("no splitter")?;
+    assert_eq!(paned.position(), 260);
+    paned.set_position(300);
+    assert_eq!(settings.get(WIDTH, 0), 300);
+
+    // The files are the fifth tab.
+    let table = panel_table(&main)?;
+    let is_filter = |entry: &Entry| entry.is_mapped() && entry.placeholder_text().as_deref() == Some("Filter files...");
+    let filter = find::<Entry>(main.window.upcast_ref(), &is_filter).ok_or("no filter")?;
+    filter.set_text("a?");
+    wait_for("plain text", || (shows(&table, "a?") && !shows(&table, "a")).then_some(()))?;
+    let menu = filter.extra_menu().ok_or("no formats")?;
+    for (entry, name) in [("Wildcards", "Wildcards"), ("Regular expression", "Regex"), ("Plain text", "PlainText")] {
+        choose_entry(&menu, &filter, entry)?;
+        assert_eq!(settings.get(FORMAT, String::new()), name);
+    }
+
+    main.window.activate_action("win.tab-5", None)?;
+    pause()?;
+    assert_eq!(settings.get(TAB, 0), 5);
+    let is_period = |field: &DropDown| field.is_mapped() && options(field).iter().any(|text| text == "3 Hours");
+    let period = find::<DropDown>(main.window.upcast_ref(), &is_period).ok_or("no period")?;
+    assert_eq!(chosen(&period).as_deref(), Some("3 Hours"));
+    pick(&period, "24 Hours")?;
+    assert_eq!(settings.get(PERIOD, 0), 6);
+    main.window.destroy();
+    Ok(())
+}
+
+/// Files can only be dragged out of the window if the user wants that.
+pub fn files_are_dragged_if_the_user_wants() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("TorrentProperties/SplitterSizes", &"200,300".to_owned());
+    let (main, _) = window(&settings);
+    main.update(&with_files("/downloads", &[("t/a", 1, 1)]));
+    main.list().table.model().ok_or("no model")?.select_all();
+    main.window.activate_action("win.tab-4", None)?;
+    pause()?;
+    let table = panel_table(&main)?;
+    table.model().ok_or("no model")?.select_all();
+    let controllers = table.observe_controllers();
+    let mut sources = controllers.iter::<glib::Object>().flatten();
+    let source = sources.find_map(|found| found.downcast::<gtk4::DragSource>().ok()).ok_or("nothing to drag")?;
+    let offers = || source.emit_by_name::<Option<gdk::ContentProvider>>("prepare", &[&1.0_f64, &1.0_f64]).is_some();
+    assert!(!offers());
+    settings.set("Preferences/General/TorrentContentDragEnabled", &true);
+    assert!(offers());
+    main.window.destroy();
+    Ok(())
 }
 
 /// The menu of the row with this name.
