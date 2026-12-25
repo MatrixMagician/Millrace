@@ -2253,8 +2253,7 @@ fn resolve(base: &Utf8Path, path: &Utf8Path) -> Utf8PathBuf {
 
 /// `InfoHash::toString`.
 fn describe_hashes(hashes: &InfoHashes) -> String {
-    let hex = |hash: &[u8]| hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    let parts = [hashes.has_v1.then(|| hex(&hashes.v1)), hashes.has_v2.then(|| hex(&hashes.v2))];
+    let parts = [hashes.has_v1.then(|| crate::hex(&hashes.v1)), hashes.has_v2.then(|| crate::hex(&hashes.v2))];
     parts.into_iter().flatten().collect::<Vec<_>>().join(", ")
 }
 

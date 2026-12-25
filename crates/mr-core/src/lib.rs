@@ -45,7 +45,7 @@ pub use content::{
     root_folder, without_extension,
 };
 pub use filter::{AnnounceProblem, StatusFilter, TorrentFilter, tracker_host};
-pub use id::TorrentId;
+pub use id::{TorrentId, hex};
 pub use log::{Log, LogKind, LogMessage, LoggedPeer};
 pub use params::{
     ContentLayout, OperatingMode, ShareLimitAction, ShareLimits, ShareLimitsMode, SslParameters, StopCondition,

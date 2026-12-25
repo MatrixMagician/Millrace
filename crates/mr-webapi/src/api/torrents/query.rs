@@ -203,7 +203,7 @@ fn describe_files(torrent: &TorrentView, availability: &[i32], indexes: &[usize]
 pub async fn piece_hashes(context: &Context, request: &Request) -> Result {
     let torrent = requested(context, request)?;
     let hashes = context.config.core.piece_hashes(torrent.id).await.ok_or_else(not_found)?;
-    Ok(hashes.chunks(20).map(serialize::hex).collect::<Value>().into())
+    Ok(hashes.chunks(20).map(mr_core::hex).collect::<Value>().into())
 }
 
 pub async fn piece_states(context: &Context, request: &Request) -> Result {
