@@ -82,6 +82,7 @@ pub struct TransferList {
     filter: Rc<RefCell<TorrentFilter>>,
     text_filter: Rc<RefCell<Option<TextFilter>>>,
     row_filter: CustomFilter,
+    filtered: FilterListModel,
     layout: ColumnLayout,
 }
 
@@ -222,12 +223,13 @@ impl TransferList {
             let torrent = torrent(row);
             shown.borrow().matches(&torrent) && text.borrow().as_ref().is_none_or(|text| text.matches(&torrent))
         });
-        let filtered = FilterListModel::new(Some(store.clone()), Some(row_filter.clone()));
-        let sorted = SortListModel::new(Some(filtered), Some(layout.sorter()));
+        let filtered = FilterListModel::new(Some(store.clone()), None::<CustomFilter>);
+        let sorted = SortListModel::new(Some(filtered.clone()), Some(layout.sorter()));
         table.set_model(Some(&MultiSelection::new(Some(sorted))));
         let widget = ScrolledWindow::builder().child(&table).hexpand(true).vexpand(true).build();
         let (rows, settings) = (RefCell::default(), Arc::clone(settings));
-        let list = Self { widget, table, store, rows, cells, settings, filter, text_filter, row_filter, layout };
+        let list =
+            Self { widget, table, store, rows, cells, settings, filter, text_filter, row_filter, filtered, layout };
         list.configure();
         list
     }
@@ -256,13 +258,25 @@ impl TransferList {
 
     pub fn set_filter(&self, filter: TorrentFilter) {
         *self.filter.borrow_mut() = filter;
-        self.row_filter.changed(FilterChange::Different);
+        self.filter_again();
     }
 
     /// Shows only torrents that also match `filter`.
     pub fn set_text_filter(&self, filter: Option<TextFilter>) {
         *self.text_filter.borrow_mut() = filter;
-        self.row_filter.changed(FilterChange::Different);
+        self.filter_again();
+    }
+
+    fn filter_again(&self) {
+        let is_needed = *self.filter.borrow() != TorrentFilter::default() || self.text_filter.borrow().is_some();
+        if !is_needed {
+            // Looking a row up takes longer with a filter, even if every row passes it.
+            self.filtered.set_filter(None::<&CustomFilter>);
+        } else if self.filtered.filter().is_none() {
+            self.filtered.set_filter(Some(&self.row_filter));
+        } else {
+            self.row_filter.changed(FilterChange::Different);
+        }
     }
 
     /// Takes over a new view of the session.
@@ -294,9 +308,7 @@ impl TransferList {
             self.store.extend_from_slice(&new);
         }
         if has_changed {
-            if *self.filter.borrow() != TorrentFilter::default() || self.text_filter.borrow().is_some() {
-                self.row_filter.changed(FilterChange::Different);
-            }
+            self.filter_again();
             if let Some(sorter) = self.table.sorter() {
                 sorter.emit_by_name::<()>("changed", &[&SorterChange::Different]);
             }

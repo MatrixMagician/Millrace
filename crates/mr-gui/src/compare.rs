@@ -4,7 +4,9 @@ use std::cmp::Ordering;
 
 /// Ignores case and compares numbers by their value, so that `file 9` comes before `file 10`.
 /// Sorting a long list calls this very often, so it does not allocate.
-pub fn natural(mut left: &str, mut right: &str) -> Ordering {
+pub fn natural(left: &str, right: &str) -> Ordering {
+    let start = same_start(left, right);
+    let (mut left, mut right) = (&left[start..], &right[start..]);
     loop {
         let (Some(a), Some(b)) = (left.chars().next(), right.chars().next()) else {
             return left.len().cmp(&right.len());
@@ -29,6 +31,16 @@ pub fn natural(mut left: &str, mut right: &str) -> Ordering {
             return order;
         }
     }
+}
+
+/// The length of what both texts start with. It ends before a number that may go on, and between two characters.
+fn same_start(left: &str, right: &str) -> usize {
+    let same = left.bytes().zip(right.bytes()).take_while(|(a, b)| a == b).count();
+    let is_end = |end: &usize| {
+        let follows_digit = *end > 0 && left.as_bytes()[*end - 1].is_ascii_digit();
+        !follows_digit && left.is_char_boundary(*end) && right.is_char_boundary(*end)
+    };
+    (0..=same).rev().find(is_end).unwrap_or(0)
 }
 
 /// The number at the start, without zeros in front, and the rest.
@@ -69,6 +81,11 @@ mod tests {
             ("a02", "a2", Equal),
             ("", "", Equal),
             ("é1", "É2", Less),
+            // The first bytes of these letters are the same.
+            ("aé", "aè", Greater),
+            ("a19", "a110", Less),
+            ("a1b", "a10", Less),
+            ("a10", "a1", Greater),
         ] {
             assert_eq!((natural(left, right), natural(right, left)), (order, order.reverse()), "{left} {right}");
         }
