@@ -65,21 +65,8 @@ impl Store {
     }
 
     pub fn save_results(&self, job: &SearchJob) -> Result<(), String> {
-        let result = |result: &SearchResult| {
-            json!({
-                "DescrLink": result.description_url,
-                "EngineName": result.engine,
-                "FileName": result.file_name,
-                "FileSize": result.file_size,
-                "FileURL": result.file_url,
-                "LeechersCount": result.leechers,
-                "PubDate": result.published.unwrap_or(0),
-                "SeedersCount": result.seeders,
-                "SiteURL": result.site_url,
-            })
-        };
         let path = self.results_path(job.id);
-        write(&path, &job.results.iter().map(result).collect())
+        write(&path, &job.results.iter().map(|result| describe_result(result, 0)).collect())
             .map_err(|error| format!("Failed to save WebUI search results. File: \"{path}\". Error: \"{error}\""))
     }
 
@@ -102,7 +89,22 @@ impl Store {
     }
 }
 
-fn read(path: &Utf8Path, limit: u64) -> io::Result<Vec<u8>> {
+/// `no_date` stands for a date that is not known.
+pub fn describe_result(result: &SearchResult, no_date: i64) -> Value {
+    json!({
+        "DescrLink": result.description_url,
+        "EngineName": result.engine,
+        "FileName": result.file_name,
+        "FileSize": result.file_size,
+        "FileURL": result.file_url,
+        "LeechersCount": result.leechers,
+        "PubDate": result.published.unwrap_or(no_date),
+        "SeedersCount": result.seeders,
+        "SiteURL": result.site_url,
+    })
+}
+
+pub fn read(path: &Utf8Path, limit: u64) -> io::Result<Vec<u8>> {
     let mut content = Vec::new();
     File::open(path)?.take(limit + 1).read_to_end(&mut content)?;
     if content.len() as u64 > limit {

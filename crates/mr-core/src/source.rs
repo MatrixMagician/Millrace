@@ -13,7 +13,7 @@ use tokio::task::spawn_blocking;
 
 use crate::backup::Original;
 use crate::params::AutoDelete;
-use crate::{AddError, AddOptions, CoreHandle, Event, LogKind, TorrentId};
+use crate::{AddError, AddOptions, CoreHandle, Event, LogKind, Session, TorrentId};
 
 enum Source {
     Magnet(String),
@@ -127,6 +127,11 @@ pub fn parse_magnet(text: &str) -> Result<AddParams, String> {
     }
 }
 
+/// Whether a text is a magnet link, an info-hash or an HTTP address.
+pub fn is_link(text: &str) -> bool {
+    !matches!(Source::from(text), Source::File(_))
+}
+
 /// What became of a source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddOutcome {
@@ -137,6 +142,31 @@ pub enum AddOutcome {
     Duplicate,
     /// The log says why.
     Refused,
+}
+
+/// Magnet links, hashes, files and URLs that somebody wants to add.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Addition {
+    pub sources: Vec<String>,
+    pub options: AddOptions,
+    /// Whether a graphical interface adds them without asking. `None` follows the settings.
+    pub skips_dialog: Option<bool>,
+}
+
+/// A torrent that was read and can be added.
+pub struct LoadedTorrent {
+    pub params: AddParams,
+    /// Keeps the torrent file, whatever the settings say about deleting it.
+    pub keeps_file: bool,
+    source: String,
+    original: Original,
+}
+
+/// One that came neither from a file nor from a link.
+impl From<AddParams> for LoadedTorrent {
+    fn from(params: AddParams) -> Self {
+        Self { params, keeps_file: false, source: String::new(), original: Original::Data }
+    }
 }
 
 impl CoreHandle {
@@ -152,14 +182,52 @@ impl CoreHandle {
                 self.start_download(source, options);
                 AddOutcome::Pending
             }
-            Source::Magnet(uri) => self.add_loaded(source, read_magnet(&uri), options, Original::Magnet(uri)).await,
+            _ => match self.load_source(source).await {
+                Some(loaded) => self.add_loaded(loaded, options).await,
+                None => AddOutcome::Refused,
+            },
+        }
+    }
+
+    /// Reads a source without adding it, and waits for a download. Logs a failure. Also returns `None` if a
+    /// download of the same URL is under way.
+    pub async fn load_source(&self, source: &str) -> Option<LoadedTorrent> {
+        let (loaded, original) = match Source::from(source) {
+            Source::Url if self.begin_download(source) => return self.load_download(source).await,
+            Source::Url => return None,
+            Source::Magnet(uri) => (read_magnet(&uri), Original::Magnet(uri)),
             Source::File(path) => {
                 let limits = self.settings.load_limits();
                 let file = path.clone();
                 let read = spawn_blocking(move || read_torrent(&path, limits)).await;
-                let loaded = read.unwrap_or_else(|error| Err(error.to_string()));
-                self.add_loaded(source, loaded, options, Original::File(file)).await
+                (read.unwrap_or_else(|error| Err(error.to_string())), Original::File(file))
             }
+        };
+        self.loaded(source, loaded, original).await
+    }
+
+    async fn loaded(
+        &self,
+        source: &str,
+        result: Result<AddParams, String>,
+        original: Original,
+    ) -> Option<LoadedTorrent> {
+        match result {
+            Ok(params) => Some(LoadedTorrent { params, keeps_file: false, source: source.to_owned(), original }),
+            Err(reason) => {
+                self.refuse(source, &reason).await;
+                None
+            }
+        }
+    }
+
+    async fn refuse(&self, source: &str, reason: &str) {
+        let text = format!("Failed to add torrent. Source: \"{source}\". Reason: \"{reason}\"");
+        self.log.add(LogKind::Warning, text);
+        if !source.is_empty() {
+            let event = Event::SourceRefused { source: source.to_owned(), reason: reason.to_owned() };
+            // Without a session nobody listens.
+            self.call(move |session| session.events.push(event)).await;
         }
     }
 
@@ -192,8 +260,15 @@ impl CoreHandle {
         is_new
     }
 
-    /// Ported from `AddTorrentManager::addTorrent` and `onDownloadFinished`.
     async fn download(&self, url: &str, options: &AddOptions) -> AddOutcome {
+        match self.load_download(url).await {
+            Some(loaded) => self.add_loaded(loaded, options).await,
+            None => AddOutcome::Refused,
+        }
+    }
+
+    /// Ported from `AddTorrentManager::addTorrent` and `onDownloadFinished`.
+    async fn load_download(&self, url: &str) -> Option<LoadedTorrent> {
         let limits = self.settings.load_limits();
         let limit = u64::try_from(self.settings.torrent_size_limit()).unwrap_or(0);
         let answer = self.downloader.download(url, limit).await;
@@ -202,51 +277,54 @@ impl CoreHandle {
             Ok(Downloaded::Magnet(uri)) => Original::Magnet(uri.clone()),
             _ => Original::Data,
         };
-        self.add_loaded(url, read_download(answer, limits), options, original).await
+        self.loaded(url, read_download(answer, limits), original).await
     }
 
-    async fn add_loaded(
-        &self,
-        source: &str,
-        loaded: Result<AddParams, String>,
-        options: &AddOptions,
-        original: Original,
-    ) -> AddOutcome {
-        let fail = |reason: &str| {
-            let text = format!("Failed to add torrent. Source: \"{source}\". Reason: \"{reason}\"");
-            self.log.add(LogKind::Warning, text);
-            AddOutcome::Refused
-        };
-        let params = match loaded {
-            Ok(params) => params,
-            Err(reason) => return fail(&reason),
-        };
+    /// For a torrent that the user does not want after all. Deletes its file if the settings say so.
+    pub fn discard(&self, torrent: LoadedTorrent) {
+        if let Original::File(file) = torrent.original
+            && !torrent.keeps_file
+            && self.settings.auto_delete() == AutoDelete::Always
+        {
+            // As in upstream, a file that cannot be deleted stays.
+            let _ = fs::remove_file(file);
+        }
+    }
+
+    pub async fn add_loaded(&self, torrent: LoadedTorrent, options: &AddOptions) -> AddOutcome {
+        let LoadedTorrent { params, keeps_file, source, original } = torrent;
         let hashes = params.info().info_hashes;
         let mode = self.settings.auto_delete();
         let file = match &original {
-            Original::File(file) if mode != AutoDelete::Never => Some(file.clone()),
+            Original::File(file) if mode != AutoDelete::Never && !keeps_file => Some(file.clone()),
             _ => None,
         };
         // Before the command, so that the answer cannot be missed.
         let events = file.map(|file| (file, self.subscribe()));
-        let (options, origin) = (options.clone(), source.to_owned());
-        match self.call(move |session| session.add_torrent_from(params, &options, Some(&origin), original)).await {
+        let (options, origin) = (options.clone(), source.clone());
+        let add = move |session: &mut Session| {
+            let origin = Some(origin.as_str()).filter(|origin| !origin.is_empty());
+            session.add_torrent_from(params, &options, origin, original)
+        };
+        let reason = match self.call(add).await {
             Some(Ok(())) => {
                 if let Some((file, events)) = events {
                     tokio::spawn(delete_when_added(file, hashes, events));
                 }
-                AddOutcome::Added(TorrentId::new(&hashes))
+                return AddOutcome::Added(TorrentId::new(&hashes));
             }
             Some(Err(AddError::Duplicate(_))) => {
                 if let Some((file, _)) = events.filter(|_| mode == AutoDelete::Always) {
                     // As in upstream, a file that cannot be deleted stays.
                     let _ = fs::remove_file(file);
                 }
-                AddOutcome::Duplicate
+                return AddOutcome::Duplicate;
             }
-            Some(Err(error)) => fail(&error.to_string()),
-            None => fail("the session has ended"),
-        }
+            Some(Err(error)) => error.to_string(),
+            None => "the session has ended".to_owned(),
+        };
+        self.refuse(&source, &reason).await;
+        AddOutcome::Refused
     }
 }
 
@@ -304,6 +382,17 @@ mod tests {
         assert!(read_download(Ok(Downloaded::Data(b"<html>".to_vec())), LIMITS).is_err());
         let failure = read_download(Err(DownloadError("no route".to_owned())), LIMITS);
         assert_eq!(failure.err().as_deref(), Some("no route"));
+    }
+
+    #[test]
+    fn a_magnet_link_can_select_files() {
+        let hash = "0123456789abcdef0123456789abcdef01234567";
+        let priorities = |rest: &str| {
+            let params = super::parse_magnet(&format!("magnet:?xt=urn:btih:{hash}{rest}")).unwrap();
+            params.fields().file_priorities
+        };
+        assert_eq!(priorities("&so=0,2-3"), [4, 0, 4, 4]);
+        assert!(priorities("").is_empty());
     }
 
     #[test]

@@ -80,6 +80,7 @@ impl Rig {
             SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), &profile.directories.data);
         let search = SearchJobs::load(search, Arc::clone(&settings), Arc::clone(&log), &profile.directories.data);
         let config = WebConfig {
+            is_enabled_by_default: true,
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
             settings,
@@ -308,10 +309,11 @@ async fn a_magnet_link_is_looked_at_and_then_downloaded() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_torrent_behind_a_url() {
     let folder = tempfile::tempdir().unwrap();
-    fs::write(folder.path().join("good"), fixture("v1-multi")).unwrap();
+    // Whoever decodes the address once too often asks for a file that is not there.
+    fs::write(folder.path().join("a%20b"), fixture("v1-multi")).unwrap();
     fs::write(folder.path().join("bad"), "no torrent").unwrap();
     let server = FileServer::start(folder.path().to_owned()).unwrap();
-    let [good, bad] = ["good", "bad"].map(|name| format!("{}{name}", server.url));
+    let [good, bad] = ["a%2520b", "bad"].map(|name| format!("{}{name}", server.url));
     let rig = Rig::start("").await;
 
     assert_eq!(rig.text("torrents/fetchMetadata", &[("source", &good)]).await, answer(202, "{}"));

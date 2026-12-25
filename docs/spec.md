@@ -60,7 +60,7 @@ Each row is a place where "same features" does not hold, with the replacement.
 | ID | Upstream behaviour | Millrace |
 |---|---|---|
 | V1 | Windows and macOS code paths: NSIS installer, registry file associations, Mark of the Web, memory working set limit, OS memory priority, Default Apps button, dock badge, status item, program updater (compiled only on those platforms), Homebrew `PATH` handling. | Removed. Web API keys are present or absent exactly as in upstream's Linux build. |
-| V2 | Builds against libtorrent 1.2 expose disk cache size, cache TTL and coalesced reads and writes. | No effect. Web API keys behave as in upstream's libtorrent 2 build. |
+| V2 | Builds against libtorrent 1.2 expose disk cache size, cache TTL, coalesced reads and writes, and the alignment options of the torrent creator. | No effect. Web API keys behave as in upstream's libtorrent 2 build. |
 | V3 | UI themes are `.qbtheme` bundles containing a Qt style sheet, `config.json` colour overrides and icons. A Qt style selector exists. | The theme bundle keeps `config.json` and icon overrides with the same colour IDs and icon names. The style sheet is GTK CSS. `.qbtheme` files do not load. The Qt style selector is removed. |
 | V4 | Client identifies as `-qB5310-` / `qBittorrent/5.3.1`. | `-MR` prefix and `Millrace/<version>`. Private trackers that whitelist clients will not recognise it. |
 | V5 | Power actions fall back from logind to UPower, ConsoleKit and HAL. | logind only. The other paths are dead on current distributions. |
@@ -121,10 +121,11 @@ Rules:
 | `mr-plugins` | Lua engine and API | `src/base/plugins` |
 | `mr-webapi` | HTTP server, sessions, controllers, static WebUI, translation substitution | `src/base/http`, `src/webui` |
 | `mr-i18n` | Translation catalogues built from upstream `.ts` files | `src/lang`, Qt Linguist |
+| `mr-linguist` | Reader of `.ts` and `.qm` files, conversion for the build scripts of `mr-i18n` and `mr-webapi`, plural rules | Qt Linguist, `QTranslator` |
 | `mr-desktop` | D-Bus notifications, sleep inhibition, power actions, tray, file-manager integration | `src/gui/notifications`, `powermanagement`, `desktopintegration` |
 | `mr-gui` | GTK 4 application | `src/gui` |
 | `mr-app` | Entry points, command line, single instance, daemonise, signals, crash reporting, profile upgrade and import | `src/app` |
-| `xtask` | Vendoring, `.ts` conversion, parity harness driver | (none) |
+| `xtask` | Vendoring, parity harness driver | (none) |
 
 Dependency direction: `mr-gui` and `mr-webapi` depend on `mr-core`, `mr-rss`, `mr-search` and `mr-plugins`. None of those depend on GTK or on HTTP server types. `millrace-nox` links no GTK.
 
@@ -327,7 +328,7 @@ File choosers use `gtk::FileDialog`. Opening a file uses the default handler thr
 | Notifications with click actions and timeout | `org.freedesktop.Notifications` |
 | Sleep inhibition while torrents are active (separate options for downloading and seeding) | the backends upstream probes, in upstream's order: `org.gnome.SessionManager`, `org.freedesktop.login1`, `org.freedesktop.PowerManagement.Inhibit` |
 | Shut down, reboot, suspend, hibernate | `org.freedesktop.login1.Manager` (V5) |
-| Open containing folder with the item selected | `org.freedesktop.FileManager1.ShowItems`, falling back to opening the directory |
+| Open containing folder with the item selected | `org.freedesktop.FileManager1.ShowItems`, falling back to starting the usual file manager with the item, then to opening the directory |
 | Tray icon and menu, normal and monochrome styles, monochrome following the colour scheme | StatusNotifierItem through `ksni` (V6) |
 
 Installed files, adapted from `dist/unix`: desktop entry with MIME types `application/x-bittorrent` and `x-scheme-handler/magnet`, AppStream metainfo for both binaries, menu icons, the `millrace-nox@.service` systemd template unit (same directives as upstream, including `TimeoutStopSec=1800`), man pages for both binaries.
@@ -359,7 +360,7 @@ Other shell behaviour:
 
 ### 6.14 Internationalisation
 
-Upstream ships 61 GUI translation files in `src/lang` and 61 WebUI translation files in `src/webui/www/translations`, in Qt Linguist `.ts` format keyed by context and source string. `xtask` converts them at build time into per-locale catalogues keyed by (context, source, disambiguation) with Qt's plural rules. `mr-i18n` exposes `tr(context, source)` and a plural variant. Source strings in Millrace code are copied from upstream so existing translations apply. The converter rewrites Qt `&` mnemonics to GTK `_` mnemonics and keeps `%1`-style placeholders. The WebUI catalogues feed the substitution in 6.10. Locale comes from the `locale` preference.
+Upstream ships 61 GUI translation files in `src/lang` and 61 WebUI translation files in `src/webui/www/translations`, in Qt Linguist `.ts` format keyed by context and source string. `cargo xtask vendor` copies them into the repository. The build scripts of `mr-i18n` and `mr-webapi` convert them with `mr-linguist` into per-locale catalogues keyed by (context, source, disambiguation) with Qt's plural rules, so no generated catalogue is in the repository. `mr-i18n` exposes `tr(context, source)` and a plural variant. Source strings in Millrace code are copied from upstream so existing translations apply. `tr` rewrites Qt `&` mnemonics to GTK `_` mnemonics and keeps `%1`-style placeholders. The WebUI catalogues feed the substitution in 6.10. Locale comes from the `locale` preference.
 
 ## 7. Feature inventory
 

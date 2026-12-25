@@ -1,12 +1,14 @@
 //! What the rest of the program sees of the session: unchanging snapshots and events.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::sync::Arc;
 
-use mr_config::Utf8PathBuf;
+use mr_config::{Utf8Path, Utf8PathBuf};
 use mr_engine::{InfoHashes, Metadata, TorrentStatus, TrackerSpec};
 
 use crate::content::root_folder;
+use crate::id::hex;
 use crate::torrent::{Torrent, ratio, seconds_since_activity};
 use crate::{Categories, SessionStatus, ShareLimits, StopCondition, Tag, TorrentId, TorrentState, TrackerStatus};
 
@@ -18,7 +20,23 @@ pub struct SessionView {
     pub tags: Arc<BTreeSet<Tag>>,
     /// False until every saved torrent is back.
     pub is_restored: bool,
+    /// How many percent of the saved torrents are back.
+    pub restore_progress: u8,
     pub status: SessionStatus,
+}
+
+impl SessionView {
+    /// Ported from `SessionImpl::findTorrent`. A hybrid torrent is known by its v1 hash too.
+    pub fn find(&self, hashes: &InfoHashes) -> Option<&Arc<TorrentView>> {
+        let by_id = |id: TorrentId| self.torrents.get(&id);
+        by_id(TorrentId::new(hashes)).or_else(|| {
+            if !hashes.has_v1 {
+                return None;
+            }
+            let same = |torrent: &&Arc<TorrentView>| torrent.hashes.has_v1 && torrent.hashes.v1 == hashes.v1;
+            by_id(TorrentId::from_v1(hashes.v1)).or_else(|| self.torrents.values().find(same))
+        })
+    }
 }
 
 /// One torrent at one moment.
@@ -67,13 +85,13 @@ pub struct TorrentView {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FileView {
-    pub path: Utf8PathBuf,
+    pub path: Arc<Utf8Path>,
     pub size: i64,
     pub priority: u8,
     /// From 0 to 1.
     pub progress: f64,
     /// Where the file is, below `TorrentView::location`. It differs from `path` while incomplete.
-    pub disk_path: Utf8PathBuf,
+    pub disk_path: Arc<Utf8Path>,
     /// The index in `Metadata::files`, which also counts padding.
     pub engine_index: i32,
 }
@@ -136,9 +154,34 @@ impl TorrentView {
             && self.effective_share_limits == inherited.share_limits
     }
 
+    pub fn has_piece(&self, index: i32) -> bool {
+        has_piece(&self.status.pieces, index)
+    }
+
+    /// Those that share bytes with the file. `None` without metadata. A file without content has none.
+    pub fn pieces_of(&self, file: &FileView) -> Option<Range<usize>> {
+        let metadata = self.metadata.as_ref()?;
+        let entry = metadata.files.get(usize::try_from(file.engine_index).ok()?)?;
+        let length = i64::from(metadata.piece_length.max(1));
+        let first = entry.offset / length;
+        let end = if entry.size > 0 { (entry.offset + entry.size - 1) / length + 1 } else { first };
+        Some(usize::try_from(first).ok()?..usize::try_from(end).ok()?)
+    }
+
+    /// The share of the file that peers have, from 0 to 1. `availability` counts the peers that have each piece. It is
+    /// empty while seeding, and then the share is -1.
+    pub fn file_availability(&self, file: &FileView, availability: &[i32]) -> f64 {
+        let Some(pieces) = self.pieces_of(file).filter(|_| !availability.is_empty()) else { return -1.0 };
+        if pieces.is_empty() {
+            return 1.0;
+        }
+        let available = availability.get(pieces.clone()).unwrap_or_default().iter().filter(|peers| **peers > 0);
+        available.count() as f64 / pieces.len() as f64
+    }
+
     /// The folder that holds every file, or an empty path if there is none.
     pub fn root_path(&self) -> Utf8PathBuf {
-        let root = root_folder(self.files.iter().map(|file| file.path.as_path()));
+        let root = root_folder(self.files.iter().map(|file| &*file.path));
         root.map(|root| self.location.join(root)).unwrap_or_default()
     }
 
@@ -178,7 +221,6 @@ impl TorrentView {
 
     /// Ported from `TorrentImpl::createMagnetURI`.
     pub fn magnet_uri(&self) -> String {
-        let hex = |hash: &[u8]| hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
         let mut parts = Vec::new();
         if self.hashes.has_v1 {
             parts.push(format!("xt=urn:btih:{}", hex(&self.hashes.v1)));
@@ -203,14 +245,29 @@ fn percent_encode(text: &str) -> String {
     encode_bytes(text, |byte| byte.is_ascii_alphanumeric() || b"-._~".contains(&byte))
 }
 
+pub(crate) fn has_piece(pieces: &[u8], index: i32) -> bool {
+    let Ok(index) = usize::try_from(index) else { return false };
+    // The first piece is the most significant bit.
+    pieces.get(index / 8).is_some_and(|byte| byte << (index % 8) & 0x80 != 0)
+}
+
 /// Encodes what may not stand in a URL, as `QUrl::FullyEncoded` does.
 fn encode_url(url: &str) -> String {
     encode_bytes(url, |byte| byte.is_ascii_graphic() && !b"\"<>\\^`{|}".contains(&byte))
 }
 
 fn encode_bytes(text: &str, keep: impl Fn(u8) -> bool) -> String {
-    let encode = |byte: u8| if keep(byte) { char::from(byte).to_string() } else { format!("%{byte:02X}") };
-    text.bytes().map(encode).collect()
+    const DIGITS: &[u8; 16] = b"0123456789ABCDEF";
+    let mut encoded = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if keep(byte) {
+            encoded.push(char::from(byte));
+        } else {
+            let digits = [byte >> 4, byte & 15].map(|digit| char::from(DIGITS[usize::from(digit)]));
+            encoded.extend(['%', digits[0], digits[1]]);
+        }
+    }
+    encoded
 }
 
 /// The signals of upstream's `BitTorrent::Session`. A torrent comes as it was when the event
@@ -224,6 +281,8 @@ pub enum Event {
     CategoryOptionsChanged(String),
     TagAdded(Tag),
     TagRemoved(Tag),
+    /// With the number of its rules.
+    IpFilterParsed(usize),
     AddTorrentFailed {
         hashes: InfoHashes,
         reason: String,
@@ -233,6 +292,16 @@ pub enum Event {
         message: String,
     },
     TorrentAdded(Arc<TorrentView>),
+    /// Comes after `TorrentAdded` if somebody named a file or a link.
+    SourceAdded {
+        source: String,
+        torrent: Arc<TorrentView>,
+    },
+    /// The same for a file or a link that did not lead to a torrent.
+    SourceRefused {
+        source: String,
+        reason: String,
+    },
     TorrentAboutToBeRemoved(Arc<TorrentView>),
     TorrentCategoryChanged {
         torrent: Arc<TorrentView>,
@@ -318,6 +387,7 @@ pub struct FolderRename {
 
 #[cfg(test)]
 mod tests {
+    use mr_config::Utf8Path;
     use mr_engine::{InfoHashes, TorrentStatus};
 
     use super::{Inherited, TorrentView};
@@ -342,7 +412,7 @@ mod tests {
         assert_eq!(folder.content_path(), "/files/t");
         let flat = view(|torrent| {
             torrent.set_metadata(metadata(&[1, 2]));
-            torrent.files_mut()[0].path = "a".into();
+            torrent.files_mut()[0].path = Utf8Path::new("a").into();
         });
         assert_eq!((flat.root_path().as_str(), flat.content_path().as_str()), ("", "/files"));
         let without_metadata = view(|torrent| torrent.metadata = None);

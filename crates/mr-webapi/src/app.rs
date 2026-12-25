@@ -11,10 +11,11 @@ use arc_swap::ArcSwapOption;
 use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use base64::{Engine, alphabet};
 use hyper::StatusCode;
-use mr_core::{Log, LogKind};
+use mr_core::{Log, LogKind, WatchedFolders};
 use mr_http::{
     Environment, Handler, Headers, ListenOn, Method, Request, Response, Server, TEXT, describe_bind_error, send_file,
 };
+use serde_json::{Map, Value};
 use tokio::task::{JoinError, spawn_blocking};
 use tokio_rustls::TlsAcceptor;
 
@@ -22,7 +23,7 @@ use crate::api::{self, ApiError, Body, POST_ONLY};
 use crate::configuration::{Configuration, WebSettings};
 use crate::files::{FileError, WebFile};
 use crate::net::{Authority, forwarded_client, is_in_any, is_loopback, is_same, parse_address};
-use crate::password::{hash_password, is_equal, verify_password};
+use crate::password::{generate_api_key, hash_password, is_equal, verify_password};
 use crate::sessions::{CurrentSession, FailedLogins, SessionKind, Sessions};
 use crate::{WebConfig, json, tls};
 
@@ -41,14 +42,13 @@ pub enum WebUiStatus {
     Failed(String),
 }
 
-/// The running WebUI. It reads changed settings after each `POST` to an action of `app` that applies them.
+/// The WebUI. It reads changed settings after each `POST` to an action of `app` that applies them.
+#[derive(Clone)]
 pub struct WebUi(Arc<App>);
 
 impl WebUi {
-    /// Starts to listen. A failure to listen goes to the log, as in upstream, and is tried again with
-    /// the next change of the settings.
-    pub async fn start(config: WebConfig) -> Self {
-        let app = Arc::new(App {
+    pub fn new(config: WebConfig) -> Self {
+        Self(Arc::new(App {
             context: api::Context::new(Arc::new(config)),
             configuration: ArcSwapOption::empty(),
             state: Mutex::default(),
@@ -57,11 +57,20 @@ impl WebUi {
             seen_revision: AtomicU64::default(),
             status: Mutex::new(WebUiStatus::Disabled),
             cache_id: format!("{:x}", rand::random::<u32>()),
-        });
-        app.configure().await;
+        }))
+    }
+
+    /// Starts to listen. A failure to listen goes to the log, as in upstream, and is tried again with
+    /// the next change of the settings.
+    pub async fn start(&self) {
+        self.0.configure().await;
         // The start of the program changes settings itself, so the first action to look finds news.
-        app.seen_revision.store(u64::MAX, Ordering::Relaxed);
-        Self(app)
+        self.0.seen_revision.store(u64::MAX, Ordering::Relaxed);
+    }
+
+    /// For the options of the window.
+    pub fn preferences(&self) -> Preferences {
+        Preferences(Arc::clone(&self.0))
     }
 
     pub fn status(&self) -> WebUiStatus {
@@ -74,6 +83,57 @@ impl WebUi {
         if let Some(server) = server {
             server.stop().await;
         }
+    }
+}
+
+/// Reads and changes the settings in the way of `app/preferences`. The futures need a `tokio` runtime. They fail only
+/// for a refused value and while the program ends.
+#[derive(Clone)]
+pub struct Preferences(Arc<App>);
+
+impl Preferences {
+    /// With the names and values of `app/preferences`.
+    pub async fn read(&self) -> Result<Map<String, Value>, ApiError> {
+        match api::read_preferences(&self.0.context).await? {
+            Value::Object(preferences) => Ok(preferences),
+            _ => Ok(Map::new()),
+        }
+    }
+
+    /// The whole program then follows the settings, also those that changed in the store before the call.
+    pub async fn change(&self, changes: Map<String, Value>) -> Result<(), ApiError> {
+        let outcome = api::change_preferences(&self.0.context, changes).await;
+        self.follow().await;
+        outcome
+    }
+
+    /// Returns the new key, which is empty if there is to be none.
+    pub async fn renew_api_key(&self, is_wanted: bool) -> Result<String, ApiError> {
+        let key = if is_wanted { generate_api_key() } else { String::new() };
+        api::set_api_key(&self.0.context.config, key.clone()).await?;
+        self.follow().await;
+        Ok(key)
+    }
+
+    /// Before the saved torrents are back, the start is still to come and reads the settings itself.
+    async fn follow(&self) {
+        let config = &self.0.context.config;
+        if config.core.view().is_restored && self.0.has_new_settings() {
+            self.0.configure().await;
+        }
+    }
+
+    pub fn web_status(&self) -> WebUiStatus {
+        lock(&self.0.status).clone()
+    }
+
+    pub fn watched_folders(&self) -> &WatchedFolders {
+        &self.0.context.config.watched_folders
+    }
+
+    /// Needs a `tokio` runtime. Does nothing while the settings turn mails off.
+    pub fn send_test_email(&self) {
+        self.0.context.config.services.mailer.send_test();
     }
 }
 
@@ -217,7 +277,7 @@ impl App {
     fn plan(&self) -> Plan {
         let store = &self.context.config.settings;
         let settings = WebSettings(store);
-        if !settings.flag("Enabled", true) {
+        if !settings.flag("Enabled", self.context.config.is_enabled_by_default) {
             return Plan::Disabled;
         }
         let password_hash = self.password_hash(settings.get("Password_PBKDF2", Vec::new()));

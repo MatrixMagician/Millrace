@@ -1,11 +1,11 @@
 //! What clients can ask about one torrent.
 
 use mr_config::{Utf8PathBuf, clean_path};
-use mr_core::{AnnounceStatus, CoreHandle, TorrentView, TrackerState, TrackerStatus};
-use mr_engine::{Metadata, PeerInfo, TorrentState as EngineState};
+use mr_core::{AnnounceStatus, CoreHandle, TorrentView, TrackerState, TrackerStatus, count_by_source};
+use mr_engine::{PeerInfo, TorrentState as EngineState};
+use mr_net::Url;
 use serde_json::{Map, Value, json};
 
-use super::url::Url;
 use super::{ApiError, conflict, find, not_found, requested, ssl};
 use crate::api::{Answer, Body, Context, Request, Result, parse, serialize};
 
@@ -87,17 +87,9 @@ pub async fn trackers(context: &Context, request: &Request) -> Result {
 
 /// The sources of peers that are not trackers: DHT, PeX and LSD.
 fn sticky_trackers(torrent: &TorrentView, peers: &[PeerInfo], is_enabled: [bool; 3]) -> Vec<Value> {
-    // `lt::peer_info`
-    const CONNECTING: u32 = 1 << 7;
-    const SEED: u32 = 1 << 10;
-    const SOURCES: [(&str, u8); 3] = [("DHT", 1 << 1), ("PeX", 1 << 2), ("LSD", 1 << 3)];
-
     let is_private = torrent.metadata.as_ref().is_some_and(|metadata| metadata.is_private);
-    let entries = SOURCES.iter().zip(is_enabled).map(|((name, source), is_enabled)| {
-        let count = |flags: u32| {
-            let is_counted = |peer: &&PeerInfo| peer.source & source != 0 && peer.flags & (CONNECTING | SEED) == flags;
-            peers.iter().filter(is_counted).count()
-        };
+    let sources = ["DHT", "PeX", "LSD"].iter().zip(is_enabled).zip(count_by_source(peers));
+    let entries = sources.map(|((name, is_enabled), (seeds, leeches))| {
         json!({
             "url": format!("** [{name}] **"),
             "tier": -1,
@@ -105,8 +97,8 @@ fn sticky_trackers(torrent: &TorrentView, peers: &[PeerInfo], is_enabled: [bool;
             "status": if is_enabled && !is_private { TrackerState::Working as i32 } else { 0 },
             "num_peers": 0,
             "num_downloaded": 0,
-            "num_seeds": count(SEED),
-            "num_leeches": count(0),
+            "num_seeds": seeds,
+            "num_leeches": leeches,
         })
     });
     entries.collect()
@@ -181,36 +173,28 @@ fn file_indexes(text: &str, count: usize) -> Result<Vec<usize>> {
 
 /// The files at `indexes`, or all of them if there are none.
 pub async fn file_list(core: &CoreHandle, torrent: &TorrentView, indexes: &[usize]) -> Value {
-    let Some(metadata) = &torrent.metadata else { return json!([]) };
+    if torrent.metadata.is_none() {
+        return json!([]);
+    }
     let availability = core.piece_availability(torrent.id).await.unwrap_or_default();
-    describe_files(torrent, metadata, &availability, indexes)
+    describe_files(torrent, &availability, indexes)
 }
 
 /// `availability` counts the peers that have each piece. It is empty while seeding.
-fn describe_files(torrent: &TorrentView, metadata: &Metadata, availability: &[i32], indexes: &[usize]) -> Value {
+fn describe_files(torrent: &TorrentView, availability: &[i32], indexes: &[usize]) -> Value {
     let all: Vec<usize> = if indexes.is_empty() { (0..torrent.files.len()).collect() } else { Vec::new() };
     let file = |index: &usize| {
         let file = torrent.files.get(*index)?;
-        let entry = metadata.files.get(usize::try_from(file.engine_index).ok()?)?;
-        let length = i64::from(metadata.piece_length.max(1));
-        let first = entry.offset / length;
-        // A file without content ends before it begins.
-        let last = if entry.size > 0 { (entry.offset + entry.size - 1) / length } else { first - 1 };
-        let pieces = usize::try_from(first).ok()?..usize::try_from(last + 1).ok()?;
-        let available = availability.get(pieces.clone()).unwrap_or_default().iter().filter(|peers| **peers > 0);
-        let fraction = match pieces.len() {
-            _ if availability.is_empty() => -1.0,
-            0 => 1.0,
-            count => available.count() as f64 / count as f64,
-        };
+        let pieces = torrent.pieces_of(file)?;
+        let as_number = |piece: usize| i64::try_from(piece).unwrap_or(i64::MAX);
         Some(json!({
             "index": index,
             "name": file.path.as_str(),
             "size": file.size,
             "progress": file.progress,
             "priority": file.priority,
-            "piece_range": [first, last],
-            "availability": fraction,
+            "piece_range": [as_number(pieces.start), as_number(pieces.end) - 1],
+            "availability": torrent.file_availability(file, availability),
         }))
     };
     indexes.iter().chain(&all).filter_map(file).collect()
@@ -219,7 +203,7 @@ fn describe_files(torrent: &TorrentView, metadata: &Metadata, availability: &[i3
 pub async fn piece_hashes(context: &Context, request: &Request) -> Result {
     let torrent = requested(context, request)?;
     let hashes = context.config.core.piece_hashes(torrent.id).await.ok_or_else(not_found)?;
-    Ok(hashes.chunks(20).map(serialize::hex).collect::<Value>().into())
+    Ok(hashes.chunks(20).map(mr_core::hex).collect::<Value>().into())
 }
 
 pub async fn piece_states(context: &Context, request: &Request) -> Result {
@@ -231,9 +215,7 @@ pub async fn piece_states(context: &Context, request: &Request) -> Result {
 /// 0 is a missing piece, 1 one that is being downloaded and 2 one that is there.
 fn describe_pieces(torrent: &TorrentView, downloading: &[i32]) -> Value {
     let count = torrent.metadata.as_ref().map_or(0, |metadata| metadata.num_pieces);
-    let count = usize::try_from(count).unwrap_or(0);
-    let has = |index: usize| torrent.status.pieces.get(index / 8).is_some_and(|byte| byte << (index % 8) & 0x80 != 0);
-    let mut states: Vec<u8> = (0..count).map(|index| if has(index) { 2 } else { 0 }).collect();
+    let mut states: Vec<u8> = (0..count).map(|index| if torrent.has_piece(index) { 2 } else { 0 }).collect();
     for piece in downloading {
         if let Some(state) = usize::try_from(*piece).ok().and_then(|piece| states.get_mut(piece)) {
             *state = 1;
@@ -272,14 +254,9 @@ pub fn torrent_file(bytes: Vec<u8>, name: &str) -> Answer {
 /// `None` if no usable character is left. Ported from `Utils::Fs::toValidFileName`.
 fn valid_file_name(name: &str) -> Option<String> {
     let name = name.trim();
-    let valid: String = name.chars().filter(|c| !is_reserved(*c)).collect();
+    let valid: String = name.chars().filter(|c| !mr_core::is_reserved(*c)).collect();
     let valid = valid.trim();
     (!valid.is_empty() && name != "." && name != "..").then(|| valid.to_owned())
-}
-
-/// Characters that file names cannot have.
-pub fn is_reserved(c: char) -> bool {
-    c.is_ascii_control() || c == '/'
 }
 
 pub async fn ssl_parameters(context: &Context, request: &Request) -> Result {
@@ -309,7 +286,7 @@ fn finished_file(torrent: &TorrentView, name: &str) -> Result<Utf8PathBuf> {
         }
         None => {
             let path = clean_path(name);
-            torrent.files.iter().find(|file| file.path == path).ok_or_else(|| invalid("path"))?
+            torrent.files.iter().find(|file| *file.path == *path).ok_or_else(|| invalid("path"))?
         }
     };
     if file.progress < 1.0 {
@@ -340,8 +317,7 @@ mod tests {
     #[test]
     fn files_as_upstream_describes_them() {
         let torrent = torrent("a");
-        let metadata = torrent.metadata.clone().unwrap();
-        let files = describe_files(&torrent, &metadata, &[0; 18], &[]);
+        let files = describe_files(&torrent, &[0; 18], &[]);
         let expected = [
             (0.0, "multi/a.bin", [0, 10], 0.0, 700_001),
             (1.0, "multi/empty", [11, 10], 1.0, 0),
@@ -360,8 +336,8 @@ mod tests {
 
         let mut peers = [0; 18];
         (peers[12], peers[13]) = (3, 1);
-        assert_eq!(describe_files(&torrent, &metadata, &peers, &[3])[0]["availability"], json!(0.4));
-        let seeding = describe_files(&torrent, &metadata, &[], &[1, 1]);
+        assert_eq!(describe_files(&torrent, &peers, &[3])[0]["availability"], json!(0.4));
+        let seeding = describe_files(&torrent, &[], &[1, 1]);
         assert_eq!([&seeding[0]["availability"], &seeding[1]["index"]], [&json!(-1.0), &json!(1)]);
     }
 

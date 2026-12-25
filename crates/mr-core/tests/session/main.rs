@@ -5,6 +5,7 @@ mod control;
 mod edit;
 mod embedded_tracker;
 mod metadata;
+mod source;
 mod states;
 mod tracker_list;
 mod url;
@@ -270,6 +271,19 @@ async fn a_magnet_link_changes_its_id_and_lays_out_its_files() -> Result<()> {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_magnet_link_downloads_only_the_files_that_it_selects() -> Result<()> {
+    let source = Seed::start("v1-multi", 0)?;
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let link = format!("{}&tr={}&so=2,4", source.magnet()?, source.tracker);
+    let id = running.add(AddParams::from_magnet(&link)?, AddOptions::default()).await?.id;
+    let torrent = running.state(id, TorrentState::StalledUploading).await?;
+    let is_wanted: Vec<_> = torrent.files.iter().map(|file| file.priority > 0).collect();
+    assert_eq!(is_wanted, [false, false, true, false, true]);
+    running.stop().await
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_category_moves_its_torrents() -> Result<()> {
     let source = Seed::start("v2-multi", 0)?;
     let rig = Rig::new(
@@ -492,9 +506,8 @@ async fn changes_while_metadata_arrives_do_no_harm() -> Result<()> {
     Ok(())
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_stop_during_the_restore_keeps_the_queue() -> Result<()> {
-    let rig = Rig::new("")?;
+/// Leaves 300 torrents behind, enough to look at the session while it restores them.
+async fn save_magnets(rig: &Rig) -> Result<()> {
     let mut running = rig.start().await?;
     for number in 0..300_u64 {
         let magnet = format!("magnet:?xt=urn:btih:{:040x}", (number + 1) * 2_654_435_761);
@@ -502,6 +515,40 @@ async fn a_stop_during_the_restore_keeps_the_queue() -> Result<()> {
         running.add(AddParams::from_magnet(&magnet)?, options).await?;
     }
     running.core.shut_down().await;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_restore_tells_how_far_it_is() -> Result<()> {
+    let rig = Rig::new("")?;
+    save_magnets(&rig).await?;
+    let core = rig.launch().await?.0;
+    let mut events = core.handle.subscribe();
+    let mut seen = vec![0];
+    let restored = async {
+        loop {
+            let view = core.handle.view();
+            if seen.last() != Some(&view.restore_progress) {
+                seen.push(view.restore_progress);
+            }
+            match events.try_recv() {
+                Ok(Event::Restored) => return,
+                _ => tokio::task::yield_now().await,
+            }
+        }
+    };
+    timeout(PATIENCE, restored).await?;
+    let view = core.handle.view();
+    assert_eq!((view.is_restored, view.restore_progress, view.torrents.len()), (true, 100, 300));
+    assert!(seen.is_sorted() && seen.iter().any(|percent| (1..100).contains(percent)), "{seen:?}");
+    core.shut_down().await;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_during_the_restore_keeps_the_queue() -> Result<()> {
+    let rig = Rig::new("")?;
+    save_magnets(&rig).await?;
     let queue = rig.path("test/data/BT_backup/queue");
     let before = fs::read_to_string(&queue)?;
     assert_eq!(before.lines().count(), 300);

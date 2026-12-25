@@ -11,7 +11,7 @@ use mr_engine::{EngineError, LibtorrentEngine};
 use mr_net::Downloader;
 use nix::sys::statvfs::statvfs;
 use nix::time::{ClockId, clock_gettime};
-use tokio::sync::{Notify, mpsc, oneshot};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
 use tokio::task::{JoinHandle, spawn_blocking};
 use tokio::time::{Instant, Interval, MissedTickBehavior, interval_at, sleep_until};
 
@@ -58,6 +58,7 @@ pub struct CoreHandle {
     commands: mpsc::UnboundedSender<Command>,
     subscriptions: mpsc::UnboundedSender<mpsc::UnboundedSender<Event>>,
     view: Arc<ArcSwap<SessionView>>,
+    view_changes: watch::Receiver<()>,
     pub(crate) settings: SessionSettings,
     pub(crate) log: Arc<Log>,
     pub(crate) downloader: Downloader,
@@ -69,6 +70,23 @@ impl CoreHandle {
     /// The latest state. It shows the effect of every command that has answered.
     pub fn view(&self) -> Arc<SessionView> {
         self.view.load_full()
+    }
+
+    pub fn log(&self) -> &Log {
+        &self.log
+    }
+
+    pub fn downloader(&self) -> &Downloader {
+        &self.downloader
+    }
+
+    pub fn settings(&self) -> &SessionSettings {
+        &self.settings
+    }
+
+    /// Reports each new view. It closes when the session has ended.
+    pub fn view_changes(&self) -> watch::Receiver<()> {
+        self.view_changes.clone()
     }
 
     /// Runs `command` on the session. Returns `None` once the session has shut down.
@@ -102,6 +120,17 @@ impl CoreHandle {
             }
         }
         true
+    }
+
+    /// Turns the filter on and reads its file again. Returns the number of rules, or `None` without a session.
+    pub async fn reload_ip_filter(&self, file: Utf8PathBuf) -> Option<usize> {
+        let mut events = self.subscribe();
+        self.call(move |session| session.reload_ip_filter(&file)).await?;
+        loop {
+            if let Event::IpFilterParsed(rules) = events.recv().await? {
+                return Some(rules);
+            }
+        }
     }
 
     /// Returns once the session has ended.
@@ -150,12 +179,14 @@ impl Core {
         let (commands, command_receiver) = mpsc::unbounded_channel();
         let (subscriptions, subscription_receiver) = mpsc::unbounded_channel();
         let view = Arc::new(ArcSwap::from_pointee(SessionView::default()));
+        let (view_changed, view_changes) = watch::channel(());
         let (stop, stopped) = oneshot::channel();
         let (results, job_results) = mpsc::unbounded_channel();
         let handle = CoreHandle {
             commands,
             subscriptions,
             view: Arc::clone(&view),
+            view_changes,
             settings: settings.clone(),
             log: Arc::clone(&log),
             downloader,
@@ -173,6 +204,7 @@ impl Core {
             subscriptions: subscription_receiver,
             subscribers: Vec::new(),
             view,
+            view_changed,
             results,
             job_results,
             questions,
@@ -250,6 +282,9 @@ const SHARE_LIMITS_INTERVAL: Duration = Duration::from_secs(10);
 const SCHEDULE_INTERVAL: Duration = Duration::from_secs(30);
 const WAKE_CHECK_INTERVAL: Duration = Duration::from_secs(30);
 
+/// A turn goes through every torrent, so one for each that is restored would take far too long with thousands.
+const RESTORE_TURN_INTERVAL: Duration = Duration::from_millis(50);
+
 /// The first tick comes after one period.
 fn every(period: Duration) -> Interval {
     let mut interval = interval_at(Instant::now() + period, period);
@@ -268,6 +303,7 @@ struct Actor {
     subscriptions: mpsc::UnboundedReceiver<mpsc::UnboundedSender<Event>>,
     subscribers: Vec<mpsc::UnboundedSender<Event>>,
     view: Arc<ArcSwap<SessionView>>,
+    view_changed: watch::Sender<()>,
     results: mpsc::UnboundedSender<JobResult>,
     job_results: mpsc::UnboundedReceiver<JobResult>,
     questions: Questions,
@@ -291,6 +327,7 @@ impl Actor {
         let mut schedule = every(SCHEDULE_INTERVAL);
         let mut wake_check = every(WAKE_CHECK_INTERVAL);
         let mut last_wake_check = time_since_boot();
+        let mut last_turn = Instant::now();
         loop {
             tokio::select! {
                 // In this order, so that a stop is not kept waiting and events keep theirs.
@@ -342,9 +379,18 @@ impl Actor {
             }
             if self.restoring.is_none() && !self.view.load().is_restored && !self.session.has_pending_adds() {
                 self.session.finish_restoring();
+            } else if !self.session.is_restored()
+                && self.session.restore_progress() == self.view.load().restore_progress
+                && last_turn.elapsed() < RESTORE_TURN_INTERVAL
+            {
+                // The next percent, the last torrent or the next refresh ends the turn.
+                continue;
             }
             self.end_turn();
+            last_turn = Instant::now();
         }
+        // A stop may come while torrents are restored.
+        self.end_turn();
         self.shut_down().await;
     }
 
@@ -359,10 +405,13 @@ impl Actor {
         self.session.flush();
         if let Some(view) = self.session.take_view() {
             self.view.store(Arc::new(view));
+            self.view_changed.send_replace(());
         }
         for event in self.session.events.drain(..) {
             self.subscribers.retain(|subscriber| subscriber.send(event.clone()).is_ok());
         }
+        // The start sends events for every torrent at once.
+        self.session.events.shrink_to(1024);
         for job in self.session.jobs.drain(..) {
             let results = self.results.clone();
             // The actor may stop before a result arrives.
@@ -459,7 +508,7 @@ async fn next_loaded(restoring: &mut Option<mpsc::Receiver<Loaded>>) -> Option<L
 }
 
 /// Ported from `Utils::Fs::freeDiskSpaceOnPath`. -1 if no folder above the path tells.
-fn free_space(path: &Utf8Path) -> i64 {
+pub fn free_space(path: &Utf8Path) -> i64 {
     // The folder itself may not exist yet.
     let space = path.ancestors().find_map(|folder| statvfs(folder.as_std_path()).ok());
     let bytes = space.map(|space| u128::from(space.blocks_available()) * u128::from(space.fragment_size()));

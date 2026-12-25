@@ -27,10 +27,20 @@ pub struct Parts {
     pub launch_time: u64,
     /// Gets a message when a client asks the program to end.
     pub quit: UnboundedSender<()>,
+    /// The WebUI is then off by default, and the user sets its password in the preferences.
+    pub is_graphical: bool,
 }
 
-/// Waits for the saved torrents first. Returns `None` if the session ended before.
-pub async fn start(parts: Parts) -> Option<WebUi> {
+/// The WebUI before its start.
+pub struct Prepared {
+    pub web: WebUi,
+    core: CoreHandle,
+    user: String,
+    temporary_password: Option<String>,
+    is_graphical: bool,
+}
+
+pub fn prepare(parts: Parts) -> Prepared {
     let Parts {
         core,
         settings,
@@ -44,16 +54,14 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
         log_file,
         launch_time,
         quit,
+        is_graphical,
     } = parts;
-    if !core.restored().await {
-        return None;
-    }
     let has_password = !settings.get("WebUI/Password_PBKDF2", Vec::<u8>::new()).is_empty();
-    let temporary_password = (!has_password).then(|| generate_password(9));
+    let temporary_password = (!has_password && !is_graphical).then(|| generate_password(9));
     let user = settings.get("WebUI/Username", "admin".to_owned());
     let messages = Arc::clone(&log);
-    let web = WebUi::start(WebConfig {
-        core,
+    let web = WebUi::new(WebConfig {
+        core: core.clone(),
         settings,
         profile,
         log,
@@ -65,16 +73,27 @@ pub async fn start(parts: Parts) -> Option<WebUi> {
         upstream_version: UPSTREAM_VERSION,
         upstream_api_version: UPSTREAM_API_VERSION,
         launch_time,
+        is_enabled_by_default: !is_graphical,
         apply_log_settings: Box::new(move || log_file.apply_settings(&messages)),
         // The program may be ending already.
         shut_down: Box::new(move || {
             let _ = quit.send(());
         }),
         temporary_password: temporary_password.clone(),
-    })
-    .await;
-    announce(&web.status(), &user, temporary_password.as_deref());
-    Some(web)
+    });
+    Prepared { web, core, user, temporary_password, is_graphical }
+}
+
+/// Waits for the saved torrents first. Does nothing if the session ends before.
+pub async fn start(prepared: Prepared) {
+    let Prepared { web, core, user, temporary_password, is_graphical } = prepared;
+    if !core.restored().await {
+        return;
+    }
+    web.start().await;
+    if !is_graphical {
+        announce(&web.status(), &user, temporary_password.as_deref());
+    }
 }
 
 fn announce(status: &WebUiStatus, user: &str, temporary_password: Option<&str>) {

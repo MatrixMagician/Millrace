@@ -8,6 +8,7 @@ use mr_config::{Utf8Path, Utf8PathBuf, clean_path};
 use mr_engine::{Endpoint, TorrentFlags, TrackerSpec};
 
 use super::{Session, Slot};
+use crate::content::{plan_file_rename, plan_folder_rename};
 use crate::torrent::{IGNORED, NORMAL, Rename, Torrent, clean_limit};
 use crate::tracker::endpoint_name;
 use crate::view::FolderRename;
@@ -26,7 +27,7 @@ impl Session {
     /// Applies `edit` and saves the torrent if it says that something changed.
     fn edit(&mut self, id: TorrentId, edit: impl FnOnce(&mut Torrent) -> bool) -> bool {
         let Some(slot) = self.slot(id) else { return false };
-        if self.torrents.get_mut(&slot).is_some_and(edit) {
+        if self.torrents.get_mut(&slot).is_some_and(|torrent| edit(torrent)) {
             self.dirty.insert(slot);
             self.request_save(slot);
         }
@@ -73,6 +74,11 @@ impl Session {
         })
     }
 
+    /// Without the limits that the torrent takes from its category and the session.
+    pub fn share_limits(&self, id: TorrentId) -> Option<ShareLimits> {
+        self.slot(id).map(|slot| self.torrents[&slot].share_limits)
+    }
+
     pub fn set_share_limits(&mut self, id: TorrentId, mut limits: ShareLimits) -> bool {
         const UNLIMITED: i32 = ShareLimits::UNLIMITED;
         if limits.ratio < f64::from(ShareLimits::INHERIT) {
@@ -103,18 +109,51 @@ impl Session {
 
     pub fn toggle_sequential_download(&mut self, id: TorrentId) -> bool {
         let Some(slot) = self.slot(id) else { return false };
-        let enabled = !self.torrents[&slot].flags().contains(TorrentFlags::SEQUENTIAL_DOWNLOAD);
+        let is_enabled = self.torrents[&slot].flags().contains(TorrentFlags::SEQUENTIAL_DOWNLOAD);
+        self.set_sequential_download(id, !is_enabled)
+    }
+
+    pub fn set_sequential_download(&mut self, id: TorrentId, enabled: bool) -> bool {
+        let Some(slot) = self.slot(id) else { return false };
         self.set_engine_flag(slot, TorrentFlags::SEQUENTIAL_DOWNLOAD, enabled);
         self.edit(id, |torrent| {
-            torrent.status.flags ^= TorrentFlags::SEQUENTIAL_DOWNLOAD.bits();
+            let mut flags = torrent.flags();
+            flags.set(TorrentFlags::SEQUENTIAL_DOWNLOAD, enabled);
+            torrent.status.flags = flags.bits();
             true
         })
     }
 
+    /// `source` is one of the flags that disable DHT, PeX or LSD. A private torrent uses none of them, so nothing changes
+    /// for it. As in upstream, the view changes with the next status from the engine.
+    pub fn set_peer_source_disabled(&mut self, id: TorrentId, source: TorrentFlags, disabled: bool) -> bool {
+        let Some(slot) = self.slot(id) else { return false };
+        let torrent = &self.torrents[&slot];
+        let is_private = torrent.metadata.as_ref().is_some_and(|metadata| metadata.is_private);
+        if !is_private && torrent.flags().contains(source) != disabled {
+            self.set_engine_flag(slot, source, disabled);
+            self.request_save(slot);
+        }
+        true
+    }
+
+    /// Writes what the engine holds in memory to the files.
+    pub fn flush_cache(&mut self, id: TorrentId) -> bool {
+        self.slot(id).map(|slot| self.tell(slot, |handle| handle.flush_cache())).is_some()
+    }
+
     pub fn toggle_first_last_piece_priority(&mut self, id: TorrentId) -> bool {
         let Some(slot) = self.slot(id) else { return false };
+        self.set_first_last_piece_priority(id, !self.torrents[&slot].first_last_piece_priority)
+    }
+
+    pub fn set_first_last_piece_priority(&mut self, id: TorrentId, enabled: bool) -> bool {
+        let Some(slot) = self.slot(id) else { return false };
+        if self.torrents[&slot].first_last_piece_priority == enabled {
+            return true;
+        }
         self.edit(id, |torrent| {
-            torrent.first_last_piece_priority = !torrent.first_last_piece_priority;
+            torrent.first_last_piece_priority = enabled;
             true
         });
         self.apply_piece_priorities(slot);
@@ -161,33 +200,20 @@ impl Session {
     /// Ported from `TorrentContentHandler::renameFile`.
     pub fn rename_file(&mut self, id: TorrentId, old: &Utf8Path, new: &Utf8Path) -> Result<(), RenameError> {
         let slot = self.slot(id).ok_or(RenameError::UnknownTorrent)?;
-        let (old, new) = check_paths(old, new)?;
-        let files = self.torrents[&slot].files();
-        let index = files.iter().position(|file| file.path == old);
-        if files.iter().zip(0..).any(|(file, other)| Some(other) != index && file.path == new) {
-            return Err(RenameError::Refused(format!("The file already exists: '{new}'.")));
-        }
-        let index = index.ok_or_else(|| RenameError::Refused(format!("No such file: '{old}'.")))?;
-        self.rename_files(slot, &[(index, new)], false);
+        let paths = self.torrents[&slot].files().iter().map(|file| &*file.path);
+        let rename = plan_file_rename(paths, old, new).map_err(RenameError::Refused)?;
+        self.rename_files(slot, &[rename], false);
         Ok(())
     }
 
     /// Ported from `TorrentContentHandler::renameFolder`.
     pub fn rename_folder(&mut self, id: TorrentId, old: &Utf8Path, new: &Utf8Path) -> Result<(), RenameError> {
         let slot = self.slot(id).ok_or(RenameError::UnknownTorrent)?;
-        let (old, new) = check_paths(old, new)?;
-        let files = self.torrents[&slot].files();
-        if files.iter().any(|file| below(&file.path, &new).is_some()) {
-            return Err(RenameError::Refused(format!("The folder already exists: '{new}'.")));
-        }
-        let inside = files.iter().zip(0..).filter_map(|(file, index)| Some((index, below(&file.path, &old)?)));
-        let renames: Vec<(usize, Utf8PathBuf)> =
-            inside.map(|(index, rest)| (index, clean_path(new.join(rest).as_str()))).collect();
-        if renames.is_empty() {
-            return Err(RenameError::Refused(format!("No such folder: '{old}'.")));
-        }
+        let paths = self.torrents[&slot].files().iter().map(|file| &*file.path);
+        let renames = plan_folder_rename(paths, old, new).map_err(RenameError::Refused)?;
+        let (old_path, new_path) = (clean_path(old.as_str()), clean_path(new.as_str()));
         if let Some(torrent) = self.torrents.get_mut(&slot) {
-            torrent.folder_renames.push_back(FolderRename { old_path: old, new_path: new, ..FolderRename::default() });
+            torrent.folder_renames.push_back(FolderRename { old_path, new_path, ..FolderRename::default() });
         }
         self.rename_files(slot, &renames, true);
         Ok(())
@@ -284,6 +310,10 @@ impl Session {
         true
     }
 
+    pub fn announce_to_dht(&mut self, id: TorrentId) -> bool {
+        self.slot(id).inspect(|slot| self.tell(*slot, |handle| handle.force_dht_announce())).is_some()
+    }
+
     /// Returns false if the engine refuses the address too.
     pub fn connect_peer(&mut self, id: TorrentId, peer: &Endpoint) -> bool {
         let Some(torrent) = self.slot(id).and_then(|slot| self.torrents.get_mut(&slot)) else { return false };
@@ -364,30 +394,6 @@ fn replace<T: PartialEq>(current: &mut T, new: T) -> bool {
     let changed = *current != new;
     *current = new;
     changed
-}
-
-/// What upstream demands of both kinds of rename. The names are those of its texts.
-fn check_paths(old: &Utf8Path, new: &Utf8Path) -> Result<(Utf8PathBuf, Utf8PathBuf), RenameError> {
-    let (old, new) = (clean_path(old.as_str()), clean_path(new.as_str()));
-    let is_valid = |path: &Utf8Path| {
-        let name_is_valid = |part: &str| part.len() <= 255 && !part.bytes().any(|byte| byte.is_ascii_control());
-        !path.as_str().is_empty() && path.as_str().split('/').all(name_is_valid)
-    };
-    let refusal = if old.as_str().is_empty() {
-        format!("The old path is invalid: '{old}'.")
-    } else if !is_valid(&new) {
-        format!("The new path is invalid: '{new}'.")
-    } else if new.is_absolute() {
-        format!("Absolute path isn't allowed: '{new}'.")
-    } else {
-        return Ok((old, new));
-    };
-    Err(RenameError::Refused(refusal))
-}
-
-/// The rest of a path below a folder.
-fn below<'a>(path: &'a Utf8Path, folder: &Utf8Path) -> Option<&'a str> {
-    path.as_str().strip_prefix(folder.as_str())?.strip_prefix('/')
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -4,7 +4,7 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use mr_config::{Setting, SettingsStore, Utf8PathBuf, Value, Variant, clean_path};
+use mr_config::{Setting, SettingsStore, Utf8Path, Utf8PathBuf, Value, Variant, clean_path};
 use mr_engine::{DiskIo, EngineSettings, LoadLimits, SessionOptions, SettingValue, TrackerSpec, has_setting, versions};
 
 use crate::categories::DefaultPaths;
@@ -193,6 +193,11 @@ impl SessionSettings {
         self.store.set(key!("Tags"), tags);
     }
 
+    /// Whether a torrent file may go once its torrent was added.
+    pub fn deletes_torrent_files(&self) -> bool {
+        self.auto_delete() != AutoDelete::Never
+    }
+
     pub(crate) fn auto_delete(&self) -> AutoDelete {
         self.store.get("Core/AutoDeleteAddedTorrentFile", AutoDelete::Never)
     }
@@ -311,6 +316,11 @@ impl SessionSettings {
     /// The file of addresses to refuse, or `None` if that is off.
     pub fn ip_filter_file(&self) -> Option<Utf8PathBuf> {
         self.flag(key!("IPFilteringEnabled"), false).then(|| self.text(key!("IPFilter")).into())
+    }
+
+    pub(crate) fn set_ip_filter_file(&self, file: &Utf8Path) {
+        self.store.set(key!("IPFilteringEnabled"), &true);
+        self.store.set(key!("IPFilter"), &file.to_owned());
     }
 
     pub fn has_schedule(&self) -> bool {
@@ -634,8 +644,8 @@ impl Network {
     }
 }
 
-/// Ported from `parseTrackerEntries`.
-pub(crate) fn parse_trackers(text: &str) -> Vec<TrackerSpec> {
+/// One URL per line. An empty line begins the next tier. Ported from `parseTrackerEntries`.
+pub fn parse_trackers(text: &str) -> Vec<TrackerSpec> {
     let mut tier = 0_u8;
     let mut trackers = Vec::new();
     for line in text.split('\n').map(str::trim) {
@@ -1043,7 +1053,12 @@ mod tests {
         assert_eq!(options(""), (DiskIo::Default, true, true));
         assert_eq!(options("Session\\PeXEnabled=false\n"), (DiskIo::Default, false, true));
         assert_eq!(options("Session\\I2P\\PeXEnabled=false\n"), (DiskIo::Default, true, false));
-        for (name, disk_io) in [("MMap", DiskIo::Mmap), ("Posix", DiskIo::Posix), ("SimplePreadPwrite", DiskIo::Mmap)] {
+        for (name, disk_io) in [
+            ("MMap", DiskIo::Mmap),
+            ("Posix", DiskIo::Posix),
+            ("SimplePreadPwrite", DiskIo::Mmap),
+            ("PreadPwrite", DiskIo::Pread),
+        ] {
             assert_eq!(options(&format!("Session\\DiskIOType={name}\n")).0, disk_io);
         }
     }

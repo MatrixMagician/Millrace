@@ -1,7 +1,7 @@
 //! A torrent as `torrents/info` and `sync/maindata` show it. Ported from upstream's
 //! `serialize_torrent.cpp` and the getters of `torrentimpl.cpp` behind it.
 
-use mr_core::{Tag, TorrentView};
+use mr_core::{Tag, TorrentView, hex};
 use mr_engine::TorrentFlags;
 use serde_json::{Map, Value};
 
@@ -95,11 +95,6 @@ pub fn torrent(torrent: &TorrentView, now: i64) -> Map<String, Value> {
     fields.into_iter().map(|(key, value)| (key.to_owned(), value)).collect()
 }
 
-/// Bytes as upstream writes an info-hash or a peer ID.
-pub fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
 #[cfg(test)]
 pub mod testing {
     use std::collections::BTreeSet;
@@ -161,11 +156,11 @@ pub mod testing {
             url_seeds: Arc::default(),
             has_first_last_piece_priority: false,
             files: [FileView {
-                path: "single.bin".into(),
+                path: mr_config::Utf8Path::new("single.bin").into(),
                 size,
                 priority: 1,
                 progress: 0.0,
-                disk_path: "single.bin".into(),
+                disk_path: mr_config::Utf8Path::new("single.bin").into(),
                 engine_index: 0,
             }]
             .into(),

@@ -26,6 +26,16 @@ pub fn load(certificates: &Utf8Path, key: &Utf8Path) -> Result<TlsAcceptor, Stri
     Ok(TlsAcceptor::from(Arc::new(config)))
 }
 
+/// Whether the file has certificates in the form of PEM, and no broken ones.
+pub fn has_certificates(file: &Utf8Path) -> bool {
+    let parse = |bytes: Vec<u8>| CertificateDer::pem_slice_iter(&bytes).collect::<Result<Vec<_>, _>>();
+    read(file).is_ok_and(|bytes| parse(bytes).is_ok_and(|certificates| !certificates.is_empty()))
+}
+
+pub fn has_private_key(file: &Utf8Path) -> bool {
+    read(file).is_ok_and(|bytes| PrivateKeyDer::from_pem_slice(&bytes).is_ok())
+}
+
 fn read(path: &Utf8Path) -> Result<Vec<u8>, String> {
     const MAX_SIZE: u64 = 1024 * 1024;
     let read = || -> io::Result<Vec<u8>> {

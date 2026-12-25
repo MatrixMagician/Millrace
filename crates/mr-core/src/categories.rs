@@ -228,6 +228,8 @@ mod tests {
             ("films", "/films"),
             ("films/old", "/films/old"),
             ("films/new", "/save/fresh"),
+            // Only what a file name cannot have on Linux is replaced.
+            ("films/a:b?\n\u{7f}c", "/films/a:b? c"),
             ("unknown", "/save/unknown"),
         ] {
             assert_eq!(categories.save_path(name, &defaults()), path, "{name}");

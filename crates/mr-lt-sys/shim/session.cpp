@@ -47,7 +47,12 @@ namespace mr
         private:
             void on_state(const lt::torrent_status::state_t state) override
             {
-                if ((m_state == lt::torrent_status::downloading_metadata) || (m_state == lt::torrent_status::checking_files))
+                // A new check of a torrent that waits for its check begins with the resume data. A pause here would keep
+                // that check from ever starting.
+                const bool checks_again = (m_state == lt::torrent_status::checking_files)
+                    && (state == lt::torrent_status::checking_resume_data);
+                if (!checks_again
+                    && ((m_state == lt::torrent_status::downloading_metadata) || (m_state == lt::torrent_status::checking_files)))
                 {
                     m_torrent.unset_flags(lt::torrent_flags::auto_managed);
                     m_torrent.pause();

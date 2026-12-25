@@ -1,37 +1,85 @@
 use std::io::{self, BufRead, IsTerminal, stdin, stdout};
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result};
 use mr_config::{APP_NAME, Profile, ProfileOptions, SettingsStore, Utf8PathBuf};
-use mr_core::{AddOptions, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
+use mr_core::{AddOptions, Addition, Core, CoreConfig, CoreHandle, Identity, Log, LogKind, WatchedFolders};
+use mr_i18n::{renamed, tr};
 use mr_net::{Downloader, Services, Sites};
 use mr_plugins::Plugins;
 use mr_rss::Rss;
-use mr_search::{SearchJobs, SearchPlugins};
+use mr_search::{SearchJobs, SearchPlugins, TabStore};
+use mr_webapi::Preferences;
 use nix::sys::resource::{Resource, getrlimit, setrlimit};
 use tokio::net::UnixListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::mpsc;
 
-use crate::UPSTREAM_VERSION;
 use crate::file_log::LogFile;
 use crate::import::{check_finished, import};
 use crate::instance::{self, Acquired, Instance};
 use crate::options::{AddRequest, Options, usage};
 use crate::upgrade::upgrade;
-use crate::{events, programs, web};
+use crate::{UPSTREAM_VERSION, VERSION, events, programs, web};
 
-const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The environment variable with a server that stands in for all that the network services ask.
 const TEST_SITE: &str = "MILLRACE_TEST_SITE";
 const SAVE_SETTINGS_EVERY: Duration = Duration::from_secs(5);
 
-/// Runs the program without a graphical interface.
-pub fn run(program: &str) -> ExitCode {
+/// What a graphical interface gets of the running program.
+pub struct Running {
+    pub core: CoreHandle,
+    pub settings: Arc<SettingsStore>,
+    pub services: Arc<Services>,
+    pub search_plugins: Arc<SearchPlugins>,
+    /// The searches of the window.
+    pub search_tabs: Arc<TabStore>,
+    pub log: Arc<Log>,
+    pub rss: Rss,
+    pub preferences: Preferences,
+    /// Those in Lua.
+    pub plugins: Plugins,
+    /// The cache folder of the profile.
+    pub cache: Utf8PathBuf,
+    /// Torrents from the command line and from other instances.
+    pub additions: mpsc::UnboundedReceiver<Addition>,
+    /// For work that the main thread cannot do itself.
+    pub runtime: tokio::runtime::Handle,
+    pub shows_splash: bool,
+    /// Ends the program in an orderly way.
+    pub quit: mpsc::UnboundedSender<()>,
+}
+
+/// A graphical interface. Its functions run on the main thread, which GTK needs.
+pub trait Interface {
+    /// Connects to the display. Called once, before the others.
+    fn open(&self) -> Result<()>;
+    /// Shows a text and returns once the user has closed it.
+    fn show_notice(&self, title: &str, text: &str);
+    /// Shows the report of a crash and returns once the user has closed it.
+    fn show_crash(&self, signal: &str, trace: &str);
+    /// Returns once the session has ended. The channel closes early if the session cannot start.
+    fn run(&self, running: Receiver<Running>);
+    /// Called last, once everything is on disk.
+    fn finish(&self, runtime: &tokio::runtime::Runtime);
+}
+
+/// Runs the program, without a graphical interface if there is none.
+pub fn run(program: &str, interface: Option<&dyn Interface>) -> ExitCode {
     let arguments = std::env::args_os().skip(1).map(|argument| argument.to_string_lossy().into_owned());
-    let options = match Options::parse(arguments, |name| std::env::var(name).ok()) {
+    #[cfg(feature = "stacktrace")]
+    let arguments = {
+        let arguments: Vec<_> = arguments.collect();
+        if let Some(code) = crate::crash::finish_report(&arguments, interface) {
+            return code;
+        }
+        crate::crash::watch();
+        arguments.into_iter()
+    };
+    let options = match Options::parse(arguments, |name| std::env::var(name).ok(), interface.is_some()) {
         Ok(options) => options,
         Err(error) => {
             eprintln!(
@@ -42,14 +90,14 @@ pub fn run(program: &str) -> ExitCode {
         }
     };
     if options.help {
-        println!("{}", usage(program));
+        println!("{}", usage(program, interface.is_some()));
         return ExitCode::SUCCESS;
     }
     if options.version {
         println!("{program} v{VERSION} (qBittorrent v{UPSTREAM_VERSION})");
         return ExitCode::SUCCESS;
     }
-    match start(program, &options) {
+    match start(program, &options, interface) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{program} has encountered an unrecoverable error.\n{error:#}");
@@ -58,16 +106,17 @@ pub fn run(program: &str) -> ExitCode {
     }
 }
 
-fn start(program: &str, options: &Options) -> Result<()> {
-    let profile = Profile::open(
-        APP_NAME,
-        &ProfileOptions {
-            root: options.profile.clone(),
-            configuration: options.configuration.clone(),
-            relative_paths: options.relative_fastresume,
-        },
-    )
-    .context("cannot open the profile")?;
+pub fn open_profile(options: &Options) -> io::Result<Profile> {
+    let options = ProfileOptions {
+        root: options.profile.clone(),
+        configuration: options.configuration.clone(),
+        relative_paths: options.relative_fastresume,
+    };
+    Profile::open(APP_NAME, &options)
+}
+
+fn start(program: &str, options: &Options, interface: Option<&dyn Interface>) -> Result<()> {
+    let profile = open_profile(options).context("cannot open the profile")?;
     let mut instance = match Instance::acquire(&profile.directories.config).context("cannot lock the profile")? {
         Acquired::First(instance) => instance,
         Acquired::AnotherRuns => {
@@ -76,7 +125,7 @@ fn start(program: &str, options: &Options) -> Result<()> {
                 "cannot import into a profile while {program} runs on it"
             );
             anyhow::ensure!(!options.daemon, "You cannot use -d (or --daemon): {program} is already running.");
-            if std::env::args_os().len() == 1 {
+            if interface.is_none() && std::env::args_os().len() == 1 {
                 println!("Another {program} instance is already running.");
             }
             return instance::send(&profile.directories.config, &options.add)
@@ -90,13 +139,17 @@ fn start(program: &str, options: &Options) -> Result<()> {
         return Ok(());
     }
     check_finished(&profile)?;
+    if let Some(interface) = interface {
+        interface.open().context("cannot open the graphical interface")?;
+    }
 
     let settings = Arc::new(SettingsStore::open(profile.settings_path()).context("cannot read the settings")?);
     let notes = upgrade(&settings, &profile.directories.config);
     if let Some(port) = options.webui_port {
         settings.set("WebUI/Port", &port);
     }
-    legal_notice(options, &settings);
+    mr_i18n::init(&settings.get(mr_i18n::LOCALE, String::new()));
+    legal_notice(options, &settings, interface);
     settings.save().context("cannot save the settings")?;
 
     if options.daemon {
@@ -106,20 +159,32 @@ fn start(program: &str, options: &Options) -> Result<()> {
     raise_file_limit();
     let runtime =
         tokio::runtime::Builder::new_multi_thread().enable_all().build().context("cannot start the runtime")?;
-    let outcome = runtime.block_on(async {
-        let listener = instance.listen();
-        serve(options, profile, settings, notes, listener).await
-    });
+    let (ready, running) = std::sync::mpsc::channel();
+    let ready = interface.is_some().then_some(ready);
+    let session = || {
+        runtime.block_on(async {
+            let listener = instance.listen();
+            serve(options, profile, settings, notes, listener, ready).await
+        })
+    };
+    let outcome = match interface {
+        None => session(),
+        Some(interface) => std::thread::scope(|scope| {
+            let session = scope.spawn(session);
+            interface.run(running);
+            session.join().unwrap_or_else(|_| Err(anyhow::anyhow!("the session ended unexpectedly")))
+        }),
+    };
+    if let Some(interface) = interface {
+        interface.finish(&runtime);
+    }
     // The lock goes last, after everything is on disk.
     drop(runtime);
     drop(instance);
     outcome
 }
 
-fn legal_notice(options: &Options, settings: &SettingsStore) {
-    const NOTICE: &str = "\n*** Legal Notice ***\n\
-        Millrace is a file sharing program. When you run a torrent, its data will be made available to others by means of upload. \
-        Any content you share is your sole responsibility.\n\nNo further notices will be issued.\n";
+fn legal_notice(options: &Options, settings: &SettingsStore, interface: Option<&dyn Interface>) {
     const KEY: &str = "LegalNotice/Accepted";
     if options.confirm_legal_notice {
         settings.set(KEY, &true);
@@ -127,15 +192,29 @@ fn legal_notice(options: &Options, settings: &SettingsStore) {
     if settings.get(KEY, false) {
         return;
     }
+    let title = tr("LegalNotice", "Legal Notice");
+    let notice = renamed(tr(
+        "LegalNotice",
+        "qBittorrent is a file sharing program. When you run a torrent, its data will be made available to others by means of upload. Any content you share is your sole responsibility.",
+    ));
+    let end = tr("LegalNotice", "No further notices will be issued.");
+    if let Some(interface) = interface {
+        interface.show_notice(&title, &format!("{notice}\n\n{end}"));
+        settings.set(KEY, &true);
+        return;
+    }
     // In the background nobody can answer, so the notice comes again on the next start.
     if !options.daemon && stdin().is_terminal() && stdout().is_terminal() {
-        println!("{NOTICE}\nPress 'Enter' key to continue...");
+        let wait = tr("LegalNotice", "Press 'Enter' key to continue...");
+        println!("\n*** {title} ***\n{notice}\n\n{end}\n\n{wait}");
         let _ = stdin().lock().read_line(&mut String::new());
         settings.set(KEY, &true);
     } else {
-        println!(
-            "{NOTICE}\nIf you have read the legal notice, you can use command line option `--confirm-legal-notice` to suppress this message."
+        let hint = tr(
+            "LegalNotice",
+            "If you have read the legal notice, you can use command line option `--confirm-legal-notice` to suppress this message.",
         );
+        println!("\n*** {title} ***\n{notice}\n\n{hint}");
     }
 }
 
@@ -152,6 +231,7 @@ async fn serve(
     settings: Arc<SettingsStore>,
     notes: Vec<(LogKind, String)>,
     listener: io::Result<UnixListener>,
+    ready: Option<Sender<Running>>,
 ) -> Result<()> {
     let launch_time = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
     let mut terminate = signal(SignalKind::terminate())?;
@@ -178,8 +258,11 @@ async fn serve(
     })
     .await?;
     let (sender, mut requests) = mpsc::unbounded_channel();
-    // The receiver is still here.
-    let _ = sender.send(options.add.clone());
+    // Without torrents, a request asks to show the window. Only another instance does that.
+    if !options.add.sources.is_empty() {
+        // The receiver is still here.
+        let _ = sender.send(options.add.clone());
+    }
     match listener {
         Ok(listener) => drop(tokio::spawn(receive_requests(listener, sender, Arc::clone(&log)))),
         // Some network and container file systems have no sockets. Everything else works there.
@@ -197,7 +280,9 @@ async fn serve(
         profile.directories.data.clone(),
     ));
     let (torrents, own_settings) = (core.handle.clone(), Arc::clone(&settings));
-    tokio::spawn(events::follow(torrents, own_settings, Arc::clone(&services), Arc::clone(&log)));
+    let (quit, mut quit_requested) = mpsc::unbounded_channel();
+    let own_quit = ready.is_none().then(|| quit.clone());
+    tokio::spawn(events::follow(torrents, own_settings, Arc::clone(&services), Arc::clone(&log), own_quit));
     let plugin_services = mr_plugins::Services {
         core: core.handle.clone(),
         log: Arc::clone(&log),
@@ -206,11 +291,21 @@ async fn serve(
     };
     let plugins = Plugins::start(plugin_services, Arc::clone(&profile)).context("cannot start the plugins")?;
     let handle = core.handle.clone();
+    let (forward, additions) = mpsc::unbounded_channel();
+    let is_graphical = ready.is_some();
     tokio::spawn(async move {
         // Torrents that arrive earlier wait in the channel.
         if handle.restored().await {
             while let Some(request) = requests.recv().await {
-                add(&handle, request).await;
+                let addition = Addition::from(request);
+                if is_graphical {
+                    // The interface may be gone already.
+                    let _ = forward.send(addition);
+                    continue;
+                }
+                for source in &addition.sources {
+                    handle.add_source(source, &addition.options).await;
+                }
             }
         }
     });
@@ -224,11 +319,10 @@ async fn serve(
     let search_plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), data);
     let search = SearchJobs::load(Arc::clone(&search_plugins), Arc::clone(&settings), Arc::clone(&log), data);
 
-    let (quit, mut quit_requested) = mpsc::unbounded_channel();
     let parts = web::Parts {
         core: core.handle.clone(),
         settings: Arc::clone(&settings),
-        profile,
+        profile: Arc::clone(&profile),
         log: Arc::clone(&log),
         watched_folders,
         downloader,
@@ -237,9 +331,33 @@ async fn serve(
         log_file,
         search,
         launch_time,
-        quit,
+        quit: quit.clone(),
+        is_graphical,
     };
-    let web = tokio::spawn(web::start(parts));
+    let prepared = web::prepare(parts);
+    let web = prepared.web.clone();
+    if let Some(ready) = ready {
+        let running = Running {
+            core: core.handle.clone(),
+            settings: Arc::clone(&settings),
+            services: Arc::clone(&services),
+            search_plugins: Arc::clone(&search_plugins),
+            search_tabs: Arc::new(TabStore::new(data, Arc::clone(&log))),
+            log: Arc::clone(&log),
+            rss: rss.clone(),
+            preferences: prepared.web.preferences(),
+            plugins: plugins.clone(),
+            cache: profile.directories.cache.clone(),
+            additions,
+            runtime: tokio::runtime::Handle::current(),
+            // Upstream has it off by default.
+            shows_splash: !options.no_splash && !settings.get("Preferences/General/NoSplashScreen", true),
+            quit,
+        };
+        // The interface may be gone already.
+        let _ = ready.send(running);
+    }
+    let web_start = tokio::spawn(web::start(prepared));
 
     let mut save_settings = tokio::time::interval(SAVE_SETTINGS_EVERY);
     let outcome = loop {
@@ -253,10 +371,10 @@ async fn serve(
     };
     log.add(LogKind::Normal, "Millrace termination initiated");
     // This has no effect once the WebUI has started.
-    web.abort();
-    if let Ok(Some(web)) = web.await {
-        web.stop().await;
-    }
+    web_start.abort();
+    // Only that it has ended matters.
+    let _ = web_start.await;
+    web.stop().await;
     rss.stop().await;
     search_plugins.stop().await;
     plugins.stop().await;
@@ -304,17 +422,17 @@ async fn receive_requests(listener: UnixListener, requests: mpsc::UnboundedSende
     }
 }
 
-async fn add(core: &CoreHandle, request: AddRequest) {
-    let options = AddOptions {
-        save_path: Utf8PathBuf::from(request.save_path),
-        stopped: request.stopped,
-        seed_mode: request.seed_mode,
-        category: request.category,
-        sequential: request.sequential,
-        first_last_piece_priority: request.first_and_last,
-        ..AddOptions::default()
-    };
-    for source in request.sources {
-        core.add_source(&source, &options).await;
+impl From<AddRequest> for Addition {
+    fn from(request: AddRequest) -> Self {
+        let options = AddOptions {
+            save_path: Utf8PathBuf::from(request.save_path),
+            stopped: request.stopped,
+            seed_mode: request.seed_mode,
+            category: request.category,
+            sequential: request.sequential,
+            first_last_piece_priority: request.first_and_last,
+            ..AddOptions::default()
+        };
+        Self { sources: request.sources, options, skips_dialog: request.skip_dialog }
     }
 }

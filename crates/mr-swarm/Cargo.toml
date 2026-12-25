@@ -12,4 +12,5 @@ workspace = true
 [dependencies]
 anyhow = "1"
 mr-engine = { path = "../mr-engine" }
+nix = { version = "0.31", features = ["ptrace", "signal"] }
 tempfile = "3"

@@ -1,5 +1,18 @@
 //! Figures about the whole session. Ported from upstream's `sessionstatus.h` and `cachestatus.h`.
 
+/// Bytes per second, with all that is not payload. The overhead is that of TCP and IP.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TrafficRates {
+    pub download: i64,
+    pub upload: i64,
+    pub overhead_download: i64,
+    pub overhead_upload: i64,
+    pub dht_download: i64,
+    pub dht_upload: i64,
+    pub tracker_download: i64,
+    pub tracker_upload: i64,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SessionStatus {
     pub is_listening: bool,
@@ -15,6 +28,7 @@ pub struct SessionStatus {
 
     pub payload_download_rate: i64,
     pub payload_upload_rate: i64,
+    pub rates: TrafficRates,
     pub total_payload_download: i64,
     pub total_payload_upload: i64,
     pub total_wasted: i64,

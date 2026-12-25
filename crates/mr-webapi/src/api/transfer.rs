@@ -1,9 +1,8 @@
 //! Ported from upstream's `transfercontroller.cpp`.
 
-use mr_core::{Session, SessionStatus};
+use mr_core::{PeerAddress, Session, SessionStatus};
 use serde_json::{Value, json};
 
-use super::torrents::PeerAddress;
 use super::{ApiError, Context, Request, Result, parse, unknown_action};
 
 pub async fn run(action: &str, context: &Context, request: &Request) -> Result {

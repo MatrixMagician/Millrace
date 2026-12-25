@@ -11,6 +11,8 @@ use regex::{Captures, Regex};
 
 const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAY_SECONDS: i64 = 24 * 60 * 60;
+/// 1970-01-01.
+const EPOCH_JULIAN_DAY: i64 = 2_440_588;
 
 /// A moment, and the offset it is written with.
 #[derive(Clone, Copy, Debug)]
@@ -58,6 +60,16 @@ impl Date {
     pub fn now() -> Self {
         let now = ZonedDateTime::now();
         Self { unix_ms: now.timestamp().as_millisecond(), offset_seconds: now.offset().seconds() }
+    }
+
+    pub fn unix_ms(self) -> i64 {
+        self.unix_ms
+    }
+
+    /// Counts midnights, each date in its own time zone, as `QDateTime::daysTo` does.
+    pub fn days_until(self, later: Self) -> i64 {
+        let day = |date: Self| (date.unix_ms.div_euclid(1000) + i64::from(date.offset_seconds)).div_euclid(DAY_SECONDS);
+        day(later) - day(self)
     }
 
     pub fn just_before(self) -> Self {
@@ -153,9 +165,14 @@ impl Date {
         Some(date)
     }
 
+    /// In UTC. Upstream loses the offset here and so moves a date that has one.
+    pub fn to_stored(self) -> mr_config::DateTime {
+        let day = DAY_SECONDS * 1000;
+        let milliseconds = u32::try_from(self.unix_ms.rem_euclid(day)).expect("a day has fewer milliseconds");
+        mr_config::DateTime { julian_day: self.unix_ms.div_euclid(day) + EPOCH_JULIAN_DAY, milliseconds, is_utc: true }
+    }
+
     pub fn from_stored(stored: mr_config::DateTime) -> Option<Self> {
-        /// 1970-01-01.
-        const EPOCH_JULIAN_DAY: i64 = 2_440_588;
         let days = stored.julian_day.checked_sub(EPOCH_JULIAN_DAY)?;
         let milliseconds = days.checked_mul(DAY_SECONDS * 1000)?.checked_add(stored.milliseconds.into())?;
         let as_utc = Timestamp::from_millisecond(milliseconds).ok()?.to_zoned_datetime(TimeZone::UTC);

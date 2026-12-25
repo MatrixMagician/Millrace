@@ -54,7 +54,14 @@ impl Session {
 
     pub(super) fn trackers_answered(&mut self, slot: Slot, entries: &[TrackerEntry]) {
         let Some(update) = self.tracker_updates.get_mut(&slot) else { return };
-        let asked = std::mem::take(&mut update.asked);
+        let mut asked = std::mem::take(&mut update.asked);
+        // A warning comes before the reply that it belongs to. The answer may show the tracker as working already, so the
+        // number of peers has to come with it.
+        for (url, counts) in &mut asked {
+            counts.extend(
+                update.waiting.get(url).into_iter().flatten().map(|(endpoint, count)| (endpoint.clone(), *count)),
+            );
+        }
         let has_news = !update.waiting.is_empty();
         if let Some(torrent) = self.torrents.get(&slot).filter(|torrent| !torrent.stopped) {
             let clocks = Clocks { monotonic: clock_now(), unix: unix_time() };

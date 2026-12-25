@@ -15,7 +15,7 @@ use mr_config::{Profile, ProfileOptions, SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_core::{Core, CoreConfig, Identity, Log, LogKind, WatchedFolders};
 use mr_net::{Downloader, Services, Sites};
 use mr_search::{SearchJobs, SearchPlugins};
-use mr_webapi::{WebConfig, WebUi, WebUiStatus};
+use mr_webapi::{ApiError, WebConfig, WebUi, WebUiStatus};
 use regex::Regex;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -117,7 +117,8 @@ impl Instance {
         let search =
             SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader.clone(), &profile.directories.data);
         let search = SearchJobs::load(search, Arc::clone(&settings), Arc::clone(&log), &profile.directories.data);
-        let web = WebUi::start(WebConfig {
+        let web = WebUi::new(WebConfig {
+            is_enabled_by_default: true,
             launch_time: 0,
             core: core.handle.clone(),
             watched_folders: WatchedFolders::load(&profile, &settings, Arc::clone(&log)),
@@ -133,8 +134,8 @@ impl Instance {
             apply_log_settings: Box::new(|| ()),
             shut_down: Box::new(|| ()),
             temporary_password: Some("temporary".to_owned()),
-        })
-        .await;
+        });
+        web.start().await;
         Ok(Self { web, core, settings, log, port, root, _directory: directory })
     }
 
@@ -375,6 +376,37 @@ async fn follows_the_settings() -> Result<()> {
     client.send_on(&mut open, RELOAD).await?;
     assert_eq!(instance.web.status(), WebUiStatus::Disabled);
     assert!(moved.connect().await.is_err());
+    instance.stop().await;
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_window_can_change_the_settings() -> Result<()> {
+    let instance = Instance::start("LocalHostAuth=false").await?;
+    instance.core.handle.restored().await;
+    let preferences = instance.web.preferences();
+    assert_eq!(preferences.read().await?["web_ui_port"], instance.port);
+
+    // The server moves although no client asked for it, and settings that are no preferences count as well.
+    let port = mr_swarm::free_port()?;
+    instance.settings.set("WebUI/CustomHTTPHeaders", &"X-New: yes".to_owned());
+    let changes = serde_json::json!({ "web_ui_port": port, "web_ui_use_custom_http_headers_enabled": true });
+    preferences.change(changes.as_object().context("an object")?.clone()).await?;
+    let listening = WebUiStatus::Listening { url: format!("http://localhost:{port}") };
+    assert_eq!(preferences.web_status(), listening);
+    assert_eq!(Client::new(port).fetch("robots.txt").await?.header("x-new"), "yes");
+    let saved = fs::read_to_string(instance.root.join("profile/test/config/test.conf"))?;
+    assert!(saved.contains(&format!("Port={port}")), "{saved}");
+
+    let refused = serde_json::json!({ "web_ui_username": "ab" });
+    let outcome = preferences.change(refused.as_object().context("an object")?.clone()).await;
+    let text = "WebUI username must be at least 3 characters long".to_owned();
+    assert_eq!(outcome, Err(ApiError::BadParams(text)));
+
+    let key = preferences.renew_api_key(true).await?;
+    assert!(mr_webapi::is_valid_api_key(&key));
+    assert_eq!(preferences.read().await?["web_ui_api_key"], key);
+    assert_eq!(preferences.renew_api_key(false).await?, "");
     instance.stop().await;
     Ok(())
 }

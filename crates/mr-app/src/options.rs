@@ -24,7 +24,10 @@ pub struct Options {
     pub help: bool,
     pub version: bool,
     pub confirm_legal_notice: bool,
+    /// Only without a graphical interface.
     pub daemon: bool,
+    /// Only with a graphical interface.
+    pub no_splash: bool,
     pub webui_port: Option<u16>,
     pub torrenting_port: Option<u16>,
     pub profile: Option<Utf8PathBuf>,
@@ -43,13 +46,14 @@ impl Options {
     pub fn parse(
         arguments: impl IntoIterator<Item = String>,
         environment: impl Fn(&str) -> Option<String>,
+        is_graphical: bool,
     ) -> Result<Self, OptionsError> {
-        let mut options = Self::from_environment(environment);
+        let mut options = Self::from_environment(environment, is_graphical);
         for argument in arguments {
             let is_option = (argument.starts_with("--") && !argument.ends_with(".torrent"))
                 || (argument.starts_with('-') && argument.chars().count() == 2);
             if is_option {
-                options.apply(&argument)?;
+                options.apply(&argument, is_graphical)?;
             } else {
                 // The running instance may have another working directory.
                 let path = std::path::absolute(&argument).ok().filter(|path| path.exists());
@@ -60,7 +64,7 @@ impl Options {
         Ok(options)
     }
 
-    fn from_environment(environment: impl Fn(&str) -> Option<String>) -> Self {
+    fn from_environment(environment: impl Fn(&str) -> Option<String>, is_graphical: bool) -> Self {
         let text = |name| environment(name).map(|value| unquote(&value).to_owned()).unwrap_or_default();
         let flag = |name| environment(name).is_some_and(|value| parse_bool(&value) == Some(true));
         let choice =
@@ -71,7 +75,8 @@ impl Options {
             help: false,
             version: false,
             confirm_legal_notice: flag("QBT_CONFIRM_LEGAL_NOTICE"),
-            daemon: flag("QBT_DAEMON"),
+            daemon: !is_graphical && flag("QBT_DAEMON"),
+            no_splash: is_graphical && flag("QBT_NO_SPLASH"),
             webui_port: port("QBT_WEBUI_PORT"),
             torrenting_port: port("QBT_TORRENTING_PORT"),
             profile: path("QBT_PROFILE"),
@@ -91,7 +96,7 @@ impl Options {
         }
     }
 
-    fn apply(&mut self, argument: &str) -> Result<(), OptionsError> {
+    fn apply(&mut self, argument: &str, is_graphical: bool) -> Result<(), OptionsError> {
         let (name, value) = match argument.split_once('=') {
             Some((name, value)) => (name, Some(value)),
             None => (argument, None),
@@ -126,7 +131,8 @@ impl Options {
                 let flag = match argument {
                     "-h" | "--help" => &mut self.help,
                     "-v" | "--version" => &mut self.version,
-                    "-d" | "--daemon" => &mut self.daemon,
+                    "-d" | "--daemon" if !is_graphical => &mut self.daemon,
+                    "--no-splash" if is_graphical => &mut self.no_splash,
                     "--confirm-legal-notice" => &mut self.confirm_legal_notice,
                     "--relative-fastresume" => &mut self.relative_fastresume,
                     "--seed-mode" => &mut self.add.seed_mode,
@@ -164,14 +170,17 @@ fn unquote(text: &str) -> &str {
     quoted.unwrap_or(text)
 }
 
-pub fn usage(program: &str) -> String {
+pub fn usage(program: &str, is_graphical: bool) -> String {
+    const DAEMON: &str = "-d | --daemon";
+    const NO_SPLASH: &str = "--no-splash";
     const ROWS: &[(&str, &str)] = &[
         ("-h | --help", "Display this help message and exit"),
         ("-v | --version", "Display program version and exit"),
         ("--confirm-legal-notice", "Confirm the legal notice"),
         ("--webui-port=<port>", "Change the WebUI port"),
         ("--torrenting-port=<port>", "Change the torrenting port"),
-        ("-d | --daemon", "Run in daemon-mode (background)"),
+        (NO_SPLASH, "Disable splash screen"),
+        (DAEMON, "Run in daemon-mode (background)"),
         ("--profile=<dir>", "Store configuration files in <dir>"),
         ("--configuration=<name>", "Store configuration files in directories millrace_<name>"),
         ("--relative-fastresume", "Make file paths in saved torrents relative to the profile directory"),
@@ -187,7 +196,8 @@ pub fn usage(program: &str) -> String {
         ("--skip-dialog=<true|false>", "Specify whether the \"Add New Torrent\" dialog opens"),
     ];
     let mut text = format!("Usage:\n    {program} [options] [(<filename> | <url>)...]\nOptions:\n");
-    for (option, description) in ROWS {
+    let missing = if is_graphical { DAEMON } else { NO_SPLASH };
+    for (option, description) in ROWS.iter().filter(|(option, _)| *option != missing) {
         if option.is_empty() {
             text.push_str("\nOptions when adding new torrents:\n");
         } else {
@@ -210,7 +220,66 @@ mod tests {
     fn parse(arguments: &[&str], environment: &[(&str, &str)]) -> Result<Options, String> {
         let lookup =
             |name: &str| environment.iter().find(|(key, _)| *key == name).map(|(_, value)| (*value).to_owned());
-        Options::parse(arguments.iter().map(|argument| (*argument).to_owned()), lookup).map_err(|error| error.0)
+        parse_for(false, arguments, lookup)
+    }
+
+    fn parse_for(
+        is_graphical: bool,
+        arguments: &[&str],
+        environment: impl Fn(&str) -> Option<String>,
+    ) -> Result<Options, String> {
+        let arguments = arguments.iter().map(|argument| (*argument).to_owned());
+        Options::parse(arguments, environment, is_graphical).map_err(|error| error.0)
+    }
+
+    #[test]
+    fn each_program_has_an_option_of_its_own() {
+        let environment = |name: &str| (["QBT_DAEMON", "QBT_NO_SPLASH"].contains(&name)).then(|| "1".to_owned());
+        for (is_graphical, own, other) in [(true, "--no-splash", "--daemon"), (false, "--daemon", "--no-splash")] {
+            let by_argument = parse_for(is_graphical, &[own], |_| None).unwrap();
+            let by_environment = parse_for(is_graphical, &[], environment).unwrap();
+            assert_eq!((by_argument.no_splash, by_argument.daemon), (is_graphical, !is_graphical));
+            assert_eq!(by_environment, by_argument);
+            let error = parse_for(is_graphical, &[other], |_| None).unwrap_err();
+            assert_eq!(error, format!("{other} is an unknown command line parameter."));
+        }
+    }
+
+    #[test]
+    fn the_man_pages_of_other_languages_are_about_the_same_programs() {
+        let pages = [
+            ("millrace", include_str!("../../../dist/man/ru/millrace.1")),
+            ("millrace-nox", include_str!("../../../dist/man/ru/millrace-nox.1")),
+        ];
+        for (program, page) in pages {
+            let page = page.replace("\\-", "-");
+            assert!(page.contains(&format!("\n.TH {} 1 ", program.to_uppercase())), "{program}");
+            assert!(page.contains(&format!("\n.SH НАЗВАНИЕ\n{program} - ")), "{program}");
+        }
+    }
+
+    #[test]
+    fn the_man_pages_name_every_option() {
+        let pages = [
+            (false, include_str!("../../../dist/man/millrace-nox.1")),
+            (true, include_str!("../../../dist/man/millrace.1")),
+        ];
+        for (is_graphical, page) in pages {
+            let page = page.replace("\\-", "-");
+            let described: Vec<_> = page
+                .split(".TP\n.B ")
+                .skip(1)
+                .filter_map(|entry| entry.lines().next())
+                .filter(|option| option.starts_with('-'))
+                .collect();
+            let help = usage("millrace", is_graphical);
+            let offered: Vec<_> = help
+                .lines()
+                .filter_map(|line| line.strip_prefix("    -"))
+                .map(|line| format!("-{}", line.split("  ").next().unwrap_or(line)))
+                .collect();
+            assert_eq!(described, offered);
+        }
     }
 
     #[test]
@@ -265,14 +334,17 @@ mod tests {
     #[test]
     fn no_upstream_option_is_missing() {
         let checklist = include_str!("../../../docs/parity/7.4-command-line.md");
-        let rows = checklist.lines().filter(|line| line.contains("`millrace-nox`") && line.starts_with("- ["));
-        let mut count = 0;
-        for name in rows.filter_map(|row| row.split('`').nth(1)) {
-            assert!(usage("x").contains(name), "{name} is not documented");
-            let forms = [name.to_owned(), format!("{name}=1")];
-            assert!(forms.iter().any(|form| parse(&[form], &[]).is_ok()), "{name} is not understood");
-            count += 1;
+        for (is_graphical, program) in [(false, "`millrace-nox`"), (true, "`millrace`")] {
+            let rows = checklist.lines().filter(|line| line.contains(program) && line.starts_with("- ["));
+            let mut count = 0;
+            for name in rows.filter_map(|row| row.split('`').nth(1)) {
+                assert!(usage("x", is_graphical).contains(name), "{name} is not documented");
+                let forms = [name.to_owned(), format!("{name}=1")];
+                let is_known = |form: &String| parse_for(is_graphical, &[form], |_| None).is_ok();
+                assert!(forms.iter().any(is_known), "{name} is not understood");
+                count += 1;
+            }
+            assert_eq!(count, 16);
         }
-        assert_eq!(count, 16);
     }
 }

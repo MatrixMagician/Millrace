@@ -455,7 +455,100 @@
       }
     },
     {
+      "do": "POST rss/addFolder",
+      "note": "spaces belong to the name",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/addFeed",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "POST rss/setFeedURL",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Feed doesn't exist: Feed."
+    },
+    {
+      "do": "POST rss/moveItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
+      "do": "GET rss/items",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        " Spaces ": {
+          " Moved ": {
+            "uid": "<text>",
+            "url": "http://127.0.0.1:9/e"
+          }
+        },
+        "Folder": {
+          "Sub": {}
+        },
+        "Shows": {
+          "refreshInterval": 60,
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/atom.xml"
+        },
+        "http://127.0.0.1:{world_port}/feeds/none/a": {
+          "uid": "<text>",
+          "url": "http://127.0.0.1:{world_port}/feeds/none/a"
+        }
+      }
+    },
+    {
+      "do": "POST rss/removeItem",
+      "status": 409,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Item doesn't exist: Spaces."
+    },
+    {
+      "do": "POST rss/removeItem",
+      "status": 200,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": null
+    },
+    {
       "do": "GET rss/addFolder",
+      "note": "the wrong method",
+      "status": 405,
+      "headers": {
+        "content-type": "text/plain; charset=UTF-8",
+        "standard headers": true
+      },
+      "body": "Method Not Allowed"
+    },
+    {
+      "do": "GET rss/setFeedRefreshInterval",
       "note": "the wrong method",
       "status": 405,
       "headers": {

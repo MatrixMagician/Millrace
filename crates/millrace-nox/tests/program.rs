@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
@@ -184,6 +184,20 @@ fn a_torrent_from_the_command_line_downloads_and_survives() -> Result<()> {
     rig.wait_for_log("Restored torrent. Torrent: \"multi\"", 2)?;
     program.stop(Signal::SIGINT)?;
     assert_eq!(rig.log().matches("Torrent download finished").count(), 1);
+    Ok(())
+}
+
+#[test]
+fn the_profile_can_have_a_relative_path() -> Result<()> {
+    let rig = Rig::new("")?;
+    let folder = rig.path("elsewhere");
+    fs::create_dir(&folder)?;
+    let mut command = Command::new(env!("CARGO_BIN_EXE_millrace-nox"));
+    command.arg("--profile=..").current_dir(&folder).env("QBT_WEBUI_PORT", rig.web_port.to_string());
+    let program = Running(command.stdin(Stdio::null()).stdout(Stdio::null()).spawn()?);
+    rig.wait_for_log("WebUI: Now listening", 1)?;
+    program.stop(Signal::SIGTERM)?;
+    assert_eq!(fs::read_dir(folder)?.count(), 0);
     Ok(())
 }
 
@@ -387,7 +401,19 @@ fn options_also_come_from_the_environment() -> Result<()> {
     for _ in 0..2 {
         assert!(run(&[])?.contains("*** Legal Notice ***"));
     }
+    // The system tells the language as long as the settings do not. The notice names this program.
+    let mut german = rig.command(&["--configuration=three"]);
+    let mut german = Running(german.env("LC_ALL", "de_DE.UTF-8").stdout(Stdio::piped()).spawn()?);
+    let mut output = german.0.stdout.take().context("the output is piped")?;
+    let log = rig.path("millrace_three/data/logs/millrace.log");
+    wait("the start", || fs::read_to_string(&log).is_ok_and(|text| text.contains("Peer ID")))?;
+    german.stop(Signal::SIGTERM)?;
+    let mut text = String::new();
+    output.read_to_string(&mut text)?;
+    assert!(text.contains("*** Rechtshinweis ***\nMillrace ist ein Filesharing Programm."), "{text}");
     assert_eq!(run(&["--confirm-legal-notice"])?, "");
+    let settings = fs::read_to_string(rig.path("millrace_two/config/millrace.conf"))?;
+    assert!(settings.contains("[LegalNotice]\nAccepted=true\n"), "{settings}");
     assert_eq!(run(&[])?, "");
     Ok(())
 }
@@ -540,11 +566,29 @@ fn a_watched_folder_takes_effect_at_once_and_stays() -> Result<()> {
 }
 
 #[test]
+fn it_ends_after_the_downloads_if_the_settings_say_so() -> Result<()> {
+    let rig = Rig::new("\n[Preferences]\nDownloads\\AutoShutDownqBTOnCompletion=true\n")?;
+    let torrent = rig.write_torrent("v1")?;
+    let mut program = rig.start(&[&format!("--save-path={}", text(&rig.path("content"))?), text(&torrent)?])?;
+    wait("the end of the program", || matches!(program.0.try_wait(), Ok(Some(_)))).with_context(|| rig.log())?;
+    ensure!(program.0.wait()?.success(), "the program failed");
+    rig.wait_for_log("Torrent download finished. Torrent: \"single.bin\"", 1)?;
+
+    // The saved torrents come back finished, which is no reason to end.
+    let mut program = rig.start(&[])?;
+    rig.wait_for_log("Restored torrent. Torrent: \"single.bin\"", 1)?;
+    sleep(Duration::from_millis(500));
+    ensure!(program.0.try_wait()?.is_none(), "the program ended");
+    program.stop(Signal::SIGTERM)
+}
+
+#[test]
 fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     let rig = Rig::new("\n[WebUI]\nLocalHostAuth=false\n")?;
     let script = rig.path("a script");
-    // `ls` itself opens the folder that it lists.
-    fs::write(&script, "#!/bin/sh\n(printf '%s\\n' \"$@\"; ls /proc/self/fd) >\"$0.new\"\nmv \"$0.new\" \"$0.$1\"\n")?;
+    // `ls` itself opens the folder that it lists. Both events can run the script at the same time.
+    let code = "#!/bin/sh\n(printf '%s\\n' \"$@\"; ls /proc/self/fd) >\"$0.$1.new\"\nmv \"$0.$1.new\" \"$0.$1\"\n";
+    fs::write(&script, code)?;
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
     let torrent = rig.write_torrent("v1-multi")?;
     let content = rig.path("content");
@@ -553,7 +597,7 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     let script = text(&script)?;
     let settings = serde_json::json!({
         "autorun_on_torrent_added_enabled": true,
-        "autorun_on_torrent_added_program": format!("\"{script}\" added \"%N; %L\" %G %C %Z"),
+        "autorun_on_torrent_added_program": format!("\"{script}\" added \"%N; %L\" %G %C %Z \"%M\""),
         "autorun_enabled": true,
         "autorun_program": format!("\"{script}\" finished \"%F\" \"%D\" \"%J\" %%N"),
     });
@@ -573,7 +617,7 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     };
     let descriptors = ["0", "1", "2", "3"];
     // Without tags the program still gets an argument for them.
-    let added = ["added", "multi; films", "", "5", "1040002"];
+    let added = ["added", "multi; films", "", "5", "1040002", "v1-multi"];
     assert_eq!(noted("added")?, [&added[..], &descriptors].concat());
     let folder = content.join("multi");
     let finished = ["finished", text(&folder)?, text(&content)?, "-", "%multi"];
@@ -596,5 +640,53 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     rig.wait_for_log("WebUI: Now listening", 2)?;
     sleep(Duration::from_millis(500));
     assert_eq!(rig.log().matches("external program").count(), known);
+    program.stop(Signal::SIGTERM)
+}
+
+/// Old kernels do not have this call, and some sandboxes refuse it.
+#[test]
+fn it_runs_without_getrandom() -> Result<()> {
+    const SOURCE: &str = "#include <errno.h>
+#include <stddef.h>
+#include <unistd.h>
+long getrandom(void *buffer, size_t size, unsigned flags) {
+    (void)buffer, (void)size, (void)flags;
+    write(2, \"refused\\n\", 8);
+    errno = ENOSYS;
+    return -1;
+}
+";
+    let rig = Rig::new("")?;
+    let (source, library) = (rig.path("refuse.c"), rig.path("refuse.so"));
+    fs::write(&source, SOURCE)?;
+    let compiled = Command::new("cc").args(["-shared", "-fPIC", "-o"]).arg(&library).arg(&source).status()?;
+    ensure!(compiled.success(), "{compiled}");
+    let mut program = Running(rig.command(&[]).env("LD_PRELOAD", &library).stderr(Stdio::piped()).spawn()?);
+    let mut errors = program.0.stderr.take().context("the errors are piped")?;
+    // It makes a password for the Web UI and an ID for the session on the way.
+    rig.wait_for_log("Peer ID", 1)?;
+    program.stop(Signal::SIGTERM)?;
+    let mut text = String::new();
+    errors.read_to_string(&mut text)?;
+    ensure!(text.contains("refused"), "nothing asked for random numbers: {text}");
+    Ok(())
+}
+
+#[test]
+fn it_runs_on_without_the_web_ui() -> Result<()> {
+    let rig = Rig::new("")?;
+    let _busy = TcpListener::bind(("::", rig.web_port))?;
+    let errors = rig.path("errors");
+    let mut command = rig.command(&[]);
+    let program = Running(command.stdout(Stdio::null()).stderr(fs::File::create(&errors)?).spawn()?);
+    let reason = format!("Unable to bind to IP: *, port: {}. Reason: ", rig.web_port);
+    rig.wait_for_log(&format!("WebUI: {reason}"), 1)?;
+    // The user of a terminal hears of it too.
+    let failure = format!("WebUI configuration failed. Reason: {reason}");
+    wait("error", || fs::read_to_string(&errors).is_ok_and(|errors| errors.contains(&failure)))?;
+
+    let second = rig.output(&["--add-stopped=true", text(&rig.write_torrent("v1")?)?])?;
+    assert!(second.status.success(), "{second:?}");
+    rig.wait_for_log("Added new torrent. Torrent: \"single.bin\"", 1)?;
     program.stop(Signal::SIGTERM)
 }

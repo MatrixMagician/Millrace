@@ -7,7 +7,6 @@ use mr_config::{Utf8Path, Utf8PathBuf, clean_path};
 use mr_core::{CreatorParams, CreatorTask};
 use mr_engine::TorrentFormat;
 use mr_http::describe;
-use percent_encoding::percent_decode;
 use serde_json::{Map, Value, json};
 use tokio::task::spawn_blocking;
 
@@ -54,8 +53,7 @@ fn path(text: &str) -> Utf8PathBuf {
 
 /// Empty ones stay, because they separate the tiers of trackers.
 fn urls(text: &str) -> Vec<String> {
-    let decode = |url: &str| percent_decode(&parse::to_latin1(url)).decode_utf8_lossy().into_owned();
-    text.split('|').map(decode).collect()
+    text.split('|').map(parse::decode_percent).collect()
 }
 
 fn not_found() -> ApiError {

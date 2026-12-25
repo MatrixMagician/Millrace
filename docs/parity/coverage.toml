@@ -26,6 +26,10 @@ items = "7.4/--help"
 by = "`crates/millrace-nox/tests/program.rs`"
 
 [[covered]]
+items = "7.4/--no-splash"
+by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
 items = "7.4/--profile"
 by = "`crates/millrace-nox/tests/program.rs`"
 
@@ -508,6 +512,10 @@ items = "7.5/key:Network/Proxy/Profiles/Misc"
 by = "`tests/parity/scenarios/api/search-proxy.json`"
 
 [[covered]]
+items = "7.7/nova3/__init__.py"
+by = "`crates/mr-search/src/nova.rs`"
+
+[[covered]]
 items = "7.7/nova3/helpers.py"
 by = "`crates/mr-search/src/nova.rs`"
 
@@ -526,6 +534,406 @@ by = "`crates/mr-search/src/nova.rs`"
 [[covered]]
 items = "7.7/nova3/socks.py"
 by = "`crates/mr-search/src/nova.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24043"
+by = "`crates/mr-core/src/session/share_limits.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23949"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23886"
+by = "`crates/mr-http/src/http.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23829"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23973"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23817"
+by = "`crates/mr-config/tests/profile.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23157"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23386"
+by = "`crates/mr-webapi/src/api/torrents/edit.rs` and `crates/mr-core/src/categories.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24083"
+by = "`crates/mr-gui/src/tray.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24084"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24117"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24122"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.8/5.3.0#24127"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.3.0#24150"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24152"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23989"
+by = "`crates/mr-gui/src/peer_rows.rs` and `crates/mr-webapi/src/api/sync/peers.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24061"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24090"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24158"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24260"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24266"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-gui/src/batch_rename.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24304"
+by = "`crates/mr-net/src/mail_tests.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24336"
+by = "`crates/mr-core/tests/session/main.rs` and `crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24346"
+by = "`tests/parity/scenarios/api/torrentcreator.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24253"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24641"
+by = "`crates/mr-core/tests/session/backup.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24644"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24684"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[excluded]]
+items = "7.8/5.3.0#24707"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.3.0#24724"
+by = "`tests/parity/scenarios/api/torrents-add-conditions.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24734"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24735"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24740"
+by = "`crates/mr-gui/tests/widgets.rs` and `tests/parity/scenarios/api/search-python.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24776"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24837"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24870"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24891"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24023"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#25017"
+by = "`crates/mr-search/src/version.rs` and `crates/mr-search/src/nova.rs`"
+
+[[covered]]
+items = "7.8/5.2.2#24340"
+by = "`crates/mr-desktop/tests/desktop.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:1"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:2"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:3"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:4"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:5"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:6"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:7"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:8"
+by = "`crates/mr-gui/src/texts.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:9"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:10"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:11"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:12"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:13"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:14"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:15"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:16"
+by = "`crates/mr-gui/tests/widgets/appearance.rs` for the color scheme. The Qt style falls under V3 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.2.0:17"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-desktop/tests/desktop.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:18"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:19"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:20"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:21"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:22"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:23"
+by = "`crates/mr-core/tests/session/tracker_list.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:24"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:25"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:26"
+by = "`crates/mr-i18n/src/lib.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:1"
+by = "`crates/mr-core/src/session/statistics.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:2"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:3"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-gui/src/status_bar.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:5"
+by = "`crates/mr-core/src/view.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:6"
+by = "`crates/mr-core/tests/session/tracker_list.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:7"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.0.5:1"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.1:1"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:1"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:2"
+by = "`crates/mr-core/src/session/tests.rs` and `crates/mr-core/src/tracker.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:3"
+by = "`crates/mr-gui/src/sidebar_rows.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:4"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:5"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:6"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[excluded]]
+items = "7.8/5.0.0:7"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.0.0:8"
+by = "`crates/mr-core/tests/session/edit.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:9"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:10"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:11"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:12"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:13"
+by = "`crates/mr-core/src/categories.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:14"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:15"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:16"
+by = "`crates/mr-core/src/session/share_limits.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:17"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:18"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:19"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:20"
+by = "`crates/mr-gui/tests/widgets.rs` and `tests/parity/scenarios/api/transfer-pause.json`"
+
+[[covered]]
+items = "7.8/5.0.0:21"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:22"
+by = "`crates/mr-core/src/content.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:23"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:24"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:25"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:26"
+by = "`crates/mr-core/src/peer.rs`"
 
 [[covered]]
 items = "7.6/signal:duplicateTorrentDetected"
@@ -630,3 +1038,5759 @@ by = "`crates/mr-core/tests/session/main.rs`"
 [[covered]]
 items = "7.6/signal:tagRemoved"
 by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:startupProgressUpdated"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.6/signal:restored"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentsLoaded"
+by = "`crates/mr-core/tests/session/main.rs`"
+
+[[covered]]
+items = "7.6/signal:addTorrentFailed"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:categoryAdded"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:categoryRemoved"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:categoryOptionsChanged"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:tagAdded"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:torrentIOError"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.6/signal:allTorrentsFinished"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.6/signal:IPFilterParsed"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:paused"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:resumed"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:speedLimitModeChanged"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:statsUpdated"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:freeDiskSpaceChecked"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.6/signal:metadataDownloaded"
+by = "`crates/mr-core/tests/session/metadata.rs`"
+
+[[covered]]
+items = "7.4/--skip-dialog"
+by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.3.1#25096"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.1#25107"
+by = "`tests/parity/scenarios/api/search-download.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.1#25145"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.1#25080"
+by = "`crates/mr-webapi/src/api/sync/tests.rs`"
+
+[[covered]]
+items = "7.8/5.3.1#25113"
+by = "`tests/parity/scenarios/api/torrents-metadata.json` and `crates/mr-webapi/src/api/torrents/live.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23975"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23887"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23878"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23856"
+by = "`tests/parity/scenarios/api/app-free-space.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#23837"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#23818"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24109"
+by = "`crates/mr-webapi/src/api/app/tests.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24134"
+by = "`tests/parity/scenarios/api/transfer-limits.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24135"
+by = "`tests/parity/scenarios/api/torrents-download-file.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24210"
+by = "`tests/parity/scenarios/api/torrentcreator.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24246"
+by = "`tests/parity/scenarios/api/torrents-metadata.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24283"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24379"
+by = "`tests/parity/scenarios/api/web-cross-site.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24404"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24427"
+by = "`tests/parity/scenarios/api/search-jobs.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24458"
+by = "`tests/parity/scenarios/api/web-host-list.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24376"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24678"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24692"
+by = "`tests/parity/scenarios/api/torrents-metadata-address.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24708"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24710"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24720"
+by = "`tests/parity/scenarios/api/auth-session-limit.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#23784"
+by = "`tests/parity/scenarios/api/search-store.json` and `tests/parity/scenarios/api/search-jobs.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24249"
+by = "`tests/parity/scenarios/api/prefs-advanced.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24269"
+by = "`tests/parity/scenarios/api/transfer-pause.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24686"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24792"
+by = "`tests/parity/scenarios/api/web-cross-site.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24804"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24816"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24838"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24842"
+by = "`tests/parity/scenarios/api/rss-rules.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24848"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24879"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24889"
+by = "`tests/parity/scenarios/api/proxy-client-address.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24920"
+by = "`tests/parity/scenarios/api/prefs-behaviour.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.3.0#24970"
+by = "`tests/parity/scenarios/api/web-cross-site.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24984"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24791"
+by = "`tests/parity/scenarios/api/search-requests.json` and `tests/parity/scenarios/api/rss-items.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24798"
+by = "`tests/parity/scenarios/api/torrents-categories.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24875"
+by = "`crates/mr-webapi/src/api/sync/tests.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24341"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json` and `tests/parity/scenarios/api/torrentcreator.json` and `crates/mr-webapi/src/api/torrents/query.rs`"
+
+[[covered]]
+items = "7.8/5.2.3#24539"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24316"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24377"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24378"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24402"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24422"
+by = "`tests/parity/scenarios/api/auth-login.json`"
+
+[[covered]]
+items = "7.8/5.2.2#24430"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.2#24457"
+by = "`tests/parity/scenarios/api/proxy-headers.json` and `tests/parity/scenarios/api/proxy-headers-ignored.json`"
+
+[[covered]]
+items = "7.8/5.2.1#24211"
+by = "`tests/parity/scenarios/api/search-downloader.json`"
+
+[[covered]]
+items = "7.8/5.2.1#24240"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.1#24243"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:29"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:30"
+by = "`tests/parity/scenarios/api/torrentcreator.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:31"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:32"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:33"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:34"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:35"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:36"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:37"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:38"
+by = "`crates/mr-webapi/src/api/sync/tests.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:39"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:40"
+by = "`tests/parity/scenarios/api/auth-session-timeout.json` and `tests/parity/scenarios/api/prefs-web.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:41"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:42"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:43"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:44"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:45"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:46"
+by = "`tests/parity/scenarios/api/trackers-edit.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:47"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:48"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:49"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:50"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:51"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:52"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:53"
+by = "`tests/parity/scenarios/api/torrents-categories.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:54"
+by = "`crates/mr-core/src/session/tests.rs` and `tests/parity/scenarios/api/trackers-answers.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:55"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:56"
+by = "`tests/parity/scenarios/api/torrents-share-limits.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:57"
+by = "`tests/parity/scenarios/api/torrents-metadata.json` and `tests/parity/scenarios/api/torrents-add-priorities.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:58"
+by = "`tests/parity/scenarios/api/trackers-answers.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:59"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:60"
+by = "`tests/parity/scenarios/api/trackers-edit.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:61"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:62"
+by = "`tests/parity/scenarios/api/search-downloader.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:63"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:64"
+by = "`crates/mr-webapi/src/api/sync/peers.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:65"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:66"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:67"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:68"
+by = "`tests/parity/scenarios/api/clientdata.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:69"
+by = "`tests/parity/scenarios/api/auth-basic.json`"
+
+[[covered]]
+items = "7.8/5.2.0:70"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:71"
+by = "`tests/parity/scenarios/api/peers-download.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:72"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:73"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:74"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:75"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:76"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:77"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:78"
+by = "`tests/parity/scenarios/api/sync-torrents.json` and `crates/mr-gui/src/columns.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.2.0:79"
+by = "`crates/mr-webapi/src/api/sync/tests.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:80"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json`"
+
+[[covered]]
+items = "7.8/5.2.0:81"
+by = "`tests/parity/scenarios/api/torrents-rename.json`"
+
+[[covered]]
+items = "7.8/5.2.0:82"
+by = "`tests/parity/scenarios/api/app-directory.json`"
+
+[[covered]]
+items = "7.8/5.2.0:83"
+by = "`tests/parity/scenarios/api/torrents-rename.json`"
+
+[[covered]]
+items = "7.8/5.2.0:84"
+by = "`tests/parity/scenarios/api/torrents-missing-parameters.json`"
+
+[[covered]]
+items = "7.8/5.2.0:85"
+by = "`tests/parity/scenarios/api/clientdata.json`"
+
+[[covered]]
+items = "7.8/5.2.0:86"
+by = "`tests/parity/scenarios/api/auth-login.json`"
+
+[[covered]]
+items = "7.8/5.2.0:87"
+by = "`tests/parity/scenarios/api/auth-api-key.json`"
+
+[[covered]]
+items = "7.8/5.2.0:88"
+by = "`tests/parity/scenarios/api/auth-cookie-refresh.json`"
+
+[[covered]]
+items = "7.8/5.2.0:89"
+by = "`tests/parity/scenarios/api/app-info.json`"
+
+[[covered]]
+items = "7.8/5.2.0:90"
+by = "`tests/parity/scenarios/api/torrents-categories.json`"
+
+[[covered]]
+items = "7.8/5.1.4:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.3:1"
+by = "`tests/parity/scenarios/api/proxy-headers.json`"
+
+[[covered]]
+items = "7.8/5.1.3:2"
+by = "`tests/parity/scenarios/api/app-directory.json`"
+
+[[covered]]
+items = "7.8/5.1.2:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.2:2"
+by = "`tests/parity/scenarios/api/prefs-mail-programs.json`"
+
+[[covered]]
+items = "7.8/5.1.1:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:2"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:3"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:4"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:5"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.1:6"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:8"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:9"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:10"
+by = "`tests/parity/scenarios/api/app-directory.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:11"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:12"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:13"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:14"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:15"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:16"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:17"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:18"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:19"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:20"
+by = "`crates/mr-gui/tests/widgets.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:21"
+by = "`tests/parity/scenarios/api/prefs-behaviour.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:22"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:23"
+by = "`crates/millrace-nox/tests/services.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:24"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:25"
+by = "`tests/parity/scenarios/api/trackers-edit.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:26"
+by = "`tests/parity/scenarios/api/prefs-bittorrent.json` and `tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:27"
+by = "`tests/parity/scenarios/api/prefs-behaviour.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:28"
+by = "`tests/parity/scenarios/api/torrents-web-seeds.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:29"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:30"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:31"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:32"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:33"
+by = "`tests/parity/scenarios/api/app-cookies.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:34"
+by = "`tests/parity/scenarios/api/rss-items.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:35"
+by = "`tests/parity/scenarios/api/search-jobs.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:36"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:37"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:38"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:39"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:40"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:41"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:42"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:43"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:44"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:45"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:46"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:47"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:48"
+by = "`tests/parity/scenarios/api/torrents-details-magnet.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.1.0:49"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:50"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:51"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:52"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:53"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:54"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:55"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:56"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:57"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:58"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:59"
+by = "`crates/mr-core/src/session/tests.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:60"
+by = "`tests/parity/scenarios/api/torrents-web-seeds.json`"
+
+[[covered]]
+items = "7.8/5.1.0:61"
+by = "`tests/parity/scenarios/api/torrents-add-options.json`"
+
+[[covered]]
+items = "7.8/5.1.0:62"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json`"
+
+[[covered]]
+items = "7.8/5.1.0:63"
+by = "`tests/parity/scenarios/api/torrents-tags.json`"
+
+[[covered]]
+items = "7.8/5.0.4:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.4:2"
+by = "`tests/parity/scenarios/api/rss-items.json`"
+
+[[covered]]
+items = "7.8/5.0.3:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.3:2"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.3:3"
+by = "`tests/parity/scenarios/api/torrentcreator.json`"
+
+[[covered]]
+items = "7.8/5.0.2:1"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.1:2"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.1:3"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.1:4"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.1:5"
+by = "`tests/parity/scenarios/api/prefs-connection.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.1:6"
+by = "`crates/mr-webapi/src/sessions.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:27"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:28"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:29"
+by = "`crates/mr-core/src/torrent.rs` and `crates/mr-webapi/src/api/torrents/info.rs`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.0:30"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:31"
+by = "`tests/parity/scenarios/api/prefs-behaviour.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.0:32"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:33"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:34"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:35"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:36"
+by = "`tests/parity/scenarios/api/search-stop.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.0:37"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:38"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:39"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:40"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:41"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:42"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:43"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:44"
+by = "`tests/parity/scenarios/api/sync-torrents.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.0:45"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:46"
+by = "`tests/parity/scenarios/api/prefs-downloads.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.0:47"
+by = "`tests/parity/scenarios/api/prefs-downloads.json` and `tests/parity/scenarios/api/torrents-add-duplicate.json`, and `cargo xtask vendor --check` for the page"
+
+[[covered]]
+items = "7.8/5.0.0:48"
+by = "`tests/parity/scenarios/api/torrents-details-magnet.json`"
+
+[[covered]]
+items = "7.8/5.0.0:49"
+by = "`tests/parity/scenarios/api/torrents-details-v1.json`"
+
+[[covered]]
+items = "7.8/5.0.0:50"
+by = "`tests/parity/scenarios/api/torrentcreator.json`"
+
+[[covered]]
+items = "7.8/5.0.0:51"
+by = "`tests/parity/scenarios/api/torrents-ssl.json`"
+
+[[covered]]
+items = "7.8/5.0.0:52"
+by = "`tests/parity/scenarios/api/app-directory.json`"
+
+[[covered]]
+items = "7.8/5.0.0:53"
+by = "`tests/parity/scenarios/api/torrents-details-private.json`"
+
+[[covered]]
+items = "7.8/5.0.0:54"
+by = "`tests/parity/scenarios/api/search-download.json`"
+
+[[covered]]
+items = "7.8/5.0.0:55"
+by = "`tests/parity/scenarios/api/torrents-info-filter.json`"
+
+[[covered]]
+items = "7.8/5.0.0:56"
+by = "`tests/parity/scenarios/api/torrents-add-files.json`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/savePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/startTorrentCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/sequentialCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/buttonSelectNone"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/contentTreeView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/checkBoxNeverShow"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/deletionconfirmationdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/deletionconfirmationdialog/checkRemoveContent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/deletionconfirmationdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/downloadfromurldialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/downloadfromurldialog/textUrls"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/downloadfromurldialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/toolBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionExit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionStart"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionStop"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionPauseSession"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionResumeSession"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDownloadFromURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionTopQueuePos"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionTopToolBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#Use regular expressions"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/textCategoryName"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/comboUseDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/torrentShareLimitsWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxRatioMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/spinBoxRatioValue"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxAction"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Rename..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Add category..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Add subcategory..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Edit category..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Remove category"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Remove unused categories"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Add tag..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Remove tag"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Remove unused tags"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Remove tracker"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_QUEUE_POSITION"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_NAME"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_PROGRESS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_STATUS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SEEDS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_PEERS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_DLSPEED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_UPLIMIT"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_ETA"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_RATIO"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_RATIO_LIMIT"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_DLLIMIT"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_TIME_ELAPSED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AVAILABILITY"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_LEFT"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/tabSelection"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/optionsdialog/comboStyle"
+deviation = "V3 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/optionsdialog/confirmDeletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAltRowColors"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseTorrentStatesColors"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProgressBarFollowsTextColor"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkHideZero"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboHideZero"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/actionTorrentDlOnDblClBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/actionTorrentFnOnDblClBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxHideZeroStatusFilters"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxUseSeparateTrackerStatusFilter"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkTorrentContentDrag"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxFreeDiskSpaceStatusBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxExternalIPStatusBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkStartup"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkShowSplash"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/windowStateComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProgramExitConfirm"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProgramAutoExitConfirm"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkAssociateTorrents"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkAssociateMagnetLinks"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/buttonOpenDefaultApps"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkProgramUpdates"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkShowSpeedInDock"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/optionsdialog/checkShowMenuBarIcon"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/optionsdialog/textFileLogPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkFileLogBackup"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinFileLogSize"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkFileLogDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinFileLogAge"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboFileLogAgeType"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBoxPerformanceWarning"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/contentLayoutComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAddToQueueTop"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAddStopped"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/stopConditionComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMergeTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkConfirmMergeTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/backupDirCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/backupDirPathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/finishedBackupDirCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/finishedBackupDirPathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/removeBackupTorrentFileCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/deleteCancelledTorrentBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkPreallocateAll"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAppendqB"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUnwantedFolder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkRecursiveDownload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboSavingMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboTorrentCategoryChanged"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboCategoryDefaultPathChanged"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboCategoryChanged"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseCategoryPaths"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textSavePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textExcludedFileNames"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/senderEmailTxt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/lineEditDestEmail"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/lineEditSMTPServer"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboSMTPEncryption"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/mailNotifUsername"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/mailNotifPassword"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/lineEditRunOnAdded"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/lineEditRunOnFinished"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/optionsdialog/autoRunConsole"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboProtocol"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinPort"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUPnP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxConnections"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxConnec"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxConnectionsPerTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxConnecPerTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxUploads"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxUploads"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxUploadsPerTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxUploadsPerTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textI2PHost"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinI2PPort"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkI2PMixed"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkI2PPeX"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboProxyType"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textProxyIP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinProxyPort"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyHostnameLookup"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textProxyUsername"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textProxyPassword"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyPeerConnections"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyRSS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyMisc"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkIPFilter"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textFilterPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/banListButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkIpFilterTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinUploadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinDownloadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinUploadLimitAlt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinDownloadLimitAlt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/timeEditScheduleFrom"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/timeEditScheduleTo"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboBoxScheduleDays"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkLimituTPConnections"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkLimitTransportOverhead"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkLimitLocalPeerRate"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkDHT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkPeX"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkLSD"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboEncryption"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAnonymousMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinBoxMaxActiveCheckingTorrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxActiveDownloads"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxActiveUploads"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxActiveTorrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinDownloadRateForSlowTorrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinUploadRateForSlowTorrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinSlowTorrentsInactivityTimer"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxRatio"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxRatio"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxSeedingMinutes"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxSeedingMinutes"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMaxInactiveSeedingMinutes"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinMaxInactiveSeedingMinutes"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/radioButtonShareLimitsModeAny"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/radioButtonShareLimitsModeAll"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboRatioLimitAct"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textTrackersURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkStoreSearchJobResults"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/searchHistoryLengthSpinBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkCloseSearchTabWithMiddleClick"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkRSSEnable"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinRSSRefreshInterval"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinRSSFetchDelay"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinRSSMaxArticlesPerFeed"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkRSSAutoDownloaderEnable"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkSmartFilterDownloadRepacks"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textSmartEpisodeFilters"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIAddress"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinWebUIPort"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkWebUIUPnP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIHttpsCert"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIHttpsKey"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIUsername"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBypassLocalAuth"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkBypassAuthSubnetWhitelist"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/IPSubnetWhitelistButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinBanCounter"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinBanDuration"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinSessionTimeout"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/spinBoxWebUISessionsCountLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIRootFolder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkClickjacking"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkCSRFProtection"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkSecureCookie"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textServerDomains"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUICustomHTTPHeaders"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textTrustedReverseProxiesList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboDNSService"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/domainNameTxt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/DNSUsernameTxt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/DNSPasswordTxt"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkFileLog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAdditionDialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/deleteTorrentBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupExcludedFileNames"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupMailNotification"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupMailNotifAuth"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupBoxRunOnAdded"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupBoxRunOnFinished"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupI2P"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyAuth"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkProxyBitTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupBoxSchedule"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkEnableQueueing"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkIgnoreSlowTorrentsForQueueing"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkEnableAddTrackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAddTrackersFromURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupStoreSearchJobs"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkWebUI"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkWebUIHttps"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupAltWebUI"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupHostHeaderValidation"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupWebUIAddCustomHTTPHeaders"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/groupEnableReverseProxySupport"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkDynDNS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:RESUME_DATA_STORAGE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TORRENT_CONTENT_REMOVE_OPTION"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:NETWORK_IFACE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:NETWORK_IFACE_ADDRESS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SAVE_RESUME_DATA_INTERVAL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SAVE_STATISTICS_INTERVAL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TORRENT_FILE_SIZE_LIMIT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CONFIRM_RECHECK_TORRENT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:RECHECK_COMPLETED"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:APP_INSTANCE_NAME"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:LIST_REFRESH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:RESOLVE_HOSTS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:RESOLVE_COUNTRIES"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CONFIRM_REMOVE_ALL_TAGS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CONFIRM_REMOVE_TRACKER_FROM_ALL_TORRENTS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:REANNOUNCE_WHEN_ADDRESS_CHANGED"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DOWNLOAD_TRACKER_FAVICON"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SAVE_PATH_HISTORY_LENGTH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ENABLE_SPEED_WIDGET"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:USE_ATTACHED_ADD_NEW_TORRENT_DIALOG"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TRACKER_STATUS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TRACKER_PORT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TRACKER_PORT_FORWARDING"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:IGNORE_SSL_ERRORS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PYTHON_EXECUTABLE_PATH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:START_SESSION_PAUSED"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SESSION_SHUTDOWN_TIMEOUT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:BDECODE_DEPTH_LIMIT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:BDECODE_TOKEN_LIMIT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ASYNC_IO_THREADS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:HASHING_THREADS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:FILE_POOL_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CHECKING_MEM_USAGE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DISK_QUEUE_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DISK_IO_TYPE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DISK_IO_READ_MODE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DISK_IO_WRITE_MODE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PIECE_EXTENT_AFFINITY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SUGGEST_MODE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEND_BUF_WATERMARK"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEND_BUF_LOW_WATERMARK"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEND_BUF_WATERMARK_FACTOR"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CONNECTION_SPEED"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEEDING_OUTGOING_CONNECTIONS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SOCKET_SEND_BUFFER_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SOCKET_RECEIVE_BUFFER_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SOCKET_BACKLOG_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:OUTGOING_PORT_MIN"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:OUTGOING_PORT_MAX"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:UPNP_LEASE_DURATION"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PEER_DSCP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:UTP_MIX_MODE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:HOSTNAME_CACHE_TTL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:IDN_SUPPORT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:MULTI_CONNECTIONS_PER_IP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:MULTI_CONNECTIONS_PER_PEER_ID"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:VALIDATE_HTTPS_TRACKER_CERTIFICATE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SSRF_MITIGATION"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:BLOCK_PEERS_ON_PRIVILEGED_PORTS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:CHOKING_ALGORITHM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:SEED_CHOKING_ALGORITHM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ANNOUNCE_ALL_TRACKERS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ANNOUNCE_ALL_TIERS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ANNOUNCE_IP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ANNOUNCE_PORT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:MAX_CONCURRENT_HTTP_ANNOUNCES"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:STOP_TRACKER_TIMEOUT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PEER_TURNOVER"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PEER_TURNOVER_CUTOFF"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PEER_TURNOVER_INTERVAL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:REQUEST_QUEUE_SIZE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:MAX_OUTSTANDING_BLOCK_REQUESTS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:DHT_BOOTSTRAP_NODES"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:WEBTORRENT_STUN_SERVER"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_INBOUND_QUANTITY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_OUTBOUND_QUANTITY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_INBOUND_LENGTH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_OUTBOUND_LENGTH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_INBOUND_LENGTH_VARIANCE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:I2P_OUTBOUND_LENGTH_VARIANCE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/scanFoldersView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/editWatchedFolderButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/removeWatchedFolderButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/sendTestEmail"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/randomButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/IpFilterRefreshBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textTrackersFromURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/btnEditRules"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIPassword"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/textWebUIAPIKey"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/btnWebUIAPIKeyCopy"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/btnWebUIAPIKeyRotate"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/btnWebUIAPIKeyDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog/treeView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog/buttonAdd"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog/buttonDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_NAME"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_EXPDATE"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/textBrowserThanks"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/textBrowserTranslation"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/textBrowserLicense"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/txtIP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/buttonBanIP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/txtIPSubnet"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/buttonWhitelistIPSubnet"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/watchedfolderoptionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/watchedfolderoptionsdialog/checkBoxRecursive"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/watchedfolderoptionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/executionlogwidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/executionlogwidget/tabConsole"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/executionlogwidget#Copy"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/executionlogwidget#Clear"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionExecutionLogs"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionInformationMessages"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionManageCookies"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAbout"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionCreateTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionOptions"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog/previewList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog:NAME"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/trackerUpButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/listWebSeeds"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/filesList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/selectNoneButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:IP"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:COUNTRY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peersadditiondialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peersadditiondialog/textEditPeers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peersadditiondialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_URL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog/textEditTrackersList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog/lineEditListURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog/downloadButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackersadditiondialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerentriesdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerentriesdialog/plainTextEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerentriesdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrenttagsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrenttagsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget#Add peers..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget#Ban peer permanently"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget#Edit web seed URL..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Add trackers..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Edit tracker URL..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Remove tracker"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Force reannounce to selected trackers"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/shutdownconfirmdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/shutdownconfirmdialog/neverShowAgainCheckbox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/shutdownconfirmdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog/pluginsTree"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog/actionUninstall"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuPlugins"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionManagePlugins"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionStatistics"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionSetGlobalSpeedLimits"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionSearchWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#Icons Only"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#Text Only"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#Text Alongside Icons"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#Text Under Icons"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#Follow System Style"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/statsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/sliderUploadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/spinUploadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/sliderDownloadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/spinDownloadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/sliderAltDownloadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/spinAltDownloadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/categoryComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/seedModeCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/comboSavePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcategorydialog/comboDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutdialog/commonPathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Batch rename..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Maximum"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget:Name"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget:Progress"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget:Priority"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget:Remaining"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget:Availability"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentmodelitem:COL_NAME"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentmodelitem:COL_PROGRESS"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentmodelitem:COL_PRIO"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentmodelitem:COL_REMAINING"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentmodelitem:COL_AVAILABILITY"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/feedListWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/articleListWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/textBrowser"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionDelete"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionRename"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionUpdate"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionNewSubscription"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionNewFolder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionEditFeed"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionDownloadTorrent"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rssfeeddialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rssfeeddialog/textFeedURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rssfeeddialog/spinRefreshInterval"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rssfeeddialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader#Add new rule..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader#Rename rule..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader#Clone rule..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader#Delete rule"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/ruleList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/checkRegex"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/lineContains"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/lineNotContains"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/listFeeds"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/matchingArticlesTree"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/lineEditSearchPattern"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/stopButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/pluginsButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/tabWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget#Close tab"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/filterMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/minSeeds"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/resultsBrowser"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Open download window"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/pluginsTree"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/actionEnable"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/actionUninstall"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkAutoTMM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/savePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkUseDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/downloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/comboCategory"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/spinUploadLimit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/torrentShareLimitsWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkDisableDHT"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkFirstLastPieces"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/textInputPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/comboTorrentFormat"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/comboPieceSize"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/buttonCalcTotalPieces"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/checkIgnoreDotfiles"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/checkStartSeeding"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/checkIgnoreShareLimits"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/trackersList"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/txtComment"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Force rec&heck"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Force r&eannounce"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Torrent &ID"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Comment"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Super seeding mode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Re&name..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Download in sequential order"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Download first and last pieces first"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Automatic Torrent Management"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Edit trac&kers..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Reset"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Add..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Remove All"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Pre&view file..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Torrent &options..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:PORT"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:CONNECTION"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:FLAGS"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:CLIENT"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:PEERID_CLIENT"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:PROGRESS"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:DOWN_SPEED"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:UP_SPEED"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:TOT_DOWN"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:TOT_UP"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:RELEVANCE"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:DOWNLOADING_PIECE"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:CONTRIBUTION"
+by = "`crates/mr-gui/src/peer_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_TIER"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_PROTOCOL"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_STATUS"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_PEERS"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_SEEDS"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_LEECHES"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_TIMES_DOWNLOADED"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_MSG"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_NEXT_ANNOUNCE"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistmodel:COL_MIN_ANNOUNCE"
+by = "`crates/mr-gui/src/tracker_rows.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SIZE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_TOTAL_SIZE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_UPSPEED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_POPULARITY"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_CATEGORY"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_TAGS"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_ADD_DATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SEED_DATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_TRACKER"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_DOWNLOADED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_UPLOADED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_DOWNLOADED_SESSION"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_AMOUNT_UPLOADED_SESSION"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SAVE_PATH"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_COMPLETED"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_SEEN_COMPLETE_DATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_LAST_ACTIVITY"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_DOWNLOAD_PATH"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_INFOHASH_V1"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_INFOHASH_V2"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_REANNOUNCE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_PRIVATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/transferlistmodel:TR_CREATE_DATE"
+by = "`crates/mr-gui/src/columns.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:NAME"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:SIZE"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:SEEDS"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:LEECHES"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:ENGINE_NAME"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:ENGINE_URL"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:PUB_DATE"
+by = "`crates/mr-gui/src/search_results.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menubar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuHelp"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuOptions"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuAutoShutdownOnDownloadsCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuFile"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/menuLog"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionBottomQueuePos"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDecreaseQueuePos"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionIncreaseQueuePos"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionUseAlternativeSpeedLimits"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionShowStatusbar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionShowFiltersSidebar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionSpeedInTitleBar"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoExit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoShutdownDisabled"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionNormalMessages"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionWarningMessages"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionCriticalMessages"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutdialog/pathListView"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutmodel:COL_INDEX"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutmodel:COL_PATH"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Total Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Total Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Payload Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Payload Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Overhead Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Overhead Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#DHT Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#DHT Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Tracker Upload"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/properties/speedwidget#Tracker Download"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/categoryfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/statusfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/statusfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/statusfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/statusfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackersfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackerstatusfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackerstatusfilterwidget#Force start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackerstatusfilterwidget#Stop torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/trackerstatusfilterwidget#Remove torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistfilters/tagfilterwidget#Start torrents"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Start"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Sto&p"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Force Star&t"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Remove"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Move &up"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Move &down"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Move to &top"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Move to &bottom"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Magnet link"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Name"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Info &hash v1"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Info h&ash v2"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Content &Path"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Manage content..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&New..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Categor&y"
+by = "`crates/mr-gui/src/torrent_menu.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Ta&gs"
+by = "`crates/mr-gui/src/torrent_menu.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Queue"
+by = "`crates/mr-gui/src/torrent_menu.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#&Copy"
+by = "`crates/mr-gui/src/torrent_menu.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/comboTMM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/downloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/checkBoxRememberLastSavePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/defaultCategoryCheckbox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/tagsLineEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/tagsEditButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/stopConditionComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/addToQueueTopCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/firstLastCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/doNotDeleteTorrentCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/contentLayoutComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/buttonSelectAll"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/progMetaLoading"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/buttonSave"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addnewtorrentdialog/groupBoxDownloadPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/filterpatternformatmenu#Plain text"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/filterpatternformatmenu#Wildcards"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/filterpatternformatmenu#Regular expression"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/comboTTM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/savePathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/useDownloadPathComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/downloadPathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/categoryComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/tagsLineEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/tagsEditButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/startTorrentComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/contentLayoutComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/stopConditionComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/addToQueueTopComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/seedModeCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/torrentShareLimitsWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/cloneRuleBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/renameRuleBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/removeRuleBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/addRuleBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/prioritySpinBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/lineEFilter"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/checkSmart"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/spinIgnorePeriod"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/importBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/exportBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/newFeedButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/markReadButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/updateAllButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/rssDownloaderBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionUpdateAllFeeds"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionMarkItemsRead"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionOpenNewsURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionCopyFeedURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader#Delete selected rules"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader#Clear downloaded episodes..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDocumentation"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDonateMoney"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionOpen"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionRSSReader"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionOpenDestinationFolder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Open destination &folder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Set loc&ation..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#E&xport .torrent..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/addWatchedFolderButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/registerDNSBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/mainwindow/actionMinimize"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/mainwindow/actionCloseWindow"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/mainwindow/actionCheckForUpdates"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog/installButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog/closeButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/plugins/pluginsdialog/actionEnable"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/trackerDownButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget/selectAllButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/maxSeeds"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/minSize"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/minSizeUnit"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/maxSize"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget/maxSizeUnit"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/installButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/updateButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginselectdialog/closeButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginsourcedialog"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginsourcedialog/localButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchpluginsourcedialog/urlButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/comboCategory"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/selectPlugin"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget/searchButton"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog:SIZE"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog:PROGRESS"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog:FILE_INDEX"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget:IP_HIDDEN"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:DL_LINK"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:DESC_LINK"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchsortmodel:NB_SEARCH_COLUMNS"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentmodelitem:COL_SIZE"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget:Size"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/previewselectdialog#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/peerlistwidget#Copy IP:port"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget#Add web seed..."
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget#Remove web seed"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/properties/propertieswidget#Copy web seed URL"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Use regular expressions"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Open description page"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Copy"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Name"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Download link"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Description page URL"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchjobwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget#Refresh tab"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget#Stop search"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/search/searchwidget#Close all tabs"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentlayoutdialog#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Open"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Open containing folder"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Copy path"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Priority"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Do not download"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#Normal"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#High"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/torrentcontentwidget#By shown file order"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Copy tracker URL"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Force reannounce to all trackers"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/trackerlist/trackerlistwidget#Resize columns"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/tw_tabs"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/aboutdialog/btnCopyToClipboard"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/autoexpandabledialog"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/autoexpandabledialog/textEdit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/autoexpandabledialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/bannedIPList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/banlistoptionsdialog/buttonDeleteIP"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/deletionconfirmationdialog/rememberBtn"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/whitelistedIPSubnetList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/ipsubnetwhitelistoptionsdialog/buttonDeleteIPSubnet"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/sliderAltUploadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/speedlimitdialog/spinAltUploadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/statsdialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/addFileButton"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/addFolderButton"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/checkPrivate"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/URLSeedsList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/lineEditSource"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/progressBar"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentcreatordialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/sliderUploadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/sliderDownloadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/spinDownloadLimit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkSequential"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkDisablePEX"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentoptionsdialog/checkDisableLSD"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxSeedingTimeMode"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/spinBoxSeedingTimeValue"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxInactiveSeedingTimeMode"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/spinBoxInactiveSeedingTimeValue"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/torrentsharelimitswidget/comboBoxMode"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_DOMAIN"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_PATH"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.9/cookiesmodel:COL_VALUE"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[excluded]]
+items = "7.9/torrentcreatordialog/spinPaddedFileSizeLimit"
+deviation = "V2 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/torrentcreatordialog/checkOptimizeAlignment"
+deviation = "V2 in `docs/spec.md`"
+
+[[covered]]
+items = "7.9/mainwindow/actionLock"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionToggleVisibility"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#&Set Password"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/mainwindow#&Clear Password"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkMinimizeToSysTray"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkCloseToSystray"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoSuspend"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoHibernate"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoShutdown"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionAutoReboot"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkShowSystray"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboTrayIcon"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkPreventFromSuspendWhenDownloading"
+by = "`crates/mr-gui/src/sleep.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkPreventFromSuspendWhenSeeding"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:PROGRAM_NOTIFICATIONS"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:TORRENT_ADDED_NOTIFICATIONS"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:NOTIFICATION_TIMEOUT"
+by = "`crates/millrace/tests/desktop.rs`"
+
+[[covered]]
+items = "7.9/advancedsettings:ENABLE_ICONS_IN_MENUS"
+by = "`crates/mr-gui/tests/widgets/menu_icons.rs`"
+
+[[covered]]
+items = "7.9/stacktracedialog"
+by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
+items = "7.9/stacktracedialog/errorText"
+by = "`crates/mr-gui/tests/widgets/crash.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAdditionDialogFront"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboColorScheme"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseSystemIcon"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/customThemeFilePath"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/buttonCustomizeUITheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseCustomTheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog/tabWidget"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog#Edit..."
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog#Reset"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog#Browse..."
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/UseCustomUITheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/CustomUIThemePath"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/useSystemIconTheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Appearance/ColorScheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/NoSplashScreen"
+by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboLanguage"
+by = "`crates/mr-gui/tests/widgets/options_language.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/Locale"
+by = "`crates/mr-gui/tests/widgets/options_language.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/AlternatingRowColors"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/TransferList/UseTorrentStatesColors"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/TransferList/ProgressBarFollowsTextColor"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/HideZeroValues"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/HideZeroComboValues"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/DblClOnTorDl"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/DblClOnTorFn"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/HideZeroStatusFilters"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/SeparateTrackerStatusFilter"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/TorrentContentDragEnabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/StatusbarFreeDiskSpaceDisplayed"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/PreventFromSuspendWhenDownloading"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/PreventFromSuspendWhenSeeding"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/StartUpWindowState"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/ExitConfirm"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:ShutdownConfirmDlg/DontConfirmAutoExit"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/SystrayEnabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/MinimizeToTray"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/CloseToTray"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Appearance/TrayIconStyle"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/DisableRecursiveDownload"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/TopLevel"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/ConfirmActions/MergeTrackers"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Search/HistoryLength"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Search/CloseSearchTabWithMiddleClick"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/Notifications/Enabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Application/GUI/Notifications/TorrentAdded"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/Notifications/Timeout"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/DownloadTrackerFavicon"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/SavePathHistoryLength"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:SpeedWidget/Enabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/EnableIconsInMenus"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/Attached"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/Enabled"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/LastAddPath"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/LastSavePath"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/TorrentFormat"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/PieceSize"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/IgnoreDotfiles"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/PrivateTorrent"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/StartSeeding"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/IgnoreRatio"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/TrackerList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/WebSeedList"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/Comments"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/Source"
+by = "`crates/mr-gui/tests/widgets/dialogs.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/statusFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/CategoryFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/TagFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/TrackerStatusFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/trackerFilterState"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/RSSWidget/Enabled"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/SavePathHistory"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/DownloadPathHistory"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/RememberLastSavePath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddNewTorrentDialog/DefaultCategory"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Search/SearchEnabled"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/PropertiesWidget/FilterPatternFormat"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:SpeedWidget/period"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentProperties/CurrentTab"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentProperties/Visible"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/MainWindow/FiltersSidebarWidth"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-hasRootFolder"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:categories.json"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.5/file:feeds.json"
+by = "`crates/mr-rss/src/tests.rs`"
+
+[[covered]]
+items = "7.5/file:download_rules.json"
+by = "`crates/mr-rss/src/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/InstanceName"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/DeleteOld"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/Age"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/FileLogger/AgeType"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Application/MemoryWorkingSetLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:BitTorrent/Session/Port"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/DeleteTorrentsFilesAsDefault"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:BitTorrent/TorrentFileSizeLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:BitTorrent/BdecodeDepthLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:BitTorrent/BdecodeTokenLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/StatusbarExternalIPDisplayed"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/enabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/sender"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/email"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/smtp_server"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/SMTPEncryptionType"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/req_auth"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/username"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/MailNotification/password"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Scheduler/start_time"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Scheduler/end_time"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Scheduler/days"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/LocalHostAuth"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/AuthSubnetWhitelistEnabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/AuthSubnetWhitelist"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/ServerDomains"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Address"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/UseUPnP"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Username"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/MaxAuthenticationFailCount"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/BanDuration"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/SessionTimeout"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/SessionsCountLimit"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/ClickjackingProtection"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/CSRFProtection"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/SecureCookie"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/HostHeaderValidation"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/HTTPS/CertificatePath"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/HTTPS/KeyPath"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/AlternativeUIEnabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/RootFolder"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/CustomHTTPHeadersEnabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/CustomHTTPHeaders"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/ReverseProxySupportEnabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/TrustedReverseProxiesList"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/Enabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/Service"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/DomainName"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/Username"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/DynDNS/Password"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:AutoRun/OnTorrentAdded/Enabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:AutoRun/OnTorrentAdded/Program"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:AutoRun/enabled"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:AutoRun/program"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/RecheckOnCompletion"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Connection/ResolvePeerCountries"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Connection/ResolvePeerHostNames"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/markOfTheWeb"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/IgnoreSSLErrors"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/confirmTorrentDeletion"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/confirmTorrentRecheck"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/confirmRemoveAllTags"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/ConfirmActions/RemoveTrackerFromAllTorrents"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Network/Proxy/Profiles/BitTorrent"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:RSS/Session/RefreshInterval"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:RSS/Session/FetchDelay"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Core/AutoDeleteAddedTorrentFile"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Port"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/file:watched_folders.json"
+by = "`crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-sslCertificate"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-sslPrivateKey"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-sslDhParams"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-category"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-name"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-comment"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-seedStatus"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-firstLastPiecePriority"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-ratioLimit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-seedingTimeLimit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-inactiveSeedingTimeLimit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-shareLimitsMode"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-shareLimitAction"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-savePath"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-downloadPath"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-contentLayout"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-stopCondition"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/resume:qBt-tags"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:id"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:torrent_id"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:queue_position"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:name"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:category"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:tags"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:comment"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:target_save_path"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:download_path"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:content_layout"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:ratio_limit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:seeding_time_limit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:inactive_seeding_time_limit"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:share_limits_mode"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:share_limit_action"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:has_outer_pieces_priority"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:has_seed_status"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:operating_mode"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:stopped"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:stop_condition"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:ssl_certificate"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:ssl_private_key"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:ssl_dh_params"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:libtorrent_resume_data"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:metadata"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:queue"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:torrents.db"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:BT_backup"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:<torrent id>.fastresume"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/file:<torrent id>.torrent"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Enabled"
+by = "`crates/mr-webapi/tests/upstream/main.rs` and `crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/Password_PBKDF2"
+by = "`crates/mr-webapi/tests/upstream/main.rs` and `crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/APIKey"
+by = "`crates/mr-webapi/tests/upstream/main.rs` and `crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:WebUI/HTTPS/Enabled"
+by = "`crates/mr-webapi/tests/upstream/main.rs` and `crates/mr-webapi/src/api/app/tests.rs`"
+
+[[covered]]
+items = "7.5/key:Network/Cookies"
+by = "`crates/mr-net/src/tests.rs`"
+
+[[covered]]
+items = "7.5/key:DNSUpdater/lastUpdateTime"
+by = "`crates/mr-net/src/dynamic_dns_tests.rs`"
+
+[[covered]]
+items = "7.5/key:DNSUpdater/lastIP"
+by = "`crates/mr-net/src/dynamic_dns_tests.rs`"
+
+[[covered]]
+items = "7.5/file:dbip-country-lite.mmdb"
+by = "`crates/mr-net/src/countries.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/ScanDirsV2"
+by = "`crates/mr-core/src/watcher/tests.rs`"
+
+[[covered]]
+items = "7.5/file:qBittorrent-data"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.5/file:ipc-socket"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.5/file:lockfile"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.5/file:qBittorrent.conf"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoShutDownOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoRebootOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoSuspendOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoHibernateOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/AutoShutDownqBTOnCompletion"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Locking/password_PBKDF2"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.5/key:Locking/locked"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[excluded]]
+items = "7.5/key:Appearance/Style"
+deviation = "V3 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:MainWindow/geometry"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/TorrentProperties/PeerListState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/TorrentProperties/FilesListState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/TorrentProperties/TrackerListState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSWidget/FeedListState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSWidget/SideSplitterState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSWidget/MainSplitterState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/SearchTab/HeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/TransferList/HeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:AboutDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:AddNewTorrentDialog/DialogSize"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/AddNewTorrentDialog/TreeHeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/AddNewTorrentDialog/SplitterState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:BanListOptionsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:CookiesDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:CookiesDialog/ViewState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:DownloadFromURLDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:IPSubnetWhitelistOptionsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:OptionsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:OptionsDialog/HorizontalSplitterSizes"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:PluginsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:PluginsDialog/HeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:PreviewSelectDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/PreviewSelectDialog/HeaderState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:RssFeedDownloader/geometrySize"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSFeedDownloader/HSplitterSizes"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/Qt6/RSSFeedDownloader/RuleDefSplitterState"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:SearchPluginSelectDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:SpeedLimitDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:StatisticsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/TorrentContentLayoutDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:TorrentCreator/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:TorrentOptionsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/TorrentTagsDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:TrackerEntriesDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:AddTrackersDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/UIThemeDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:WatchedFolderOptionsDialog/DialogSize"
+deviation = "V7 in `docs/spec.md`"
+
+[[covered]]
+items = "7.5/key:LegalNotice/Accepted"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/Manager/MaxTasks"
+by = "`crates/millrace-nox/tests/webapi.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentCreator/Manager/NumThreads"
+by = "`crates/mr-core/tests/session/control.rs`"
+
+[[covered]]
+items = "7.5/torrents.db:value"
+by = "`crates/mr-core/src/resume.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/MinimizeToTrayNotified"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/CloseToTrayNotified"
+by = "`crates/mr-gui/tests/widgets/visibility.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/SpeedInTitleBar"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/ToolbarDisplayed"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/StatusbarDisplayed"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/MainWindow/FiltersSidebarVisible"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:TorrentProperties/SplitterSizes"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:SearchTab/UseRegexAsFilteringPattern"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:TransferList/UseRegexAsFilteringPattern"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:Toolbar/textPosition"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/Log/Enabled"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/Log/Types"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:PluginsDialog/LastUsedPath"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Downloads/ScanDirsLastPath"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:MainWindow/LastDir"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/RSSWidget/OpenedFolders"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferListFilters/selectedFilterIndex"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:GUI/AddNewTorrentDialog/FilterPatternFormat"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:OptionsDialog/LastViewedPage"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:Search/FilteringMode"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:AddTrackersDialog/TrackersListURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferList/SubSortColumn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.5/key:TransferList/SubSortOrder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.5/key:SearchPluginSourceDialog/Size"
+deviation = "V7 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.5/key:GUI/TorrentContentLayoutDialog/ViewState"
+deviation = "V7 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.3.0#24082"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23963"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24056"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24120"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24519"
+by = "`crates/mr-gui/tests/widgets/feeds.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24806"
+by = "`tests/parity/scenarios/api/prefs-rss.json`"
+
+[[covered]]
+items = "7.8/5.3.0#23917"
+by = "`crates/mr-gui/tests/widgets/feeds.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#23911"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24912"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.3.0#24933"
+by = "`tests/parity/scenarios/api/search-results.json`, and `cargo xtask vendor --check` for the plugins"
+
+[[covered]]
+items = "7.8/5.3.0#23953"
+by = "the whole test suite with `containers/run 2.1`"
+
+[[covered]]
+items = "7.8/5.3.0#24007"
+by = "`crates/mr-lt-sys/build.rs`, which refuses them in debug builds"
+
+[[covered]]
+items = "7.8/5.3.0#23952"
+by = "`crates/mr-app/src/upgrade.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24279"
+by = "`tests/parity/scenarios/api/search-python.json`"
+
+[[covered]]
+items = "7.8/5.3.0#24505"
+by = "`tests/parity/scenarios/api/prefs-connection.json` and `crates/mr-app/src/upgrade.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24711"
+by = "`crates/mr-core/src/settings.rs`"
+
+[[covered]]
+items = "7.8/5.3.0#24771"
+by = "`crates/mr-app/src/options.rs`"
+
+[[covered]]
+items = "7.8/5.2.3#24553"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.8/5.2.3#24544"
+by = "`crates/mr-search/src/plugins.rs`"
+
+[[covered]]
+items = "7.8/5.2.2#24398"
+by = "`crates/mr-rss/src/rule.rs`"
+
+[[covered]]
+items = "7.8/5.2.2#24452"
+by = "`crates/mr-rss/src/rule.rs`"
+
+[[covered]]
+items = "7.8/5.2.1#24199"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.8/5.2.1#24234"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.2.0:27"
+by = "`crates/mr-core/src/resume/files.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:91"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:92"
+by = "`tests/parity/scenarios/api/rss-items.json`"
+
+[[covered]]
+items = "7.8/5.2.0:93"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:94"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:95"
+by = "`crates/mr-gui/tests/widgets.rs`, and `cargo xtask vendor --check` for the icon"
+
+[[covered]]
+items = "7.8/5.2.0:96"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:97"
+by = "`crates/mr-rss/src/rule.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:98"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.8/5.2.0:99"
+by = "`tests/parity/scenarios/api/search-proxy.json`"
+
+[[covered]]
+items = "7.8/5.2.0:100"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:101"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:103"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:105"
+by = "`tests/parity/scenarios/api/search-errors.json`"
+
+[[covered]]
+items = "7.8/5.2.0:107"
+by = "`crates/mr-desktop/tests/desktop.rs`"
+
+[[covered]]
+items = "7.8/5.2.0:109"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.3:3"
+by = "`tests/parity/scenarios/api/search-update.json`"
+
+[[covered]]
+items = "7.8/5.1.3:4"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.1.2:3"
+by = "`crates/mr-gui/tests/widgets.rs` and `crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.1.1:7"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.8/5.1.1:9"
+by = "`crates/millrace-nox/tests/program.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:64"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:65"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:66"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:67"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:68"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:69"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.1.0:70"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.1.0:71"
+by = "`tests/parity/scenarios/api/search-python.json`"
+
+[[covered]]
+items = "7.8/5.1.0:72"
+by = "`crates/mr-desktop/tests/desktop.rs`"
+
+[[covered]]
+items = "7.8/5.0.3:4"
+by = "`crates/mr-rss/src/rule.rs`"
+
+[[covered]]
+items = "7.8/5.0.3:5"
+by = "`crates/mr-rss/src/tests.rs`"
+
+[[covered]]
+items = "7.8/5.0.2:2"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.0.1:7"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.1:8"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:57"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:58"
+by = "`crates/millrace-nox/tests/services.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:59"
+by = "`tests/parity/scenarios/api/search-python.json`"
+
+[[covered]]
+items = "7.8/5.0.0:60"
+by = "`cargo xtask vendor --check`"
+
+[[covered]]
+items = "7.8/5.0.0:61"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:62"
+by = "`crates/mr-gui/tests/widgets/search_and_panel.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:63"
+by = "`crates/mr-desktop/tests/desktop.rs`"
+
+[[covered]]
+items = "7.8/5.0.0:65"
+by = "`crates/mr-swarm/tests/download.rs`"
+
+[[excluded]]
+items = "7.8/5.3.0#24280"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.8/5.3.0#24611"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.8/5.3.0#24905"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.8/5.2.0:104"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.8/5.2.0:106"
+deviation = "V1 in `docs/spec.md`"
+
+[[covered]]
+items = "7.8/5.0.0:64"
+by = "`crates/mr-app/src/options.rs`"

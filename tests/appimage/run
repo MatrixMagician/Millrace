@@ -1,0 +1,14 @@
+#!/bin/sh
+# Starts an AppImage on a distribution that has neither GTK 4 nor libtorrent, and checks what depends on its files.
+# usage: tests/appimage/run <AppImage> <image, such as docker.io/library/ubuntu:22.04> [folder for the pictures]
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+file=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+results=${3:-$(mktemp -d)}
+mkdir -p "$results"
+case $file in *x86_64.AppImage) arch=amd64 ;; *) arch=arm64 ;; esac
+# Mounting needs more rights than a container has by default.
+"${MR_CONTAINER:-container}" run --rm --platform "linux/$arch" --cap-add ALL --cpus "${MR_CPUS:-4}" --memory 4g \
+	--volume "$(dirname "$file"):/image" --volume "$here:/check" --volume "$(cd "$results" && pwd):/results" \
+	"$2" sh /check/prepare "/image/$(basename "$file")"
+echo "The pictures are in $results"

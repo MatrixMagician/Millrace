@@ -43,7 +43,7 @@ enum Step {
 
 pub(crate) async fn download(downloader: &Downloader, request: &Request<'_>) -> Result<Downloaded, DownloadError> {
     let first = parse(request.url).ok_or_else(|| text(error::HOST_NOT_FOUND))?;
-    let _turn = downloader.turns.wait(&first).await;
+    let _turn = if request.skips_turns { None } else { downloader.turns.wait(&first).await };
     let mut url = first.clone();
     for _ in 0..=MAX_REDIRECTIONS {
         let credentials = request.credentials.filter(|_| url.origin() == first.origin());

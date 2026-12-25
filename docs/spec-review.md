@@ -58,7 +58,7 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C5 | 6.9 | Standard libraries as upstream opens them. | Also reproduce the sandbox: upstream removes 11 base functions and `string.dump`, limits a plugin file to 1 MiB and stops a call after 1 second. |
 | C6 | 6.6 | SMTP through `lettre`. | Upstream uses CRAM-MD5 when the server offers it. `lettre` supports PLAIN, LOGIN and XOAUTH2 only, so CRAM-MD5 needs our own code. |
 | C7 | 3 (D10), 8 | Everything is GPL-2.0-or-later. | Upstream's source is GPL-2.0-or-later with an OpenSSL linking exception. Its binaries are GPL-3.0-or-later because some icons are. Millrace vendors those icons, so its binaries are GPL-3.0-or-later too, and `cargo deny` should check against version 3. The repository `LICENSE` is already the version 3 text. The OpenSSL exception must be carried over for code ported from upstream. |
-| C8 | 3 (D14), 12 | glibc targets only, and a static `millrace-nox`. | A static glibc binary cannot load name-service modules, so host lookups inside libtorrent may fail. Use the musl targets for the static binary, or ship a dynamic one. Decide by M11. |
+| C8 | 3 (D14), 12 | glibc targets only, and a static `millrace-nox`. | A static glibc binary cannot load name-service modules, so host lookups inside libtorrent may fail. Decided in M11: the static binary uses the musl targets, and `containers/static` builds it with the static libtorrent of Alpine, so there is no `vendored` feature. The aarch64 one finds host names and loads HTTPS pages on Fedora. |
 | C9 | 7.3 | One settings list. | Some `settings_pack` fields need libtorrent 2.0.12, 2.0.13 or 2.1. The checklist marks the ones that are absent from 2.0.11, the version Debian 13 ships. |
 | C10 | 7.9 | The GUI checklist comes from `.ui` files and column enums. | Upstream builds many menu actions in C++ code, including the whole transfer-list context menu. The checklist lists those too. |
 | C11 | 6.3 | The `Engine` trait names torrents by `TorrentId`, an info-hash. | It names them by a number that the caller chooses. A hybrid torrent gains a second hash when its metadata arrives. `TorrentId` stays the name used above the engine. |
@@ -68,9 +68,38 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C15 | 8 | `multer` parses forms and `cookie_store` keeps cookies. | Both are our own code. Upstream's form parser and cookie format differ from what these crates do. |
 | C16 | 6.10 | The code that finds the changes for `sync/maindata` is ported exactly. | The answers are upstream's, but the changes come from comparing two snapshots and not from signals. |
 
-## Open after M7
+## Open after M9
 
-The GUI (M8 and M9), the desktop integration (M10) and the packages (M11) do not exist yet. Settings for them are kept, but have no effect.
+Every entry of checklist 7.9 has a test or is excluded by a deviation. The tray icon, notifications, sleep inhibition, power actions, themes and languages of M10 work in tests, but nobody has tried them on GNOME or KDE. The desktop entry in `dist` makes `millrace` open `.torrent` files and magnet links. `cargo xtask install` puts it in place with the programs, their icons, man pages, metainfo and systemd unit.
+
+The AppImage of `millrace` and the static `millrace-nox` exist for aarch64 and x86_64. The AppImage is built on AlmaLinux 9, which has a GTK that is new enough and the oldest glibc of the candidates, so it needs glibc 2.34. It was tried on Ubuntu 22.04, and the aarch64 one on Fedora 43 too. The x86_64 files have only run under Rosetta on a Mac, not on such a processor.
+
+The window appears in the language of the user, with these gaps:
+
+- OK, Cancel, Apply, the text of the crash report and a few sentences of our own stay in English, because upstream's files have no translation for them. So do the lines of the log and the reasons of errors from other crates.
+- The tests show the window in German only. Nobody has looked at the layout from right to left, or at how longer texts fit.
+
+The window does not meet the performance goal of section 9 for sorting. With 10,000 rows, a sort takes 6 to 14 ms and the frame after it 16 to 17 ms, so both together take 22 to 30 ms. The slowest took about 34 ms. A 60 Hz display has 17 ms for both. These are medians for three columns in both directions, from the top and from the middle of the list. Before the list filled only the cells on the screen, both together took 34 to 75 ms. Scrolling takes 9 to 10 ms for a frame, and a jump by 5000 pixels 15 ms, with single ones just over 17 ms. `crates/mr-gui/examples/transfer_list.rs` measures this. These numbers come from Xvfb without a GPU. Nobody has run the window on a real display yet.
+
+The window also misses the goal for memory, which is 1.2 times upstream. With 10,000 stopped torrents it takes 400 MiB when idle, and upstream's window takes 225 MiB, so the ratio is 1.77. Much of that is OpenGL in software: with `GSK_RENDERER=cairo` and `GDK_DISABLE=gl,vulkan` it takes 262 MiB, a ratio of 1.16, which meets the goal. Millrace does not set these variables itself, and nobody has measured the window with a GPU. An empty GTK window takes 131 MiB in the same image, and 95 MiB with cairo. These are medians of three runs on Xvfb, where OpenGL runs in software. Each window had its own default size. Before the last savings, giving free memory back with `malloc_trim` saved only 22 to 35 MiB. `containers/performance/window.py` measures the comparison.
+
+`millrace-nox` compares with `qbittorrent-nox` 5.3.1 as follows, on aarch64 with libtorrent 2.0 and 10,000 stopped torrents. The scripts are in `containers/performance`.
+
+| Metric | Upstream | Millrace | Ratio | Goal |
+|---|---|---|---|---|
+| Start to Web API ready | 0.26 s | 0.26 s | 1.01 | 1.2 |
+| Resident memory when idle | 195 MiB | 186 MiB | 0.96 | 1.2 |
+| Full `sync/maindata` | 229 ms | 60 ms | 0.26 | 1.0 |
+| `sync/maindata` with 1% changed | 5.29 ms | 5.18 ms | 0.98 | 1.0 |
+| Download over loopback, TCP | 552 MiB/s | 584 MiB/s | 1.06 | 0.95 or more |
+
+The incremental answer meets its goal only just, and the runs overlap: six gave 4.97 to 6.41 ms, and upstream's 4.94 to 5.84 ms. In the same alternating runs, the version before the last change took 5.96 ms. Single downloads vary from 469 to 939 MiB/s, and other containers ran at the same time, so the throughput shows no loss but does not prove the 5%.
+
+The window differs from upstream in these points:
+
+- It does not restore its position, because GTK 4 has no way to do so.
+- The splash screen shows the name and the version instead of upstream's picture, and comes with the main window instead of before it.
+- An icon of a tracker may have 1 MiB at most.
 
 `tests/parity/known-differences.json` lists the differences that the recorded scenarios show. No scenario shows these:
 
@@ -84,6 +113,20 @@ The GUI (M8 and M9), the desktop integration (M10) and the packages (M11) do not
 - A magnet link to a torrent with a v2 part gets its `.torrent` backup when the download is finished. Upstream fails to write that file.
 - `formatDateTime` in a Lua plugin writes `tttt` as the name of the time zone, such as `Europe/Berlin`. Upstream writes a long name in words.
 - The `.torrent` backup of a torrent stays known when the torrent's ID changes. Upstream loses track of it.
+
+## Open after the parity audit of M11
+
+Twelve entries of the checklists are neither covered nor excluded. No deviation in section 4 of the specification fits them, so they need a decision.
+
+| Entries | Why they are open | Proposal |
+|---|---|---|
+| 7.8 `5.2.0:108`, `5.0.0:66`, `5.0.0:67`, `5.0.0:68` | They are about the Qt, Boost, OpenSSL, compiler and build system of upstream. | A new deviation for upstream's toolchain |
+| 7.8 `5.3.0#24700`, `5.2.1#24262`, `5.2.0:28`, `5.2.0:102` | They change how upstream's C++ works inside, without a new result. Nobody has measured the last two here. | A new deviation for changes inside upstream's code |
+| 7.5 `TorrentImport/LastContentDir`, `TorrentImportDlg/dimensions` | Upstream can read and write these keys, but nothing in it does. | Leave them out of the inventory |
+| 7.8 `5.1.0:4` | Passwords and session IDs come from the `rand` crate. No test would notice a worse source. | Accept it after a review of the code |
+| 7.8 `5.1.1:8` | A preview now opens after its dialog has closed, as in upstream. The tests run on X11 only. | Try it on Wayland |
+
+Many entries of the WebUI are covered because its files equal upstream's. No test runs those pages in a browser.
 
 ## Open questions
 

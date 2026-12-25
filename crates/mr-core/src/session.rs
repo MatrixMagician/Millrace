@@ -20,7 +20,7 @@ use crate::categories::Categories;
 use crate::content::{self, FileSearch, FoundFiles};
 use crate::resume::{ResumeError, ResumeStore};
 use crate::settings::SessionSettings;
-use crate::torrent::{IGNORED, Maintenance, NORMAL, Rename, Torrent, Trigger};
+use crate::torrent::{IGNORED, Maintenance, NORMAL, Rename, Torrent, Trigger, shared_path};
 use crate::tracker::endpoint_name;
 use crate::view::{Event, Inherited, SessionView, TorrentView, TrackerAnswer};
 use crate::{
@@ -145,7 +145,7 @@ pub(crate) type Slot = u64;
 
 /// What an `Added` alert completes.
 enum PendingAdd {
-    New { params: Box<TorrentParams>, to_queue_top: bool, backup: Option<NewBackup> },
+    New { params: Box<TorrentParams>, to_queue_top: bool, origin: Option<String>, backup: Option<NewBackup> },
     Restored { params: Box<TorrentParams> },
     Reload(Slot),
     Metadata,
@@ -160,6 +160,8 @@ struct NewTorrent {
     token: u64,
     params: TorrentParams,
     to_queue_top: bool,
+    /// The file or link that the user named.
+    origin: Option<String>,
     /// `None` if backups are off.
     backup: Option<NewBackup>,
     /// `None` while the search runs.
@@ -198,7 +200,8 @@ pub struct Session {
     backups: Backups,
     log: Arc<Log>,
 
-    torrents: BTreeMap<Slot, Torrent>,
+    /// Boxed, as the nodes of the map are about half empty and a torrent is large.
+    torrents: BTreeMap<Slot, Box<Torrent>>,
     by_key: HashMap<TorrentKey, Slot>,
     /// Includes the v1 ID of hybrid torrents.
     by_id: HashMap<TorrentId, Slot>,
@@ -238,6 +241,8 @@ pub struct Session {
     status: SessionStatus,
     statistics: Statistics,
     restored: bool,
+    /// Saved torrents that were read, whether or not the engine has them yet.
+    read_torrents: usize,
     skipped_ids: HashSet<TorrentId>,
     recovered_categories: HashSet<String>,
     /// The profile is from before qBittorrent 4.4, where torrents had no download path of their own.
@@ -297,6 +302,7 @@ impl Session {
             queue_save_needed: false,
             status: SessionStatus { free_disk_space: -1, ..SessionStatus::default() },
             restored: false,
+            read_torrents: 0,
             skipped_ids: HashSet::new(),
             recovered_categories: HashSet::new(),
             lacks_download_paths: false,
@@ -334,7 +340,7 @@ impl Session {
     /// Every change goes through here, so that the next view shows it.
     fn torrent_mut(&mut self, slot: Slot) -> Option<&mut Torrent> {
         self.dirty.insert(slot);
-        self.torrents.get_mut(&slot)
+        self.torrents.get_mut(&slot).map(Box::as_mut)
     }
 
     fn slot(&self, id: TorrentId) -> Option<Slot> {
@@ -433,6 +439,14 @@ impl Session {
         }
     }
 
+    /// Does nothing if the torrent has metadata already.
+    pub fn offer_metadata(&mut self, id: TorrentId, metadata: TorrentInfo) {
+        let torrent = self.slot(id).map(|slot| &self.torrents[&slot]).filter(|torrent| torrent.metadata.is_none());
+        if let Some(handle) = torrent.and_then(|torrent| torrent.handle.clone()) {
+            self.set_engine_metadata(handle, metadata);
+        }
+    }
+
     fn set_engine_metadata(&mut self, handle: Arc<dyn TorrentHandle>, metadata: TorrentInfo) {
         let log = Arc::clone(&self.log);
         self.jobs.push(Job::Engine(Box::new(move || {
@@ -469,6 +483,7 @@ impl Session {
             categories: Arc::clone(&self.categories),
             tags: Arc::clone(&self.tags),
             is_restored: self.restored,
+            restore_progress: self.restore_progress(),
             status: self.status.clone(),
         })
     }
@@ -626,6 +641,7 @@ impl Session {
 
     /// Takes the next saved torrent. Ported from `SessionImpl::processNextResumeData`.
     pub(crate) fn restore(&mut self, mut id: TorrentId, loaded: Result<TorrentParams, ResumeError>) {
+        self.read_torrents += 1;
         if self.skipped_ids.contains(&id) {
             return;
         }
@@ -733,8 +749,22 @@ impl Session {
         }
     }
 
+    pub(crate) fn is_restored(&self) -> bool {
+        self.restored
+    }
+
     pub(crate) fn has_pending_adds(&self) -> bool {
         !self.pending_adds.is_empty()
+    }
+
+    /// Ported from the signal `startupProgressUpdated`.
+    pub(crate) fn restore_progress(&self) -> u8 {
+        if self.restored {
+            return 100;
+        }
+        let done = self.read_torrents.saturating_sub(self.pending_adds.len());
+        let percent = (done * 100).checked_div(self.store.torrents().len()).unwrap_or(0);
+        u8::try_from(percent.min(100)).unwrap_or(100)
     }
 
     pub(crate) fn finish_restoring(&mut self) {
@@ -760,7 +790,7 @@ impl Session {
         self.add_torrent_from(source, options, None, Original::from_link(link))
     }
 
-    /// `origin` is the file or link that the user named, for the log.
+    /// `origin` is the file or link that the user named.
     pub(crate) fn add_torrent_from(
         &mut self,
         source: AddParams,
@@ -845,7 +875,14 @@ impl Session {
         } else {
             Some(FoundFiles { save_path, paths })
         };
-        self.new_torrents.push_back(NewTorrent { token, params, to_queue_top, backup, found });
+        self.new_torrents.push_back(NewTorrent {
+            token,
+            params,
+            to_queue_top,
+            origin: origin.map(str::to_owned),
+            backup,
+            found,
+        });
         self.pass_new_torrents();
         Ok(())
     }
@@ -853,9 +890,9 @@ impl Session {
     /// Hands new torrents to the engine, up to the first one whose files are not found yet.
     fn pass_new_torrents(&mut self) {
         while let Some(new) = self.new_torrents.pop_front_if(|new| new.found.is_some()) {
-            let hashes = new.params.engine.info().info_hashes;
+            let (hashes, origin) = (new.params.engine.info().info_hashes, new.origin.clone());
             if let Err(error) = self.wait_for_predecessor(new) {
-                self.add_failed(hashes, &error.to_string());
+                self.add_failed(hashes, origin, &error.to_string());
             }
         }
     }
@@ -912,10 +949,8 @@ impl Session {
             params.metadata().and_then(|metadata| metadata.describe().ok()).is_some_and(|metadata| metadata.is_private)
         };
         let is_private = torrent.metadata.as_ref().is_some_and(|metadata| metadata.is_private) || private(source);
-        if torrent.metadata.is_none()
-            && let (Some(handle), Some(metadata)) = (torrent.handle.clone(), source.metadata())
-        {
-            self.set_engine_metadata(handle, metadata);
+        if let Some(metadata) = source.metadata() {
+            self.offer_metadata(id, metadata);
         }
         let message = if !self.settings.merge_trackers() {
             "Merging of trackers is disabled"
@@ -937,13 +972,13 @@ impl Session {
     }
 
     fn add_to_engine(&mut self, new: NewTorrent) -> mr_engine::Result<()> {
-        let NewTorrent { mut params, to_queue_top, backup, found, .. } = new;
+        let NewTorrent { mut params, to_queue_top, origin, backup, found, .. } = new;
         if let Some(found) = &found {
             place_files(&mut params.engine, found);
         }
         let key = self.new_key();
         self.engine.add_torrent(&params.engine, key)?;
-        self.pending_adds.insert(key, PendingAdd::New { params: Box::new(params), to_queue_top, backup });
+        self.pending_adds.insert(key, PendingAdd::New { params: Box::new(params), to_queue_top, origin, backup });
         Ok(())
     }
 
@@ -957,9 +992,10 @@ impl Session {
         }
     }
 
-    fn add_failed(&mut self, hashes: InfoHashes, reason: &str) {
+    fn add_failed(&mut self, hashes: InfoHashes, origin: Option<String>, reason: &str) {
         self.log.add(LogKind::Warning, format!("Failed to add torrent. Reason: \"{reason}\""));
         self.events.push(Event::AddTorrentFailed { hashes, reason: reason.to_owned() });
+        self.events.extend(origin.map(|source| Event::SourceRefused { source, reason: reason.to_owned() }));
     }
 
     fn added(&mut self, key: TorrentKey, result: Result<Added, AddFailure>, message: &str) {
@@ -971,15 +1007,15 @@ impl Session {
             Ok(added) => added,
             Err(_) => return self.not_added(pending, message),
         };
-        let (params, is_new, backup) = match pending {
+        let (params, is_new, origin, backup) = match pending {
             PendingAdd::Reload(slot) => return self.reloaded(slot, key, added),
-            PendingAdd::New { params, to_queue_top, backup } => {
+            PendingAdd::New { params, to_queue_top, origin, backup } => {
                 if to_queue_top {
                     self.report(added.handle.queue_position_top());
                 }
-                (params, true, backup)
+                (params, true, origin, backup)
             }
-            PendingAdd::Restored { params } => (params, false, None),
+            PendingAdd::Restored { params } => (params, false, None, None),
             PendingAdd::Metadata => return,
         };
         self.queue_changed |= is_new;
@@ -995,7 +1031,7 @@ impl Session {
             self.log.add(LogKind::Warning, text);
         }
         self.by_key.insert(key, slot);
-        self.torrents.insert(slot, torrent);
+        self.torrents.insert(slot, Box::new(torrent));
         self.index(slot);
         self.dirty.insert(slot);
         self.apply_piece_priorities(slot);
@@ -1003,6 +1039,9 @@ impl Session {
             self.save(slot, ResumeFlags::SAVE_INFO_DICT);
             self.log.add(LogKind::Normal, format!("Added new torrent. Torrent: \"{name}\""));
             self.emit(slot, Event::TorrentAdded);
+            if let Some(source) = origin {
+                self.emit(slot, |torrent| Event::SourceAdded { source, torrent });
+            }
             if let (Some((params, original)), Some(directory)) = (backup, self.settings.backups()) {
                 self.back_up(slot, backup::Job::Add { params, original, directory });
             }
@@ -1013,20 +1052,20 @@ impl Session {
 
     fn not_added(&mut self, pending: PendingAdd, message: &str) {
         match pending {
-            PendingAdd::New { params, .. } => {
+            PendingAdd::New { params, origin, .. } => {
                 let hashes = params.engine.info().info_hashes;
                 match self.slot(TorrentId::new(&hashes)) {
                     Some(slot) => {
                         self.emit(slot, |torrent| Event::DuplicateTorrent { torrent, message: message.to_owned() })
                     }
-                    None => self.add_failed(hashes, message),
+                    None => self.add_failed(hashes, origin, message),
                 }
             }
             PendingAdd::Restored { .. } => {
                 self.log.add(LogKind::Warning, format!("Failed to load torrent. Reason: \"{message}\""));
             }
             PendingAdd::Reload(slot) => {
-                let id = self.torrents.get(&slot).map(Torrent::id);
+                let id = self.torrents.get(&slot).map(|torrent| torrent.id());
                 let id = id.map(|id| id.to_string()).unwrap_or_default();
                 self.log.add(LogKind::Critical, format!("Failed to reload torrent. Torrent: {id}. Reason: {message}"));
             }
@@ -1100,7 +1139,7 @@ impl Session {
         if let Some(position) = position {
             self.report(added.handle.queue_position_set(position));
         }
-        for command in self.torrents.get_mut(&slot).map(Torrent::take_waiting).unwrap_or_default() {
+        for command in self.torrents.get_mut(&slot).map(|torrent| torrent.take_waiting()).unwrap_or_default() {
             self.report(command(&*added.handle));
         }
         // The user may have started or stopped the torrent while it had no handle.
@@ -1609,7 +1648,7 @@ impl Session {
         let targets =
             torrent.files().iter().map(|file| (file, file.disk_path(&file.path, append_extension, unwanted_folder)));
         let renames: Vec<_> = targets
-            .filter(|(file, target)| file.actual != *target)
+            .filter(|(file, target)| *file.actual != **target)
             .map(|(file, target)| (file.engine_index, target))
             .collect();
         for (index, target) in renames {
@@ -1627,12 +1666,12 @@ impl Session {
         let mut renamed_from = None;
         if let (Some(index), Some(actual)) = (index, actual) {
             let file = &mut torrent.files_mut()[index];
-            let old_actual = std::mem::replace(&mut file.actual, actual);
-            let new_path = content::user_path(&file.actual);
-            if new_path != file.path {
-                let old_path = std::mem::replace(&mut file.path, new_path);
+            let old_actual = std::mem::replace(&mut file.actual, actual.into());
+            let new_path = shared_path(content::user_path(&file.actual), &file.actual);
+            let old_path = std::mem::replace(&mut file.path, new_path);
+            if old_path != file.path {
                 remove_empty_folders(&location, &old_path, &file.path);
-                renamed_from = Some(old_path);
+                renamed_from = Some(old_path.to_path_buf());
             } else if content::is_in_unwanted_folder(&old_actual)
                 && !content::is_in_unwanted_folder(&file.actual)
                 && let Some(folder) = old_actual.parent()
@@ -1754,7 +1793,7 @@ impl Session {
 
     fn start_move(&self) {
         let Some(job) = self.moves.front() else { return };
-        let name = self.torrents.get(&job.slot).map(Torrent::display_name).unwrap_or_default();
+        let name = self.torrents.get(&job.slot).map(|torrent| torrent.display_name()).unwrap_or_default();
         self.log
             .add(LogKind::Normal, format!("Start moving torrent. Torrent: \"{name}\". Destination: \"{}\"", job.path));
         let mode =
@@ -1937,8 +1976,11 @@ impl Session {
         self.tracker_updates.remove(&slot);
         self.views.remove(&id);
         self.view_changed = true;
-        let files =
-            if delete_content { torrent.files().iter().map(|file| file.actual.clone()).collect() } else { Vec::new() };
+        let files = if delete_content {
+            torrent.files().iter().map(|file| file.actual.to_path_buf()).collect()
+        } else {
+            Vec::new()
+        };
         self.removing.insert(id, Removing { name: name.clone(), location: torrent.location().to_owned(), files });
 
         // A running move has to end first. Waiting ones are dropped.
@@ -2211,8 +2253,7 @@ fn resolve(base: &Utf8Path, path: &Utf8Path) -> Utf8PathBuf {
 
 /// `InfoHash::toString`.
 fn describe_hashes(hashes: &InfoHashes) -> String {
-    let hex = |hash: &[u8]| hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    let parts = [hashes.has_v1.then(|| hex(&hashes.v1)), hashes.has_v2.then(|| hex(&hashes.v2))];
+    let parts = [hashes.has_v1.then(|| crate::hex(&hashes.v1)), hashes.has_v2.then(|| crate::hex(&hashes.v2))];
     parts.into_iter().flatten().collect::<Vec<_>>().join(", ")
 }
 

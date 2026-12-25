@@ -1,13 +1,18 @@
 //! What changed settings do to the running session.
 
 use std::fs;
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use mr_config::{Value, Variant};
-use mr_core::{AddOptions, CategoryOptions, Event, OperatingMode, Tag, TorrentId, TorrentState};
-use mr_engine::AddParams;
+use mr_core::{
+    AddOptions, CategoryOptions, CreatorParams, Event, OperatingMode, Tag, TorrentCreator, TorrentId, TorrentState,
+    TorrentView, TrackerState,
+};
+use mr_engine::{AddParams, TorrentFormat};
 use mr_swarm::{LIMITS, Seed};
 
+use crate::tracker_list::serve_once;
 use crate::{Rig, Running, fixture};
 
 const KEY: &str = "BitTorrent/Session/";
@@ -88,6 +93,61 @@ async fn names_of_incomplete_files_follow_the_settings() -> Result<()> {
     running.until(id, "new names", |torrent| disk(torrent) == expected).await?;
     running.set(&[("AddExtensionToIncompleteFiles", "false"), ("UseUnwantedFolder", "false")]).await?;
     running.until(id, "old names", |torrent| disk(torrent) == ["multi/a.bin", "multi/empty", "multi/one"]).await?;
+    running.stop().await
+}
+
+/// A file without the extension takes the place of the incomplete one before a check, unless nobody wants it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_finds_files_without_the_extension() -> Result<()> {
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let options = AddOptions { file_priorities: vec![1, 1, 0, 1, 1], ..AddOptions::default() };
+    let id = running.add_stopped(&rig, "v1-multi", options).await?;
+    let folder = rig.path("test/downloads/multi");
+    let (complete, incomplete) = (folder.join("a.bin"), folder.join("a.bin.!qB"));
+    let adopted = |_: &mr_core::CoreHandle| (incomplete.exists() && !complete.exists()).then_some(());
+    fs::create_dir_all(&folder)?;
+
+    // The names change while the torrent is there.
+    running.set(&[("AddExtensionToIncompleteFiles", "true")]).await?;
+    running.until(id, "extension", |torrent| torrent.files[2].disk_path.as_str() == "multi/one.!qB").await?;
+    fs::write(&complete, "other data")?;
+    fs::write(folder.join("one"), "x")?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.wait("adopted file", adopted).await?;
+    assert!(folder.join("one").exists() && !folder.join("one.!qB").exists());
+    running.until(id, "end of the check", |torrent| torrent.is_stopped).await?;
+    running.stop().await?;
+
+    // The names come with the torrent.
+    fs::rename(&incomplete, &complete)?;
+    let running = rig.start().await?;
+    running.wait("adopted file after a restart", adopted).await?;
+
+    // A file that lost the extension keeps its name.
+    running.set(&[("AddExtensionToIncompleteFiles", "false")]).await?;
+    running.until(id, "no extension", |torrent| torrent.files[0].disk_path.as_str() == "multi/a.bin").await?;
+    fs::copy(rig.path("source/multi/a.bin"), &complete)?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.until(id, "found data", |torrent| torrent.files[0].progress > 0.0).await?;
+    assert!(complete.exists() && !incomplete.exists());
+    running.stop().await
+}
+
+/// The engine pauses a torrent that leaves the check it waits for.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_asked_for_during_the_check_at_the_start_ends() -> Result<()> {
+    let rig = Rig::new("")?;
+    let mut running = rig.start().await?;
+    let id = running.add_stopped(&rig, "v1-multi", AddOptions::default()).await?;
+    fs::create_dir_all(rig.path("test/downloads/multi"))?;
+    fs::copy(rig.path("source/multi/a.bin"), rig.path("test/downloads/multi/a.bin"))?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.stop().await?;
+
+    let running = rig.start().await?;
+    running.call(move |session| session.recheck(id)).await?;
+    running.until(id, "end of the check", |torrent| torrent.is_stopped && torrent.progress > 0.0).await?;
     running.stop().await
 }
 
@@ -210,6 +270,44 @@ async fn duplicates_bring_their_trackers() -> Result<()> {
         "Detected an attempt to add a duplicate torrent. Source: {magnet}. Existing torrent: \"single.bin\". Torrent infohash: {id}. Result: Trackers are merged from new source"
     );
     assert!(running.log_text().contains(&text), "{}", running.log_text());
+    running.stop().await
+}
+
+/// The session tells its trackers that it stops, and this one does not answer.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_end_waits_no_longer_than_the_user_wants() -> Result<()> {
+    for (settings, text) in [
+        ("", "BitTorrent session successfully finished."),
+        ("Session\\ShutdownTimeout=0\n", "Session shutdown timed out."),
+    ] {
+        let (tracker, _) = serve_once("d8:intervali1800e5:peers0:e")?;
+        let rig = Rig::new(settings)?;
+        let mut running = rig.start().await?;
+        let torrent = fixture("v1").create(rig.path("complete").as_std_path(), &tracker, None)?;
+        let options = AddOptions { save_path: rig.path("complete"), ..AddOptions::default() };
+        let id = running.add(AddParams::from_torrent(&torrent, LIMITS)?, options).await?.id;
+        let is_working = |torrent: &TorrentView| torrent.trackers[0].status.state == TrackerState::Working;
+        running.until(id, "answer of the tracker", is_working).await?;
+        let log = Arc::clone(&running.log);
+        running.stop().await?;
+        assert_eq!(log.since(None).pop().map(|message| message.text).as_deref(), Some(text));
+    }
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_filter_file_can_be_read_again() -> Result<()> {
+    let rig = Rig::new("")?;
+    let running = rig.start().await?;
+    let file = rig.path("filter.p2p");
+    for rules in [1, 2] {
+        fs::write(
+            &file,
+            "some:1.0.0.0-1.0.0.9\nmore:2.0.0.0-2.0.0.9\n".lines().take(rules).collect::<Vec<_>>().join("\n"),
+        )?;
+        assert_eq!(running.core.handle.reload_ip_filter(file.clone()).await, Some(rules));
+    }
+    assert!(running.settings.get(&format!("{KEY}IPFilteringEnabled"), false));
     running.stop().await
 }
 
@@ -373,6 +471,31 @@ async fn a_session_can_start_paused() -> Result<()> {
     Ok(())
 }
 
+/// The recorded profile has a category with a path, one with a limit and one without its own download path.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_file_of_the_categories_is_upstreams() -> Result<()> {
+    let recorded = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus/upstream-profile/config/categories.json");
+    let recorded = fs::read_to_string(recorded)?;
+    let rig = Rig::new("Session\\DefaultSavePath=/default\n")?;
+    let file = rig.path("test/config/categories.json");
+    fs::write(&file, &recorded)?;
+    let running = rig.start().await?;
+    let categories = running.handle().view().categories.clone();
+    let known: Vec<_> = categories
+        .iter()
+        .map(|(name, options)| (&**name, options.save_path.as_str(), options.share_limits.ratio))
+        .collect();
+    assert_eq!(known, [("films", "/data/films", -2.0), ("films/old \u{e9}", "", 1.5), ("plain", "", -2.0)]);
+    // Another category makes the program write all of them.
+    let add = |session: &mut mr_core::Session| session.add_category("new", CategoryOptions::default());
+    assert_eq!(running.handle().call(add).await, Some(true));
+    assert_ne!(fs::read_to_string(&file)?, recorded);
+    assert_eq!(running.handle().call(|session| session.remove_category("new")).await, Some(true));
+    running.stop().await?;
+    assert_eq!(fs::read_to_string(&file)?, recorded);
+    Ok(())
+}
+
 /// An empty file would hide them from a version that can read them.
 #[tokio::test(flavor = "multi_thread")]
 async fn old_categories_that_cannot_be_read_are_kept() -> Result<()> {
@@ -381,5 +504,42 @@ async fn old_categories_that_cannot_be_read_are_kept() -> Result<()> {
     assert!(running.log_text().contains("Failed to load Categories."), "{}", running.log_text());
     running.stop().await?;
     assert!(!rig.path("test/config/categories.json").exists());
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn as_many_torrents_are_created_at_once_as_the_settings_say() -> Result<()> {
+    for (setting, expected) in [("", 1), ("\n[TorrentCreator]\nManager\\NumThreads=2\n", 2)] {
+        let rig = Rig::new(setting)?;
+        // Large enough that the tasks overlap.
+        let source = rig.path("large");
+        fs::File::create(&source)?.set_len(256 << 20)?;
+        let running = rig.start().await?;
+        let creator = TorrentCreator::new(running.handle().clone(), &running.settings);
+        for number in 0..3 {
+            let params = CreatorParams {
+                source: source.clone(),
+                torrent_file: rig.path(&format!("{number}.torrent")),
+                format: TorrentFormat::V1,
+                piece_size: 0,
+                is_private: false,
+                ignore_dotfiles: false,
+                comment: String::new(),
+                source_tag: String::new(),
+                trackers: Vec::new(),
+                url_seeds: Vec::new(),
+            };
+            creator.create(params, false).context("no room for the task")?;
+        }
+        let mut most = 0;
+        let all_finished = |_: &mr_core::CoreHandle| {
+            let tasks = creator.tasks();
+            most = most.max(tasks.iter().filter(|task| task.started.is_some() && task.finished.is_none()).count());
+            tasks.iter().all(|task| task.finished.is_some()).then_some(())
+        };
+        running.wait("the torrents", all_finished).await?;
+        assert_eq!(most, expected, "{setting}");
+        running.stop().await?;
+    }
     Ok(())
 }

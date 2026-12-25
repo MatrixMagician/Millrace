@@ -14,29 +14,33 @@ mod storage;
 #[cfg(test)]
 mod tests;
 mod uid;
+mod view;
 mod xml;
 
 use std::io;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use mr_config::{Profile, SettingsStore, Utf8PathBuf};
+use mr_config::{NestedHash, Profile, SettingsStore, Utf8PathBuf};
 use mr_core::{AddOutcome, CoreHandle, Log, LogKind, parse_magnet, pretty_json};
 use mr_net::{Downloaded, Downloader};
 use serde_json::{Map, Value};
-use tokio::sync::Notify;
+use tokio::sync::{Notify, watch};
 use tokio::task::{AbortHandle, spawn_blocking};
 use tokio::time::{Instant, sleep, sleep_until};
 
+use crate::article::key;
 use crate::date::Date;
 use crate::feed::Feed;
 use crate::parser::{Channel, Parsed};
-use crate::rule::Rule;
 use crate::state::{Config, Item, Order, State};
 use crate::storage::{Content, Storage};
 use crate::uid::Uid;
 
-pub use state::EPISODE_FILTERS;
+pub use entities::resolve as html_entity;
+pub use rule::Rule;
+pub use state::{EPISODE_FILTERS, join as join_path};
+pub use view::{ArticleView, FeedView, ItemView, RssView};
 
 const SAVE_DELAY: Duration = Duration::from_secs(5);
 
@@ -59,6 +63,7 @@ struct Shared {
     reschedule: Notify,
     /// There are articles for the rules.
     has_jobs: Notify,
+    changes: watch::Sender<()>,
     tasks: Mutex<Vec<AbortHandle>>,
 }
 
@@ -86,9 +91,10 @@ impl Rss {
             };
             spawn_blocking(load).await?
         };
+        let changes = watch::Sender::new(());
         let rss = Self(Arc::new(Shared {
             state: Mutex::new(state),
-            storage: Storage::start(Arc::clone(&log)),
+            storage: Storage::start(Arc::clone(&log), changes.clone()),
             settings,
             core,
             downloader,
@@ -97,6 +103,7 @@ impl Rss {
             articles_folder,
             reschedule: Notify::new(),
             has_jobs: Notify::new(),
+            changes,
             tasks: Mutex::default(),
         }));
         {
@@ -137,6 +144,26 @@ impl Rss {
         self.0.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Hears of every change of what `view` and `rule_list` return.
+    pub fn subscribe(&self) -> watch::Receiver<()> {
+        self.0.changes.subscribe()
+    }
+
+    fn announce(&self) {
+        self.0.changes.send_replace(());
+    }
+
+    pub fn view(&self) -> RssView {
+        self.lock().view(|feed| self.icon_file(feed))
+    }
+
+    /// The text of an article, which may be long HTML. Empty if there is no such article.
+    pub fn description(&self, path: &str, article_id: &str) -> String {
+        let mut state = self.lock();
+        let article = state.feed_at(path).ok().and_then(|feed| feed.article(article_id));
+        article.map(|article| article.text(key::DESCRIPTION).to_owned()).unwrap_or_default()
+    }
+
     /// Takes over what the settings say now.
     pub fn apply_settings(&self) {
         let config = Config::read(&self.0.settings);
@@ -163,6 +190,7 @@ impl Rss {
         }
         drop(state);
         self.0.reschedule.notify_one();
+        self.announce();
     }
 
     fn pace(&self, state: &State) {
@@ -294,6 +322,41 @@ impl Rss {
         self.put_rule(&mut self.lock(), Rule::from_json(definition, name));
     }
 
+    /// By priority.
+    pub fn rule_list(&self) -> Vec<Rule> {
+        self.lock().rules.clone()
+    }
+
+    /// Changes a rule in place. Does nothing if there is none with this name.
+    pub fn edit_rule(&self, name: &str, edit: impl FnOnce(&mut Rule)) {
+        let mut state = self.lock();
+        if let Some(mut rule) = state.rule(name).cloned() {
+            edit(&mut rule);
+            // Only `rename_rule` knows whether another name is free.
+            name.clone_into(&mut rule.name);
+            self.put_rule(&mut state, rule);
+        }
+    }
+
+    /// Lets the rule download episodes again that it had before.
+    pub fn forget_episodes(&self, name: &str) {
+        let mut state = self.lock();
+        if let Some(rule) = state.rules.iter_mut().find(|rule| rule.name == name) {
+            rule.matched_episodes.clear();
+            state.are_rules_dirty = true;
+            self.save_soon(&mut state);
+            state.queue_again();
+            self.0.has_jobs.notify_one();
+        }
+    }
+
+    /// The paths of the feeds with articles that the rule takes, and the titles of these. The rule need not be saved.
+    pub fn preview(&self, rule: &Rule) -> Vec<(String, Vec<String>)> {
+        let state = self.lock();
+        let taken = state.taken_by(rule);
+        taken.map(|(path, _, titles)| (path.to_owned(), titles.into_iter().map(str::to_owned).collect())).collect()
+    }
+
     fn put_rule(&self, state: &mut State, rule: Rule) {
         let is_new = match state.rule(&rule.name) {
             Some(known) if *known == rule => return,
@@ -364,6 +427,25 @@ impl Rss {
         Ok(())
     }
 
+    /// The content of a file with all rules. The old format is that of versions before 4.1.
+    pub fn export_rules(&self, is_old_format: bool) -> Vec<u8> {
+        if !is_old_format {
+            return to_file(self.rules());
+        }
+        let state = self.lock();
+        NestedHash::to_file(&state.rules.iter().map(|rule| (rule.name.clone(), rule.to_old())).collect())
+    }
+
+    pub fn import_rules_file(&self, data: &[u8], is_old_format: bool) -> Result<(), String> {
+        if !is_old_format {
+            return self.import_rules(&serde_json::from_slice(data).map_err(|error| error.to_string())?);
+        }
+        let rules = NestedHash::from_file(data).ok_or("Invalid data format")?;
+        let mut state = self.lock();
+        rules.0.values().filter_map(Rule::from_old).for_each(|rule| self.put_rule(&mut state, rule));
+        Ok(())
+    }
+
     /// The titles of the articles that the rule takes, by the name of the feed.
     pub fn matching_articles(&self, rule: &str) -> Value {
         self.lock().matching(rule)
@@ -380,6 +462,7 @@ impl Rss {
     fn save_feeds(&self, state: &State) {
         let file = self.0.config_folder.join("feeds.json");
         self.0.storage.write(Content::Feeds, file, to_file(state.items_json(false)));
+        self.announce();
     }
 
     /// Writes the articles and the rules that have changed.
@@ -394,9 +477,11 @@ impl Rss {
             let file = self.0.config_folder.join("download_rules.json");
             self.0.storage.write(Content::Rules, file, to_file(state.rules_json()));
         }
+        self.announce();
     }
 
     fn save_soon(&self, state: &mut State) {
+        self.announce();
         if !std::mem::replace(&mut state.saves_soon, true) {
             let rss = self.clone();
             tokio::spawn(async move {
@@ -446,6 +531,7 @@ impl Rss {
         }
         self.fetch_icon(feed);
         feed.is_loading = true;
+        self.announce();
         let (rss, uid, url, known) = (self.clone(), feed.uid, feed.url.clone(), feed.channel.clone());
         feed.download = Some(tokio::spawn(async move { rss.fetch(uid, &url, known).await }).abort_handle());
     }
@@ -471,6 +557,7 @@ impl Rss {
             Ok(parsed) => parsed,
             Err(reason) => {
                 feed.has_error = true;
+                self.announce();
                 let text = format!("Failed to download RSS feed at '{url}'. Reason: {reason}");
                 self.0.log.add(LogKind::Warning, text);
                 return;

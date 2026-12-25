@@ -23,8 +23,10 @@ mod size;
 mod smtp;
 #[cfg(test)]
 mod tests;
+pub mod time;
 mod tls;
 mod turns;
+mod url;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -38,7 +40,8 @@ pub use host_names::HostNames;
 pub use mail::Mailer;
 pub use report::{Reporter, Severity};
 pub use services::{Services, Sites};
-pub use size::{friendly_duration, friendly_unit, friendly_unit_with};
+pub use size::{friendly_duration, friendly_speed, friendly_unit, friendly_unit_with, per_second, unit_name};
+pub use url::Url;
 
 use crate::dynamic_dns::DynamicDns;
 use crate::jar::Jar;
@@ -67,6 +70,8 @@ pub(crate) struct Request<'a> {
     pub credentials: Option<(&'a str, &'a str)>,
     /// RSS has its own switch for the proxy.
     pub is_feed: bool,
+    /// Does not wait for other downloads from the host.
+    pub skips_turns: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -112,6 +117,11 @@ impl Downloader {
     /// Downloads a feed or the icon of one.
     pub async fn download_for_rss(&self, url: &str) -> Result<Downloaded, DownloadError> {
         self.fetch(Request { url, is_feed: true, ..Request::default() }).await
+    }
+
+    /// Downloads an image of an article at once, even if the feeds of its host take turns.
+    pub async fn download_image(&self, url: &str, limit: u64) -> Result<Downloaded, DownloadError> {
+        self.fetch(Request { url, limit, is_feed: true, skips_turns: true, ..Request::default() }).await
     }
 
     /// Where the icon of a site usually is.

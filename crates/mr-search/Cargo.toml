@@ -10,6 +10,7 @@ publish = false
 workspace = true
 
 [dependencies]
+mr-i18n = { path = "../mr-i18n" }
 mr-config = { path = "../mr-config" }
 mr-core = { path = "../mr-core" }
 mr-engine = { path = "../mr-engine" }

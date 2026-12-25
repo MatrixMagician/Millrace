@@ -1,11 +1,9 @@
-//! `torrents/info`: filters, sorts and cuts the list. Ported from `infoAction` and upstream's
-//! `torrentfilter.cpp`.
+//! `torrents/info`: filters, sorts and cuts the list. Ported from upstream's `infoAction`.
 
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use mr_core::{Tag, TorrentId, TorrentState, TorrentView};
+use mr_core::{StatusFilter, TorrentFilter};
 use serde_json::{Map, Value};
 
 use super::{bad_params, query, split};
@@ -14,7 +12,7 @@ use crate::api::{Context, Request, Result, parse, serialize};
 type Torrent = Map<String, Value>;
 
 pub async fn info(context: &Context, request: &Request) -> Result {
-    let filter = Filter::from_request(request);
+    let filter = read_filter(request);
     let has_files = request.flag("includeFiles").unwrap_or(false);
     let has_trackers = request.flag("includeTrackers").unwrap_or(false);
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs());
@@ -39,93 +37,35 @@ pub async fn info(context: &Context, request: &Request) -> Result {
     Ok(torrents.into_iter().map(Value::Object).collect::<Value>().into())
 }
 
-/// The statuses of the parameter `filter`. Any other text shows every torrent.
-type Status = fn(&TorrentView) -> bool;
-const STATUSES: [(&str, Status); 13] = [
-    ("downloading", |torrent| {
-        use TorrentState as S;
-        matches!(
-            torrent.state,
-            S::Downloading
-                | S::DownloadingMetadata
-                | S::ForcedDownloadingMetadata
-                | S::StalledDownloading
-                | S::CheckingDownloading
-                | S::StoppedDownloading
-                | S::QueuedDownloading
-                | S::ForcedDownloading
-        )
-    }),
-    ("seeding", |torrent| is_seeding(torrent.state)),
-    ("completed", |torrent| is_seeding(torrent.state) || torrent.state == TorrentState::StoppedUploading),
-    ("stopped", |torrent| torrent.is_stopped),
-    ("running", |torrent| !torrent.is_stopped),
-    ("active", is_active),
-    ("inactive", |torrent| !is_active(torrent)),
-    ("stalled", |torrent| matches!(torrent.state, TorrentState::StalledUploading | TorrentState::StalledDownloading)),
-    ("stalled_uploading", |torrent| torrent.state == TorrentState::StalledUploading),
-    ("stalled_downloading", |torrent| torrent.state == TorrentState::StalledDownloading),
-    ("checking", |torrent| {
-        use TorrentState as S;
-        matches!(torrent.state, S::CheckingUploading | S::CheckingDownloading | S::CheckingResumeData)
-    }),
-    ("moving", |torrent| torrent.state == TorrentState::Moving),
-    ("errored", |torrent| matches!(torrent.state, TorrentState::MissingFiles | TorrentState::Error)),
+/// The names in the parameter `filter`. Any other text shows every torrent.
+const STATUSES: [(&str, StatusFilter); 13] = [
+    ("downloading", StatusFilter::Downloading),
+    ("seeding", StatusFilter::Seeding),
+    ("completed", StatusFilter::Completed),
+    ("stopped", StatusFilter::Stopped),
+    ("running", StatusFilter::Running),
+    ("active", StatusFilter::Active),
+    ("inactive", StatusFilter::Inactive),
+    ("stalled", StatusFilter::Stalled),
+    ("stalled_uploading", StatusFilter::StalledUploading),
+    ("stalled_downloading", StatusFilter::StalledDownloading),
+    ("checking", StatusFilter::Checking),
+    ("moving", StatusFilter::Moving),
+    ("errored", StatusFilter::Errored),
 ];
 
-fn is_seeding(state: TorrentState) -> bool {
-    use TorrentState as S;
-    matches!(state, S::Uploading | S::StalledUploading | S::CheckingUploading | S::QueuedUploading | S::ForcedUploading)
-}
-
-fn is_active(torrent: &TorrentView) -> bool {
-    let status = &torrent.status;
-    !torrent.is_stopped && (status.upload_payload_rate > 0 || status.download_payload_rate > 0)
-}
-
-struct Filter<'a> {
-    status: Status,
-    /// `None` accepts any torrent, here and below.
-    ids: Option<BTreeSet<TorrentId>>,
-    category: Option<&'a str>,
-    /// Empty for torrents without tags.
-    tag: Option<&'a str>,
-    is_private: Option<bool>,
-}
-
-impl<'a> Filter<'a> {
-    fn from_request(request: &'a Request) -> Self {
-        let status = STATUSES.iter().find(|(name, _)| *name == request.text("filter"));
-        let optional = |name| request.params.get(name).map(String::as_str);
-        let mut ids = split(request.text("hashes"), '|').peekable();
-        Self {
-            status: status.map_or(|_| true, |(_, matches)| *matches),
-            ids: ids.peek().is_some().then(|| ids.filter_map(|id| id.parse().ok()).collect()),
-            category: optional("category"),
-            tag: optional("tag").map(str::trim),
-            is_private: request.flag("private"),
-        }
+fn read_filter(request: &Request) -> TorrentFilter {
+    let status = STATUSES.iter().find(|(name, _)| *name == request.text("filter"));
+    let optional = |name| request.params.get(name).cloned();
+    let mut ids = split(request.text("hashes"), '|').peekable();
+    TorrentFilter {
+        status: status.map_or(StatusFilter::All, |(_, status)| *status),
+        ids: ids.peek().is_some().then(|| ids.filter_map(|id| id.parse().ok()).collect()),
+        category: optional("category"),
+        tag: optional("tag").map(|tag| tag.trim().to_owned()),
+        is_private: request.flag("private"),
+        ..TorrentFilter::default()
     }
-
-    fn matches(&self, torrent: &TorrentView) -> bool {
-        let is_private = || torrent.metadata.as_ref().is_some_and(|metadata| metadata.is_private);
-        (self.status)(torrent)
-            && self.ids.as_ref().is_none_or(|ids| ids.contains(&torrent.id))
-            && self.category.is_none_or(|category| belongs_to(&torrent.category, category))
-            && self.tag.is_none_or(|tag| match tag {
-                "" => torrent.tags.is_empty(),
-                tag => torrent.tags.iter().map(Tag::as_str).any(|known| known == tag),
-            })
-            && self.is_private.is_none_or(|wanted| wanted == is_private())
-    }
-}
-
-/// Whether a torrent of `category` is in `wanted` or below it.
-fn belongs_to(category: &str, wanted: &str) -> bool {
-    if category.is_empty() {
-        return wanted.is_empty();
-    }
-    category.strip_prefix(wanted).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
 fn sort(torrents: &mut [Torrent], key: &str, reverse: bool) -> Result<()> {
@@ -170,13 +110,13 @@ mod tests {
     use mr_core::{Tag, TorrentState, TorrentView};
     use serde_json::{Map, Value, json};
 
-    use super::{Filter, cut, sort};
+    use super::{cut, read_filter, sort};
     use crate::api::torrents::testing::{request, torrent};
     use crate::api::{ApiError, Result};
 
     fn shown(torrents: &[TorrentView], params: &[(&str, &str)]) -> String {
         let request = request(params);
-        let filter = Filter::from_request(&request);
+        let filter = read_filter(&request);
         let names = torrents.iter().filter(|torrent| filter.matches(torrent)).map(|torrent| torrent.name.as_str());
         names.collect::<Vec<_>>().join(" ")
     }

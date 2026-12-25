@@ -1,0 +1,85 @@
+{
+    "empty": {
+        "addPaused": null,
+        "affectedFeeds": [
+        ],
+        "assignedCategory": "",
+        "enabled": true,
+        "episodeFilter": "",
+        "ignoreDays": 0,
+        "lastMatch": "",
+        "mustContain": "",
+        "mustNotContain": "",
+        "previouslyMatchedEpisodes": [
+        ],
+        "priority": 0,
+        "savePath": "",
+        "smartFilter": false,
+        "torrentContentLayout": null,
+        "torrentParams": {
+            "category": "",
+            "download_limit": -1,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": -2,
+            "save_path": "",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "tags": [
+            ],
+            "upload_limit": -1
+        },
+        "useRegex": false
+    },
+    "full é": {
+        "addPaused": true,
+        "affectedFeeds": [
+            "http://127.0.0.1:9/a.xml"
+        ],
+        "assignedCategory": "films",
+        "enabled": false,
+        "episodeFilter": "1x1;",
+        "ignoreDays": 4,
+        "lastMatch": "01 Dec 2026 10:00:00 +0000",
+        "mustContain": "a|b",
+        "mustNotContain": "c",
+        "previouslyMatchedEpisodes": [
+            "2x2"
+        ],
+        "priority": 3,
+        "savePath": "/data/x",
+        "smartFilter": true,
+        "torrentContentLayout": "Subfolder",
+        "torrentParams": {
+            "category": "films",
+            "content_layout": "Subfolder",
+            "download_limit": 1024,
+            "download_path": "",
+            "inactive_seeding_time_limit": -2,
+            "operating_mode": "AutoManaged",
+            "ratio_limit": 1.5,
+            "save_path": "/data/x",
+            "seed_mode": false,
+            "seeding_time_limit": -2,
+            "share_limit_action": "Default",
+            "share_limits_mode": "Default",
+            "ssl_certificate": "",
+            "ssl_dh_params": "",
+            "ssl_private_key": "",
+            "stopped": true,
+            "tags": [
+                "a",
+                "b"
+            ],
+            "upload_limit": -1,
+            "use_auto_tmm": false
+        },
+        "useRegex": true
+    }
+}

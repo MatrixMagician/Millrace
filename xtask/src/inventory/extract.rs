@@ -182,7 +182,8 @@ fn setting_keys(code: &str) -> Result<Vec<Item>> {
     }
     ensure!(prefixes.len() == code.matches("KEY(name)").count(), "unparsed key macro");
 
-    let through_macro = regex(r#"\b(\w*KEY)\(u"([^"]+)""#);
+    // Some keys have a text of their own before the macro.
+    let through_macro = regex(r#"(?:u"([^"]+)" )?\b(\w*KEY)\(u"([^"]+)""#);
     let whole = regex(r#"(\w*)[({]?u"([A-Z]\w*(?:/\w+)+)"_s"#);
     let mut items: Vec<Item> = Vec::new();
     let mut push = |key: String, detail: &str| {
@@ -192,8 +193,9 @@ fn setting_keys(code: &str) -> Result<Vec<Item>> {
     };
     for line in code.lines().filter(|line| !line.contains("#define") && !line.contains("removeValue(")) {
         for capture in through_macro.captures_iter(line) {
-            let prefix = prefixes.get(&capture[1]).with_context(|| format!("unknown macro in {line:?}"))?;
-            push(format!("{prefix}{}", &capture[2]), "Settings key");
+            let start = capture.get(1).map_or("", |start| start.as_str());
+            let prefix = prefixes.get(&capture[2]).with_context(|| format!("unknown macro in {line:?}"))?;
+            push(format!("{start}{prefix}{}", &capture[3]), "Settings key");
         }
         if !line.contains("Path DATA_FOLDER") {
             let legacy = line.contains("loadValue<") || line.contains("legacy");
@@ -285,7 +287,9 @@ pub fn signals_and_lua(source: &Source) -> Result<Vec<Item>> {
     let session = source.code("src/base/bittorrent/session.h")?;
     let signals = captures(r"void (\w+)\(", between(&session, "signals:", "};")?);
     let mut items: Vec<Item> =
-        signals.into_iter().map(|name| Item::new(format!("signal:{name}"), "Session signal")).collect();
+        // Upstream declares this one and listens to it, but nothing emits it.
+        signals.into_iter().filter(|name| name != "subcategoriesSupportChanged")
+            .map(|name| Item::new(format!("signal:{name}"), "Session signal")).collect();
     let engine = source.code("src/base/plugins/pluginsengine.cpp")?;
     items.extend(
         captures(r#""(on[A-Z]\w+)""#, &engine)
@@ -516,9 +520,10 @@ mod tests {
         let code = r#"#define A_KEY(name) u"A/" name
 #define B_KEY(name) A_KEY(u"B/") name
 m_x(B_KEY(u"I2P/Port"_s)), m_y {u"Core/Y"_s}
+m_z {u"GUI/Qt6/" A_KEY(u"State"_s)}
 storage->removeValue(u"Old/Key"_s);"#;
         let keys: Vec<_> = setting_keys(code).unwrap().into_iter().map(|item| item.id).collect();
-        assert_eq!(keys, ["A/B/I2P/Port", "Core/Y"]);
+        assert_eq!(keys, ["A/B/I2P/Port", "Core/Y", "GUI/Qt6/A/State"]);
     }
 
     #[test]

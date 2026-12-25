@@ -137,6 +137,22 @@ pub(crate) fn clean_list(entries: &[String]) -> (Vec<String>, Vec<String>) {
     (clean, rejected)
 }
 
+/// The stored form of an address or a range that the user wrote. Unlike `clean_list`, it only takes IPv4 addresses with
+/// four numbers, as upstream's dialog does.
+pub fn parse_ban(text: &str) -> Option<String> {
+    let is_strict = |address: &str| {
+        let numbers: Vec<_> = address.split('.').filter(|number| !number.is_empty()).collect();
+        let is_number = |number: &&str| {
+            number.bytes().all(|byte| byte.is_ascii_digit()) && (*number == "0" || !number.starts_with('0'))
+        };
+        numbers.len() == 4 && numbers.iter().all(is_number)
+    };
+    let range = Range::parse(text)?;
+    let addresses = text.split_once('/').map_or(text, |(address, _)| address);
+    let is_v4 = matches!(range.first, Address::V4(_));
+    (!is_v4 || addresses.split('-').all(|address| is_strict(address.trim()))).then(|| range.to_string())
+}
+
 pub(crate) fn ip_filter(entries: &[String]) -> IpFilter {
     let mut filter = IpFilter::default();
     for range in entries.iter().filter_map(|entry| Range::parse(entry)) {
@@ -152,7 +168,7 @@ pub(crate) fn ip_filter(entries: &[String]) -> IpFilter {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean_list, ip_filter};
+    use super::{clean_list, ip_filter, parse_ban};
 
     /// What qBittorrent 5.3.1 made of each entry in `banned_IPs`. Empty stands for a rejected one.
     #[test]
@@ -212,6 +228,25 @@ mod tests {
             let (clean, rejected) = clean_list(&[entry.to_owned()]);
             assert_eq!(clean.first().map_or("", String::as_str), stored, "{entry:?}");
             assert_eq!(rejected.len(), usize::from(stored.is_empty()));
+        }
+    }
+
+    #[test]
+    fn the_user_has_to_write_whole_addresses() {
+        for (text, stored) in [
+            ("1.2.3.4", Some("1.2.3.4")),
+            (" 10.0.0.1 - 10.0.0.9 ", Some("10.0.0.1 - 10.0.0.9")),
+            ("10.1.2.3/8", Some("10.0.0.0 - 10.255.255.255")),
+            ("0.0.0.0", Some("0.0.0.0")),
+            ("::1", Some("::1")),
+            ("1.2.3", None),
+            ("010.1.1.1", None),
+            ("0x7f.0.0.1", None),
+            ("10/8", None),
+            ("1.2.3 - 1.2.4", None),
+            ("", None),
+        ] {
+            assert_eq!(parse_ban(text).as_deref(), stored, "{text:?}");
         }
     }
 

@@ -12,7 +12,7 @@ use tokio::sync::oneshot::error::TryRecvError;
 use super::{Job, JobResult};
 use crate::testing::{Rig, magnet_params, take};
 use crate::view::Event;
-use crate::{AddOptions, ContentLayout, StopCondition, TrackerState};
+use crate::{AddOptions, CategoryOptions, ContentLayout, LogKind, StopCondition, Tag, TrackerState};
 
 const A: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000a&tr=http://a/";
 const B: &str = "magnet:?xt=urn:btih:000000000000000000000000000000000000000b&tr=http://a/";
@@ -76,6 +76,20 @@ fn buffer_sizes_wait_until_no_proxy_takes_the_peers() {
     let sizes = r#"apply_settings {"recv_socket_buffer_size": Int(4096), "send_socket_buffer_size": Int(0)}"#;
     assert_eq!(apply(&[("Network/Proxy/Type", "None")]), ["apply_settings listen=false without buffer sizes", sizes]);
     assert_eq!(apply(&[]), ["apply_settings listen=false"]);
+}
+
+#[test]
+fn the_number_of_peers_comes_with_the_state_of_the_tracker() {
+    let mut rig = Rig::new();
+    let key = rig.add(A);
+    let url = "http://a/".to_owned();
+    let event = TrackerEvent { url, local: Endpoint::default(), protocol_version: 1, num_peers: 9 };
+    rig.event(key, TorrentEvent::TrackerWarning(event.clone()));
+    // The engine has not answered the question about the warning yet.
+    rig.event(key, TorrentEvent::TrackerReply(event));
+    assert_eq!(rig.answer_questions(), 1);
+    let status = rig.view().torrents.values().next().unwrap().trackers[0].status.clone();
+    assert_eq!((status.state, status.num_peers), (TrackerState::Working, 9));
 }
 
 #[test]
@@ -233,6 +247,14 @@ fn refused_peers_are_logged_with_the_reason() {
 }
 
 #[test]
+fn an_address_that_the_engine_bans_is_logged() {
+    let mut rig = Rig::new();
+    rig.alert(AlertBody::Session(SessionEvent::IpBanned("1.2.3.4".to_owned())));
+    let logged = rig.log.since(None).pop().unwrap();
+    assert_eq!((logged.kind, logged.text.as_str()), (LogKind::Info, "IP banned by libtorrent. IP: 1.2.3.4."));
+}
+
+#[test]
 fn a_torrent_replaces_its_metadata_download() {
     let mut rig = Rig::new();
     let mut receiver = rig.session.download_metadata(magnet_params(A)).unwrap();
@@ -275,6 +297,27 @@ fn replacing_the_trackers_tells_the_engine_once() {
     rig.session.remove_trackers(id, &["http://unknown/".to_owned()]);
     rig.session.add_trackers(id, &list("http://b/"));
     assert!(take(&rig.calls).is_empty());
+}
+
+#[test]
+fn only_the_named_trackers_hear_from_us_and_none_when_one_is_removed() {
+    let mut rig = Rig::new();
+    rig.add(A);
+    let id = *rig.view().torrents.keys().next().unwrap();
+    let spec = |url: &str| TrackerSpec { url: url.to_owned(), tier: 1 };
+    rig.session.add_trackers(id, &[spec("http://b/"), spec("http://c/")]);
+    let announces = |rig: &Rig| {
+        let mut calls = take(&rig.calls);
+        calls.retain(|call| call.contains("announce"));
+        calls.into_iter().map(|call| call.split_once(' ').unwrap().1.to_owned()).collect::<Vec<_>>()
+    };
+    announces(&rig);
+    rig.session.reannounce(id, Some(&["http://b/".to_owned(), "http://none/".to_owned()]));
+    assert_eq!(announces(&rig), ["force_reannounce Some(1)"]);
+    rig.session.reannounce(id, None);
+    assert_eq!(announces(&rig), ["force_reannounce None", "force_dht_announce"]);
+    rig.session.remove_trackers(id, &["http://b/".to_owned()]);
+    assert!(announces(&rig).is_empty());
 }
 
 /// The storage of one torrent may be slow. The queue still gets the order of the commands.
@@ -333,6 +376,22 @@ fn ten_thousand_torrents() {
     measure("one torrent", &mut rig, &|rig, number| {
         rig.session.set_comment(id, &number.to_string());
     });
+}
+
+#[test]
+fn rates_come_from_the_time_between_two_reports() {
+    let mut rig = Rig::new();
+    let mut report = |bytes| {
+        rig.alert(AlertBody::SessionStats(vec![bytes; 1000]));
+        rig.session.status.rates
+    };
+    std::thread::sleep(Duration::from_millis(120));
+    let first = report(1000);
+    assert!(first.dht_upload > 0 && first.dht_upload <= 1000 * 1000 / 120, "{first:?}");
+    assert!((first.download - 2 * first.overhead_download).abs() <= 1, "{first:?}");
+    assert_eq!(report(500_000), first, "too soon for a rate");
+    std::thread::sleep(Duration::from_millis(120));
+    assert!(report(1000).tracker_download == 0);
 }
 
 #[test]
@@ -537,4 +596,65 @@ fn the_port_of_the_embedded_tracker_is_forwarded_while_it_runs() {
     let moved = ["delete_port_mapping 9000", "add_port_mapping Tcp 9001"].map(str::to_owned).to_vec();
     assert_eq!(apply(&mut rig, 9001, true, true), (Some(9001), moved));
     assert_eq!(apply(&mut rig, 9001, true, false), (None, vec!["delete_port_mapping 9001".to_owned()]));
+}
+
+#[test]
+fn changes_to_categories_and_tags_say_which() {
+    type Change<'a> = &'a dyn Fn(&mut crate::Session) -> bool;
+    let mut rig = Rig::new();
+    let mut change = |change: Change| {
+        rig.session.events.clear();
+        let is_done = change(&mut rig.session);
+        let name = |event: &Event| match event {
+            Event::CategoryAdded(name) => format!("+{name}"),
+            Event::CategoryRemoved(name) => format!("-{name}"),
+            Event::CategoryOptionsChanged(name) => format!("={name}"),
+            Event::TagAdded(tag) => format!("#{}", tag.as_str()),
+            other => panic!("{other:?}"),
+        };
+        (is_done, rig.session.events.iter().map(name).collect::<Vec<_>>().join(" "))
+    };
+    let is = |is_done: bool, names: &str| (is_done, names.to_owned());
+    // A parent that is missing comes first.
+    let add: Change = &|session| session.add_category("a/b", CategoryOptions::default());
+    assert_eq!(change(add), is(true, "+a +a/b"));
+    assert_eq!(change(add), is(false, ""));
+    let options = CategoryOptions { save_path: "/a".into(), ..CategoryOptions::default() };
+    let edit: Change = &|session| session.edit_category("a", options.clone());
+    assert_eq!(change(edit), is(true, "=a"));
+    // The same options again are no change.
+    assert_eq!(change(edit), is(true, ""));
+    assert_eq!(change(&|session| session.remove_category("a")), is(true, "-a -a/b"));
+    let tag: Change = &|session| session.create_tag(&Tag::new("x").unwrap());
+    assert_eq!(change(tag), is(true, "#x"));
+    assert_eq!(change(tag), is(false, ""));
+}
+
+#[test]
+fn a_torrent_that_the_engine_refuses_is_announced() {
+    let mut rig = Rig::new();
+    rig.session.add_torrent(magnet_params(A), &AddOptions::default()).unwrap();
+    rig.session.events.clear();
+    let key = *rig.session.pending_adds.keys().next().unwrap();
+    let result = Err(AddFailure::Error(ErrorInfo { value: 1, ..ErrorInfo::default() }));
+    rig.session.handle_alert(mr_engine::Alert { message: "no".to_owned(), body: AlertBody::Added { key, result } });
+    let [Event::AddTorrentFailed { hashes, reason }] = &rig.session.events[..] else {
+        panic!("{:?}", rig.session.events)
+    };
+    assert_eq!((*hashes, reason.as_str()), (magnet_params(A).info().info_hashes, "no"));
+}
+
+#[test]
+fn a_file_error_is_announced_with_its_torrent() {
+    let mut rig = Rig::new();
+    let key = rig.add(A);
+    rig.view();
+    rig.session.events.clear();
+    let event = TorrentEvent::FileError { path: "/f".to_owned(), error: ErrorInfo::default() };
+    let body = AlertBody::Torrent { key: Some(key), event };
+    rig.session.handle_alert(mr_engine::Alert { message: "disk full".to_owned(), body });
+    let [Event::TorrentIoError { torrent, message }] = &rig.session.events[..] else {
+        panic!("{:?}", rig.session.events)
+    };
+    assert_eq!((torrent.hashes, message.as_str()), (magnet_params(A).info().info_hashes, "disk full"));
 }

@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, MutexGuard, PoisonError};
 
 use mr_config::Utf8PathBuf;
-use mr_core::{LogKind, SessionView, TorrentId, TorrentView, parse_magnet};
+use mr_core::{LogKind, TorrentId, TorrentView, parse_magnet};
 use mr_engine::{AddParams, InfoHashes, Metadata, TorrentInfo, TrackerSpec};
 use mr_net::{Downloaded, Downloader};
 use serde_json::{Map, Value, json};
@@ -16,7 +16,7 @@ use super::query::{shown_url, torrent_file};
 use super::{ApiError, bad_params, conflict, not_found};
 use crate::WebConfig;
 use crate::api::torrentcreator::read as read_file;
-use crate::api::{Answer, Context, Request, Result, SessionState, serialize};
+use crate::api::{Answer, Context, Request, Result, SessionState};
 
 /// Torrents that this web session has looked at before adding them.
 #[derive(Default)]
@@ -158,7 +158,7 @@ pub async fn fetch(context: &Context, session: &SessionState, request: &Request)
     if let Some(hashes) = hashes {
         let view = context.config.core.view();
         let description = cached.as_ref().and_then(Description::from_params);
-        let description = description.or_else(|| find_torrent(&view, &hashes).and_then(Description::from_view));
+        let description = description.or_else(|| view.find(&hashes).and_then(Description::from_view));
         if let Some(description) = description {
             return Ok(description.to_json(context).await?.into());
         }
@@ -299,20 +299,8 @@ pub fn save(session: &SessionState, request: &Request) -> Result {
     Ok(torrent_file(params.to_torrent_file().map_err(failed)?, &id.to_string()))
 }
 
-/// Ported from `SessionImpl::findTorrent`. A hybrid torrent is known by its v1 hash too.
-fn find_torrent<'a>(view: &'a SessionView, hashes: &InfoHashes) -> Option<&'a Arc<TorrentView>> {
-    let by_id = |id: TorrentId| view.torrents.get(&id);
-    by_id(TorrentId::new(hashes)).or_else(|| {
-        if !hashes.has_v1 {
-            return None;
-        }
-        let same = |torrent: &&Arc<TorrentView>| torrent.hashes.has_v1 && torrent.hashes.v1 == hashes.v1;
-        by_id(TorrentId::from_v1(hashes.v1)).or_else(|| view.torrents.values().find(same))
-    })
-}
-
 fn describe_hashes(hashes: &InfoHashes) -> Map<String, Value> {
-    let hex = |is_there: bool, hash: &[u8]| if is_there { serialize::hex(hash) } else { String::new() };
+    let hex = |is_there: bool, hash: &[u8]| if is_there { mr_core::hex(hash) } else { String::new() };
     let fields = [
         ("infohash_v1", hex(hashes.has_v1, &hashes.v1)),
         ("infohash_v2", hex(hashes.has_v2, &hashes.v2)),
@@ -406,7 +394,7 @@ mod tests {
     use serde_json::{Value, json};
     use tokio::sync::oneshot;
 
-    use super::{Cached, Description, Fetched, MetadataCache, find_torrent, save};
+    use super::{Cached, Description, Fetched, MetadataCache, save};
     use crate::api::torrents::testing::{fixture, request, torrent};
     use crate::api::{ApiError, Body, SessionState};
 
@@ -503,7 +491,7 @@ mod tests {
         hybrid.id = TorrentId::new(&hybrid.hashes);
         let mut view = SessionView::default();
         view.torrents.insert(hybrid.id, hybrid.clone().into());
-        let find = |hashes| find_torrent(&view, &hashes).map(|torrent| torrent.id);
+        let find = |hashes| view.find(&hashes).map(|torrent| torrent.id);
         let mut only_v1 = hybrid.hashes;
         only_v1.has_v2 = false;
         let mut only_v2 = hybrid.hashes;

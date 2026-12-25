@@ -5,12 +5,14 @@ targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 [licenses]
 allow = [
   "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
   "BSD-3-Clause",
   "GPL-2.0-or-later",
   "GPL-3.0-or-later",
   "ISC",
   "MIT",
   "Unicode-3.0",
+  "Unlicense",
   "Zlib",
 ]
 

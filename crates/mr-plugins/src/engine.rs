@@ -31,6 +31,18 @@ struct Entry {
     is_enabled: bool,
 }
 
+impl Entry {
+    fn info(&self, id: &str) -> PluginInfo {
+        PluginInfo {
+            id: id.to_owned(),
+            name: self.plugin.name.clone(),
+            version: self.plugin.version,
+            is_invocable: self.plugin.is_invocable,
+            is_enabled: self.is_enabled,
+        }
+    }
+}
+
 pub struct Engine {
     services: Services,
     folder: Utf8PathBuf,
@@ -107,14 +119,7 @@ impl Engine {
     }
 
     pub fn plugins(&self) -> Vec<PluginInfo> {
-        let info = |(id, entry): (&String, &Entry)| PluginInfo {
-            id: id.clone(),
-            name: entry.plugin.name.clone(),
-            version: entry.plugin.version,
-            is_invocable: entry.plugin.is_invocable,
-            is_enabled: entry.is_enabled,
-        };
-        self.plugins.iter().map(info).collect()
+        self.plugins.iter().map(|(id, entry)| entry.info(id)).collect()
     }
 
     pub fn set_enabled(&mut self, id: &str, is_enabled: bool) {
@@ -132,24 +137,25 @@ impl Engine {
     }
 
     /// Copies the file into the profile. A plugin that is new starts disabled.
-    pub fn install(&mut self, path: &Utf8Path) -> Result<(), String> {
+    pub fn install(&mut self, path: &Utf8Path) -> Result<PluginInfo, String> {
         let id = id_of(path);
         let old = self.plugins.get(&id).map(|entry| (entry.plugin.version, entry.is_enabled));
         let result = self.try_install(path, &id, old);
         match &result {
-            Ok(version) => {
+            Ok(plugin) => {
                 let what = if old.is_some() { "Updated" } else { "Installed" };
-                self.services.log.add(LogKind::Normal, format!("{what} plugin. ID: {id}. Version: {version}."));
+                let text = format!("{what} plugin. ID: {id}. Version: {}.", plugin.version);
+                self.services.log.add(LogKind::Normal, text);
             }
             Err(reason) => {
                 let what = if old.is_some() { "update" } else { "install" };
                 self.warn(format!("Couldn't {what} plugin. File: {path}. Reason: {reason}"));
             }
         }
-        result.map(drop)
+        result
     }
 
-    fn try_install(&mut self, path: &Utf8Path, id: &str, old: Option<(Version, bool)>) -> Result<Version, String> {
+    fn try_install(&mut self, path: &Utf8Path, id: &str, old: Option<(Version, bool)>) -> Result<PluginInfo, String> {
         if !path.is_absolute() {
             return Err(format!("'{path}' is invalid plugin path. An absolute path is expected."));
         }
@@ -165,9 +171,11 @@ impl Engine {
         fs::create_dir_all(&self.folder)
             .and_then(copy)
             .map_err(|_| format!("Couldn't copy file '{path}' to plugins directory."))?;
-        self.plugins.insert(id.to_owned(), Entry { plugin, is_enabled: old.is_some_and(|(_, enabled)| enabled) });
+        let entry = Entry { plugin, is_enabled: old.is_some_and(|(_, enabled)| enabled) };
+        let info = entry.info(id);
+        self.plugins.insert(id.to_owned(), entry);
         self.write_config();
-        Ok(version)
+        Ok(info)
     }
 
     pub fn uninstall(&mut self, id: &str) -> Result<(), String> {
@@ -277,6 +285,9 @@ impl Engine {
             | Event::CategoryOptionsChanged(_)
             | Event::TagAdded(_)
             | Event::TagRemoved(_)
+            | Event::IpFilterParsed(_)
+            | Event::SourceAdded { .. }
+            | Event::SourceRefused { .. }
             | Event::TorrentChecked(_)
             | Event::TorrentIdChanged { .. }
             | Event::TrackersReset(_) => {}

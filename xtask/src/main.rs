@@ -1,13 +1,17 @@
 //! Project automation: upstream sources, vendored assets, parity checklists and the parity harness.
 
 mod api;
+mod install;
 mod inventory;
 mod parity;
 mod preferences;
 mod preprocess;
 mod states;
+mod translations;
 mod upstream;
 mod vendor;
+
+use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -84,6 +88,22 @@ enum Command {
         #[arg(long, default_value_t = 18087)]
         port: u16,
     },
+    /// Record what is in the `.qm` files that Qt made of upstream's translations.
+    RecordTranslations { folder: PathBuf },
+    /// Install the built programs with their desktop entry, icons, man pages and systemd unit.
+    Install {
+        #[arg(long, default_value = "/usr/local")]
+        prefix: PathBuf,
+        /// A folder that stands for the root of the file system, to make a package.
+        #[arg(long)]
+        destdir: Option<PathBuf>,
+        /// The folder with the built programs.
+        #[arg(long, default_value = "target/release")]
+        binaries: PathBuf,
+        /// Install one program without the files of the other.
+        #[arg(long)]
+        only: Option<install::Program>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -103,5 +123,9 @@ fn main() -> Result<()> {
         Command::RecordPreferences { port } => preferences::record(port),
         Command::RecordProfile { port } => parity::record_profile(port),
         Command::RecordDatabase { port } => parity::record_database(port),
+        Command::RecordTranslations { folder } => translations::record(&folder),
+        Command::Install { prefix, destdir, binaries, only } => {
+            install::run(&install::Places { prefix, destdir, binaries, only })
+        }
     }
 }

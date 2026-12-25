@@ -2,7 +2,7 @@
 
 A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 5.3.1 in Rust, for Linux. It keeps libtorrent-rasterbar as the BitTorrent engine.
 
-`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. The settings of features that do not work yet are kept, but have no effect. [What does not work yet](docs/spec-review.md#open-after-m7) lists them. The repository holds:
+`millrace-nox` runs without a desktop. It serves qBittorrent's WebUI and Web API, so a browser, Sonarr or `qbittorrent-api` can control it, and it imports a qBittorrent profile. `millrace` adds a window made with GTK 4. It has qBittorrent's dialogs, tabs and options, but nobody has tried it on a real desktop. [What is still open](docs/spec-review.md#open-after-m9) has the details. The repository holds:
 
 - the tooling, the vendored upstream assets and the parity checklists
 - `mr-config`, which reads and writes the settings file format
@@ -13,6 +13,8 @@ A reimplementation of [qBittorrent](https://github.com/qbittorrent/qBittorrent) 
 - `mr-rss`, the feeds and the rules that download from them
 - `mr-search`, which finds torrents with qBittorrent's search plugins in Python
 - `mr-plugins`, which runs Lua plugins
+- `mr-i18n`, qBittorrent's translations of the window, and `mr-linguist`, which reads the files of Qt Linguist for it and for the WebUI
+- `mr-gui`, the window, and `millrace`, the program with it
 - `mr-parity`, which compares the Web API with recorded answers of qBittorrent
 - `mr-swarm`, a BitTorrent swarm on the loopback interface for tests
 
@@ -37,6 +39,7 @@ The program targets Linux. `xtask` also runs on macOS.
 
 ```sh
 cargo xtask vendor      # copy upstream assets into vendor/
+cargo xtask install --prefix /usr --destdir package  # put the programs from target/release and their files into a folder
 cargo xtask inventory   # regenerate docs/parity
 cargo xtask parity      # boot upstream in a container and record its responses
 cargo xtask record-states    # record the torrent states that upstream reports
@@ -45,7 +48,19 @@ cargo xtask record-preferences  # record what upstream makes of app/setPreferenc
 cargo xtask record-upgrades  # record what upstream makes of old settings
 cargo xtask record-profile   # record a profile that upstream wrote
 cargo xtask record-database  # record the database that upstream makes of that profile
+cargo xtask record-translations folder  # record what is in the .qm files that Qt's lrelease made
 cargo xtask cross-profile    # take a profile from upstream to Millrace and back
+```
+
+`containers/static folder [arm64|amd64]` builds a `millrace-nox` that needs no libraries of the system. The scripts in `containers/performance` compare the speed and memory of `millrace-nox` with upstream's. `window.py` there compares the memory of the windows, in the image of `containers/upstream-gui.Containerfile`.
+
+`containers/appimage [arm64|amd64]` builds the AppImage of `millrace`, which brings GTK along and needs glibc 2.34 or newer. It uses an image that has to be built first, and `tests/appimage/run` then tries the result on another distribution:
+
+```sh
+container build --platform linux/arm64 --cpus 12 --memory 32g -t millrace-appimage:arm64 \
+  -f containers/appimage.Containerfile containers
+containers/appimage arm64
+tests/appimage/run ~/.cache/millrace/appimage-arm64/appimage/millrace-0.1.0-aarch64.AppImage docker.io/library/ubuntu:22.04
 ```
 
 `record-states`, `record-api` and `cross-profile` run test programs beside upstream. Build them first with `containers/run cargo build --workspace`.
@@ -73,6 +88,26 @@ To regenerate the Qt recordings that test `mr-config`, build the image and run i
 container build --cpus 12 --memory 32g -t millrace-qsettings-oracle:1 \
   -f containers/qsettings-oracle.Containerfile .
 container run --rm -v "$PWD/crates/mr-config/tests/corpus:/corpus" millrace-qsettings-oracle:1
+```
+
+The same image records the date formats of every locale for `mr-net`:
+
+```sh
+container run --rm -v "$PWD/crates/mr-net:/net" --entrypoint /build/date-formats \
+  millrace-qsettings-oracle:1 /net/src /net/testdata
+```
+
+It also records the plural forms of every language for `mr-linguist`, and makes the `.qm` files that upstream's build would make:
+
+```sh
+container run --rm --env LC_ALL=C.UTF-8 -v "$PWD/crates/mr-linguist:/linguist" -v "$PWD/vendor/upstream/src/lang:/lang" \
+  --entrypoint /build/plural-forms millrace-qsettings-oracle:1 /lang /linguist/testdata/plural-forms.tsv
+mkdir -p target/qm
+container run --rm --env LC_ALL=C.UTF-8 -v "$PWD:/work" -w /work --entrypoint sh millrace-qsettings-oracle:1 -c '
+  for file in vendor/upstream/src/lang/*.ts vendor/upstream/src/webui/www/translations/*.ts; do
+    /usr/lib/qt6/bin/lrelease -removeidentical -silent "$file" -qm "target/qm/$(basename "$file" .ts).qm"
+  done'
+cargo xtask record-translations target/qm
 ```
 
 ## Licence

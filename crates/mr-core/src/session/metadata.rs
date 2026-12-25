@@ -81,8 +81,8 @@ impl Session {
         self.find(hashes).is_some() || known.any(|other| same_torrent(&other, hashes))
     }
 
-    /// Makes room for the torrent itself.
-    pub(super) fn cancel_metadata_downloads(&mut self, hashes: &InfoHashes) {
+    /// Makes room for the torrent itself, or ends a download that nobody wants any more.
+    pub fn cancel_metadata_downloads(&mut self, hashes: &InfoHashes) {
         let matches = |download: &MetadataDownload| same_torrent(&download.hashes, hashes);
         let keys: Vec<_> = self.metadata_downloads.iter().filter(|download| matches(download)).map(|d| d.key).collect();
         for key in keys {
@@ -131,9 +131,9 @@ impl Session {
         let is_gone = |key| !self.metadata_downloads.iter().any(|download| download.key == key);
         let ready: Vec<_> = self.successors.extract_if(.., |successor| is_gone(successor.predecessor)).collect();
         for Successor { new, .. } in ready {
-            let hashes = new.params.engine.info().info_hashes;
+            let (hashes, origin) = (new.params.engine.info().info_hashes, new.origin.clone());
             if let Err(error) = self.add_to_engine(new) {
-                self.add_failed(hashes, &error.to_string());
+                self.add_failed(hashes, origin, &error.to_string());
             }
         }
     }

@@ -1,20 +1,25 @@
 //! The plugins of the search engine. Ported from upstream's `searchpluginmanager.cpp`,
 //! `searchhandler.cpp` and `searchdownloadhandler.cpp`.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::future::pending;
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 use std::{fs, mem};
 
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf, clean_path};
 use mr_core::{ExcludedNames, Log, LogKind};
+use mr_i18n::tr;
 use mr_net::{Downloaded, Downloader};
 use percent_encoding::percent_decode_str;
 use tempfile::NamedTempFile;
 use tokio::process::Command;
+use tokio::select;
+use tokio::sync::{broadcast, oneshot};
 use tokio::task::{JoinSet, spawn_blocking};
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 use url::Url;
 
 use crate::capabilities::{self, Capabilities};
@@ -27,6 +32,9 @@ use crate::version::Version;
 
 const INDEX: &str = "https://raw.githubusercontent.com/qbittorrent/search-plugins/refs/heads/master/nova3/engines/";
 const DISABLED: &str = "SearchEngines/disabledEngines";
+const TIME_LIMIT: Duration = Duration::from_secs(3 * 60);
+/// How many events wait for a slow listener.
+const EVENTS: usize = 256;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SearchPlugin {
@@ -37,6 +45,34 @@ pub struct SearchPlugin {
     pub url: String,
     pub categories: Vec<String>,
     pub is_enabled: bool,
+}
+
+/// What happened to the plugins, for those who show them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PluginEvent {
+    Installed(String),
+    Updated(String),
+    InstallFailed {
+        name: String,
+        reason: String,
+    },
+    UpdateFailed {
+        name: String,
+        reason: String,
+    },
+    /// One was enabled, disabled or removed.
+    Changed,
+    /// How many plugins get a new version now.
+    Checked(usize),
+    CheckFailed(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchEnd {
+    Finished,
+    /// By the user or by the time limit.
+    Stopped,
+    Failed,
 }
 
 /// What to look for.
@@ -59,6 +95,7 @@ pub struct SearchPlugins {
     turn: tokio::sync::Mutex<bool>,
     known: Mutex<BTreeMap<String, SearchPlugin>>,
     tasks: Mutex<JoinSet<()>>,
+    events: broadcast::Sender<PluginEvent>,
 }
 
 // Every change is complete before anything can panic.
@@ -78,7 +115,26 @@ impl SearchPlugins {
             turn: tokio::sync::Mutex::default(),
             known: Mutex::default(),
             tasks: Mutex::default(),
+            events: broadcast::Sender::new(EVENTS),
         })
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<PluginEvent> {
+        self.events.subscribe()
+    }
+
+    fn tell(&self, event: PluginEvent) {
+        // Without a window nobody listens.
+        let _ = self.events.send(event);
+    }
+
+    fn tell_failure(&self, name: &str, is_update: bool, reason: String) {
+        let name = name.to_owned();
+        self.tell(if is_update {
+            PluginEvent::UpdateFailed { name, reason }
+        } else {
+            PluginEvent::InstallFailed { name, reason }
+        });
     }
 
     /// Ends what `spawn` started.
@@ -159,11 +215,15 @@ impl SearchPlugins {
         let described = blocking(with_versions).await.unwrap_or_default();
         let mut known = lock(&self.known);
         for (version, Capabilities { name, full_name, url, categories }) in described {
-            if known.get(&name).is_none_or(|old| old.version != version) {
-                let is_enabled = !disabled.contains(&name);
-                let plugin = SearchPlugin { name: name.clone(), version, full_name, url, categories, is_enabled };
-                known.insert(name, plugin);
-            }
+            let event = match known.get(&name) {
+                None => PluginEvent::Installed(name.clone()),
+                Some(old) if old.version != version => PluginEvent::Updated(name.clone()),
+                Some(_) => continue,
+            };
+            let is_enabled = !disabled.contains(&name);
+            let plugin = SearchPlugin { name: name.clone(), version, full_name, url, categories, is_enabled };
+            known.insert(name, plugin);
+            self.tell(event);
         }
     }
 
@@ -192,6 +252,7 @@ impl SearchPlugins {
             disabled.push(name.to_owned());
         }
         self.settings.set(DISABLED, &disabled);
+        self.tell(PluginEvent::Changed);
     }
 
     /// Installs or updates a plugin from a file, or in the background from a URL.
@@ -206,32 +267,47 @@ impl SearchPlugins {
         let stem = name.len().checked_sub(3).and_then(|end| name.split_at_checked(end));
         if let Some((name, _)) = stem.filter(|(_, extension)| extension.eq_ignore_ascii_case(".py")) {
             self.install_file(name, &path).await;
+        } else {
+            self.tell_failure(name, false, "Unknown search engine plugin file format.".to_owned());
         }
     }
 
     async fn install_from_url(&self, source: &str) {
-        let Ok(url) = Url::parse(source) else { return };
-        let content = if url.scheme() == "file" {
-            let Ok(path) = url.to_file_path() else { return };
-            blocking(move || fs::read(path)).await.ok()
-        } else {
-            match self.downloader.download(source, 0).await {
-                Ok(Downloaded::Data(content)) => Some(content),
-                _ => None,
+        let (url, file) = match self.fetch(source).await {
+            Ok(fetched) => fetched,
+            Err(reason) => {
+                let file = source.rsplit('/').next().unwrap_or_default();
+                let name = file.strip_suffix(".py").unwrap_or(file);
+                let is_update = lock(&self.known).contains_key(name);
+                return self.tell_failure(name, is_update, format!("Failed to download the plugin file. {reason}"));
             }
         };
-        let Some(content) = content else { return };
-        let saved = blocking(move || {
-            let mut file = NamedTempFile::new()?;
-            file.write_all(&content)?;
-            Ok(file)
-        });
-        let Ok(file) = saved.await else { return };
         let Some(path) = Utf8Path::from_path(file.path()) else { return };
         let decoded = percent_decode_str(url.path()).decode_utf8_lossy().into_owned();
         let name = clean_path(&decoded).file_name().unwrap_or_default().to_owned();
         let name = name.rsplit_once('.').map_or(name.as_str(), |(name, _)| name);
         self.install_file(name, path).await;
+    }
+
+    /// The error is for the user.
+    async fn fetch(&self, source: &str) -> Result<(Url, NamedTempFile), String> {
+        let url = Url::parse(source).map_err(|error| error.to_string())?;
+        let content = if url.scheme() == "file" {
+            let path = url.to_file_path().map_err(|()| "Invalid path".to_owned())?;
+            blocking(move || fs::read(path)).await.map_err(|error| error.to_string())?
+        } else {
+            match self.downloader.download(source, 0).await {
+                Ok(Downloaded::Data(content)) => content,
+                Ok(Downloaded::Magnet(_)) => return Err("Redirected to magnet URI".to_owned()),
+                Err(error) => return Err(error.to_string()),
+            }
+        };
+        let saved = blocking(move || {
+            let mut file = NamedTempFile::new()?;
+            file.write_all(&content)?;
+            Ok(file)
+        });
+        Ok((url, saved.await.map_err(|error| error.to_string())?))
     }
 
     async fn install_file(&self, name: &str, source: &Utf8Path) {
@@ -247,12 +323,17 @@ impl SearchPlugins {
             let text = format!(
                 "Same or newer version of search plugin is already installed. Plugin name: \"{name}\". Current version: {installed}. Incoming version: {version}"
             );
-            return self.log.add(LogKind::Info, text);
+            self.log.add(LogKind::Info, text);
+            let reason = "A more recent version of this plugin is already installed.";
+            return self.tell_failure(name, true, reason.to_owned());
         }
         let target = self.engines().join(format!("{name}.py"));
+        let is_update = target.exists();
         let backup = Utf8PathBuf::from(format!("{target}.bak"));
         let (from, to, old) = (source.to_owned(), target.clone(), backup.clone());
-        let Ok(has_backup) = blocking(move || replace(&from, &to, &old)).await else { return };
+        let Ok(has_backup) = blocking(move || replace(&from, &to, &old)).await else {
+            return self.tell_failure(name, is_update, "Search plugin installation failed.".to_owned());
+        };
         self.refresh().await;
         if lock(&self.known).contains_key(name) {
             let text = format!("Search plugin has been updated. Plugin name: \"{name}\". Version: {version}.");
@@ -266,6 +347,7 @@ impl SearchPlugins {
             if blocking(undo).await.is_ok() && has_backup {
                 self.refresh().await;
             }
+            self.tell_failure(name, is_update, "Plugin is not supported.".to_owned());
         }
     }
 
@@ -291,6 +373,7 @@ impl SearchPlugins {
             self.log.add(LogKind::Warning, text);
         }
         lock(&self.known).remove(name);
+        self.tell(PluginEvent::Changed);
     }
 
     /// Looks for new versions in upstream's index and installs them, all in the background. This installs
@@ -311,8 +394,12 @@ impl SearchPlugins {
         let index = index.map_err(|reason| format!("Update server is temporarily unavailable. {reason}"));
         let outdated = match index.and_then(|index| self.find_outdated(&index)) {
             Ok(outdated) => outdated,
-            Err(reason) => return info(format!("Failed to check for plugin updates: {reason}")),
+            Err(reason) => {
+                info(format!("Failed to check for plugin updates: {reason}"));
+                return self.tell(PluginEvent::CheckFailed(reason));
+            }
         };
+        self.tell(PluginEvent::Checked(outdated.len()));
         if outdated.is_empty() {
             return info("All plugins are already up to date.".to_owned());
         }
@@ -351,13 +438,20 @@ impl SearchPlugins {
         Ok(outdated)
     }
 
-    /// Runs a search until its end or until `stop` is done.
-    pub(crate) async fn search(
+    /// Runs a search until its end, the time limit, or a message or the end of the sender of `stop`.
+    pub async fn search(
         &self,
         query: &Query,
-        stop: impl Future<Output = ()>,
+        stop: oneshot::Receiver<()>,
         mut on_results: impl FnMut(Vec<SearchResult>),
-    ) {
+    ) -> SearchEnd {
+        let limit = sleep(TIME_LIMIT);
+        let stop = async {
+            select! {
+                _ = stop => {}
+                () = limit => {}
+            }
+        };
         let Query { pattern, category, plugins } = query;
         let describe = |what: &str, error: &str| {
             let engines = plugins.join(", ");
@@ -374,7 +468,10 @@ impl SearchPlugins {
             }
             None => None,
         };
-        let Some(process) = process else { return describe("Search process failed", "Process failed to start") };
+        let Some(process) = process else {
+            describe("Search process failed", "Process failed to start");
+            return SearchEnd::Failed;
+        };
         let mut lines = Lines::default();
         let on_output = |output: &[u8]| {
             let engine = |url: &str| self.name_by_url(url);
@@ -392,8 +489,16 @@ impl SearchPlugins {
                 if !ended.errors.is_empty() {
                     describe("Error occurred in search engine", &ended.errors);
                 }
+                match (ended.was_stopped, ended.status.success()) {
+                    (true, _) => SearchEnd::Stopped,
+                    (false, true) => SearchEnd::Finished,
+                    (false, false) => SearchEnd::Failed,
+                }
             }
-            Err(_) => describe("Search process failed", "Process unknown error"),
+            Err(_) => {
+                describe("Search process failed", "Process unknown error");
+                SearchEnd::Failed
+            }
         }
     }
 
@@ -446,18 +551,18 @@ fn replace(source: &Utf8Path, target: &Utf8Path, backup: &Utf8Path) -> io::Resul
 }
 
 /// What users call a category. Empty for one that does not exist.
-pub fn category_name(id: &str) -> &'static str {
+pub fn category_name(id: &str) -> Cow<'static, str> {
     match id {
-        "all" => "All categories",
-        "anime" => "Anime",
-        "books" => "Books",
-        "games" => "Games",
-        "movies" => "Movies",
-        "music" => "Music",
-        "pictures" => "Pictures",
-        "software" => "Software",
-        "tv" => "TV shows",
-        _ => "",
+        "all" => tr("SearchPluginManager", "All categories"),
+        "anime" => tr("SearchPluginManager", "Anime"),
+        "books" => tr("SearchPluginManager", "Books"),
+        "games" => tr("SearchPluginManager", "Games"),
+        "movies" => tr("SearchPluginManager", "Movies"),
+        "music" => tr("SearchPluginManager", "Music"),
+        "pictures" => tr("SearchPluginManager", "Pictures"),
+        "software" => tr("SearchPluginManager", "Software"),
+        "tv" => tr("SearchPluginManager", "TV shows"),
+        _ => "".into(),
     }
 }
 
@@ -465,6 +570,7 @@ pub fn category_name(id: &str) -> &'static str {
 mod tests {
     use std::fs;
 
+    use super::PluginEvent;
     use crate::testing::{Rig, fixture};
 
     #[tokio::test]
@@ -498,6 +604,34 @@ mod tests {
         assert_eq!(rig.restarted().all().await, before[..1]);
     }
 
+    #[tokio::test]
+    async fn listeners_hear_how_it_went() {
+        let rig = Rig::new();
+        assert!(rig.plugins.all().await.is_empty());
+        let mut events = rig.plugins.subscribe();
+        let failed = |name: &str, reason: &str| (name.to_owned(), reason.to_owned());
+        rig.plugins.install(fixture("fixture.py").as_str()).await;
+        assert_eq!(events.try_recv(), Ok(PluginEvent::Installed("fixture".to_owned())));
+        rig.plugins.install(fixture("fixture.py").as_str()).await;
+        let (name, reason) = failed("fixture", "A more recent version of this plugin is already installed.");
+        assert_eq!(events.try_recv(), Ok(PluginEvent::UpdateFailed { name, reason }));
+        rig.plugins.install(fixture("broken/broken.py").as_str()).await;
+        let (name, reason) = failed("broken", "Plugin is not supported.");
+        assert_eq!(events.try_recv(), Ok(PluginEvent::InstallFailed { name, reason }));
+        rig.plugins.install("/a/plugin.txt").await;
+        let (name, reason) = failed("plugin.txt", "Unknown search engine plugin file format.");
+        assert_eq!(events.try_recv(), Ok(PluginEvent::InstallFailed { name, reason }));
+        rig.plugins.install("file:///absent/new.py").await;
+        let event = events.recv().await.unwrap();
+        let PluginEvent::InstallFailed { name, reason } = event else { panic!("{event:?}") };
+        assert_eq!(name, "new");
+        assert!(reason.starts_with("Failed to download the plugin file. "), "{reason}");
+        rig.plugins.enable("fixture", false).await;
+        rig.plugins.uninstall("fixture").await;
+        assert_eq!([events.try_recv(), events.try_recv()], [Ok(PluginEvent::Changed), Ok(PluginEvent::Changed)]);
+        assert!(events.try_recv().is_err());
+    }
+
     /// The texts are those of `parseVersionInfo`.
     #[tokio::test]
     async fn the_index_of_versions() {
@@ -508,7 +642,8 @@ mod tests {
         assert_eq!(outdated("# a: 1.0\r\n\r\nfixture: 1.2\r\n"), Ok(Vec::new()));
         assert_eq!(outdated("fixture:1.10\nmissing: 1"), Ok(vec!["fixture".to_owned(), "missing".to_owned()]));
         let wrong = "Incorrect update info received for 3 out of 4 plugins.";
-        assert_eq!(outdated("a\nb: x\nc: 1: 2\nfixture: 1.1"), Err(wrong.to_owned()));
+        // Comments and empty lines do not count.
+        assert_eq!(outdated("# 1\n\na\nb: x\n\nc: 1: 2\nfixture: 1.1\n"), Err(wrong.to_owned()));
     }
 
     #[tokio::test]

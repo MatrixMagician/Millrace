@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use mr_config::{DateTime, Setting, Value as Stored, clean_path};
-use mr_core::{AddOptions, ContentLayout};
+use mr_config::{DateTime, FileItem, Setting, Value as Stored, clean_path};
+use mr_core::{AddOptions, ContentLayout, wildcard_to_regex};
 use pcre2::bytes::{Regex, RegexBuilder};
 use serde_json::{Map, Value, json};
 
@@ -11,7 +11,7 @@ use crate::article::{Article, key};
 use crate::date::Date;
 
 #[derive(Clone, Debug)]
-pub(crate) struct Rule {
+pub struct Rule {
     pub name: String,
     pub is_enabled: bool,
     pub priority: i32,
@@ -21,10 +21,10 @@ pub(crate) struct Rule {
     pub must_not_contain: String,
     pub episode_filter: String,
     pub feeds: Vec<String>,
-    pub last_match: Option<Date>,
+    pub(crate) last_match: Option<Date>,
     pub ignore_days: i32,
     pub is_smart: bool,
-    pub matched_episodes: Vec<String>,
+    pub(crate) matched_episodes: Vec<String>,
     pub add: AddOptions,
 }
 
@@ -81,37 +81,6 @@ fn find(pattern: &str, text: &str) -> Option<Vec<String>> {
     Some(
         (0..found.len()).map(|index| found.get(index).map_or(String::new(), |part| text_of(part.as_bytes()))).collect(),
     )
-}
-
-/// `QRegularExpression::wildcardToRegularExpression`, not anchored and not for paths.
-fn wildcard_to_regex(wildcard: &str) -> String {
-    let mut regex = String::new();
-    let mut letters = wildcard.chars().peekable();
-    while let Some(letter) = letters.next() {
-        match letter {
-            '*' => {
-                while letters.next_if_eq(&'*').is_some() {}
-                regex += r"[\d\D]*";
-            }
-            '?' => regex += r"[\d\D]",
-            '\\' | '$' | '(' | ')' | '+' | '.' | '^' | '{' | '|' | '}' => regex.extend(['\\', letter]),
-            '[' => {
-                regex.push('[');
-                if letters.next_if_eq(&'!').is_some() {
-                    regex.push('^');
-                }
-                regex.extend(letters.next_if_eq(&']'));
-                while let Some(letter) = letters.next_if(|letter| *letter != ']') {
-                    if letter == '\\' {
-                        regex.push('\\');
-                    }
-                    regex.push(letter);
-                }
-            }
-            other => regex.push(other),
-        }
-    }
-    regex
 }
 
 /// Qt reads a number as an int only if it has no fraction and fits.
@@ -194,6 +163,31 @@ impl Rule {
         })
     }
 
+    /// What `from_old` reads. It has no place for the rest of the rule.
+    pub(crate) fn to_old(&self) -> BTreeMap<String, FileItem> {
+        let text = |text: &str| FileItem::Text(text.to_owned());
+        let stopped = match self.add.stopped {
+            None => 0,
+            Some(true) => 1,
+            Some(false) => 2,
+        };
+        let fields = [
+            ("name", text(&self.name)),
+            ("must_contain", text(&self.must_contain)),
+            ("must_not_contain", text(&self.must_not_contain)),
+            ("save_path", text(self.add.save_path.as_str())),
+            ("affected_feeds", FileItem::Texts(self.feeds.clone())),
+            ("enabled", FileItem::Flag(self.is_enabled)),
+            ("category_assigned", text(&self.add.category)),
+            ("use_regex", FileItem::Flag(self.uses_regex)),
+            ("add_paused", FileItem::Integer(stopped)),
+            ("episode_filter", text(&self.episode_filter)),
+            ("last_match", FileItem::Time(self.last_match.map(Date::to_stored))),
+            ("ignore_days", FileItem::Integer(self.ignore_days)),
+        ];
+        fields.into_iter().map(|(name, item)| (name.to_owned(), item)).collect()
+    }
+
     pub fn to_json(&self) -> Value {
         json!({
             "enabled": self.is_enabled,
@@ -217,7 +211,7 @@ impl Rule {
     }
 
     /// `None` if the rule does not take the article, or else the episodes that it has seen then.
-    pub fn matches(&self, article: &Article, smart: &SmartFilter) -> Option<Vec<String>> {
+    pub(crate) fn matches(&self, article: &Article, smart: &SmartFilter) -> Option<Vec<String>> {
         if self.ignore_days > 0
             && let Some(last) = self.last_match
             && article.date < Some(last.plus_days(self.ignore_days))
@@ -233,8 +227,19 @@ impl Rule {
         self.new_episodes(title, smart)
     }
 
+    /// Takes over the definition of another rule, but not what that one has downloaded.
+    pub fn define_as(&mut self, other: &Self) {
+        let matched_episodes = std::mem::take(&mut self.matched_episodes);
+        *self = Self { last_match: self.last_match, matched_episodes, ..other.clone() };
+    }
+
+    /// How many days ago the rule took an article.
+    pub fn days_since_match(&self) -> Option<i64> {
+        self.last_match.map(|date| date.days_until(Date::now()))
+    }
+
     /// Remembers what `matches` found.
-    pub fn accept(&mut self, article: &Article, episodes: Vec<String>) {
+    pub(crate) fn accept(&mut self, article: &Article, episodes: Vec<String>) {
         self.last_match = article.date;
         self.matched_episodes.extend(episodes);
     }
@@ -318,5 +323,54 @@ fn older_options(json: &Map<String, Value>) -> AddOptions {
         save_path,
         content_layout,
         ..AddOptions::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::EPISODE_FILTERS;
+
+    fn smart() -> SmartFilter {
+        SmartFilter::new(&EPISODE_FILTERS.iter().map(|filter| (*filter).to_owned()).collect::<Vec<_>>(), true)
+    }
+
+    #[test]
+    fn episodes_have_one_name_however_they_are_written() {
+        for (title, episode) in [
+            ("Show S01E02 720p", Some("1x2")),
+            ("Show_s1e02_720p", Some("1x2")),
+            ("Show 01x02", Some("1x2")),
+            ("Show 2026.12.01 720p", Some("2026.12.01")),
+            ("Show 1-12-2026", Some("1-12-2026")),
+            // Each pattern has to match whole words, at both ends.
+            ("Shows01e02", None),
+            ("Show s01e02x", None),
+            ("Show a1x02", None),
+            ("Show 1x02a", None),
+            ("Show1-12-2026", None),
+            ("Show 1-12-20267", None),
+            ("Show 720p", None),
+        ] {
+            assert_eq!(smart().episode(title).as_deref(), episode, "{title}");
+        }
+    }
+
+    #[test]
+    fn a_known_episode_is_not_remembered_twice() {
+        let mut rule = Rule::from_json(&Map::new(), "a");
+        rule.is_smart = true;
+        let mut take = |title: &str| {
+            let new = rule.new_episodes(title, &smart());
+            rule.matched_episodes.extend(new.clone().unwrap_or_default());
+            new
+        };
+        assert_eq!(take("Show 720p"), None, "a title without an episode");
+        assert_eq!(take("Show S01E01"), Some(vec!["1x1".to_owned()]));
+        assert_eq!(take("Show 1x01"), None);
+        let both = ["1x1-REPACK-PROPER", "1x1-REPACK", "1x1-PROPER"].map(str::to_owned);
+        assert_eq!(take("Show S01E01 Proper Repack"), Some(both.to_vec()));
+        assert_eq!(take("Show S01E01 REPACK"), None);
+        assert_eq!(rule.matched_episodes, ["1x1", "1x1-REPACK-PROPER", "1x1-REPACK", "1x1-PROPER"]);
     }
 }

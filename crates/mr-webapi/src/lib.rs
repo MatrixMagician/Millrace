@@ -23,8 +23,11 @@ use mr_net::{Downloader, Services};
 use mr_rss::Rss;
 use mr_search::SearchJobs;
 
-pub use app::{WebUi, WebUiStatus};
-pub use password::{generate_password, hash_password};
+pub use api::{ApiError, interfaces, normal_subnet};
+pub use app::{Preferences, WebUi, WebUiStatus};
+pub use languages::LANGUAGES;
+pub use password::{generate_password, hash_password, is_valid_api_key, verify_password};
+pub use tls::{has_certificates, has_private_key};
 
 /// What the Web API needs from the rest of the program.
 pub struct WebConfig {
@@ -42,6 +45,8 @@ pub struct WebConfig {
     pub upstream_api_version: &'static str,
     /// Seconds since the Unix epoch.
     pub launch_time: u64,
+    /// Whether the WebUI runs when the settings do not say. Upstream's GUI program leaves it off.
+    pub is_enabled_by_default: bool,
     /// Makes the log file follow the settings.
     pub apply_log_settings: Box<dyn Fn() + Send + Sync>,
     /// Ends the program in an orderly way.

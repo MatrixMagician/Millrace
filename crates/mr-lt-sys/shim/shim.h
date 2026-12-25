@@ -221,6 +221,7 @@ namespace mr
 
     Versions versions();
     void close_descriptors_on_exec();
+    void report_crashes(rust::Str heading, rust::Str option);
     std::int64_t clock_now();
     rust::Vec<Metric> session_metrics();
     std::unique_ptr<SettingsPack> new_settings_pack();
@@ -230,4 +231,5 @@ namespace mr
     std::unique_ptr<AddParams> params_from_magnet(rust::Str uri);
     std::unique_ptr<AddParams> params_from_resume(Bytes data, LoadLimits limits);
     CreatedTorrent create_torrent(const CreateRequest &request, const CreateProgress &progress);
+    std::int32_t count_pieces(const CreateRequest &request);
 }

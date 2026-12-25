@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use mr_config::{Utf8Path, Utf8PathBuf, write_atomic};
 use mr_core::{Log, LogKind};
+use tokio::sync::watch;
 use tokio::task::{JoinHandle, spawn_blocking};
 
 #[derive(Clone, Copy)]
@@ -28,7 +29,8 @@ pub(crate) struct Storage {
 }
 
 impl Storage {
-    pub fn start(log: Arc<Log>) -> Self {
+    /// `changes` hears of new icons, which are only of use as files.
+    pub fn start(log: Arc<Log>, changes: watch::Sender<()>) -> Self {
         let (sender, jobs) = channel();
         let worker = spawn_blocking(move || {
             for job in jobs {
@@ -37,6 +39,9 @@ impl Storage {
                         if let Err(error) = write(&path, &bytes) {
                             let (kind, text) = describe(content, &path, &error);
                             log.add(kind, text);
+                        }
+                        if matches!(content, Content::Icon) {
+                            changes.send_replace(());
                         }
                     }
                     // It may not exist.

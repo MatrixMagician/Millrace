@@ -909,6 +909,149 @@
       ]
     },
     {
+      "do": "GET search/status",
+      "note": "another session sees them too",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": [
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "two words",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 5
+        },
+        {
+          "category": "books",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture",
+            "other"
+          ],
+          "status": "Stopped",
+          "total": 7
+        },
+        {
+          "category": "games",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture",
+            "other"
+          ],
+          "status": "Stopped",
+          "total": 2
+        },
+        {
+          "category": "nonsense",
+          "id": "<integer>",
+          "pattern": "x",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "fail",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        },
+        {
+          "category": "all",
+          "id": "<integer>",
+          "pattern": "none",
+          "plugins": [
+            "fixture"
+          ],
+          "status": "Stopped",
+          "total": 0
+        }
+      ]
+    },
+    {
+      "do": "GET search/results",
+      "note": "and their results",
+      "status": 200,
+      "headers": {
+        "content-type": "application/json",
+        "standard headers": true
+      },
+      "body": {
+        "results": [
+          {
+            "descrLink": "http://fixture.example/1",
+            "engineName": "fixture",
+            "fileName": "1: two%20words in all",
+            "fileSize": 1572864,
+            "fileUrl": "http://fixture.example/1.torrent",
+            "nbLeechers": 1,
+            "nbSeeders": 10,
+            "pubDate": 1700000001,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/2",
+            "engineName": "fixture",
+            "fileName": "2: two%20words in all",
+            "fileSize": 2621440,
+            "fileUrl": "http://fixture.example/2.torrent",
+            "nbLeechers": 2,
+            "nbSeeders": 20,
+            "pubDate": 1700000002,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/3",
+            "engineName": "fixture",
+            "fileName": "3: two%20words in all",
+            "fileSize": 3670016,
+            "fileUrl": "http://fixture.example/3.torrent",
+            "nbLeechers": 3,
+            "nbSeeders": 30,
+            "pubDate": 1700000003,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/4",
+            "engineName": "fixture",
+            "fileName": "4: two%20words in all",
+            "fileSize": 4718592,
+            "fileUrl": "http://fixture.example/4.torrent",
+            "nbLeechers": 4,
+            "nbSeeders": 40,
+            "pubDate": 1700000004,
+            "siteUrl": "http://fixture.example"
+          },
+          {
+            "descrLink": "http://fixture.example/5",
+            "engineName": "fixture",
+            "fileName": "5: two%20words in all",
+            "fileSize": 5767168,
+            "fileUrl": "http://fixture.example/5.torrent",
+            "nbLeechers": 5,
+            "nbSeeders": 50,
+            "pubDate": 1700000005,
+            "siteUrl": "http://fixture.example"
+          }
+        ],
+        "status": "Stopped",
+        "total": 5
+      }
+    },
+    {
       "do": "POST search/stop",
       "note": "one that has ended",
       "status": 200,

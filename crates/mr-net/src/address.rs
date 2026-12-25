@@ -23,3 +23,26 @@ fn parse_number(text: &str) -> Option<u32> {
     let is_plain = digits.bytes().all(|byte| byte.is_ascii_alphanumeric());
     is_plain.then(|| u32::from_str_radix(digits, base).ok())?
 }
+
+/// The expected values come from Qt 6.8.
+#[cfg(test)]
+mod tests {
+    use super::parse_ipv4;
+
+    #[test]
+    fn short_ipv4_addresses() {
+        for (text, expected) in [
+            ("1", "0.0.0.1"),
+            ("1.2", "1.0.0.2"),
+            ("1.65535", "1.0.255.255"),
+            ("0x1.2.3.4", "1.2.3.4"),
+            ("010.1.1.1", "8.1.1.1"),
+            ("4294967295", "255.255.255.255"),
+        ] {
+            assert_eq!(parse_ipv4(text).map(|ip| ip.to_string()).as_deref(), Some(expected), "{text}");
+        }
+        for text in ["", "1.", "256.1.1.1", "1.2.3.4.5", "1.2.3.256", "host"] {
+            assert_eq!(parse_ipv4(text), None, "{text}");
+        }
+    }
+}

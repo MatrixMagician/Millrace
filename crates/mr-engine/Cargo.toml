@@ -14,3 +14,7 @@ bitflags = "2"
 cxx = "1.0.206"
 mr-lt-sys = { path = "../mr-lt-sys" }
 thiserror = "2"
+
+[[test]]
+name = "crash"
+harness = false

@@ -14,7 +14,7 @@ RUN git clone --depth 1 --recurse-submodules --shallow-submodules -b ${LT21_TAG}
 
 FROM base
 RUN apt-get install -y --no-install-recommends \
-    libgtk-4-dev clang libclang-dev xvfb dbus procps
+    libgtk-4-dev librsvg2-common clang libclang-dev xvfb dbus procps
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
 RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal \
       --default-toolchain 1.100.1 -c clippy -c rustfmt

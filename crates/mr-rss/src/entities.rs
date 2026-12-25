@@ -1,6 +1,7 @@
 //! The entities of XHTML, which feeds use without declaring them. Taken from upstream's `rss_parser.cpp`.
 
-pub(crate) fn resolve(name: &str) -> Option<&'static str> {
+/// The letters that an entity stands for, without those of XML itself.
+pub fn resolve(name: &str) -> Option<&'static str> {
     ENTITIES.binary_search_by_key(&name, |(known, _)| known).ok().map(|index| ENTITIES[index].1)
 }
 
