@@ -115,7 +115,8 @@ async fn answer(bus: &Connection, call: &Message, calls: &Calls) -> zbus::Result
 
 #[test]
 fn the_desktop_hears_of_downloads_and_goes_to_sleep() -> Result<()> {
-    const SETTINGS: &str = "Session\\RefreshInterval=100\n\n[GUI]\nNotifications\\TorrentAdded=true\nNotifications\\Timeout=5000\n\n\
+    const SETTINGS: &str = "Session\\RefreshInterval=100\n\n\
+        [Application]\nGUI\\Notifications\\TorrentAdded=true\n\n[GUI]\nNotifications\\Timeout=5000\n\n\
         [Preferences]\nDownloads\\AutoSuspendOnCompletion=true\nGeneral\\PreventFromSuspendWhenSeeding=true\n";
     let rig = Rig::with_settings(SETTINGS)?;
     let (session, system) = (Bus::start(&rig, "session")?, Bus::start(&rig, "system")?);

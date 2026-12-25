@@ -3140,7 +3140,7 @@ fn option_buttons_work(
         let key = match title {
             "Bring torrent dialog to the front" => "AddNewTorrentDialog/TopLevel".to_owned(),
             "Display notifications" => "GUI/Notifications/Enabled".to_owned(),
-            "Display notifications for added torrents" => "GUI/Notifications/TorrentAdded".to_owned(),
+            "Display notifications for added torrents" => "Application/GUI/Notifications/TorrentAdded".to_owned(),
             _ => format!("Preferences/{key}"),
         };
         for is_on in [!is_on, is_on] {

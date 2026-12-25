@@ -9,7 +9,7 @@ use mr_desktop::Notifier;
 use crate::texts::{fill, tr, tr_as};
 
 const ENABLED: &str = "GUI/Notifications/Enabled";
-const TELLS_ADDED: &str = "GUI/Notifications/TorrentAdded";
+const TELLS_ADDED: &str = "Application/GUI/Notifications/TorrentAdded";
 const TIMEOUT: &str = "GUI/Notifications/Timeout";
 
 pub struct Notices {
