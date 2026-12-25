@@ -11,7 +11,7 @@ mod ts;
 use std::collections::HashMap;
 use std::iter::successors;
 
-pub use pack::{Embedded, convert};
+pub use pack::{Embedded, convert, convert_with};
 pub use ts::sources;
 
 /// The translations into one language.
@@ -43,6 +43,13 @@ impl Catalogue {
         let find = |comment| self.messages.get(&key(context, source, comment))?.get(form);
         let text = find(comment).or_else(|| find(""))?;
         (!text.is_empty()).then_some(text)
+    }
+
+    /// Takes over the translation of a text without plural forms, if `other` has one.
+    pub fn copy_from(&mut self, other: &Self, context: &str, source: &str) {
+        if let Some(text) = other.get(context, source, "") {
+            self.messages.insert(key(context, source, ""), vec![text.to_owned()]);
+        }
     }
 
     pub fn len(&self) -> usize {

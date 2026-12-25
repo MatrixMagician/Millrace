@@ -39,13 +39,24 @@ impl Embedded {
 /// Converts the `.ts` files that the resource file `list` in `directory` names. Writes `catalogues.rs` to `out`, with
 /// an [`Embedded`] named `CATALOGUES`.
 pub fn convert(directory: &Path, list: &str, out: &Path) -> Result<()> {
+    convert_with(directory, list, out, |_, _| Ok(()))
+}
+
+/// As [`convert`]. `change` gets every language with its catalogue before that is written.
+pub fn convert_with(
+    directory: &Path,
+    list: &str,
+    out: &Path,
+    change: impl Fn(&str, &mut Catalogue) -> Result<()>,
+) -> Result<()> {
     let list = fs::read_to_string(directory.join(list))?;
     let mut catalogues = BTreeMap::new();
     for (name, _) in list.split("<file>").skip(1).filter_map(|rest| rest.split_once(".qm</file>")) {
         let file = directory.join(format!("{name}.ts"));
         let read = || Catalogue::from_ts(&fs::read_to_string(&file)?);
-        let catalogue = read().with_context(|| file.display().to_string())?;
+        let mut catalogue = read().with_context(|| file.display().to_string())?;
         let language = name.split_once('_').context("the name of a file has no language")?.1;
+        change(language, &mut catalogue)?;
         catalogues.insert(language, catalogue);
     }
 

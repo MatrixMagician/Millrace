@@ -61,6 +61,9 @@ fn use_the_options(program: &Program) -> Outcome {
     let stack = find::<gtk4::Stack>(window.upcast_ref(), &|_| true).ok_or("no pages")?;
     assert_eq!(stack.visible_child_name().as_deref(), Some("speedometer"));
 
+    let days = choice_with(&window, "Montag")?;
+    assert_eq!((days.1, choice_with(&window, "Sonntag")?), (3, (days.0, 9)));
+
     // Another language counts after a restart, so the dialog stays as it is and only shows the choice.
     let language = |window: &Window| {
         let choice = choice_with(window, "Français")?.0;

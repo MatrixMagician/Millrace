@@ -351,18 +351,18 @@ pub fn speed(fields: &Fields) -> (gtk4::Box, Schedule) {
     alternative.append(&rates(fields, "alt_up_limit", "alt_dl_limit"));
     let (from, start) = time(fields, "schedule_from_hour", "schedule_from_min");
     let (to, end) = time(fields, "schedule_to_hour", "schedule_to_min");
-    // Upstream has the names of the days from Qt, so there are no translations of them.
+    // Upstream has the names of the days from Qt. These are the ones of its WebUI.
     let days: [(Cow<str>, i32); 10] = [
         (tr("OptionsDialog", "Every day"), 0),
         (tr("OptionsDialog", "Weekdays"), 1),
         (tr("OptionsDialog", "Weekends"), 2),
-        ("Monday".into(), 3),
-        ("Tuesday".into(), 4),
-        ("Wednesday".into(), 5),
-        ("Thursday".into(), 6),
-        ("Friday".into(), 7),
-        ("Saturday".into(), 8),
-        ("Sunday".into(), 9),
+        (tr_as("HttpServer", "Monday", "Schedule the use of alternative rate limits on ..."), 3),
+        (tr_as("HttpServer", "Tuesday", "Schedule the use of alternative rate limits on ..."), 4),
+        (tr_as("HttpServer", "Wednesday", "Schedule the use of alternative rate limits on ..."), 5),
+        (tr_as("HttpServer", "Thursday", "Schedule the use of alternative rate limits on ..."), 6),
+        (tr_as("HttpServer", "Friday", "Schedule the use of alternative rate limits on ..."), 7),
+        (tr_as("HttpServer", "Saturday", "Schedule the use of alternative rate limits on ..."), 8),
+        (tr_as("HttpServer", "Sunday", "Schedule the use of alternative rate limits on ..."), 9),
     ];
     let day: DropDown = fields.choice(Shared("scheduler_days"), &days);
     let times = table(&[

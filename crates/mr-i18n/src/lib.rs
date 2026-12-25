@@ -137,6 +137,15 @@ mod tests {
     }
 
     #[test]
+    fn the_days_come_from_the_webui() {
+        const COMMENT: &str = "Schedule the use of alternative rate limits on ...";
+        // Nobody has translated them into Albanian.
+        for (locale, text) in [("de", "Montag"), ("fr", "Lundi"), ("sq", "Monday"), ("en", "Monday")] {
+            assert_eq!(translator(locale).text("HttpServer", "Monday", COMMENT), text, "{locale}");
+        }
+    }
+
+    #[test]
     fn every_language_of_upstream_is_there() {
         assert_eq!(embedded::CATALOGUES.languages.len(), 61);
         for (language, ..) in embedded::CATALOGUES.languages {

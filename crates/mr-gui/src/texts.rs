@@ -163,8 +163,14 @@ mod tests {
 
     #[test]
     fn upstream_has_every_text() -> Result<(), Box<dyn std::error::Error>> {
-        let xml = fs::read_to_string(Path::new(ROOT).join("../../vendor/upstream/src/lang/qbittorrent_en.ts"))?;
-        let known: HashSet<_> = mr_linguist::sources(&xml)?.into_iter().collect();
+        let sources = |file: &str| -> Result<Vec<[String; 3]>, Box<dyn std::error::Error>> {
+            let xml = fs::read_to_string(Path::new(ROOT).join("../../vendor/upstream/src").join(file))?;
+            Ok(mr_linguist::sources(&xml)?)
+        };
+        // Of the texts of the WebUI, only the days are in the catalogues of the window.
+        let days = sources("webui/www/translations/webui_en.ts")?;
+        let days = days.into_iter().filter(|[context, source, _]| context == "HttpServer" && source.ends_with("day"));
+        let known: HashSet<_> = sources("lang/qbittorrent_en.ts")?.into_iter().chain(days).collect();
         const LITERAL: &str = r#""((?:[^"\\]|\\[\s\S])*)""#;
         let call = format!(r"\b(tr|tr_as|tr_plural|phrase)\(\s*{LITERAL},\s*{LITERAL}(?:,\s*{LITERAL})?");
         let call = Regex::new(&call)?;
