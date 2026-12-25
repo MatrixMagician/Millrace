@@ -391,6 +391,12 @@ fn peers_show_their_country_and_host_name() -> Result<()> {
     let magnet = seed.magnet()?;
     let hash = &magnet["magnet:?xt=urn:btih:".len()..][..40];
     rig.post("torrents/add", &format!("urls={}", magnet.replace('&', "%26")))?;
+    // `torrents/add` answers before the torrent is there.
+    let deadline = Instant::now() + PATIENCE;
+    while let Err(error) = rig.request(&format!("GET /api/v2/sync/torrentPeers?hash={hash}"), "") {
+        ensure!(Instant::now() < deadline, "{error}\n{}", rig.log());
+        sleep(Duration::from_millis(10));
+    }
     // Waits until the only peer has these three fields.
     let expect = |expected: Value| -> Result<()> {
         let deadline = Instant::now() + PATIENCE;
