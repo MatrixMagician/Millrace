@@ -52,7 +52,7 @@ cargo xtask record-translations folder  # record what is in the .qm files that Q
 cargo xtask cross-profile    # take a profile from upstream to Millrace and back
 ```
 
-`containers/static folder [arm64|amd64]` builds a `millrace-nox` that needs no libraries of the system. The scripts in `containers/performance` compare the speed and memory of `millrace-nox` with upstream's.
+`containers/static folder [arm64|amd64]` builds a `millrace-nox` that needs no libraries of the system. The scripts in `containers/performance` compare the speed and memory of `millrace-nox` with upstream's. `window.py` there compares the memory of the windows, in the image of `containers/upstream-gui.Containerfile`.
 
 `containers/appimage [arm64|amd64]` builds the AppImage of `millrace`, which brings GTK along and needs glibc 2.34 or newer. It uses an image that has to be built first, and `tests/appimage/run` then tries the result on another distribution:
 

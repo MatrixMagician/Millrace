@@ -167,4 +167,5 @@ def main():
         print(f"{key:<16}{theirs:>10.2f}{ours:>10.2f}{ours / theirs if theirs else 0:>8.2f}")
 
 
-main()
+if __name__ == "__main__":
+    main()
