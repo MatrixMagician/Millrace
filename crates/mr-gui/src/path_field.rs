@@ -6,10 +6,12 @@ use gtk4::prelude::*;
 use gtk4::{Button, Entry, FileDialog, FileFilter, MenuButton, Orientation, Window};
 use mr_config::Utf8PathBuf;
 
-/// Names of kinds of files, each with its patterns, such as `*.pem`.
-pub type Kinds = &'static [(&'static str, &'static [&'static str])];
+use crate::texts::tr_as;
 
-pub fn filters(kinds: Kinds) -> ListStore {
+/// Names of kinds of files, each with its patterns, such as `*.pem`.
+pub type Kinds<'a> = &'a [(&'a str, &'a [&'a str])];
+
+pub fn filters(kinds: Kinds<'_>) -> ListStore {
     let filters = ListStore::new::<FileFilter>();
     for (name, patterns) in kinds {
         let filter = FileFilter::new();
@@ -30,23 +32,23 @@ pub struct PathField {
 
 impl PathField {
     /// `title` is that of the dialog to choose a folder.
-    pub fn new(title: &'static str) -> Self {
+    pub fn new(title: &str) -> Self {
         Self::build(title, None)
     }
 
     /// The same for a file of one of the `kinds`. Without any, every file is offered.
-    pub fn for_file(title: &'static str, kinds: Kinds) -> Self {
-        Self::build(title, Some(kinds))
+    pub fn for_file(title: &str, kinds: Kinds<'_>) -> Self {
+        Self::build(title, Some(filters(kinds)))
     }
 
-    fn build(title: &'static str, kinds: Option<Kinds>) -> Self {
+    fn build(title: &str, kinds: Option<ListStore>) -> Self {
         let entry = Entry::builder().hexpand(true).build();
         let history = Menu::new();
         let widget = gtk4::Box::new(Orientation::Horizontal, 4);
         widget.append(&entry);
         let history_button = MenuButton::builder().menu_model(&history).visible(false).build();
         widget.append(&history_button);
-        let browse = Button::with_label("...");
+        let browse = Button::with_label(&tr_as("FileSystemPathEdit", "...", "Launch file dialog button text (brief)"));
         widget.append(&browse);
 
         let actions = SimpleActionGroup::new();
@@ -60,28 +62,30 @@ impl PathField {
         actions.add_action(&pick);
         widget.insert_action_group("path", Some(&actions));
 
-        let chosen = entry.downgrade();
+        let (chosen, title) = (entry.downgrade(), title.to_owned());
         browse.connect_clicked(move |button| {
             let Some(entry) = chosen.upgrade() else { return };
-            let dialog = FileDialog::builder().title(title).build();
+            let dialog = FileDialog::builder().title(&title).build();
             let current = File::for_path(entry.text());
-            match kinds {
+            match &kinds {
                 None => dialog.set_initial_folder(Some(&current)),
                 Some(kinds) => {
                     if !entry.text().is_empty() {
                         dialog.set_initial_file(Some(&current));
                     }
-                    if !kinds.is_empty() {
-                        dialog.set_filters(Some(&filters(kinds)));
+                    if kinds.n_items() > 0 {
+                        dialog.set_filters(Some(kinds));
                     }
                 }
             }
             let window = button.root().and_downcast::<Window>();
+            let is_folder = kinds.is_none();
             glib::spawn_future_local(async move {
                 // An error means that the user chose nothing.
-                let chosen = match kinds {
-                    None => dialog.select_folder_future(window.as_ref()).await,
-                    Some(_) => dialog.open_future(window.as_ref()).await,
+                let chosen = if is_folder {
+                    dialog.select_folder_future(window.as_ref()).await
+                } else {
+                    dialog.open_future(window.as_ref()).await
                 };
                 let Ok(chosen) = chosen else { return };
                 if let Some(path) = chosen.path().as_deref().and_then(|path| path.to_str()) {

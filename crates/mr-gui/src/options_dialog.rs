@@ -23,6 +23,7 @@ use crate::option_fields::Fields;
 use crate::option_pages::{Schedule, behavior, rss, search, speed};
 use crate::rss_tab::splitter;
 use crate::saved_size::keep_size;
+use crate::texts::{Phrase, fill, phrase, tr, tr_as};
 use crate::theme_dialog::customize_theme;
 use crate::trackers_tab::warn;
 use crate::watched_list::WatchedList;
@@ -31,16 +32,17 @@ use crate::web_options::{WebPage, web};
 const LAST_PAGE: &str = "OptionsDialog/LastViewedPage";
 const SUBNETS: &str = "WebUI/AuthSubnetWhitelist";
 const PASSWORD: &str = "WebUI/Password_PBKDF2";
-const PAGES: [(&str, &str); 9] = [
-    ("Behavior", "preferences-desktop"),
-    ("Downloads", "download"),
-    ("Connection", "network-connect"),
-    ("Speed", "speedometer"),
-    ("BitTorrent", "preferences-bittorrent"),
-    ("Search", "edit-find"),
-    ("RSS", "application-rss"),
-    ("WebUI", "preferences-webui"),
-    ("Advanced", "preferences-advanced"),
+/// Each has a title and an icon, which also names it inside, because the title depends on the language.
+const PAGES: [(Phrase, &str); 9] = [
+    (phrase("OptionsDialog", "Behavior", ""), "preferences-desktop"),
+    (phrase("OptionsDialog", "Downloads", ""), "download"),
+    (phrase("OptionsDialog", "Connection", ""), "network-connect"),
+    (phrase("OptionsDialog", "Speed", ""), "speedometer"),
+    (phrase("OptionsDialog", "BitTorrent", ""), "preferences-bittorrent"),
+    (phrase("OptionsDialog", "Search", ""), "edit-find"),
+    (phrase("OptionsDialog", "RSS", ""), "application-rss"),
+    (phrase("OptionsDialog", "WebUI", ""), "preferences-webui"),
+    (phrase("OptionsDialog", "Advanced", ""), "preferences-advanced"),
 ];
 
 /// A place in the dialog that other parts of the window lead to.
@@ -110,7 +112,7 @@ impl Options {
         target: Option<Target>,
         preferences: Map<String, Value>,
     ) {
-        let (window, content) = new_dialog(parent, "Preferences");
+        let (window, content) = new_dialog(parent, &tr("OptionsDialog", "Preferences"));
         keep_size(&window, settings, "OptionsDialog", (900, 640));
         let apply = Button::builder().label("Apply").sensitive(false).build();
         let changed = apply.clone();
@@ -137,18 +139,18 @@ impl Options {
             advanced.upcast(),
         ];
         for ((title, icon), page) in PAGES.iter().zip(&widgets) {
-            pages.append(&titled(icon, title).0);
+            pages.append(&titled(icon, &title.tr()).0);
             page.set_margin_end(12);
             page.set_margin_start(6);
             let scrolled =
                 ScrolledWindow::builder().child(page).hscrollbar_policy(PolicyType::Automatic).vexpand(true).build();
-            stack.add_named(&scrolled, Some(title));
+            stack.add_named(&scrolled, Some(icon));
         }
         let (store, shown) = (Arc::clone(settings), stack.clone());
         pages.connect_row_selected(move |_, row| {
             let index = row.map_or(0, ListBoxRow::index);
-            if let Some((title, _)) = usize::try_from(index).ok().and_then(|index| PAGES.get(index)) {
-                shown.set_visible_child_name(title);
+            if let Some((_, name)) = usize::try_from(index).ok().and_then(|index| PAGES.get(index)) {
+                shown.set_visible_child_name(name);
                 store.set(LAST_PAGE, &index);
             }
         });
@@ -220,13 +222,17 @@ impl Options {
     fn apply(&self) -> bool {
         if self.schedule.is_empty() {
             self.show_page(SPEED);
-            warn(&self.window, "Time Error", "The start time and the end time can't be the same.");
+            warn(
+                &self.window,
+                &tr("OptionsDialog", "Time Error"),
+                &tr("OptionsDialog", "The start time and the end time can't be the same."),
+            );
             return false;
         }
         let has_password = !self.settings.get(PASSWORD, Vec::<u8>::new()).is_empty();
         if let Some((title, text)) = self.web.problem(has_password) {
             self.show_page(WEB);
-            warn(&self.window, title, text);
+            warn(&self.window, &title, &text);
             return false;
         }
         let mut changes = self.fields.save();
@@ -253,7 +259,11 @@ impl Options {
         self.apply.set_sensitive(false);
         glib::spawn_future_local(async move {
             if let Ok(Err(error)) = change.await {
-                AlertDialog::builder().message("Preferences").detail(error.to_string()).build().show(None::<&Window>);
+                AlertDialog::builder()
+                    .message(tr("OptionsDialog", "Preferences"))
+                    .detail(error.to_string())
+                    .build()
+                    .show(None::<&Window>);
             }
         });
         true
@@ -276,9 +286,12 @@ impl Options {
         on("test-mail", |options| {
             let _guard = options.engine.runtime.enter();
             options.engine.preferences.send_test_email();
-            let text = "Attempted to send test email.\nCheck your inbox to confirm success.\nCheck the Execution Log for \
-                errors.";
-            warn(&options.window, "Test email", text);
+            let text = &tr(
+                "OptionsDialog",
+                "Attempted to send test email.\nCheck your inbox to confirm success.\nCheck the Execution Log \
+        for errors.",
+            );
+            warn(&options.window, &tr("OptionsDialog", "Test email"), text);
         });
         on("reload-filter", Self::reload_filter);
         on("ban-list", Self::edit_bans);
@@ -286,18 +299,28 @@ impl Options {
         on("copy-api-key", |options| options.window.clipboard().set_text(&options.web.api_key.get()));
         on("renew-api-key", |options| {
             let (title, text) = if options.web.api_key.get().is_empty() {
-                ("Generate API key", "Generate an API key? This key can be used to interact with Millrace's API.")
+                (
+                    &tr("OptionsDialog", "Generate API key"),
+                    &tr(
+                        "OptionsDialog",
+                        "Generate an API key? This key can be used to interact with qBittorrent's API.",
+                    ),
+                )
             } else {
                 (
-                    "Rotate API key",
-                    "Rotate this API key? The current key will immediately stop working and a new key will be generated.",
+                    &tr("OptionsDialog", "Rotate API key"),
+                    &tr(
+                        "OptionsDialog",
+                        "Rotate this API key? The current key will immediately stop working and a new key will be \
+        generated.",
+                    ),
                 )
             };
             options.change_api_key(title, text, true);
         });
         on("delete-api-key", |options| {
-            let text = "Delete this API key? The current key will immediately stop working.";
-            options.change_api_key("Delete API key", text, false);
+            let text = &tr("OptionsDialog", "Delete this API key? The current key will immediately stop working.");
+            options.change_api_key(&tr("OptionsDialog", "Delete API key"), text, false);
         });
         self.window.insert_action_group("options", Some(&actions));
     }
@@ -305,7 +328,10 @@ impl Options {
     /// The key changes at once, whether or not the user applies the rest.
     fn change_api_key(&self, title: &str, text: &str, is_wanted: bool) {
         const YES: i32 = 1;
-        let question = AlertDialog::builder().message(title).detail(text).buttons(["No", "Yes"]).modal(true);
+        // Upstream has these from Qt, but other parts of it have the same words.
+        let answers = [tr("PropertiesWidget", "No"), tr("PropertiesWidget", "Yes")];
+        let answers = answers.each_ref().map(|answer| &**answer);
+        let question = AlertDialog::builder().message(title).detail(text).buttons(answers).modal(true);
         let question = question.cancel_button(0).default_button(0).build();
         let (window, field) = (self.window.clone(), self.web.api_key.clone());
         let OptionsEngine { preferences, runtime, .. } = self.engine.clone();
@@ -328,23 +354,29 @@ impl Options {
             let rules = core.reload_ip_filter(file).await;
             window.set_cursor(None);
             if let Some(rules) = rules {
-                let text = format!("Successfully parsed the provided IP filter: {rules} rules were applied.");
-                warn(&window, "Successfully refreshed", &text);
+                let text = tr_as(
+                    "OptionsDialog",
+                    "Successfully parsed the provided IP filter: %1 rules were applied.",
+                    "%1 is a number",
+                );
+                let text = fill(&text, &[&rules.to_string()]);
+                warn(&window, &tr("OptionsDialog", "Successfully refreshed"), &text);
             }
         });
     }
 
     fn edit_bans(self: &Rc<Self>) {
-        const TEXTS: Texts = Texts {
-            title: "List of banned IP addresses",
-            add: "Ban IP",
-            example: "",
-            known: "The entered IP is already banned.",
+        let texts = Texts {
+            title: tr("BanListOptionsDialog", "List of banned IP addresses"),
+            add: tr("BanListOptionsDialog", "Ban IP"),
+            delete: tr("BanListOptionsDialog", "Delete"),
+            example: "".into(),
+            known: tr("BanListOptionsDialog", "The entered IP is already banned."),
             name: "BanListOptionsDialog",
         };
         let bans = self.engine.core.settings().banned_addresses();
         let (core, changed) = (self.engine.core.clone(), self.fields.changed());
-        edit_entries(&self.window, &self.settings, &TEXTS, bans, parse_ban, move |bans| {
+        edit_entries(&self.window, &self.settings, texts, bans, parse_ban, move |bans| {
             let (core, settings) = (core.clone(), core.settings().clone());
             let change = move |session: &mut Session| {
                 settings.set_banned_addresses(&bans);
@@ -357,17 +389,19 @@ impl Options {
 
     /// They count once the user applies the options.
     fn edit_subnets(self: &Rc<Self>) {
-        const TEXTS: Texts = Texts {
-            title: "List of whitelisted IP subnets",
-            add: "Add subnet",
-            example: "Example: 172.17.32.0/24, fdff:ffff:c8::/40",
-            known: "The entered subnet is already in the list.",
+        let texts = Texts {
+            title: tr("IPSubnetWhitelistOptionsDialog", "List of whitelisted IP subnets"),
+            add: tr("IPSubnetWhitelistOptionsDialog", "Add subnet"),
+            delete: tr("IPSubnetWhitelistOptionsDialog", "Delete"),
+            example: tr("IPSubnetWhitelistOptionsDialog", "Example: 172.17.32.0/24, fdff:ffff:c8::/40"),
+            // Upstream adds it a second time.
+            known: "The entered subnet is already in the list.".into(),
             name: "IPSubnetWhitelistOptionsDialog",
         };
         let saved = self.settings.get(SUBNETS, Vec::<String>::new());
         let subnets = saved.iter().filter_map(|subnet| normal_subnet(subnet.trim())).collect();
         let (settings, changed) = (Arc::clone(&self.settings), self.fields.changed());
-        edit_entries(&self.window, &self.settings, &TEXTS, subnets, normal_subnet, move |subnets| {
+        edit_entries(&self.window, &self.settings, texts, subnets, normal_subnet, move |subnets| {
             settings.set(SUBNETS, &subnets);
             changed();
         });

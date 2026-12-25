@@ -179,6 +179,7 @@ fn run_tests() -> Outcome {
         ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
         ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
         ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
+        ("the_dialogs_speak_the_language_of_the_user", dialogs_language::the_dialogs_speak_the_language_of_the_user),
         ("the_crash_dialog_shows_the_report", crash::the_crash_dialog_shows_the_report),
         ("the_menu_bar_shows_icons", menu_icons::the_menu_bar_shows_icons),
         ("the_torrent_menu_shows_icons", menu_icons::the_torrent_menu_shows_icons),

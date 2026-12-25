@@ -10,14 +10,14 @@ use mr_webapi::interfaces;
 
 use crate::number_field::name_least;
 use crate::option_fields::{Fields, Numbers, Place};
-use crate::option_pages::with_unit;
+use crate::option_pages::{link, with_unit};
 use crate::path_field::PathField;
+use crate::texts::{fill, tr, tr_as};
 
 use Place::{Flag, Number, Shared};
 
 const LIBTORRENT: &str = "https://www.libtorrent.org/reference-Settings.html";
 const BDECODING: &str = "https://www.libtorrent.org/reference-Bdecoding.html#bdecode()";
-const DISABLED: Option<&str> = Some("0 (disabled)");
 const ANY: Numbers = Numbers::new(0, i32::MAX);
 const POSITIVE: Numbers = Numbers::new(1, i32::MAX);
 const PORTS: Numbers = Numbers::new(0, 65_535);
@@ -41,8 +41,7 @@ type Section = &'static str;
 impl Rows<'_> {
     fn header(&mut self, title: &str, documentation: &str) {
         let title = Label::builder().label(title).css_classes(["heading"]).build();
-        let link = format!("<a href=\"{documentation}\">Open documentation</a>");
-        self.attach(&title, Label::builder().label(link).use_markup(true).xalign(0.0).build().upcast_ref());
+        self.attach(&title, link(&tr("AdvancedSettings", "Open documentation"), documentation).upcast_ref());
     }
 
     fn attach(&mut self, title: &Label, field: &Widget) {
@@ -79,19 +78,19 @@ impl Rows<'_> {
         name: &'static str,
         numbers: Numbers,
         unit: &str,
-        name_of_least: Option<&'static str>,
+        name_of_least: Option<&str>,
     ) {
         let field = self.fields.number(Shared(name), numbers);
         name_of_least.inspect(|name| name_least(&field, name));
         self.row(title, section, &with_unit(&field, unit));
     }
 
-    fn choice<T: Clone + Into<serde_json::Value>>(
+    fn choice<S: AsRef<str>, T: Clone + Into<serde_json::Value>>(
         &mut self,
         title: &str,
         section: Section,
         name: &'static str,
-        choices: &[(&str, T)],
+        choices: &[(S, T)],
     ) {
         let field = self.fields.choice(Shared(name), choices);
         self.row(title, section, &field);
@@ -114,61 +113,136 @@ pub fn advanced(fields: &Fields) -> AdvancedPage {
 }
 
 fn program(rows: &mut Rows) -> gtk4::CheckButton {
+    let disabled = tr("AdvancedSettings", "0 (disabled)");
     let wiki = "https://github.com/qbittorrent/qBittorrent/wiki/Explanation-of-Options-in-qBittorrent#Advanced";
-    rows.header("Millrace Section", wiki);
-    let storages = [("Fastresume files", "Legacy"), ("SQLite database (experimental)", "SQLite")];
-    rows.choice("Resume data storage type (requires restart)", "", "resume_data_storage_type", &storages);
-    let removals = [("Delete files permanently", "Delete"), ("Move files to trash (if possible)", "MoveToTrash")];
-    rows.choice("Torrent content removing mode", "", "torrent_content_remove_option", &removals);
+    rows.header(&tr("AdvancedSettings", "qBittorrent Section"), wiki);
+    let storages = [
+        (&tr("AdvancedSettings", "Fastresume files"), "Legacy"),
+        (&tr("AdvancedSettings", "SQLite database (experimental)"), "SQLite"),
+    ];
+    rows.choice(
+        &tr("AdvancedSettings", "Resume data storage type (requires restart)"),
+        "",
+        "resume_data_storage_type",
+        &storages,
+    );
+    let removals = [
+        (&tr("AdvancedSettings", "Delete files permanently"), "Delete"),
+        (&tr("AdvancedSettings", "Move files to trash (if possible)"), "MoveToTrash"),
+    ];
+    rows.choice(
+        &tr("AdvancedSettings", "Torrent content removing mode"),
+        "",
+        "torrent_content_remove_option",
+        &removals,
+    );
     network(rows);
-    rows.number("Save resume data interval [0: disabled]", "", "save_resume_data_interval", ANY, "min", DISABLED);
-    rows.number("Save statistics interval [0: disabled]", "", "save_statistics_interval", ANY, "min", DISABLED);
+    rows.number(
+        &tr_as(
+            "AdvancedSettings",
+            "Save resume data interval [0: disabled]",
+            "How often the fastresume file is saved.",
+        ),
+        "",
+        "save_resume_data_interval",
+        ANY,
+        &tr_as("AdvancedSettings", " min", " minutes"),
+        Some(&disabled),
+    );
+    rows.number(
+        &tr_as("AdvancedSettings", "Save statistics interval [0: disabled]", "How often the statistics file is saved."),
+        "",
+        "save_statistics_interval",
+        ANY,
+        &tr_as("AdvancedSettings", " min", " minutes"),
+        Some(&disabled),
+    );
     let mebibytes = Numbers::new(1, i32::MAX / 1024 / 1024).times(1024 * 1024);
-    rows.number(".torrent file size limit", "", "torrent_file_size_limit", mebibytes, "MiB", None);
-    rows.flag("Confirm torrent recheck", "", Shared("confirm_torrent_recheck"));
-    rows.flag("Recheck torrents on completion", "", Shared("recheck_completed_torrents"));
-    let name = rows.text("Customize application instance name", "", "app_instance_name");
-    name.set_tooltip_text(Some("It appends the text to the window title to help distinguish Millrace instances"));
+    rows.number(
+        &tr("AdvancedSettings", ".torrent file size limit"),
+        "",
+        "torrent_file_size_limit",
+        mebibytes,
+        &tr("AdvancedSettings", " MiB"),
+        None,
+    );
+    rows.flag(&tr("AdvancedSettings", "Confirm torrent recheck"), "", Shared("confirm_torrent_recheck"));
+    rows.flag(&tr("AdvancedSettings", "Recheck torrents on completion"), "", Shared("recheck_completed_torrents"));
+    let name = rows.text(&tr("AdvancedSettings", "Customize application instance name"), "", "app_instance_name");
+    name.set_tooltip_text(Some(&tr(
+        "AdvancedSettings",
+        "It appends the text to the window title to help distinguish qBittorrent instances",
+    )));
     let interval = Numbers::new(30, 99_999);
-    rows.number("Refresh interval", "", "refresh_interval", interval, "ms", None);
-    rows.flag("Resolve peer host names", "", Shared("resolve_peer_host_names"));
-    rows.flag("Resolve peer countries", "", Shared("resolve_peer_countries"));
-    rows.flag("Display notifications", "", Flag("GUI/Notifications/Enabled", true));
-    rows.flag("Display notifications for added torrents", "", Flag("GUI/Notifications/TorrentAdded", false));
+    rows.number(
+        &tr("AdvancedSettings", "Refresh interval"),
+        "",
+        "refresh_interval",
+        interval,
+        &tr_as("AdvancedSettings", " ms", " milliseconds"),
+        None,
+    );
+    rows.flag(&tr("AdvancedSettings", "Resolve peer host names"), "", Shared("resolve_peer_host_names"));
+    rows.flag(&tr("AdvancedSettings", "Resolve peer countries"), "", Shared("resolve_peer_countries"));
+    rows.flag(&tr("AdvancedSettings", "Display notifications"), "", Flag("GUI/Notifications/Enabled", true));
+    rows.flag(
+        &tr("AdvancedSettings", "Display notifications for added torrents"),
+        "",
+        Flag("GUI/Notifications/TorrentAdded", false),
+    );
     let timeout = rows.fields.number(Number("GUI/Notifications/Timeout", -1), Numbers::new(-1, i32::MAX));
-    let title = "Notification timeout [0: infinite, -1: system default]";
-    rows.row(title, "", &with_unit(&timeout, "ms"));
-    rows.flag("Confirm removal of all tags", "", Shared("confirm_remove_all_tags"));
-    let title = "Confirm removal of tracker from all torrents";
+    let title = &tr("AdvancedSettings", "Notification timeout [0: infinite, -1: system default]");
+    rows.row(title, "", &with_unit(&timeout, &tr_as("AdvancedSettings", " ms", " milliseconds")));
+    rows.flag(&tr("AdvancedSettings", "Confirm removal of all tags"), "", Shared("confirm_remove_all_tags"));
+    let title = &tr("AdvancedSettings", "Confirm removal of tracker from all torrents");
     rows.flag(title, "", Shared("confirm_remove_tracker_from_all_torrents"));
-    let title = "Reannounce to all trackers when IP or port changed";
+    let title = &tr("AdvancedSettings", "Reannounce to all trackers when IP or port changed");
     rows.flag(title, "", Shared("reannounce_when_address_changed"));
-    rows.flag("Download tracker's favicon", "", Flag("GUI/DownloadTrackerFavicon", false));
+    rows.flag(&tr("AdvancedSettings", "Download tracker's favicon"), "", Flag("GUI/DownloadTrackerFavicon", false));
     let history = rows.fields.number(Number("AddNewTorrentDialog/SavePathHistoryLength", 8), Numbers::new(0, 99));
-    rows.row("Save path history length", "", &history);
-    let speed_graphs = rows.flag("Enable speed graphs", "", Flag("SpeedWidget/Enabled", true));
-    rows.flag("Enable icons in menus", "", Flag("Preferences/Advanced/EnableIconsInMenus", true));
-    let title = "Attach \"Add new torrent\" dialog to main window";
+    rows.row(&tr("AdvancedSettings", "Save path history length"), "", &history);
+    let speed_graphs = rows.flag(&tr("AdvancedSettings", "Enable speed graphs"), "", Flag("SpeedWidget/Enabled", true));
+    rows.flag(
+        &tr("AdvancedSettings", "Enable icons in menus"),
+        "",
+        Flag("Preferences/Advanced/EnableIconsInMenus", true),
+    );
+    let title = &tr("AdvancedSettings", "Attach \"Add new torrent\" dialog to main window");
     rows.flag(title, "", Flag("AddNewTorrentDialog/Attached", false));
-    rows.flag("Enable embedded tracker", "", Shared("enable_embedded_tracker"));
-    rows.number("Embedded tracker port", "", "embedded_tracker_port", Numbers::new(1, 65_535), "", None);
-    let title = "Enable port forwarding for embedded tracker";
+    rows.flag(&tr("AdvancedSettings", "Enable embedded tracker"), "", Shared("enable_embedded_tracker"));
+    rows.number(
+        &tr("AdvancedSettings", "Embedded tracker port"),
+        "",
+        "embedded_tracker_port",
+        Numbers::new(1, 65_535),
+        "",
+        None,
+    );
+    let title = &tr("AdvancedSettings", "Enable port forwarding for embedded tracker");
     rows.flag(title, "", Shared("embedded_tracker_port_forwarding"));
     let ignores = rows.fields.check(Shared("ignore_ssl_errors"), "");
-    ignores.set_tooltip_text(Some(
-        "Affects certificate validation and non-torrent protocol activities (e.g. RSS feeds, program updates, \
-        torrent files, geoip db, etc)",
-    ));
-    rows.row("Ignore SSL errors", "", &ignores);
-    let python = PathField::for_file("Select Python Executable", &[]);
-    python.entry.set_placeholder_text(Some("(Auto detect if empty)"));
+    ignores.set_tooltip_text(Some(&tr(
+        "AdvancedSettings",
+        "Affects certificate validation and non-torrent protocol activities (e.g. RSS feeds, program \
+        updates, torrent files, geoip db, etc)",
+    )));
+    rows.row(&tr("AdvancedSettings", "Ignore SSL errors"), "", &ignores);
+    let python = PathField::for_file(&tr("AdvancedSettings", "Select Python Executable"), &[]);
+    python.entry.set_placeholder_text(Some(&tr("AdvancedSettings", "(Auto detect if empty)")));
     python.entry.set_width_chars(32);
     let python = rows.fields.path(Shared("python_executable_path"), python);
-    rows.row("Python executable path (may require restart)", "", &python.widget);
-    rows.flag("Start BitTorrent session in paused state", "", Shared("start_paused"));
-    let title = "BitTorrent session shutdown timeout [-1: unlimited]";
+    rows.row(&tr("AdvancedSettings", "Python executable path (may require restart)"), "", &python.widget);
+    rows.flag(&tr("AdvancedSettings", "Start BitTorrent session in paused state"), "", Shared("start_paused"));
+    let title = &tr("AdvancedSettings", "BitTorrent session shutdown timeout [-1: unlimited]");
     let seconds = Numbers::new(-1, i32::MAX);
-    rows.number(title, "", "shutdown_timeout", seconds, "sec", Some("-1 (unlimited)"));
+    rows.number(
+        title,
+        "",
+        "shutdown_timeout",
+        seconds,
+        &tr_as("AdvancedSettings", " sec", " seconds"),
+        Some(&tr("AdvancedSettings", "-1 (unlimited)")),
+    );
     speed_graphs
 }
 
@@ -177,7 +251,8 @@ fn network(rows: &mut Rows) {
     const INTERFACE: Place = Shared("current_network_interface");
     const ADDRESS: Place = Shared("current_interface_address");
     let known = Rc::new(interfaces());
-    let mut offered = vec![("Any interface", "")];
+    let any = tr_as("AdvancedSettings", "Any interface", "i.e. Any network interface");
+    let mut offered = vec![(&*any, "")];
     offered.extend(known.iter().map(|(name, _)| (name.as_str(), name.as_str())));
     let saved = rows.fields.string(INTERFACE);
     let title = rows.fields.string(Shared("current_interface_name"));
@@ -186,7 +261,7 @@ fn network(rows: &mut Rows) {
     }
     let interface = rows.fields.choice(INTERFACE, &offered);
     let names: Vec<String> = offered.iter().map(|(_, name)| (*name).to_owned()).collect();
-    rows.row("Network interface", "", &interface);
+    rows.row(&tr("AdvancedSettings", "Network interface"), "", &interface);
 
     let saved = rows.fields.string(ADDRESS);
     let addresses: Rc<RefCell<Vec<String>>> = Rc::default();
@@ -211,14 +286,18 @@ fn network(rows: &mut Rows) {
         let address = addresses.borrow().get(read.selected() as usize).cloned().unwrap_or_default();
         vec![(ADDRESS, address.into())]
     });
-    rows.row("Optional IP address to bind to", "", &choice);
+    rows.row(&tr("AdvancedSettings", "Optional IP address to bind to"), "", &choice);
 }
 
 /// Titles with the addresses that they stand for. The saved one is always among them.
 fn addresses_of(known: &[(String, Vec<String>)], interface: &str, saved: &str) -> Vec<(String, String)> {
-    let general = [("All addresses", ""), ("All IPv4 addresses", "0.0.0.0"), ("All IPv6 addresses", "::")];
+    let general = [
+        (tr("AdvancedSettings", "All addresses"), ""),
+        (tr("AdvancedSettings", "All IPv4 addresses"), "0.0.0.0"),
+        (tr("AdvancedSettings", "All IPv6 addresses"), "::"),
+    ];
     let mut offered: Vec<_> =
-        general.iter().map(|(title, address)| ((*title).to_owned(), (*address).to_owned())).collect();
+        general.into_iter().map(|(title, address)| (title.into_owned(), address.to_owned())).collect();
     let own = known.iter().filter(|(name, _)| interface.is_empty() || name == interface);
     offered.extend(own.flat_map(|(_, addresses)| addresses).map(|address| (address.clone(), address.clone())));
     if !offered.iter().any(|(_, address)| address == saved) {
@@ -229,65 +308,115 @@ fn addresses_of(known: &[(String, Vec<String>)], interface: &str, saved: &str) -
 
 fn session(rows: &mut Rows) {
     let is_2_1 = has_setting("webtorrent_stun_server");
-    rows.header("libtorrent Section", LIBTORRENT);
-    rows.number("Bdecode depth limit", BDECODING, "bdecode_depth_limit", ANY, "", None);
-    rows.number("Bdecode token limit", BDECODING, "bdecode_token_limit", ANY, "", None);
+    rows.header(&tr("AdvancedSettings", "libtorrent Section"), LIBTORRENT);
+    rows.number(&tr("AdvancedSettings", "Bdecode depth limit"), BDECODING, "bdecode_depth_limit", ANY, "", None);
+    rows.number(&tr("AdvancedSettings", "Bdecode token limit"), BDECODING, "bdecode_token_limit", ANY, "", None);
     let threads = Numbers::new(1, 1024);
-    rows.number("Asynchronous I/O threads", "aio_threads", "async_io_threads", threads, "", None);
-    rows.number("Hashing threads", "hashing_threads", "hashing_threads", threads, "", None);
-    rows.number("File pool size", "file_pool_size", "file_pool_size", POSITIVE, "", None);
-    let title = "Outstanding memory when checking torrents";
-    rows.number(title, "checking_mem_usage", "checking_memory_use", threads, "MiB", None);
+    rows.number(
+        &tr("AdvancedSettings", "Asynchronous I/O threads"),
+        "aio_threads",
+        "async_io_threads",
+        threads,
+        "",
+        None,
+    );
+    rows.number(&tr("AdvancedSettings", "Hashing threads"), "hashing_threads", "hashing_threads", threads, "", None);
+    rows.number(&tr("AdvancedSettings", "File pool size"), "file_pool_size", "file_pool_size", POSITIVE, "", None);
+    let title = &tr("AdvancedSettings", "Outstanding memory when checking torrents");
+    rows.number(title, "checking_mem_usage", "checking_memory_use", threads, &tr("AdvancedSettings", " MiB"), None);
     let queue = Numbers::new(1, i32::MAX / 1024).times(1024);
-    rows.number("Disk queue size", "max_queued_disk_bytes", "disk_queue_size", queue, "KiB", None);
+    rows.number(
+        &tr("AdvancedSettings", "Disk queue size"),
+        "max_queued_disk_bytes",
+        "disk_queue_size",
+        queue,
+        &tr("AdvancedSettings", " KiB"),
+        None,
+    );
     let kinds = [
-        ("Default", 0),
-        ("Memory mapped files", 1),
-        ("POSIX-compliant", 2),
-        ("Simple pread/pwrite", 3),
-        ("Pread/pwrite", 4),
+        (&tr("AdvancedSettings", "Default"), 0),
+        (&tr("AdvancedSettings", "Memory mapped files"), 1),
+        (&tr("AdvancedSettings", "POSIX-compliant"), 2),
+        (&tr("AdvancedSettings", "Simple pread/pwrite"), 3),
+        (&tr("AdvancedSettings", "Pread/pwrite"), 4),
     ];
     let kinds = if is_2_1 { &kinds[..] } else { &kinds[..4] };
     let section = "https://www.libtorrent.org/single-page-ref.html#default-disk-io-constructor";
-    rows.choice("Disk IO type (requires restart)", section, "disk_io_type", kinds);
-    let modes = [("Disable OS cache", 0), ("Enable OS cache", 1), ("Write-through", 2)];
-    rows.choice("Disk IO read mode", "disk_io_read_mode", "disk_io_read_mode", &modes[..2]);
-    rows.choice("Disk IO write mode", "disk_io_write_mode", "disk_io_write_mode", &modes);
+    rows.choice(&tr("AdvancedSettings", "Disk IO type (requires restart)"), section, "disk_io_type", kinds);
+    let modes = [
+        (&tr("AdvancedSettings", "Disable OS cache"), 0),
+        (&tr("AdvancedSettings", "Enable OS cache"), 1),
+        (&tr("AdvancedSettings", "Write-through"), 2),
+    ];
+    rows.choice(&tr("AdvancedSettings", "Disk IO read mode"), "disk_io_read_mode", "disk_io_read_mode", &modes[..2]);
+    rows.choice(&tr("AdvancedSettings", "Disk IO write mode"), "disk_io_write_mode", "disk_io_write_mode", &modes);
     let section = "https://www.libtorrent.org/single-page-ref.html#piece_extent_affinity";
-    rows.flag("Use piece extent affinity", section, Shared("enable_piece_extent_affinity"));
-    rows.flag("Send upload piece suggestions", "suggest_mode", Shared("enable_upload_suggestions"));
-    let title = "Send buffer watermark";
-    rows.number(title, "send_buffer_watermark", "send_buffer_watermark", POSITIVE, "KiB", None);
-    let title = "Send buffer low watermark";
-    rows.number(title, "send_buffer_low_watermark", "send_buffer_low_watermark", POSITIVE, "KiB", None);
-    let title = "Send buffer watermark factor";
+    rows.flag(&tr("AdvancedSettings", "Use piece extent affinity"), section, Shared("enable_piece_extent_affinity"));
+    rows.flag(
+        &tr("AdvancedSettings", "Send upload piece suggestions"),
+        "suggest_mode",
+        Shared("enable_upload_suggestions"),
+    );
+    let title = &tr("AdvancedSettings", "Send buffer watermark");
+    rows.number(
+        title,
+        "send_buffer_watermark",
+        "send_buffer_watermark",
+        POSITIVE,
+        &tr("AdvancedSettings", " KiB"),
+        None,
+    );
+    let title = &tr("AdvancedSettings", "Send buffer low watermark");
+    rows.number(
+        title,
+        "send_buffer_low_watermark",
+        "send_buffer_low_watermark",
+        POSITIVE,
+        &tr("AdvancedSettings", " KiB"),
+        None,
+    );
+    let title = &tr("AdvancedSettings", "Send buffer watermark factor");
     rows.number(title, "send_buffer_watermark_factor", "send_buffer_watermark_factor", POSITIVE, "%", None);
     connections(rows);
     announces(rows);
     let percent = Numbers::new(0, 100);
-    rows.number("Peer turnover disconnect percentage", "peer_turnover", "peer_turnover", percent, "%", None);
-    let title = "Peer turnover threshold percentage";
+    rows.number(
+        &tr("AdvancedSettings", "Peer turnover disconnect percentage"),
+        "peer_turnover",
+        "peer_turnover",
+        percent,
+        "%",
+        None,
+    );
+    let title = &tr("AdvancedSettings", "Peer turnover threshold percentage");
     rows.number(title, "peer_turnover", "peer_turnover_cutoff", percent, "%", None);
-    let title = "Peer turnover disconnect interval";
-    rows.number(title, "peer_turnover", "peer_turnover_interval", Numbers::new(30, 3600), "s", None);
-    let title = "Maximum outstanding requests to a single peer";
+    let title = &tr("AdvancedSettings", "Peer turnover disconnect interval");
+    rows.number(
+        title,
+        "peer_turnover",
+        "peer_turnover_interval",
+        Numbers::new(30, 3600),
+        &tr_as("AdvancedSettings", " s", " seconds"),
+        None,
+    );
+    let title = &tr("AdvancedSettings", "Maximum outstanding requests to a single peer");
     rows.number(title, "max_out_request_queue", "request_queue_size", POSITIVE, "", None);
-    let title = "Maximum outstanding block requests from a peer";
+    let title = &tr("AdvancedSettings", "Maximum outstanding block requests from a peer");
     rows.number(title, "max_allowed_in_request_queue", "max_outstanding_block_requests", POSITIVE, "", None);
-    let nodes = rows.text("DHT bootstrap nodes", "dht_bootstrap_nodes", "dht_bootstrap_nodes");
-    nodes.set_placeholder_text(Some("Resets to default if empty"));
+    let nodes = rows.text(&tr("AdvancedSettings", "DHT bootstrap nodes"), "dht_bootstrap_nodes", "dht_bootstrap_nodes");
+    nodes.set_placeholder_text(Some(&tr("AdvancedSettings", "Resets to default if empty")));
     if is_2_1 {
-        let title = "STUN server for WebTorrent NAT traversal";
+        let title = &tr("AdvancedSettings", "STUN server for WebTorrent NAT traversal");
         rows.text(title, "webtorrent_stun_server", "webtorrent_stun_server");
     }
     let (quantity, length, variance) = (Numbers::new(1, 16), Numbers::new(0, 7), Numbers::new(-7, 7));
     for (title, name, numbers) in [
-        ("I2P inbound quantity", "i2p_inbound_quantity", quantity),
-        ("I2P outbound quantity", "i2p_outbound_quantity", quantity),
-        ("I2P inbound length", "i2p_inbound_length", length),
-        ("I2P outbound length", "i2p_outbound_length", length),
-        ("I2P inbound length variance", "i2p_inbound_length_variance", variance),
-        ("I2P outbound length variance", "i2p_outbound_length_variance", variance),
+        (&tr("AdvancedSettings", "I2P inbound quantity"), "i2p_inbound_quantity", quantity),
+        (&tr("AdvancedSettings", "I2P outbound quantity"), "i2p_outbound_quantity", quantity),
+        (&tr("AdvancedSettings", "I2P inbound length"), "i2p_inbound_length", length),
+        (&tr("AdvancedSettings", "I2P outbound length"), "i2p_outbound_length", length),
+        (&tr("AdvancedSettings", "I2P inbound length variance"), "i2p_inbound_length_variance", variance),
+        (&tr("AdvancedSettings", "I2P outbound length variance"), "i2p_outbound_length_variance", variance),
     ] {
         if has_setting(name) {
             rows.number(title, name, name, numbers, "", None);
@@ -296,43 +425,96 @@ fn session(rows: &mut Rows) {
 }
 
 fn connections(rows: &mut Rows) {
-    rows.number("Outgoing connections per second", "connection_speed", "connection_speed", ANY, "", None);
-    let title = "Allow outgoing connections when seeding";
+    let disabled = tr("AdvancedSettings", "0 (disabled)");
+    rows.number(
+        &tr("AdvancedSettings", "Outgoing connections per second"),
+        "connection_speed",
+        "connection_speed",
+        ANY,
+        "",
+        None,
+    );
+    let title = &tr("AdvancedSettings", "Allow outgoing connections when seeding");
     rows.flag(title, "seeding_outgoing_connections", Shared("seeding_outgoing_connections"));
-    let system = Some("0 (system default)");
-    let title = "Socket send buffer size [0: system default]";
-    rows.number(title, "send_socket_buffer_size", "socket_send_buffer_size", KIBIBYTES, "KiB", system);
-    let title = "Socket receive buffer size [0: system default]";
-    rows.number(title, "recv_socket_buffer_size", "socket_receive_buffer_size", KIBIBYTES, "KiB", system);
-    rows.number("Socket backlog size", "listen_queue_size", "socket_backlog_size", POSITIVE, "", None);
-    let title = "Outgoing ports (Min) [0: disabled]";
-    rows.number(title, "outgoing_port", "outgoing_ports_min", PORTS, "", DISABLED);
-    let title = "Outgoing ports (Max) [0: disabled]";
-    rows.number(title, "outgoing_port", "outgoing_ports_max", PORTS, "", DISABLED);
-    let (title, name) = ("UPnP lease duration [0: permanent lease]", "upnp_lease_duration");
-    rows.number(title, name, name, ANY, "s", Some("0 (permanent lease)"));
-    let title = "Differentiated Services Code Point (DSCP) for connections to peers";
+    let system = tr("AdvancedSettings", "0 (system default)");
+    let title = &tr("AdvancedSettings", "Socket send buffer size [0: system default]");
+    rows.number(
+        title,
+        "send_socket_buffer_size",
+        "socket_send_buffer_size",
+        KIBIBYTES,
+        &tr("AdvancedSettings", " KiB"),
+        Some(&system),
+    );
+    let title = &tr("AdvancedSettings", "Socket receive buffer size [0: system default]");
+    rows.number(
+        title,
+        "recv_socket_buffer_size",
+        "socket_receive_buffer_size",
+        KIBIBYTES,
+        &tr("AdvancedSettings", " KiB"),
+        Some(&system),
+    );
+    rows.number(
+        &tr("AdvancedSettings", "Socket backlog size"),
+        "listen_queue_size",
+        "socket_backlog_size",
+        POSITIVE,
+        "",
+        None,
+    );
+    let title = &tr("AdvancedSettings", "Outgoing ports (Min) [0: disabled]");
+    rows.number(title, "outgoing_port", "outgoing_ports_min", PORTS, "", Some(&disabled));
+    let title = &tr("AdvancedSettings", "Outgoing ports (Max) [0: disabled]");
+    rows.number(title, "outgoing_port", "outgoing_ports_max", PORTS, "", Some(&disabled));
+    let (title, name) = (&tr("AdvancedSettings", "UPnP lease duration [0: permanent lease]"), "upnp_lease_duration");
+    rows.number(
+        title,
+        name,
+        name,
+        ANY,
+        &tr_as("AdvancedSettings", " s", " seconds"),
+        Some(&tr("AdvancedSettings", "0 (permanent lease)")),
+    );
+    let title = &tr("AdvancedSettings", "Differentiated Services Code Point (DSCP) for connections to peers");
     rows.number(title, "peer_dscp", "peer_tos", Numbers::new(0, 255), "", None);
-    let modes = [("Prefer TCP", 0), ("Peer proportional (throttles TCP)", 1)];
-    rows.choice("μTP-TCP mixed mode algorithm", "mixed_mode_algorithm", "utp_tcp_mixed_mode", &modes);
-    let title = "Internal hostname resolver cache expiry interval";
-    rows.number(title, "resolver_cache_timeout", "hostname_cache_ttl", ANY, "s", None);
+    let modes =
+        [(&tr("AdvancedSettings", "Prefer TCP"), 0), (&tr("AdvancedSettings", "Peer proportional (throttles TCP)"), 1)];
+    let title = tr_as("AdvancedSettings", "%1-TCP mixed mode algorithm", "uTP-TCP mixed mode algorithm");
+    rows.choice(&fill(&title, &["μTP"]), "mixed_mode_algorithm", "utp_tcp_mixed_mode", &modes);
+    let title = &tr("AdvancedSettings", "Internal hostname resolver cache expiry interval");
+    rows.number(
+        title,
+        "resolver_cache_timeout",
+        "hostname_cache_ttl",
+        ANY,
+        &tr_as("AdvancedSettings", " s", " seconds"),
+        None,
+    );
     for (title, section, name) in [
-        ("Support internationalized domain name (IDN)", "allow_idna", "idn_support_enabled"),
+        (&tr("AdvancedSettings", "Support internationalized domain name (IDN)"), "allow_idna", "idn_support_enabled"),
         (
-            "Allow multiple connections from the same IP address",
+            &tr("AdvancedSettings", "Allow multiple connections from the same IP address"),
             "allow_multiple_connections_per_ip",
             "enable_multi_connections_from_same_ip",
         ),
         (
-            "Allow multiple connections from the same Peer ID",
+            &tr("AdvancedSettings", "Allow multiple connections from the same Peer ID"),
             "allow_multiple_connections_per_pid",
             "enable_multi_connections_from_same_peer_id",
         ),
-        ("Validate HTTPS tracker certificates", "validate_https_trackers", "validate_https_tracker_certificate"),
-        ("Server-side request forgery (SSRF) mitigation", "ssrf_mitigation", "ssrf_mitigation"),
         (
-            "Disallow connection to peers on privileged ports",
+            &tr("AdvancedSettings", "Validate HTTPS tracker certificates"),
+            "validate_https_trackers",
+            "validate_https_tracker_certificate",
+        ),
+        (
+            &tr("AdvancedSettings", "Server-side request forgery (SSRF) mitigation"),
+            "ssrf_mitigation",
+            "ssrf_mitigation",
+        ),
+        (
+            &tr("AdvancedSettings", "Disallow connection to peers on privileged ports"),
             "no_connect_privileged_ports",
             "block_peers_on_privileged_ports",
         ),
@@ -344,20 +526,45 @@ fn connections(rows: &mut Rows) {
 }
 
 fn announces(rows: &mut Rows) {
-    let slots = [("Fixed slots", 0), ("Upload rate based", 1)];
-    rows.choice("Upload slots behavior", "choking_algorithm", "upload_slots_behavior", &slots);
-    let choking = [("Round-robin", 0), ("Fastest upload", 1), ("Anti-leech", 2)];
-    rows.choice("Upload choking algorithm", "seed_choking_algorithm", "upload_choking_algorithm", &choking);
-    let title = "Always announce to all trackers in a tier";
+    let disabled = tr("AdvancedSettings", "0 (disabled)");
+    let slots = [(&tr("AdvancedSettings", "Fixed slots"), 0), (&tr("AdvancedSettings", "Upload rate based"), 1)];
+    rows.choice(&tr("AdvancedSettings", "Upload slots behavior"), "choking_algorithm", "upload_slots_behavior", &slots);
+    let choking = [
+        (&tr("AdvancedSettings", "Round-robin"), 0),
+        (&tr("AdvancedSettings", "Fastest upload"), 1),
+        (&tr("AdvancedSettings", "Anti-leech"), 2),
+    ];
+    rows.choice(
+        &tr("AdvancedSettings", "Upload choking algorithm"),
+        "seed_choking_algorithm",
+        "upload_choking_algorithm",
+        &choking,
+    );
+    let title = &tr("AdvancedSettings", "Always announce to all trackers in a tier");
     rows.flag(title, "announce_to_all_trackers", Shared("announce_to_all_trackers"));
-    rows.flag("Always announce to all tiers", "announce_to_all_tiers", Shared("announce_to_all_tiers"));
-    rows.text("IP address reported to trackers (requires restart)", "announce_ip", "announce_ip");
-    let title = "Port reported to trackers (requires restart) [0: listening port]";
+    rows.flag(
+        &tr("AdvancedSettings", "Always announce to all tiers"),
+        "announce_to_all_tiers",
+        Shared("announce_to_all_tiers"),
+    );
+    rows.text(
+        &tr("AdvancedSettings", "IP address reported to trackers (requires restart)"),
+        "announce_ip",
+        "announce_ip",
+    );
+    let title = &tr("AdvancedSettings", "Port reported to trackers (requires restart) [0: listening port]");
     rows.number(title, "announce_port", "announce_port", PORTS, "", None);
     let name = "max_concurrent_http_announces";
-    rows.number("Max concurrent HTTP announces", name, name, ANY, "", None);
-    let title = "Stop tracker timeout [0: disabled]";
-    rows.number(title, "stop_tracker_timeout", "stop_tracker_timeout", ANY, "s", DISABLED);
+    rows.number(&tr("AdvancedSettings", "Max concurrent HTTP announces"), name, name, ANY, "", None);
+    let title = &tr("AdvancedSettings", "Stop tracker timeout [0: disabled]");
+    rows.number(
+        title,
+        "stop_tracker_timeout",
+        "stop_tracker_timeout",
+        ANY,
+        &tr_as("AdvancedSettings", " s", " seconds"),
+        Some(&disabled),
+    );
 }
 
 #[cfg(test)]
