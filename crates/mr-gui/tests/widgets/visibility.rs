@@ -69,6 +69,7 @@ pub fn the_window_hides_in_the_notification_area() -> Outcome {
         main.run("toggle-visibility");
         assert!(main.window.is_visible());
     }
+    assert!(settings.get("Preferences/General/CloseToTrayNotified", false));
     main.run("toggle-visibility");
     assert!(!main.window.is_visible());
     main.activate();
@@ -109,6 +110,7 @@ pub fn the_window_hides_in_the_notification_area() -> Outcome {
         minimize_and_return(true)?;
         assert_eq!(commands.take(), expected);
     }
+    assert!(settings.get("Preferences/General/MinimizeToTrayNotified", false));
     main.window.destroy();
 
     // How it starts. Without an icon it always shows, as another test checks.

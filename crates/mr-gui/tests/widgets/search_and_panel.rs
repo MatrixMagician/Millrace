@@ -371,6 +371,56 @@ pub fn searches_ask_the_chosen_plugins() -> Outcome {
     Ok(())
 }
 
+pub fn the_search_follows_its_options() -> Outcome {
+    const CLOSES: &str = "Search/CloseSearchTabWithMiddleClick";
+    let rig = Searching::new("film", vec![result("film", 1, 1)])?;
+    rig.wait("Results (showing 1 out of 1):")?;
+    let middle_click = || -> Outcome {
+        let controllers = rig.tab("film")?.observe_controllers();
+        let mut clicks = controllers.iter::<glib::Object>().flatten().filter_map(|found| found.downcast().ok());
+        let click = clicks.find(|click: &GestureClick| click.button() == gdk::BUTTON_MIDDLE).ok_or("no click")?;
+        click.emit_by_name::<()>("pressed", &[&1_i32, &1.0_f64, &1.0_f64]);
+        Ok(())
+    };
+    rig.settings.set(CLOSES, &false);
+    middle_click()?;
+    pause()?;
+    assert!(rig.tab("film").is_ok());
+    rig.settings.set(CLOSES, &true);
+    middle_click()?;
+    wait_for("the end of the tab", || rig.tab("film").is_err().then_some(()))?;
+
+    // Only the newest patterns are kept.
+    rig.settings.set("Search/HistoryLength", &2);
+    rig.main.configure();
+    for pattern in ["none", "show", "other"] {
+        rig.search(pattern)?;
+        wait_for(pattern, || rig.tab(pattern).is_ok().then_some(()))?;
+    }
+    wait_for("the history", || (rig.store.load_history() == ["show", "other"]).then_some(()))?;
+
+    // The next window has the tab only if this one had it.
+    const HAS_SEARCH: &str = "Preferences/Search/SearchEnabled";
+    assert!(rig.settings.get(HAS_SEARCH, false));
+    for is_there in [true, false] {
+        rig.settings.set(HAS_SEARCH, &is_there);
+        let (next, _) = window(&rig.settings);
+        next.offer_search(SearchEngine {
+            plugins: Arc::clone(&rig.plugins),
+            store: Arc::clone(&rig.store),
+            log: Arc::clone(&rig.log),
+            runtime: rig.runtime.handle().clone(),
+        });
+        pause()?;
+        assert_eq!(shows(&next.window, "Search"), is_there);
+        next.window.activate_action("win.search", None)?;
+        assert_eq!(rig.settings.get(HAS_SEARCH, is_there), !is_there);
+        next.window.destroy();
+    }
+    rig.end();
+    Ok(())
+}
+
 pub fn search_tabs_have_a_menu() -> Outcome {
     let rig = Searching::new("film", vec![result("film", 1, 1)])?;
     rig.wait("Results (showing 1 out of 1):")?;
@@ -486,6 +536,8 @@ pub fn search_plugins_come_from_files_and_links() -> Outcome {
     press(&plugins, "Check for updates")?;
     dismiss("All your plugins are already up to date.")?;
 
+    let size = rig.settings.get("GUI/Layout/SearchPluginSourceDialog", String::new());
+    assert!(size.contains("\"width\":"), "{size}");
     press(&plugins, "Close")?;
     assert!(dialog("Search plugins").is_none());
     rig.end();
@@ -543,6 +595,8 @@ fn lua_buttons_work(
     wait_text(&window, "Hello")?;
     // The next choice starts in the same folder.
     assert_eq!(settings.get("PluginsDialog/LastUsedPath", String::new()), root.as_str());
+    press(&window, "Install/Update plugins")?;
+    chooser_starts_in("Select plugins", root.as_std_path())?;
 
     let table = find::<ColumnView>(window.upcast_ref(), &|_| true).ok_or("no table")?;
     let is_enabled = || plugins.subscribe().borrow().first().map(|plugin| plugin.is_enabled);
@@ -715,6 +769,131 @@ fn with_files(location: &str, files: &[(&str, i64, u8)]) -> SessionView {
         torrent.metadata = Some(Arc::new(metadata));
         torrent.files = (0..).zip(files).map(file).collect();
     })])
+}
+
+/// What the window looked like comes back from upstream's keys, and changes go there.
+pub fn the_window_remembers_its_state_as_upstream_does() -> Outcome {
+    const FORMAT: &str = "GUI/PropertiesWidget/FilterPatternFormat";
+    const PERIOD: &str = "SpeedWidget/period";
+    const TAB: &str = "TorrentProperties/CurrentTab";
+    const WIDTH: &str = "GUI/MainWindow/FiltersSidebarWidth";
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("TorrentProperties/SplitterSizes", &"200,300".to_owned());
+    settings.set("TorrentProperties/Visible", &true);
+    settings.set(TAB, &4);
+    settings.set(WIDTH, &260);
+    settings.set(FORMAT, &"PlainText".to_owned());
+    settings.set(PERIOD, &3);
+    let (main, _) = window(&settings);
+    main.update(&with_files("/downloads", &[("t/a", 1, 1), ("t/a?", 1, 1)]));
+    main.list().table.model().ok_or("no model")?.select_all();
+    pause()?;
+    let sidebar = main.sidebar().widget.clone();
+    let paned = sidebar.ancestor(gtk4::Paned::static_type()).and_downcast::<gtk4::Paned>().ok_or("no splitter")?;
+    assert_eq!(paned.position(), 260);
+    paned.set_position(300);
+    assert_eq!(settings.get(WIDTH, 0), 300);
+    let list = main.list().widget.clone();
+    let panel = list.ancestor(gtk4::Paned::static_type()).and_downcast::<gtk4::Paned>().ok_or("no splitter")?;
+    assert_eq!(panel.position(), 200);
+    panel.set_position(180);
+    let sizes = settings.get("TorrentProperties/SplitterSizes", String::new());
+    assert_eq!(sizes, format!("180,{}", panel.height() - 180));
+
+    // The files are the fifth tab.
+    let table = panel_table(&main)?;
+    let is_filter = |entry: &Entry| entry.is_mapped() && entry.placeholder_text().as_deref() == Some("Filter files...");
+    let filter = find::<Entry>(main.window.upcast_ref(), &is_filter).ok_or("no filter")?;
+    filter.set_text("a?");
+    wait_for("plain text", || (shows(&table, "a?") && !shows(&table, "a")).then_some(()))?;
+    let menu = filter.extra_menu().ok_or("no formats")?;
+    for (entry, name) in [("Wildcards", "Wildcards"), ("Regular expression", "Regex"), ("Plain text", "PlainText")] {
+        choose_entry(&menu, &filter, entry)?;
+        assert_eq!(settings.get(FORMAT, String::new()), name);
+    }
+
+    main.window.activate_action("win.tab-5", None)?;
+    pause()?;
+    assert_eq!(settings.get(TAB, 0), 5);
+    let is_period = |field: &DropDown| field.is_mapped() && options(field).iter().any(|text| text == "3 Hours");
+    let period = find::<DropDown>(main.window.upcast_ref(), &is_period).ok_or("no period")?;
+    assert_eq!(chosen(&period).as_deref(), Some("3 Hours"));
+    pick(&period, "24 Hours")?;
+    assert_eq!(settings.get(PERIOD, 0), 6);
+    main.window.destroy();
+    Ok(())
+}
+
+/// The settings of the last run, with the words of upstream.
+pub fn the_window_opens_as_it_was_left() -> Outcome {
+    const FILE: &str = "[GUI]\nLog\\Enabled=true\nLog\\Types=5\nMainWindow\\FiltersSidebarVisible=false\n\n\
+        [Preferences]\nGeneral\\SpeedInTitleBar=true\nGeneral\\StatusbarDisplayed=false\n\n\
+        [Toolbar]\ntextPosition=1\n\n[TransferList]\nUseRegexAsFilteringPattern=true\n";
+    let folder = tempfile::tempdir()?;
+    std::fs::write(folder.path().join("Millrace.conf"), FILE)?;
+    let settings = settings(&folder)?;
+    let (main, _) = window(&settings);
+    main.update(&view(vec![torrent(1, |_| ()), torrent(2, |_| ())]));
+    pause()?;
+    assert!(!main.sidebar().widget.is_mapped());
+    let limits = "Click to switch to alternative speed limits";
+    let is_limits = |button: &gtk4::ToggleButton| button.tooltip_text().is_some_and(|text| text == limits);
+    let limits = find::<gtk4::ToggleButton>(main.window.upcast_ref(), &is_limits).ok_or("no status bar")?;
+    assert!(!limits.is_mapped());
+    assert!(main.window.title().is_some_and(|title| title.starts_with("[D: ")), "{:?}", main.window.title());
+    // Text without icons.
+    let is_options = |button: &Button| button.tooltip_text().is_some_and(|text| text == "Open Destination Folder");
+    let button = find::<Button>(main.window.upcast_ref(), &is_options).ok_or("no toolbar")?;
+    let content = button.child().ok_or("an empty button")?;
+    let is_visible = |part: Option<Widget>| part.is_some_and(|part| part.get_visible());
+    assert_eq!((is_visible(content.first_child()), is_visible(content.last_child())), (false, true));
+    let is_filter = |entry: &Entry| entry.is_mapped();
+    let filter = find::<Entry>(main.window.upcast_ref(), &is_filter).ok_or("no filter")?;
+    filter.set_text("^torrent [2]$");
+    assert_eq!(main.list().shown().len(), 1);
+
+    // The log has its tab, with normal messages and warnings.
+    let log = Log::default();
+    for (kind, text) in [(LogKind::Normal, "normal"), (LogKind::Info, "info"), (LogKind::Warning, "warning")] {
+        log.add(kind, text);
+    }
+    assert!(shows(&main.window, "Execution Log"));
+    main.window.activate_action("win.show-log", None)?;
+    main.update_log(&log);
+    wait_for("the messages", || (shows(&main.window, "normal") && shows(&main.window, "warning")).then_some(()))?;
+    assert!(!shows(&main.window, "info"));
+    main.window.destroy();
+
+    settings.set("Preferences/General/ToolbarDisplayed", &false);
+    let (main, _) = window(&settings);
+    pause()?;
+    assert!(find::<Entry>(main.window.upcast_ref(), &is_filter).is_none());
+    main.window.destroy();
+    Ok(())
+}
+
+/// Files can only be dragged out of the window if the user wants that.
+pub fn files_are_dragged_if_the_user_wants() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("TorrentProperties/SplitterSizes", &"200,300".to_owned());
+    let (main, _) = window(&settings);
+    main.update(&with_files("/downloads", &[("t/a", 1, 1)]));
+    main.list().table.model().ok_or("no model")?.select_all();
+    main.window.activate_action("win.tab-4", None)?;
+    pause()?;
+    let table = panel_table(&main)?;
+    table.model().ok_or("no model")?.select_all();
+    let controllers = table.observe_controllers();
+    let mut sources = controllers.iter::<glib::Object>().flatten();
+    let source = sources.find_map(|found| found.downcast::<gtk4::DragSource>().ok()).ok_or("nothing to drag")?;
+    let offers = || source.emit_by_name::<Option<gdk::ContentProvider>>("prepare", &[&1.0_f64, &1.0_f64]).is_some();
+    assert!(!offers());
+    settings.set("Preferences/General/TorrentContentDragEnabled", &true);
+    assert!(offers());
+    main.window.destroy();
+    Ok(())
 }
 
 /// The menu of the row with this name.
