@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
@@ -624,5 +624,24 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     rig.wait_for_log("WebUI: Now listening", 2)?;
     sleep(Duration::from_millis(500));
     assert_eq!(rig.log().matches("external program").count(), known);
+    program.stop(Signal::SIGTERM)
+}
+
+#[test]
+fn it_runs_on_without_the_web_ui() -> Result<()> {
+    let rig = Rig::new("")?;
+    let _busy = TcpListener::bind(("::", rig.web_port))?;
+    let errors = rig.path("errors");
+    let mut command = rig.command(&[]);
+    let program = Running(command.stdout(Stdio::null()).stderr(fs::File::create(&errors)?).spawn()?);
+    let reason = format!("Unable to bind to IP: *, port: {}. Reason: ", rig.web_port);
+    rig.wait_for_log(&format!("WebUI: {reason}"), 1)?;
+    // The user of a terminal hears of it too.
+    let failure = format!("WebUI configuration failed. Reason: {reason}");
+    wait("error", || fs::read_to_string(&errors).is_ok_and(|errors| errors.contains(&failure)))?;
+
+    let second = rig.output(&["--add-stopped=true", text(&rig.write_torrent("v1")?)?])?;
+    assert!(second.status.success(), "{second:?}");
+    rig.wait_for_log("Added new torrent. Torrent: \"single.bin\"", 1)?;
     program.stop(Signal::SIGTERM)
 }

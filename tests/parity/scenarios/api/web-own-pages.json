@@ -12,6 +12,8 @@
     {"do": "GET /nothing.html"},
     {"do": "GET /views", "note": "a directory"},
     {"do": "GET /linked/robots.txt", "note": "through a link"},
+    {"do": "GET /photo.jpg", "note": "an image that is not compressed again", "headers": {"Accept-Encoding": "gzip"}},
+    {"do": "GET /photo.webp", "headers": {"Accept-Encoding": "gzip"}},
     {"do": "GET app/version"},
     {"do": "POST app/setPreferences", "note": "the built-in pages again", "form": {"json": {"alternative_webui_enabled": false}}},
     {"do": "GET /", "client": "b"}

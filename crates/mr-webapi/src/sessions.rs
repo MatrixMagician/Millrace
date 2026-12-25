@@ -143,3 +143,33 @@ impl FailedLogins {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_ended_session_leaves_nothing_behind() {
+        let limits = SessionLimits { timeout: None, count: Some(2) };
+        let mut sessions = Sessions::default();
+        let start = |sessions: &mut Sessions, limits| {
+            let CurrentSession { id, state } = sessions.start(limits);
+            (id, Arc::downgrade(&state))
+        };
+        let (first, first_state) = start(&mut sessions, limits);
+        let (_, second_state) = start(&mut sessions, limits);
+        assert!(first_state.upgrade().is_some() && second_state.upgrade().is_some());
+        sessions.end(&first);
+        assert!(first_state.upgrade().is_none(), "after a logout");
+
+        start(&mut sessions, limits);
+        std::thread::sleep(Duration::from_millis(5));
+        let (last, last_state) = start(&mut sessions, limits);
+        assert!(second_state.upgrade().is_none(), "after others took its place");
+
+        let limits = SessionLimits { timeout: Some(Duration::ZERO), count: None };
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(sessions.find(&last, SessionKind::Cookie, limits).is_none());
+        assert!(last_state.upgrade().is_none(), "after its time");
+    }
+}
