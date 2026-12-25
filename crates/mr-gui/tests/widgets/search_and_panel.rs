@@ -130,7 +130,7 @@ struct Searching {
     plugins: Arc<SearchPlugins>,
     store: Arc<TabStore>,
     log: Arc<Log>,
-    runtime: tokio::runtime::Runtime,
+    runtime: TestRuntime,
     _folder: tempfile::TempDir,
 }
 
@@ -141,7 +141,7 @@ impl Searching {
         settings.set("Search/StoreSearchJobs", &true);
         settings.set("Search/StoreSearchJobResults", &true);
         let data = Utf8PathBuf::try_from(folder.path().join("data"))?;
-        let runtime = tokio::runtime::Runtime::new()?;
+        let runtime = TestRuntime::new()?;
         let log = Arc::new(Log::default());
         let downloader = mr_net::Downloader::new(Arc::clone(&settings));
         let plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader, &data);
@@ -526,7 +526,7 @@ pub fn lua_plugins_come_from_files() -> Outcome {
     let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let _guard = runtime.enter();
     let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
     let core = runtime.block_on(Core::start(CoreConfig {

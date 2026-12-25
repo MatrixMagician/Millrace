@@ -26,7 +26,7 @@ pub fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> O
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
     let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let _guard = runtime.enter();
     let core = runtime.block_on(Core::start(CoreConfig {
         profile: Arc::clone(&profile),

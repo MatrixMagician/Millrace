@@ -221,6 +221,31 @@ fn run_tests() -> Outcome {
     Ok(())
 }
 
+/// A runtime that stops waiting. After an error the session of the test still runs, and its threads never end.
+struct TestRuntime(Option<tokio::runtime::Runtime>);
+
+impl TestRuntime {
+    fn new() -> std::io::Result<Self> {
+        tokio::runtime::Runtime::new().map(|runtime| Self(Some(runtime)))
+    }
+}
+
+impl std::ops::Deref for TestRuntime {
+    type Target = tokio::runtime::Runtime;
+
+    fn deref(&self) -> &Self::Target {
+        self.0.as_ref().expect("only drop takes it")
+    }
+}
+
+impl Drop for TestRuntime {
+    fn drop(&mut self) {
+        if let Some(runtime) = self.0.take() {
+            runtime.shutdown_timeout(Duration::from_secs(10));
+        }
+    }
+}
+
 fn torrent(number: u8, change: impl FnOnce(&mut TorrentView)) -> TorrentView {
     let hashes = InfoHashes { has_v1: true, v1: [number; 20], ..InfoHashes::default() };
     let mut torrent = TorrentView {
@@ -2127,7 +2152,7 @@ fn searches_run_and_come_back() -> Outcome {
     settings.set("Search/StoreSearchJobs", &true);
     settings.set("Search/StoreSearchJobResults", &true);
     let data = Utf8PathBuf::try_from(folder.path().join("data"))?;
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let log = Arc::new(Log::default());
     let downloader = mr_net::Downloader::new(Arc::clone(&settings));
     let plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader, &data);
@@ -2313,7 +2338,7 @@ fn feeds_can_be_read_and_changed() -> Outcome {
         downloader: downloader.clone(),
         torrenting_port: None,
     };
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let core = runtime.block_on(Core::start(config))?;
     let start = Rss::start(core.handle.clone(), &profile, Arc::clone(&settings), downloader.clone(), Arc::clone(&log));
     let rss = runtime.block_on(start)?;
@@ -2855,7 +2880,7 @@ fn the_options_reach_the_settings() -> Outcome {
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
     let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let _guard = runtime.enter();
     let core = runtime.block_on(Core::start(CoreConfig {
         profile: Arc::clone(&profile),
@@ -3090,9 +3115,9 @@ fn the_options_reach_the_settings() -> Outcome {
     // So does the notice that stands in for the speed graphs.
     settings.set("SpeedWidget/Enabled", &false);
     main.window.activate_action("win.tab-5", None)?;
-    pause()?;
     let is_notice = |label: &Label| label.is_mapped() && label.text().contains("Speed graphs are disabled");
-    let notice = find::<Label>(main.window.upcast_ref(), &is_notice).ok_or("no notice")?;
+    // Without news from the session, the tab looks at its setting only with its next sample.
+    let notice = wait_for("the notice", || find::<Label>(main.window.upcast_ref(), &is_notice))?;
     assert!(notice.emit_by_name::<bool>("activate-link", &[&"options"]));
     let window = wait_for("the options", || dialog("Preferences"))?;
     let pages = find::<ListBox>(window.upcast_ref(), &|_| true).ok_or("no list of pages")?;
@@ -3100,7 +3125,6 @@ fn the_options_reach_the_settings() -> Outcome {
     close(&window, "Cancel")?;
     settings.set("SpeedWidget/Enabled", &true);
 
-    // The session has to end before an error can be shown, because dropping it while it runs blocks.
     main.offer_rss(RssEngine {
         rss: rss.clone(),
         images: Arc::new(Images::new(&profile.directories.cache, core.handle.downloader().clone())),
@@ -3545,7 +3569,7 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
     let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let core = runtime.block_on(Core::start(CoreConfig {
         profile,
         settings: Arc::clone(&settings),
@@ -3692,7 +3716,7 @@ fn lua_plugins_can_be_managed_and_run() -> Outcome {
     let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let _guard = runtime.enter();
     let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
     let core = runtime.block_on(Core::start(CoreConfig {
@@ -3887,7 +3911,7 @@ fn the_manager_looks_after_its_dialogs() -> Outcome {
         downloader: mr_net::Downloader::new(Arc::clone(&settings)),
         torrenting_port: None,
     };
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let core = runtime.block_on(Core::start(config))?;
     let handle = core.handle.clone();
     let manager = AddManager::new(handle.clone(), Arc::clone(&settings), runtime.handle().clone());
