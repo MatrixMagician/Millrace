@@ -248,6 +248,31 @@ fn run_tests() -> Outcome {
     Ok(())
 }
 
+/// A runtime that stops waiting. After an error the session of the test still runs, and its threads never end.
+struct TestRuntime(Option<tokio::runtime::Runtime>);
+
+impl TestRuntime {
+    fn new() -> std::io::Result<Self> {
+        tokio::runtime::Runtime::new().map(|runtime| Self(Some(runtime)))
+    }
+}
+
+impl std::ops::Deref for TestRuntime {
+    type Target = tokio::runtime::Runtime;
+
+    fn deref(&self) -> &Self::Target {
+        self.0.as_ref().expect("only drop takes it")
+    }
+}
+
+impl Drop for TestRuntime {
+    fn drop(&mut self) {
+        if let Some(runtime) = self.0.take() {
+            runtime.shutdown_timeout(Duration::from_secs(10));
+        }
+    }
+}
+
 fn torrent(number: u8, change: impl FnOnce(&mut TorrentView)) -> TorrentView {
     let hashes = InfoHashes { has_v1: true, v1: [number; 20], ..InfoHashes::default() };
     let mut torrent = TorrentView {
@@ -513,6 +538,15 @@ fn the_window_sends_commands() -> Outcome {
     entry.set_text("^torrent 2");
     assert_eq!(model.n_items(), 0);
     run("regex")?;
+    assert_eq!(model.n_items(), 1);
+    let has_hashes = |choice: &DropDown| {
+        let model = choice.model().and_downcast::<gtk4::StringList>();
+        model.is_some_and(|model| model.string(2).as_deref() == Some("Info Hash v1"))
+    };
+    let filter_by = find::<DropDown>(main.window.upcast_ref(), &has_hashes).ok_or("no choice of the column")?;
+    entry.set_text("0202");
+    assert_eq!(model.n_items(), 0);
+    filter_by.set_selected(2);
     assert_eq!(model.n_items(), 1);
     run("toolbar")?;
     assert_eq!(model.n_items(), 2);
@@ -1007,6 +1041,11 @@ fn the_menus_do_what_they_say() -> Outcome {
     common.set_text("t/new/a");
     click(&managing, "Apply")?;
     assert_eq!(asked(), [edit(Edit::Files(vec![("t/sub/a".into(), "t/new/a".into())]))]);
+    let table = find::<ColumnView>(managing.upcast_ref(), &|_| true).ok_or("no table")?;
+    let column = table.columns().item(1).and_downcast::<ColumnViewColumn>().ok_or("no column")?;
+    column.set_fixed_width(40);
+    choose_entry(&column.header_menu().ok_or("no menu")?, &table, "Resize columns")?;
+    assert!(column.fixed_width() > 40, "{} does not fit the paths", column.fixed_width());
     managing.close();
 
     for (name, is_button) in [("menu", false), ("button", true)] {
@@ -1940,6 +1979,25 @@ fn press(window: &impl IsA<Widget>, action: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Does what the keys do in the window. The display of the tests has no keyboard.
+fn press_keys(window: &Window, keys: &str) -> Outcome {
+    let wanted = gtk4::ShortcutTrigger::parse_string(keys).ok_or("no such keys")?;
+    let controllers = window.observe_controllers();
+    let controllers = controllers.iter::<glib::Object>().flatten();
+    let shortcuts = controllers.filter_map(|found| found.downcast::<gtk4::ShortcutController>().ok());
+    let shortcuts: Vec<_> = shortcuts
+        .flat_map(|controller| controller.iter::<glib::Object>().flatten().collect::<Vec<_>>())
+        .filter_map(|found| found.downcast::<gtk4::Shortcut>().ok())
+        .collect();
+    // Two triggers with the same keys are not equal.
+    let has_keys =
+        |shortcut: &&gtk4::Shortcut| shortcut.trigger().is_some_and(|trigger| trigger.to_str() == wanted.to_str());
+    let action = shortcuts.iter().find(has_keys).and_then(|shortcut| shortcut.action());
+    let action = action.ok_or_else(|| format!("nothing listens to {keys}"))?;
+    assert!(action.activate(gtk4::ShortcutActionFlags::empty(), window, None), "{keys}");
+    Ok(())
+}
+
 fn dialogs_ask_before_they_act() -> Outcome {
     const REMOVAL: &str = "Remove torrent(s)";
     const LINKS: &str = "Download from URLs";
@@ -1991,6 +2049,18 @@ fn dialogs_ask_before_they_act() -> Outcome {
     click(&links, "Download")?;
     assert!(dialog(LINKS).is_none());
     assert_eq!(commands.take(), [Asked::Add(vec!["magnet:?a".to_owned(), "http://b/".to_owned()])]);
+
+    // With a link from the clipboard, the enter key is enough.
+    main.window.clipboard().set_text("http://b/c.torrent");
+    run("open-links")?;
+    let links = dialog(LINKS).ok_or("no dialog for links")?;
+    let has_focus = || {
+        let focus = gtk4::prelude::GtkWindowExt::focus(&links).and_downcast::<Button>()?;
+        (focus.label().as_deref() == Some("Download")).then_some(())
+    };
+    wait_for("the focus on the button", has_focus)?;
+    click(&links, "Download")?;
+    assert_eq!(commands.take(), [Asked::Add(vec!["http://b/c.torrent".to_owned()])]);
     main.window.destroy();
     Ok(())
 }
@@ -2162,7 +2232,7 @@ fn searches_run_and_come_back() -> Outcome {
     settings.set("Search/StoreSearchJobs", &true);
     settings.set("Search/StoreSearchJobResults", &true);
     let data = Utf8PathBuf::try_from(folder.path().join("data"))?;
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let log = Arc::new(Log::default());
     let downloader = mr_net::Downloader::new(Arc::clone(&settings));
     let plugins = SearchPlugins::new(Arc::clone(&settings), Arc::clone(&log), downloader, &data);
@@ -2350,7 +2420,7 @@ fn feeds_can_be_read_and_changed() -> Outcome {
         downloader: downloader.clone(),
         torrenting_port: None,
     };
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let core = runtime.block_on(Core::start(config))?;
     let start = Rss::start(core.handle.clone(), &profile, Arc::clone(&settings), downloader.clone(), Arc::clone(&log));
     let rss = runtime.block_on(start)?;
@@ -2942,7 +3012,7 @@ fn the_options_reach_the_settings() -> Outcome {
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
     let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let _guard = runtime.enter();
     let core = runtime.block_on(Core::start(CoreConfig {
         profile: Arc::clone(&profile),
@@ -3147,6 +3217,9 @@ fn the_options_reach_the_settings() -> Outcome {
     choices[0].set_selected(2);
     choices[1].set_selected(1);
     click(&window, "Calculate number of pieces:")?;
+    // The window goes on while the files are read.
+    let is_calculating = |label: &Label| label.text() == "Calculating...";
+    assert!(find::<Label>(window.upcast_ref(), &is_calculating).is_some());
     let has = |wanted: &str| find::<Label>(window.upcast_ref(), &|label: &Label| label.text() == wanted).is_some();
     wait_for("the count", || has("3").then_some(()))?;
     let mut texts = Vec::new();
@@ -3183,7 +3256,19 @@ fn the_options_reach_the_settings() -> Outcome {
     assert_eq!(pages.selected_row().map(|row| row.index()), Some(2));
     close(&window, "Cancel")?;
 
-    // The session has to end before an error can be shown, because dropping it while it runs blocks.
+    // So does the notice that stands in for the speed graphs.
+    settings.set("SpeedWidget/Enabled", &false);
+    main.window.activate_action("win.tab-5", None)?;
+    let is_notice = |label: &Label| label.is_mapped() && label.text().contains("Speed graphs are disabled");
+    // Without news from the session, the tab looks at its setting only with its next sample.
+    let notice = wait_for("the notice", || find::<Label>(main.window.upcast_ref(), &is_notice))?;
+    assert!(notice.emit_by_name::<bool>("activate-link", &[&"options"]));
+    let window = wait_for("the options", || dialog("Preferences"))?;
+    let pages = find::<ListBox>(window.upcast_ref(), &|_| true).ok_or("no list of pages")?;
+    assert_eq!(pages.selected_row().map(|row| row.index()), Some(8));
+    close(&window, "Cancel")?;
+    settings.set("SpeedWidget/Enabled", &true);
+
     main.offer_rss(RssEngine {
         rss: rss.clone(),
         images: Arc::new(Images::new(&profile.directories.cache, core.handle.downloader().clone())),
@@ -3306,6 +3391,41 @@ fn option_buttons_work(
     wait_for("the timeout, the style and the scheme", is_saved)?;
 
     let window = open("options")?;
+    let hint = |entry: Entry| entry.tooltip_text().unwrap_or_default().to_string();
+    assert_eq!(hint(hinted(&window, "Millrace_notification@example.com")?), "Provide the sending email address.");
+    assert!(hint(hinted(&window, "smtp.example.com:465")?).contains("on port 465"));
+    let is_group = |frame: &gtk4::Frame| frame.label().as_deref() == Some("Status Bar");
+    let group = find::<gtk4::Frame>(window.upcast_ref(), &is_group).ok_or("no group for the status bar")?;
+    let mut checks = Vec::new();
+    all::<CheckButton>(group.upcast_ref(), &mut checks);
+    assert_eq!(checks.iter().map(check_text).collect::<Vec<_>>(), ["Show free disk space", "Show external IP"]);
+    let siblings = |frame: &gtk4::Frame| -> Vec<String> {
+        let first = frame.parent().and_then(|parent| parent.first_child());
+        let frames = std::iter::successors(first, |widget| widget.next_sibling());
+        frames.filter_map(|widget| Some(widget.downcast::<gtk4::Frame>().ok()?.label()?.into())).collect()
+    };
+    let groups = ["Interface", "Transfer List", "Torrent Content View", "Status Bar", "Desktop", "Power Management"];
+    assert_eq!(siblings(&group)[..6], groups);
+    let is_group = |frame: &gtk4::Frame| frame.label().as_deref() == Some("When adding a duplicate torrent");
+    let group = find::<gtk4::Frame>(window.upcast_ref(), &is_group).ok_or("no group for duplicates")?;
+    let mut checks = Vec::new();
+    all::<CheckButton>(group.upcast_ref(), &mut checks);
+    let duplicates = ["Merge trackers to existing torrent", "Ask to merge trackers for manually added torrent"];
+    assert_eq!(checks.iter().map(check_text).collect::<Vec<_>>(), duplicates);
+
+    // Quotes around the path of a program are no part of it, so no file has that name.
+    let python = hinted(&window, "(Auto detect if empty)")?;
+    let warning = || python.icon_tooltip_text(gtk4::EntryIconPosition::Secondary).map(String::from);
+    let file = filter.to_str().ok_or("no path")?;
+    for (path, expected) in [
+        (format!("\"{file}\""), Some("Path does not exist")),
+        (folder.to_string_lossy().into_owned(), Some("Path does not point to a file")),
+        (file.to_owned(), None),
+    ] {
+        python.set_text(&path);
+        assert_eq!(warning().as_deref(), expected, "{path}");
+    }
+    python.set_text("");
     let port =
         field(&window, "Port used for incoming connections:")?.downcast::<SpinButton>().map_err(|_| "no number")?;
     port.set_value(0.0);
@@ -3421,6 +3541,10 @@ fn option_buttons_work(
     choose_file("Select folder to monitor", monitored.as_std_path())?;
     let asking = wait_for("the options of the new folder", || dialog("Watched Folder Options"))?;
     find_check(&asking, "Recursive mode")?.set_active(true);
+    let ratio = find::<SpinButton>(asking.upcast_ref(), &|_| true).ok_or("no ratio")?;
+    let own_ratio = ratio.parent().and_then(|value| value.prev_sibling()).and_downcast::<DropDown>();
+    own_ratio.ok_or("no choice for the ratio")?.set_selected(2);
+    ratio.set_value(3.0);
     click(&asking, "OK")?;
     assert!(row(&window).is_some() && watched.folders().is_empty());
     assert_eq!(settings.get("Preferences/Downloads/ScanDirsLastPath", String::new()), monitored.as_str());
@@ -3438,6 +3562,7 @@ fn option_buttons_work(
     close(&window, "OK")?;
     let is_watched = || watched.folders().get(&monitored).is_some_and(|options| options.recursive).then_some(());
     wait_for("the new watched folder", is_watched)?;
+    assert_eq!(watched.folders()[&monitored].add.share_limits.ratio, 3.0);
     watched.update(|folders| folders.clear());
     Ok(())
 }
@@ -3586,11 +3711,26 @@ fn the_rows_follow_the_options() -> Outcome {
     list.configure();
     assert_eq!(empty_speeds(), 0);
 
-    const FOLLOWS_TEXT: &str = "GUI/TransferList/ProgressBarFollowsTextColor";
-    assert!(!list.table.has_css_class("bar-colors"));
-    settings.set(FOLLOWS_TEXT, &true);
+    // The bars follow the colors of the texts only if the user wants that.
+    let bar_has = |wanted: [u8; 3]| {
+        let mut bars = Vec::new();
+        all::<ProgressBar>(list.table.upcast_ref(), &mut bars);
+        let mut shown = bars.iter().filter(|bar| bar.is_mapped()).filter_map(|bar| pixels(bar).ok());
+        shown.any(|data| data.as_chunks::<4>().0.iter().any(|pixel| [pixel[2], pixel[1], pixel[0]] == wanted))
+    };
+    // The bar of an error would be paler than its text, because such a torrent does nothing.
+    const COMPLETED: [u8; 3] = [0x82, 0x50, 0xdf];
+    assert!(!bar_has(COMPLETED));
+    settings.set("GUI/TransferList/ProgressBarFollowsTextColor", &true);
     list.configure();
-    assert!(list.table.has_css_class("bar-colors"));
+    wait_for("a bar in the color of its state", || bar_has(COMPLETED).then_some(()))?;
+    // There is a gap between the bars of two rows.
+    let is_bar = |bar: &ProgressBar| bar.is_mapped();
+    let bar = find::<ProgressBar>(list.table.upcast_ref(), &is_bar).ok_or("no bar")?;
+    let trough = bar.last_child().ok_or("no trough")?;
+    let row = bar.parent().and_then(|cell| cell.parent()).ok_or("no row")?;
+    assert!(trough.height() < row.height(), "{} of {}", trough.height(), row.height());
+
     settings.set("GUI/TransferList/UseTorrentStatesColors", &false);
     settings.set("Preferences/General/AlternatingRowColors", &false);
     list.configure();
@@ -3611,7 +3751,7 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
     let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let core = runtime.block_on(Core::start(CoreConfig {
         profile,
         settings: Arc::clone(&settings),
@@ -3758,7 +3898,7 @@ fn lua_plugins_can_be_managed_and_run() -> Outcome {
     let options = ProfileOptions { root: Some(root.clone()), ..ProfileOptions::default() };
     let profile = Arc::new(Profile::open("test", &options)?);
     let settings = Arc::new(SettingsStore::open(profile.settings_path())?);
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let _guard = runtime.enter();
     let (log, downloader) = (Arc::new(Log::default()), mr_net::Downloader::new(Arc::clone(&settings)));
     let core = runtime.block_on(Core::start(CoreConfig {
@@ -3860,6 +4000,13 @@ fn the_toolbar_shows_icons_or_text() -> Outcome {
     let looks =
         [(true, false, false), (false, true, false), (true, true, false), (true, true, true), (true, false, false)];
     assert_eq!(shown("Open Destination Folder"), Some(looks[4]));
+    let buttons = ["Add Torrent File...", "Add Torrent Link...", "Remove", "Start", "Stop", "Open Destination Folder"];
+    let first = |button: &Button| button.tooltip_text().as_deref() == Some(buttons[0]);
+    let first = find::<Button>(main.window.upcast_ref(), &first).ok_or("no button to add a file")?;
+    let row = std::iter::successors(Some(first.upcast::<Widget>()), |widget| widget.next_sibling());
+    let hints: Vec<_> = row.filter_map(|widget| widget.downcast::<Button>().ok()?.tooltip_text()).collect();
+    assert_eq!(hints[..6], buttons);
+    assert_eq!(hints[6..], ["Torrent Creator", "Preferences"]);
     for (style, look) in (0_i32..).zip(looks) {
         main.window.activate_action("win.toolbar-style", Some(&style.to_variant()))?;
         // The second one is in the group that only shows with a queue.
@@ -3881,6 +4028,7 @@ fn statistics_and_speed_limits_open() -> Outcome {
     let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
     let sent = Rc::clone(&commands);
     let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let store = Arc::clone(&settings);
     let main = MainWindow::new(settings, session, move |command| sent.borrow_mut().push(command));
     main.window.present();
     let mut view = view(Vec::new());
@@ -3896,11 +4044,32 @@ fn statistics_and_speed_limits_open() -> Outcome {
         find::<Label>(window.upcast_ref(), &is_wanted).is_some()
     };
     assert!(has("3.0 MiB") && has("1.50"));
+
+    // The status bar has these only if the user wants them.
+    (view.status.free_disk_space, view.status.external_ipv4) = (2048, "192.0.2.1".to_owned());
+    for is_on in [false, true] {
+        store.set("Preferences/General/StatusbarFreeDiskSpaceDisplayed", &is_on);
+        store.set("Preferences/General/StatusbarExternalIPDisplayed", &is_on);
+        main.update(&view);
+        for text in ["Free space: 2.0 KiB", "External IP: 192.0.2.1"] {
+            let is_wanted = |label: &Label| label.is_mapped() && label.text().replace('\u{a0}', " ") == text;
+            let is_shown = || (find::<Label>(main.window.upcast_ref(), &is_wanted).is_some() == is_on).then_some(());
+            wait_for(&format!("{text}: {is_on}"), is_shown)?;
+        }
+    }
     view.status.peers = 4;
     view.status.disk_read_queue = 1;
+    view.status.queued_tracker_announces = 17;
+    view.status.request_latency = 19;
     main.update(&view);
-    assert!(has("25.00%"));
-    window.close();
+    assert!(has("25.00%") && has("17") && has("19 μs"));
+    // On a small screen the figures scroll, and the button below them stays.
+    window.set_default_size(360, 200);
+    let area = find::<gtk4::ScrolledWindow>(window.upcast_ref(), &|_| true).ok_or("nothing scrolls")?;
+    let scrolls = || (area.vadjustment().upper() > area.vadjustment().page_size()).then_some(());
+    wait_for("the small window", || (window.height() <= 200).then_some(()))?;
+    wait_for("the scroll bar", scrolls)?;
+    click(&window, "Close")?;
     run("statistics")?;
     wait_for("new statistics", || dialog("Statistics"))?.close();
 
@@ -3945,7 +4114,7 @@ fn the_manager_looks_after_its_dialogs() -> Outcome {
         downloader: mr_net::Downloader::new(Arc::clone(&settings)),
         torrenting_port: None,
     };
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = TestRuntime::new()?;
     let core = runtime.block_on(Core::start(config))?;
     let handle = core.handle.clone();
     let manager = AddManager::new(handle.clone(), Arc::clone(&settings), runtime.handle().clone());
@@ -3961,6 +4130,18 @@ fn the_manager_looks_after_its_dialogs() -> Outcome {
         pause()?;
         assert_eq!(placed.is_active(), comes_to_front);
         click(&placed, "Cancel")?;
+    }
+
+    // A dialog belongs to the main window only if the user wants that.
+    let main = Window::new();
+    main.present();
+    manager.set_parent(&main);
+    for (is_attached, digit) in [(false, "4"), (true, "5")] {
+        settings.set("AddNewTorrentDialog/Attached", &is_attached);
+        add(&format!("magnet:?xt=urn:btih:{}&dn=attached", digit.repeat(40)), None);
+        let attached = wait_for("the dialog", || dialog("attached"))?;
+        assert_eq!(attached.transient_for().as_ref() == Some(&main), is_attached);
+        click(&attached, "Cancel")?;
     }
 
     // Only one dialog opens for a torrent, and to close it ends the search for its metadata.
@@ -4068,6 +4249,14 @@ fn the_add_dialog_collects_options() -> Outcome {
     click(&dialog.window, "Cancel")?;
     assert_eq!(answers.take(), [None]);
 
+    // A magnet link can say which files it is for.
+    let some = AddParams::from_magnet(&format!("magnet:?xt=urn:btih:{hash}&so=1"))?;
+    let dialog = open(some, AddOptions::default());
+    dialog.set_metadata(&whole.metadata().ok_or("no metadata")?);
+    click(&dialog.window, "OK")?;
+    let priorities = answers.take().pop().flatten().ok_or("no options")?.file_priorities;
+    assert!(priorities[0] == 0 && priorities[1] > 0, "{priorities:?}");
+
     // The metadata arrives while the dialog is open.
     settings.set("BitTorrent/Session/TorrentStopCondition", &StopCondition::MetadataReceived);
     let given = AddOptions { category: "films".to_owned(), seed_mode: true, ..AddOptions::default() };
@@ -4091,7 +4280,7 @@ fn the_add_dialog_collects_options() -> Outcome {
     assert_eq!((options.sequential, &options.file_priorities[..]), (true, &[0, 0][..]));
     assert_eq!(options.file_paths, ["t/a.txt", "t/sub/b.txt"]);
     assert_eq!((options.category.as_str(), options.seed_mode), ("films", true));
-    assert_eq!(settings.get("AddNewTorrentDialog/SavePathHistory", Vec::<String>::new()), ["/films"]);
+    assert_eq!(settings.get("AddNewTorrentDialog/SavePathHistory", Vec::<String>::new()), ["/films", "/downloads"]);
     assert!(!settings.get("AddNewTorrentDialog/Enabled", true));
     Ok(())
 }
@@ -4259,6 +4448,10 @@ fn every_field_of_the_add_dialog_counts() -> Outcome {
     assert_eq!((save.text().as_str(), save.is_sensitive()), ("/films", false));
     let menu = filter.extra_menu().ok_or("no formats")?;
     filter.set_text("a?txt");
+    save.grab_focus();
+    press_keys(&dialog.window, "<Control>f")?;
+    assert!(filter.focus_child().is_some());
+    assert_eq!(filter.selection_bounds(), Some((0, 5)));
     for (format, shows_a, shows_sub) in
         [("Plain text", false, false), ("Wildcards", true, false), ("Regular expression", true, true)]
     {

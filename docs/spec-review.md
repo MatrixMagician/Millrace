@@ -98,6 +98,20 @@ The window differs from upstream in these points:
 - `formatDateTime` in a Lua plugin writes `tttt` as the name of the time zone, such as `Europe/Berlin`. Upstream writes a long name in words.
 - The `.torrent` backup of a torrent stays known when the torrent's ID changes. Upstream loses track of it.
 
+## Open after the parity audit of M11
+
+Twelve entries of the checklists are neither covered nor excluded. No deviation in section 4 of the specification fits them, so they need a decision.
+
+| Entries | Why they are open | Proposal |
+|---|---|---|
+| 7.8 `5.2.0:108`, `5.0.0:66`, `5.0.0:67`, `5.0.0:68` | They are about the Qt, Boost, OpenSSL, compiler and build system of upstream. | A new deviation for upstream's toolchain |
+| 7.8 `5.3.0#24700`, `5.2.1#24262`, `5.2.0:28`, `5.2.0:102` | They change how upstream's C++ works inside, without a new result. Nobody has measured the last two here. | A new deviation for changes inside upstream's code |
+| 7.5 `TorrentImport/LastContentDir`, `TorrentImportDlg/dimensions` | Upstream can read and write these keys, but nothing in it does. | Leave them out of the inventory |
+| 7.8 `5.1.0:4` | Passwords and session IDs come from the `rand` crate. No test would notice a worse source. | Accept it after a review of the code |
+| 7.8 `5.1.1:8` | A preview now opens after its dialog has closed, as in upstream. The tests run on X11 only. | Try it on Wayland |
+
+Many entries of the WebUI are covered because its files equal upstream's. No test runs those pages in a browser.
+
 ## Open questions
 
 | ID | Resolution |

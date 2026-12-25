@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use gtk4::prelude::*;
-use gtk4::{Align, Button, Label, Window};
+use gtk4::{Align, Button, Label, Orientation, ScrolledWindow, Window};
 use mr_config::SettingsStore;
 use mr_core::SessionStatus;
 use mr_net::friendly_unit;
@@ -94,12 +94,13 @@ impl Statistics {
         window.set_modal(false);
         keep_size(&window, settings, "StatisticsDialog", (360, 480));
         let mut figures = Vec::new();
+        let groups = gtk4::Box::new(Orientation::Vertical, 12);
         for (title, group) in GROUPS {
             let labels: Vec<_> = group.iter().map(|_| Label::builder().xalign(1.0).hexpand(true).build()).collect();
             let titles: Vec<_> = group.iter().map(|(title, _)| title.tr()).collect();
             let lines: Vec<(&str, &dyn AsRef<gtk4::Widget>)> =
                 titles.iter().zip(&labels).map(|(title, label)| (&**title, label as _)).collect();
-            content.append(&framed(&title.tr(), &table(&lines)));
+            groups.append(&framed(&title.tr(), &table(&lines)));
             for ((title, figure), label) in group.iter().zip(labels) {
                 if *title == REQUEST_LATENCY {
                     label.set_tooltip_text(Some(&LATENCY.tr()));
@@ -107,6 +108,8 @@ impl Statistics {
                 figures.push((label, *figure));
             }
         }
+        // The button stays in sight on a small screen.
+        content.append(&ScrolledWindow::builder().child(&groups).vexpand(true).build());
         let close = Button::builder().label(close()).action_name("window.close").halign(Align::End).build();
         content.append(&close);
         Self { window, figures }

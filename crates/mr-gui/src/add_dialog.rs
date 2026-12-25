@@ -10,8 +10,8 @@ use gtk4::gio::File;
 use gtk4::glib::{self, Propagation};
 use gtk4::prelude::*;
 use gtk4::{
-    AlertDialog, Align, Button, CheckButton, DropDown, Entry, FileDialog, Frame, Grid, Label, Orientation, Paned,
-    PolicyType, ScrolledWindow, Spinner, StringList, Window, pango,
+    AlertDialog, Align, Button, CallbackAction, CheckButton, DropDown, Entry, FileDialog, Frame, Grid, Label,
+    Orientation, Paned, PolicyType, ScrolledWindow, Shortcut, ShortcutTrigger, Spinner, StringList, Window, pango,
 };
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf};
 use mr_core::{
@@ -22,7 +22,7 @@ use mr_net::friendly_unit;
 
 use crate::columns::{date, hash};
 use crate::compare::natural;
-use crate::dialogs::{choose_tags, close_on_escape};
+use crate::dialogs::{add_shortcut, choose_tags, close_on_escape};
 use crate::file_filter::file_filter;
 use crate::file_list::FileList;
 use crate::file_tree::{Contents, Priority};
@@ -344,6 +344,15 @@ impl AddDialog {
                 filtered.upgrade().inspect(|inner| inner.files.set_filter(text, format));
             });
             filter.set_hexpand(true);
+            let searched = filter.downgrade();
+            let find = CallbackAction::new(move |_, _| {
+                // This also selects the text.
+                searched.upgrade().inspect(|filter| {
+                    filter.grab_focus();
+                });
+                Propagation::Stop
+            });
+            add_shortcut(&window, Shortcut::new(ShortcutTrigger::parse_string("<Control>f"), Some(find)));
             right.append(&row(&[select_all.upcast_ref(), select_none.upcast_ref(), filter.upcast_ref()]));
             right.append(&files.widget);
             Inner {

@@ -303,7 +303,25 @@ pub fn describe(error: &io::Error) -> String {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use super::parse_form;
+    use hyper::StatusCode;
+
+    use super::{Headers, Response, parse_form};
+
+    #[test]
+    fn pictures_are_not_compressed_again() {
+        for (kind, is_compressed) in [
+            ("image/gif", false),
+            ("image/jpeg", false),
+            ("image/png", false),
+            ("image/webp", false),
+            ("image/svg+xml", true),
+        ] {
+            let headers = Headers::from([("content-type".to_owned(), kind.to_owned())]);
+            let mut response = Response::new(StatusCode::OK, headers, vec![b'a'; 5000]);
+            response.compress("gzip");
+            assert_eq!(response.headers.contains_key("content-encoding"), is_compressed, "{kind}");
+        }
+    }
 
     #[test]
     fn a_long_boundary_cannot_hold_up_the_server() {
