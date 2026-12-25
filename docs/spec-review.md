@@ -46,6 +46,8 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | V13 | With a network interface and "all IPv6 addresses" configured, and no IPv6 address on that interface, upstream listens on every interface. The same holds for IPv4. | Listens on the configured interface only, so a profile tied to a VPN does not leak. |
 | V14 | The WebUI's server takes request lines of up to 70 MB and characters that HTTP does not allow in them. | A request line over 64 KiB gets status 414, and one that is not valid HTTP gets 400. Forms sent with `POST` have upstream's limits. |
 | V15 | Release 5.3.1 calls only the Lua handlers whose arguments are all single torrents, because a header is missing. It never sends the signals for the answers of trackers. | Every handler is called with the arguments that upstream declares. |
+| V16 | The changelog names the versions of Qt, Boost, OpenSSL and C++ that upstream needs, and its build systems. | Does not apply. Section 8 of the specification lists what Millrace needs. |
+| V17 | The changelog names changes inside upstream's C++ that have no visible result, such as fewer copies. | Does not apply. Section 9 of the specification sets the goals for speed and memory. |
 
 ## Corrections
 
@@ -116,15 +118,13 @@ The window differs from upstream in these points:
 
 ## Open after the parity audit of M11
 
-Twelve entries of the checklists are neither covered nor excluded. No deviation in section 4 of the specification fits them, so they need a decision.
+One entry of the checklists is neither covered nor excluded. `5.1.1:8` in checklist 7.8 is about previews that did not open on Wayland. A preview now opens after its dialog has closed, as in upstream, but the tests run on X11 only. Somebody has to try it on Wayland.
 
-| Entries | Why they are open | Proposal |
-|---|---|---|
-| 7.8 `5.2.0:108`, `5.0.0:66`, `5.0.0:67`, `5.0.0:68` | They are about the Qt, Boost, OpenSSL, compiler and build system of upstream. | A new deviation for upstream's toolchain |
-| 7.8 `5.3.0#24700`, `5.2.1#24262`, `5.2.0:28`, `5.2.0:102` | They change how upstream's C++ works inside, without a new result. Nobody has measured the last two here. | A new deviation for changes inside upstream's code |
-| 7.5 `TorrentImport/LastContentDir`, `TorrentImportDlg/dimensions` | Upstream can read and write these keys, but nothing in it does. | Leave them out of the inventory |
-| 7.8 `5.1.0:4` | Passwords and session IDs come from the `rand` crate. No test would notice a worse source. | Accept it after a review of the code |
-| 7.8 `5.1.1:8` | A preview now opens after its dialog has closed, as in upstream. The tests run on X11 only. | Try it on Wayland |
+The owner decided on the other eleven entries of the audit on 2026-12-25:
+
+- V16 and V17 exclude eight entries of the changelog.
+- The inventory leaves out two settings that upstream never uses, `TorrentImport/LastContentDir` and `TorrentImportDlg/dimensions`.
+- A review covers `5.1.0:4`, the source of random numbers. Passwords, their salts, API keys and session IDs come from the default generator of `rand` 0.9, which is ChaCha with 12 rounds. The operating system seeds it. It does not seed itself again after a fork, but with `--daemon` only the child goes on.
 
 Many entries of the WebUI are covered because its files equal upstream's. No test runs those pages in a browser.
 
@@ -137,4 +137,4 @@ Many entries of the WebUI are covered because its files equal upstream's. No tes
 
 ## Size
 
-`cargo xtask inventory` lists 2,627 items to cover. Upstream has 133,000 lines of C++. This is a programme of many changes, and M3 is the first point at which it is useful to a user.
+`cargo xtask inventory` lists 2,624 items to cover. Upstream has 133,000 lines of C++. This is a programme of many changes, and M3 is the first point at which it is useful to a user.

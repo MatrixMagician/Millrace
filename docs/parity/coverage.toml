@@ -6794,3 +6794,39 @@ deviation = "V1 in `docs/spec.md`"
 [[covered]]
 items = "7.8/5.0.0:64"
 by = "`crates/mr-app/src/options.rs`"
+
+[[excluded]]
+items = "7.8/5.2.0:108"
+deviation = "V16 in `docs/spec-review.md`"
+
+[[excluded]]
+items = "7.8/5.0.0:66"
+deviation = "V16 in `docs/spec-review.md`"
+
+[[excluded]]
+items = "7.8/5.0.0:67"
+deviation = "V16 in `docs/spec-review.md`"
+
+[[excluded]]
+items = "7.8/5.0.0:68"
+deviation = "V16 in `docs/spec-review.md`"
+
+[[excluded]]
+items = "7.8/5.3.0#24700"
+deviation = "V17 in `docs/spec-review.md`"
+
+[[excluded]]
+items = "7.8/5.2.1#24262"
+deviation = "V17 in `docs/spec-review.md`"
+
+[[excluded]]
+items = "7.8/5.2.0:28"
+deviation = "V17 in `docs/spec-review.md`"
+
+[[excluded]]
+items = "7.8/5.2.0:102"
+deviation = "V17 in `docs/spec-review.md`"
+
+[[covered]]
+items = "7.8/5.1.0:4"
+by = "a review of `crates/mr-webapi/src/password.rs` and `sessions.rs`, whose random numbers come from `rand`"
