@@ -10,42 +10,63 @@ use mr_net::friendly_unit;
 
 use crate::add_dialog::framed;
 use crate::columns::cut;
-use crate::dialogs::new_dialog;
+use crate::dialogs::{close, new_dialog};
 use crate::option_pages::table;
 use crate::saved_size::keep_size;
+use crate::texts::{Phrase, fill, phrase, tr};
 
-const LATENCY: &str =
-    "The time it takes from receiving a request from a peer until we're sending the response back on the socket";
+const REQUEST_LATENCY: Phrase = phrase("StatsDialog", "Request latency:", "");
+const LATENCY: Phrase = phrase(
+    "StatsDialog",
+    "The time it takes from receiving a request from a peer until we're sending the response back on the socket",
+    "",
+);
 
 /// Turns the status into the text of one line.
 type Figure = fn(&SessionStatus) -> String;
 
 /// libtorrent 2 does not count cache hits, so upstream hides them too.
-const GROUPS: [(&str, &[(&str, Figure)]); 4] = [
+const GROUPS: [(Phrase, &[(Phrase, Figure)]); 4] = [
     (
-        "User statistics",
+        phrase("StatsDialog", "User statistics", ""),
         &[
-            ("All-time upload:", |status| size(status.all_time_upload)),
-            ("All-time download:", |status| size(status.all_time_download)),
-            ("All-time share ratio:", ratio),
-            ("Session waste:", |status| size(status.total_wasted)),
-            ("Connected peers:", |status| status.peers.to_string()),
+            (phrase("StatsDialog", "All-time upload:", ""), |status| size(status.all_time_upload)),
+            (phrase("StatsDialog", "All-time download:", ""), |status| size(status.all_time_download)),
+            (phrase("StatsDialog", "All-time share ratio:", ""), ratio),
+            (phrase("StatsDialog", "Session waste:", ""), |status| size(status.total_wasted)),
+            (phrase("StatsDialog", "Connected peers:", ""), |status| status.peers.to_string()),
         ],
     ),
-    ("Cache statistics", &[("Total buffer size:", |status| size(status.used_buffers * 16 * 1024))]),
     (
-        "Performance statistics",
+        phrase("StatsDialog", "Cache statistics", ""),
+        &[(phrase("StatsDialog", "Total buffer size:", ""), |status| size(status.used_buffers * 16 * 1024))],
+    ),
+    (
+        phrase("StatsDialog", "Performance statistics", ""),
         &[
-            ("Write cache overload:", |status| overload(status.disk_write_queue, status.peers)),
-            ("Read cache overload:", |status| overload(status.disk_read_queue, status.peers)),
-            ("Queued I/O jobs:", |status| status.queued_jobs.to_string()),
-            ("Average time in queue:", |status| format!("{} μs", status.average_job_time)),
-            ("Total queued size:", |status| size(status.queued_bytes)),
-            ("Request latency:", |status| format!("{} μs", status.request_latency)),
+            (phrase("StatsDialog", "Write cache overload:", ""), |status| {
+                overload(status.disk_write_queue, status.peers)
+            }),
+            (phrase("StatsDialog", "Read cache overload:", ""), |status| {
+                overload(status.disk_read_queue, status.peers)
+            }),
+            (phrase("StatsDialog", "Queued I/O jobs:", ""), |status| status.queued_jobs.to_string()),
+            (phrase("StatsDialog", "Average time in queue:", ""), |status| microseconds(status.average_job_time)),
+            (phrase("StatsDialog", "Total queued size:", ""), |status| size(status.queued_bytes)),
+            (REQUEST_LATENCY, |status| microseconds(status.request_latency)),
         ],
     ),
-    ("Tracker statistics", &[("Queued tracker announces:", |status| status.queued_tracker_announces.to_string())]),
+    (
+        phrase("StatsDialog", "Tracker statistics", ""),
+        &[(phrase("StatsDialog", "Queued tracker announces:", ""), |status| {
+            status.queued_tracker_announces.to_string()
+        })],
+    ),
 ];
+
+fn microseconds(time: i64) -> String {
+    fill(&tr("StatsDialog", "%1 μs"), &[&time.to_string()])
+}
 
 fn size(bytes: i64) -> String {
     friendly_unit(bytes.try_into().ok())
@@ -69,23 +90,24 @@ pub struct Statistics {
 
 impl Statistics {
     pub fn new(parent: &Window, settings: &Arc<SettingsStore>) -> Self {
-        let (window, content) = new_dialog(parent, "Statistics");
+        let (window, content) = new_dialog(parent, &tr("StatsDialog", "Statistics"));
         window.set_modal(false);
         keep_size(&window, settings, "StatisticsDialog", (360, 480));
         let mut figures = Vec::new();
         for (title, group) in GROUPS {
             let labels: Vec<_> = group.iter().map(|_| Label::builder().xalign(1.0).hexpand(true).build()).collect();
+            let titles: Vec<_> = group.iter().map(|(title, _)| title.tr()).collect();
             let lines: Vec<(&str, &dyn AsRef<gtk4::Widget>)> =
-                group.iter().zip(&labels).map(|((title, _), label)| (*title, label as _)).collect();
-            content.append(&framed(title, &table(&lines)));
+                titles.iter().zip(&labels).map(|(title, label)| (&**title, label as _)).collect();
+            content.append(&framed(&title.tr(), &table(&lines)));
             for ((title, figure), label) in group.iter().zip(labels) {
-                if *title == "Request latency:" {
-                    label.set_tooltip_text(Some(LATENCY));
+                if *title == REQUEST_LATENCY {
+                    label.set_tooltip_text(Some(&LATENCY.tr()));
                 }
                 figures.push((label, *figure));
             }
         }
-        let close = Button::builder().label("Close").action_name("window.close").halign(Align::End).build();
+        let close = Button::builder().label(close()).action_name("window.close").halign(Align::End).build();
         content.append(&close);
         Self { window, figures }
     }

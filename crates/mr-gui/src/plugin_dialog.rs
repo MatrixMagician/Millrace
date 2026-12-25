@@ -22,9 +22,15 @@ use crate::menus::append;
 use crate::row_table::{Row, RowTable};
 use crate::saved_size::keep_size;
 use crate::search_page::SearchEngine;
+use crate::texts::{Phrase, fill, phrase, tr};
 use crate::trackers_tab::warn;
 
-const UPDATE: &str = "Search plugin update";
+const UPDATE: Phrase = phrase("SearchPluginSelectDialog", "Search plugin update", "");
+
+/// For a text beside markup.
+fn escape(text: &str) -> glib::GString {
+    glib::markup_escape_text(text)
+}
 
 #[derive(Clone, Copy, Debug)]
 enum Column {
@@ -43,12 +49,11 @@ impl Row for PluginRow {
 
     fn title(column: Column) -> Cow<'static, str> {
         match column {
-            Column::Name => "Name",
-            Column::Version => "Version",
-            Column::Url => "Url",
-            Column::Enabled => "Enabled",
+            Column::Name => tr("SearchPluginSelectDialog", "Name"),
+            Column::Version => tr("SearchPluginSelectDialog", "Version"),
+            Column::Url => tr("SearchPluginSelectDialog", "Url"),
+            Column::Enabled => tr("SearchPluginSelectDialog", "Enabled"),
         }
-        .into()
     }
 
     fn width(column: Column) -> i32 {
@@ -68,7 +73,12 @@ impl Row for PluginRow {
             Column::Name => self.0.full_name.clone(),
             Column::Version => self.0.version.to_string(),
             Column::Url => self.0.url.clone(),
-            Column::Enabled => if self.0.is_enabled { "Yes" } else { "No" }.to_owned(),
+            Column::Enabled => if self.0.is_enabled {
+                tr("SearchPluginSelectDialog", "Yes")
+            } else {
+                tr("SearchPluginSelectDialog", "No")
+            }
+            .into_owned(),
         }
     }
 
@@ -97,25 +107,27 @@ struct Dialog {
 }
 
 pub fn show_plugins(parent: &Window, settings: &Arc<SettingsStore>, engine: &SearchEngine) {
-    let (window, content) = new_dialog(parent, "Search plugins");
+    let (window, content) = new_dialog(parent, &tr("SearchPluginSelectDialog", "Search plugins"));
     keep_size(&window, settings, "SearchPluginSelectDialog", (600, 400));
     let label = |text: &str| Label::builder().label(text).use_markup(true).wrap(true).xalign(0.0).build();
-    content.append(&label("<b>Installed search plugins:</b>"));
+    content.append(&label(&format!("<b>{}</b>", escape(&tr("SearchPluginSelectDialog", "Installed search plugins:")))));
     let table = RowTable::new(Some((settings, "SearchPlugins", Column::Name, SortType::Ascending)));
     table.widget.set_has_frame(true);
     content.append(&table.widget);
     content.append(&label(
-        "Warning: Be sure to comply with your country's copyright laws when downloading torrents from any of these \
-         search engines.",
+        &escape(&tr("SearchPluginSelectDialog", "Warning: Be sure to comply with your country's copyright laws when downloading torrents from any of these search engines.")),
     ));
     content.append(&label(
-        "<i>You can get new search engine plugins here: \
-         <a href=\"https://plugins.qbittorrent.org\">https://plugins.qbittorrent.org</a></i>",
+        &format!("<i>{}</i>", tr("SearchPluginSelectDialog", "You can get new search engine plugins here: <a href=\"https://plugins.qbittorrent.org\">https://plugins.qbittorrent.org</a>")),
     ));
     let buttons = gtk4::Box::builder().spacing(6).halign(Align::End).build();
-    let titles = ["Install a new one", "Check for updates", "Close"];
+    let titles = [
+        tr("SearchPluginSelectDialog", "Install a new one"),
+        tr("SearchPluginSelectDialog", "Check for updates"),
+        tr("SearchPluginSelectDialog", "Close"),
+    ];
     let [install, update, close] = titles.map(|title| {
-        let button = Button::with_label(title);
+        let button = Button::with_label(&title);
         buttons.append(&button);
         button
     });
@@ -194,20 +206,38 @@ impl Dialog {
         match event {
             PluginEvent::Installed(name) | PluginEvent::Updated(name) => self.count_update(Some(name)),
             PluginEvent::InstallFailed { name, reason } => {
-                say("Search plugin install", format!("Couldn't install \"{name}\" search engine plugin. {reason}"));
+                say(
+                    &tr("SearchPluginSelectDialog", "Search plugin install"),
+                    fill(
+                        &tr("SearchPluginSelectDialog", "Couldn't install \"%1\" search engine plugin. %2"),
+                        &[&name, &reason],
+                    ),
+                );
                 self.count_update(None);
             }
             PluginEvent::UpdateFailed { name, reason } => {
-                say(UPDATE, format!("Couldn't update \"{name}\" search engine plugin. {reason}"));
+                say(
+                    &UPDATE.tr(),
+                    fill(
+                        &tr("SearchPluginSelectDialog", "Couldn't update \"%1\" search engine plugin. %2"),
+                        &[&name, &reason],
+                    ),
+                );
                 self.count_update(None);
             }
-            PluginEvent::Checked(0) => say(UPDATE, "All your plugins are already up to date.".to_owned()),
+            PluginEvent::Checked(0) => say(
+                &UPDATE.tr(),
+                tr("SearchPluginSelectDialog", "All your plugins are already up to date.").into_owned(),
+            ),
             PluginEvent::Checked(count) => {
                 self.updating.set(count);
                 self.wait_for(count);
             }
             PluginEvent::CheckFailed(reason) => {
-                say(UPDATE, format!("Sorry, couldn't check for plugin updates. {reason}"));
+                say(
+                    &UPDATE.tr(),
+                    fill(&tr("SearchPluginSelectDialog", "Sorry, couldn't check for plugin updates. %1"), &[&reason]),
+                );
             }
             PluginEvent::Changed => {}
         }
@@ -224,7 +254,11 @@ impl Dialog {
         let mut names = self.updated.take();
         names.sort_by(|left, right| ignoring_case(left, right));
         if !names.is_empty() {
-            warn(&self.window, UPDATE, &format!("Plugins installed or updated: {}", names.join(", ")));
+            warn(
+                &self.window,
+                &UPDATE.tr(),
+                &fill(&tr("SearchPluginSelectDialog", "Plugins installed or updated: %1"), &[&names.join(", ")]),
+            );
         }
     }
 
@@ -272,8 +306,10 @@ impl Dialog {
             });
             glib::spawn_future_local(async move {
                 if removal.await.is_ok() {
-                    let text = "All selected plugins were uninstalled successfully";
-                    window.upgrade().inspect(|window| warn(window, "Uninstall success", text));
+                    let text = tr("SearchPluginSelectDialog", "All selected plugins were uninstalled successfully");
+                    window
+                        .upgrade()
+                        .inspect(|window| warn(window, &tr("SearchPluginSelectDialog", "Uninstall success"), &text));
                 }
             });
         });
@@ -299,8 +335,8 @@ impl Dialog {
             let selected = weak.upgrade().map(|dialog| dialog.selected()).unwrap_or_default();
             if let Some(plugin) = selected.first() {
                 enabled.set_state(&plugin.is_enabled.to_variant());
-                first.append(Some("Enabled"), Some("plugin.enabled"));
-                append(&last, "Uninstall", "table.uninstall", "list-remove");
+                first.append(Some(&tr("SearchPluginSelectDialog", "Enabled")), Some("plugin.enabled"));
+                append(&last, &tr("SearchPluginSelectDialog", "Uninstall"), "table.uninstall", "list-remove");
             }
             menu.append_section(None, &first);
             menu.append_section(None, &last);
@@ -309,10 +345,19 @@ impl Dialog {
     }
 
     fn ask_for_source(self: &Rc<Self>) {
-        let (window, content) = new_dialog(&self.window, "Plugin source");
-        content.append(&Label::builder().label("<b>Search plugin source:</b>").use_markup(true).xalign(0.0).build());
+        let (window, content) = new_dialog(&self.window, &tr("SearchPluginSourceDialog", "Plugin source"));
+        content.append(
+            &Label::builder()
+                .label(format!("<b>{}</b>", escape(&tr("SearchPluginSourceDialog", "Search plugin source:"))))
+                .use_markup(true)
+                .xalign(0.0)
+                .build(),
+        );
         let line = gtk4::Box::new(Orientation::Horizontal, 6);
-        for (title, run) in [("Local file", Self::ask_for_files as fn(&Rc<Self>)), ("Web link", Self::ask_for_link)] {
+        for (title, run) in [
+            (tr("SearchPluginSourceDialog", "Local file"), Self::ask_for_files as fn(&Rc<Self>)),
+            (tr("SearchPluginSourceDialog", "Web link"), Self::ask_for_link),
+        ] {
             let button = Button::builder().label(title).hexpand(true).build();
             let (weak, asking) = (Rc::downgrade(self), window.downgrade());
             button.connect_clicked(move |_| {
@@ -327,10 +372,13 @@ impl Dialog {
 
     fn ask_for_files(self: &Rc<Self>) {
         let filter = FileFilter::new();
-        filter.set_name(Some("Millrace search plugin"));
+        filter.set_name(Some(&tr("SearchPluginSelectDialog", "qBittorrent search plugin")));
         filter.add_suffix("py");
         let filters = ListStore::from_iter([filter]);
-        let chooser = FileDialog::builder().title("Select search plugins").filters(&filters).build();
+        let chooser = FileDialog::builder()
+            .title(tr("SearchPluginSelectDialog", "Select search plugins"))
+            .filters(&filters)
+            .build();
         chooser.set_initial_folder(Some(&File::for_path(glib::home_dir())));
         let weak = Rc::downgrade(self);
         let window = self.window.clone();
@@ -351,10 +399,17 @@ impl Dialog {
             let is_plugin = |text: &glib::GString| Downloader::supports(text) && text.ends_with(".py");
             let link = copied.filter(is_plugin).map_or_else(|| "http://".to_owned(), String::from);
             let Some(dialog) = weak.upgrade() else { return };
-            let texts = ("New search engine plugin URL", "URL:");
-            ask_for_text(&dialog.window, texts, &link, -1, move |window, link| {
+            let (title, label) = (
+                tr("SearchPluginSelectDialog", "New search engine plugin URL"),
+                tr("SearchPluginSelectDialog", "URL:"),
+            );
+            ask_for_text(&dialog.window, (&title, &label), &link, -1, move |window, link| {
                 if !link.is_empty() && !link.ends_with(".py") {
-                    warn(window, "Invalid link", "The link doesn't seem to point to a search engine plugin.");
+                    warn(
+                        window,
+                        &tr("SearchPluginSelectDialog", "Invalid link"),
+                        &tr("SearchPluginSelectDialog", "The link doesn't seem to point to a search engine plugin."),
+                    );
                     return false;
                 }
                 if let Some(dialog) = weak.upgrade().filter(|_| !link.is_empty()) {

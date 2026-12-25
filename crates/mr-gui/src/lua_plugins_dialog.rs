@@ -19,9 +19,15 @@ use crate::drops::accept_drops;
 use crate::menus::append;
 use crate::row_table::{Row, RowTable};
 use crate::saved_size::keep_size;
+use crate::texts::{fill, tr};
 use crate::trackers_tab::warn;
 
 const LAST_FOLDER: &str = "PluginsDialog/LastUsedPath";
+
+/// The Swedish translation breaks its lines as HTML does.
+fn lines(text: &str) -> String {
+    text.replace("<br>", "\n")
+}
 
 /// Access to the Lua plugins.
 #[derive(Clone)]
@@ -49,13 +55,12 @@ impl Row for PluginRow {
 
     fn title(column: Column) -> Cow<'static, str> {
         match column {
-            Column::Id => "ID",
-            Column::Name => "Name",
-            Column::Version => "Version",
-            Column::Invocable => "Invocable",
-            Column::Enabled => "Enabled",
+            Column::Id => tr("PluginsDialog", "ID"),
+            Column::Name => tr("PluginsDialog", "Name"),
+            Column::Version => tr("PluginsDialog", "Version"),
+            Column::Invocable => tr("PluginsDialog", "Invocable"),
+            Column::Enabled => tr("PluginsDialog", "Enabled"),
         }
-        .into()
     }
 
     fn width(column: Column) -> i32 {
@@ -70,7 +75,8 @@ impl Row for PluginRow {
     }
 
     fn text(&self, column: Column, _is_open: bool) -> String {
-        let yes_or_no = |is_so: bool| if is_so { "Yes" } else { "No" }.to_owned();
+        let yes_or_no =
+            |is_so: bool| if is_so { tr("PluginsDialog", "Yes") } else { tr("PluginsDialog", "No") }.into_owned();
         match column {
             Column::Id => self.0.id.clone(),
             Column::Name => self.0.name.clone(),
@@ -82,13 +88,9 @@ impl Row for PluginRow {
 
     fn tooltip(&self, column: Column) -> String {
         match column {
-            Column::Invocable => {
-                "Plugin provides 'invoke' function that is called when user triggers corresponding plugin action from \
-                 'Plugins' menu."
-            }
-            _ => "",
+            Column::Invocable => tr("PluginsDialog", "Plugin provides 'invoke' function that is called when user triggers corresponding plugin action from 'Plugins' menu.").into_owned(),
+            _ => String::new(),
         }
-        .to_owned()
     }
 
     fn compare(&self, other: &Self, column: Column) -> Ordering {
@@ -110,16 +112,17 @@ struct Dialog {
 }
 
 pub fn manage_plugins(parent: &Window, settings: &Arc<SettingsStore>, engine: &PluginEngine) {
-    let (window, content) = new_dialog(parent, "Plugins");
+    let (window, content) = new_dialog(parent, &tr("PluginsDialog", "Plugins"));
     keep_size(&window, settings, "PluginsDialog", (600, 400));
-    content.append(&Label::builder().label("<b>Installed plugins:</b>").use_markup(true).xalign(0.0).build());
+    let heading = format!("<b>{}</b>", glib::markup_escape_text(&tr("PluginsDialog", "Installed plugins:")));
+    content.append(&Label::builder().label(heading).use_markup(true).xalign(0.0).build());
     let table = RowTable::new(Some((settings, "Plugins", Column::Id, SortType::Ascending)));
     table.widget.set_has_frame(true);
     content.append(&table.widget);
     let buttons = gtk4::Box::builder().spacing(6).halign(Align::End).build();
-    let install = Button::with_label("Install/Update plugins");
+    let install = Button::with_label(&tr("PluginsDialog", "Install/Update plugins"));
     buttons.append(&install);
-    buttons.append(&Button::builder().label("Close").action_name("window.close").build());
+    buttons.append(&Button::builder().label(tr("PluginsDialog", "Close")).action_name("window.close").build());
     content.append(&buttons);
 
     let (settings, engine) = (Arc::clone(settings), engine.clone());
@@ -155,7 +158,7 @@ impl Dialog {
     }
 
     /// Runs `work` for the engine and shows the title and the text that it returns.
-    fn report(self: &Rc<Self>, work: impl Future<Output = (&'static str, String)> + Send + 'static) {
+    fn report(self: &Rc<Self>, work: impl Future<Output = (Cow<'static, str>, String)> + Send + 'static) {
         self.waiting.set(self.waiting.get() + 1);
         self.window.set_cursor_from_name(Some("wait"));
         let (work, weak) = (self.engine.runtime.spawn(work), Rc::downgrade(self));
@@ -167,7 +170,7 @@ impl Dialog {
                 dialog.window.set_cursor_from_name(None);
             }
             if let Ok((title, text)) = done {
-                warn(&dialog.window, title, &text);
+                warn(&dialog.window, &title, &text);
             }
         });
     }
@@ -179,16 +182,31 @@ impl Dialog {
             let is_update = plugins.subscribe().borrow().iter().any(|plugin| plugin.id == id);
             self.report(async move {
                 match (plugins.install(path.clone()).await, is_update) {
-                    (Ok(_), false) => ("Plugin install", format!("Plugin '{id}' installed.")),
-                    (Ok(plugin), true) => {
-                        ("Plugin update", format!("Plugin '{id}' updated to version {}.", plugin.version))
-                    }
-                    (Err(reason), false) => {
-                        ("Plugin install", format!("Couldn't install plugin from file '{path}'.\n{reason}"))
-                    }
-                    (Err(reason), true) => {
-                        ("Plugin update", format!("Couldn't update plugin '{id}' from file '{path}'.\n{reason}"))
-                    }
+                    (Ok(_), false) => (
+                        tr("PluginsDialog", "Plugin install"),
+                        fill(&tr("PluginsDialog", "Plugin '%1' installed."), &[&id]),
+                    ),
+                    (Ok(plugin), true) => (
+                        tr("PluginsDialog", "Plugin update"),
+                        fill(
+                            &tr("PluginsDialog", "Plugin '%1' updated to version %2."),
+                            &[&id, &plugin.version.to_string()],
+                        ),
+                    ),
+                    (Err(reason), false) => (
+                        tr("PluginsDialog", "Plugin install"),
+                        fill(
+                            &lines(&tr("PluginsDialog", "Couldn't install plugin from file '%1'.\n%2")),
+                            &[path.as_str(), &reason],
+                        ),
+                    ),
+                    (Err(reason), true) => (
+                        tr("PluginsDialog", "Plugin update"),
+                        fill(
+                            &lines(&tr("PluginsDialog", "Couldn't update plugin '%1' from file '%2'.\n%3")),
+                            &[&id, path.as_str(), &reason],
+                        ),
+                    ),
                 }
             });
         }
@@ -199,14 +217,14 @@ impl Dialog {
             let plugins = self.engine.plugins.clone();
             self.report(async move {
                 let text = match plugins.uninstall(id.clone()).await {
-                    Ok(()) => format!("Plugin '{id}' uninstalled."),
+                    Ok(()) => fill(&tr("PluginsDialog", "Plugin '%1' uninstalled."), &[&id]),
                     Err(reason) => {
                         // If it has to stay, it should at least do nothing.
                         plugins.set_enabled(id.clone(), false).await;
-                        format!("Failed to uninstall plugin '{id}'.\n{reason}")
+                        fill(&lines(&tr("PluginsDialog", "Failed to uninstall plugin '%1'.\n%2")), &[&id, &reason])
                     }
                 };
-                ("Plugin uninstall", text)
+                (tr("PluginsDialog", "Plugin uninstall"), text)
             });
         }
     }
@@ -251,8 +269,8 @@ impl Dialog {
             let selected = weak.upgrade().map(|dialog| dialog.selected()).unwrap_or_default();
             if let Some(plugin) = selected.first() {
                 enabled.set_state(&plugin.is_enabled.to_variant());
-                first.append(Some("Enabled"), Some("plugin.enabled"));
-                append(&last, "Uninstall", "table.uninstall", "list-remove");
+                first.append(Some(&tr("PluginsDialog", "Enabled")), Some("plugin.enabled"));
+                append(&last, &tr("PluginsDialog", "Uninstall"), "table.uninstall", "list-remove");
             }
             menu.append_section(None, &first);
             menu.append_section(None, &last);
@@ -262,10 +280,10 @@ impl Dialog {
 
     fn ask_for_files(self: &Rc<Self>) {
         let filter = FileFilter::new();
-        filter.set_name(Some("Millrace plugin (*.lua)"));
+        filter.set_name(Some(&format!("{} (*.lua)", tr("PluginsDialog", "qBittorrent plugin"))));
         filter.add_suffix("lua");
         let filters = ListStore::from_iter([filter]);
-        let chooser = FileDialog::builder().title("Select plugins").filters(&filters).build();
+        let chooser = FileDialog::builder().title(tr("PluginsDialog", "Select plugins")).filters(&filters).build();
         let folder: String = self.settings.get(LAST_FOLDER, String::new());
         let folder = if folder.is_empty() { glib::home_dir() } else { folder.into() };
         chooser.set_initial_folder(Some(&File::for_path(folder)));
