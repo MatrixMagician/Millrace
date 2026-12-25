@@ -3498,3 +3498,15 @@ by = "`crates/mr-gui/tests/widgets.rs`"
 [[covered]]
 items = "7.9/optionsdialog/registerDNSBtn"
 by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[excluded]]
+items = "7.9/mainwindow/actionMinimize"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/mainwindow/actionCloseWindow"
+deviation = "V1 in `docs/spec.md`"
+
+[[excluded]]
+items = "7.9/mainwindow/actionCheckForUpdates"
+deviation = "V1 in `docs/spec.md`"
