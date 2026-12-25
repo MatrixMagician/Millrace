@@ -25,7 +25,7 @@ use serde_json::Map;
 use crate::add_dialog::{check, framed, row};
 use crate::add_options_form::AddOptionsForm;
 use crate::context_menu::{pop_up, select_in_list};
-use crate::dialogs::{ask_for_text, close, new_dialog, no, yes};
+use crate::dialogs::{ask_for_text, close, new_dialog, no, when_closed, yes};
 use crate::icons;
 use crate::main_window::shortcuts;
 use crate::menus::section;
@@ -361,9 +361,8 @@ pub fn open_rules(parent: &Window, settings: &Arc<SettingsStore>, engine: RssEng
     window.connect_unmap(move |_| {
         weak.upgrade().inspect(|dialog| dialog.save());
     });
-    // Keeps the state alive until the window goes.
-    let state = RefCell::new(Some(dialog));
-    window.connect_destroy(move |_| drop(state.take()));
+    // This keeps the state alive.
+    when_closed(&window, move || drop(dialog));
     window.present();
 }
 

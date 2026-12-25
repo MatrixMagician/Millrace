@@ -14,7 +14,7 @@ use gtk4::{
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf, clean_path, relative_path};
 
 use crate::column_layout::{ColumnLayout, Hides};
-use crate::dialogs::{close, new_dialog};
+use crate::dialogs::{close, new_dialog, when_closed};
 use crate::saved_size::keep_size;
 use crate::texts::{tr, tr_plural};
 
@@ -183,13 +183,12 @@ pub fn rename_files(
     done.connect_clicked(move |_| {
         closed.upgrade().inspect(Window::close);
     });
-    // The button keeps the state alive until the window goes.
-    let state = RefCell::new(Some(Rc::clone(&inner)));
     let weak = Rc::downgrade(&inner);
     inner.apply.connect_clicked(move |_| {
         weak.upgrade().inspect(|inner| inner.apply());
     });
-    window.connect_destroy(move |_| drop(state.take()));
+    // This keeps the state alive.
+    when_closed(&window, move || drop(inner));
     window.present();
 }
 

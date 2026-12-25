@@ -2,7 +2,7 @@
 //! `downloadfromurldialog.cpp`.
 
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -38,8 +38,21 @@ pub fn new_dialog(parent: &Window, title: &str) -> (Window, gtk4::Box) {
         .destroy_with_parent(true)
         .child(&content)
         .build();
+    // GTK 4.14 keeps the parent of a closed window that something still holds, and uses it even when it is gone.
+    window.connect_unrealize(|window| window.set_transient_for(None::<&Window>));
     close_on_escape(&window);
     (window, content)
+}
+
+/// Runs when the window closes, to let go of what may hold the window itself. `connect_destroy` is too late for that,
+/// because GTK only sends the signal once nobody holds the window any more.
+pub fn when_closed(window: &Window, run: impl FnOnce() + 'static) {
+    let run = Cell::new(Some(run));
+    window.connect_unrealize(move |_| {
+        if let Some(run) = run.take() {
+            run();
+        }
+    });
 }
 
 /// Unless something inside the window uses the key, such as a name that is being edited.

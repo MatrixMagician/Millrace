@@ -16,7 +16,7 @@ use mr_search::{PluginEvent, SearchPlugin};
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::compare::ignoring_case;
-use crate::dialogs::{ask_for_text, new_dialog};
+use crate::dialogs::{ask_for_text, new_dialog, when_closed};
 use crate::drops::accept_drops;
 use crate::menus::append;
 use crate::row_table::{Row, RowTable};
@@ -165,10 +165,7 @@ pub fn show_plugins(parent: &Window, settings: &Arc<SettingsStore>, engine: &Sea
     });
     // The dialog lives as long as this listens.
     let listening = glib::spawn_future_local(Rc::clone(&dialog).listen());
-    let listening = Cell::new(Some(listening));
-    window.connect_destroy(move |_| {
-        listening.take().inspect(glib::JoinHandle::abort);
-    });
+    when_closed(&window, move || listening.abort());
     window.present();
 }
 

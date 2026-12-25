@@ -15,7 +15,7 @@ use tokio::runtime::Handle;
 use crate::add_options_form::AddOptionsForm;
 use crate::advanced_options::{AdvancedPage, advanced};
 use crate::connection_options::{bittorrent, connection};
-use crate::dialogs::new_dialog;
+use crate::dialogs::{new_dialog, when_closed};
 use crate::download_options::downloads;
 use crate::entry_dialog::{Texts, edit_entries};
 use crate::icons::titled;
@@ -178,6 +178,8 @@ impl Options {
             Some(Target::SpeedGraphs) => 8,
         };
         options.show_page(page);
+        // This keeps the dialog alive.
+        when_closed(&window, move || drop(options));
         window.present();
         if target == Some(Target::SpeedGraphs) {
             // The page scrolls to what has the focus once it has a size.
@@ -192,12 +194,12 @@ impl Options {
         self.pages.select_row(row.as_ref());
     }
 
-    /// The buttons keep the dialog alive, and go with the window.
     fn add_buttons(self: &Rc<Self>, content: &gtk4::Box) {
         let buttons = gtk4::Box::builder().spacing(6).halign(Align::End).build();
         let (accept, cancel) = (Button::with_label("OK"), Button::with_label("Cancel"));
-        let options = Rc::clone(self);
+        let weak = Rc::downgrade(self);
         accept.connect_clicked(move |_| {
+            let Some(options) = weak.upgrade() else { return };
             if !options.apply.is_sensitive() || options.apply() {
                 options.window.close();
             }

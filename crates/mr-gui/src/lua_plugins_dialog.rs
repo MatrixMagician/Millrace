@@ -14,7 +14,7 @@ use mr_plugins::{PluginInfo, Plugins};
 use tokio::runtime::Handle;
 
 use crate::compare::ignoring_case;
-use crate::dialogs::new_dialog;
+use crate::dialogs::{new_dialog, when_closed};
 use crate::drops::accept_drops;
 use crate::menus::append;
 use crate::row_table::{Row, RowTable};
@@ -137,10 +137,8 @@ pub fn manage_plugins(parent: &Window, settings: &Arc<SettingsStore>, engine: &P
     });
     dialog.add_actions();
     // The dialog lives as long as this listens.
-    let listening = Cell::new(Some(glib::spawn_future_local(Rc::clone(&dialog).listen())));
-    window.connect_destroy(move |_| {
-        listening.take().inspect(glib::JoinHandle::abort);
-    });
+    let listening = glib::spawn_future_local(Rc::clone(&dialog).listen());
+    when_closed(&window, move || listening.abort());
     window.present();
 }
 
