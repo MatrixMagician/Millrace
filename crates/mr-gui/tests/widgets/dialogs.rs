@@ -5,6 +5,11 @@ use mr_engine::TorrentFlags;
 
 use super::*;
 
+type Sent = Rc<RefCell<Vec<Asked>>>;
+
+/// The action that opens a list, the title of its window, what is saved, and the entries in their order.
+type AddressList<'a> = (&'a str, &'a str, &'a dyn Fn() -> Vec<String>, [&'a str; 3]);
+
 /// The main window with a session that is offline.
 struct Program {
     main: MainWindow,
@@ -80,8 +85,8 @@ fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> Outco
 fn with_torrents(
     settings: &Arc<SettingsStore>,
     torrents: Vec<TorrentView>,
-) -> Result<(MainWindow, Rc<RefCell<Vec<Asked>>>), Box<dyn std::error::Error>> {
-    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+) -> Result<(MainWindow, Sent), Box<dyn std::error::Error>> {
+    let commands = Sent::default();
     let sent = Rc::clone(&commands);
     let session = SessionSettings::new(Arc::clone(settings), "/downloads".into());
     let main = MainWindow::new(Arc::clone(settings), session, move |command| sent.borrow_mut().push(command));
@@ -114,13 +119,6 @@ pub fn the_creator_writes_what_was_filled_in() -> Outcome {
     Ok(())
 }
 
-/// Answers the file chooser once it has read its first folder, which would undo an earlier choice.
-fn choose_path(title: &str, path: &std::path::Path) -> Outcome {
-    wait_for(title, || dialog(title))?;
-    pause()?;
-    choose_file(title, path)
-}
-
 fn fill_in_the_creator(program: &Program, folder: &std::path::Path) -> Outcome {
     const TITLE: &str = "Torrent Creator";
     const PRIVATE: &str = "Private torrent (Won't distribute on DHT network)";
@@ -136,13 +134,13 @@ fn fill_in_the_creator(program: &Program, folder: &std::path::Path) -> Outcome {
     };
     let choose = |window: &Window, title: &str, path: &std::path::Path| -> Outcome {
         click(window, title)?;
-        choose_path(title, path)?;
+        choose_file(title, path)?;
         let is_shown = || (*found::<Entry>(window)[0].text() == *path.to_string_lossy()).then_some(());
         Ok(wait_for("the chosen path", is_shown)?)
     };
     let save_as = |window: &Window, path: &std::path::Path| -> Outcome {
         click(window, "Create Torrent")?;
-        choose_path("Select where to save the new torrent", path)
+        choose_file("Select where to save the new torrent", path)
     };
     let create = |window: &Window, name: &str| -> Result<AddParams, Box<dyn std::error::Error>> {
         save_as(window, &folder.join(name))?;
@@ -382,7 +380,7 @@ pub fn addresses_can_be_taken_off_their_lists() -> Outcome {
         let options = wait_for("the options", || dialog("Preferences"))?;
         let saved_bans = || program.core.settings().banned_addresses();
         let saved_subnets = || program.settings.get(SUBNETS, Vec::<String>::new());
-        let lists: [(&str, &str, &dyn Fn() -> Vec<String>, [&str; 3]); 2] = [
+        let lists: [AddressList; 2] = [
             ("ban-list", "List of banned IP addresses", &saved_bans, ["10.0.0.1", "10.0.0.2", "10.0.0.3"]),
             (
                 "subnets",

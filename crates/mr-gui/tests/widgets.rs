@@ -3444,13 +3444,29 @@ fn the_add_dialog_collects_options() -> Outcome {
 fn choose_file(title: &str, path: &std::path::Path) -> Outcome {
     let window = wait_for(title, || dialog(title))?;
     let chooser = window.clone().dynamic_cast::<gtk4::FileChooser>().map_err(|_| "not a file chooser")?;
-    if chooser.action() == gtk4::FileChooserAction::Save {
-        chooser.set_current_folder(path.parent().map(gio::File::for_path).as_ref())?;
-        chooser.set_current_name(path.file_name().and_then(|name| name.to_str()).ok_or("no name")?);
-    } else {
-        chooser.set_file(&gio::File::for_path(path))?;
-    }
-    wait_for("the chosen file", || (chooser.file()?.path()? == path).then_some(()))?;
+    let choose = || -> Outcome {
+        if chooser.action() == gtk4::FileChooserAction::Save {
+            chooser.set_current_folder(path.parent().map(gio::File::for_path).as_ref())?;
+            chooser.set_current_name(path.file_name().and_then(|name| name.to_str()).ok_or("no name")?);
+        } else {
+            chooser.set_file(&gio::File::for_path(path))?;
+        }
+        Ok(())
+    };
+    choose()?;
+    // The chooser forgets the file if it was still loading its first folder.
+    let mut chosen_at = Instant::now();
+    let is_chosen = || {
+        if chooser.file().and_then(|file| file.path()).is_some_and(|chosen| chosen == path) {
+            return Some(Ok(()));
+        }
+        if chosen_at.elapsed() > Duration::from_secs(1) {
+            chosen_at = Instant::now();
+            return choose().err().map(Err);
+        }
+        None
+    };
+    wait_for("the chosen file", is_chosen)??;
     window.downcast::<gtk4::Dialog>().map_err(|_| "not a dialog")?.response(gtk4::ResponseType::Accept);
     wait_for("the end of the chooser", || dialog(title).is_none().then_some(()))?;
     Ok(())
