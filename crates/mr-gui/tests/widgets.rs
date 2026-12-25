@@ -86,7 +86,7 @@ fn run_on_new_display() -> Outcome {
     if status.success() { Ok(()) } else { Err(format!("the widget tests failed: {status}").into()) }
 }
 
-/// Makes a program the browser of the user that only writes down the links.
+/// Makes a program the browser and the file manager of the user that only writes down the links.
 fn add_browser(folder: &std::path::Path) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
 
@@ -94,12 +94,11 @@ fn add_browser(folder: &std::path::Path) -> std::io::Result<()> {
     std::fs::write(&program, format!("#!/bin/sh\necho \"$1\" >>'{}'\n", folder.join("links").display()))?;
     std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))?;
     std::fs::create_dir(folder.join("applications"))?;
-    let types = "x-scheme-handler/http;x-scheme-handler/https;";
+    let types = "x-scheme-handler/http;x-scheme-handler/https;inode/directory;";
     let entry =
         format!("[Desktop Entry]\nType=Application\nName=Browser\nExec={} %u\nMimeType={types}\n", program.display());
     std::fs::write(folder.join("applications/browser.desktop"), entry)?;
-    let defaults =
-        "[Default Applications]\nx-scheme-handler/http=browser.desktop\nx-scheme-handler/https=browser.desktop\n";
+    let defaults = "[Default Applications]\nx-scheme-handler/http=browser.desktop\nx-scheme-handler/https=browser.desktop\ninode/directory=browser.desktop\n";
     std::fs::write(folder.join("mimeapps.list"), defaults)
 }
 
@@ -107,7 +106,8 @@ fn add_browser(folder: &std::path::Path) -> std::io::Result<()> {
 fn wait_for_link(link: &str) -> Outcome {
     let file = std::env::var_os(LINKS).ok_or("no browser")?;
     let is_open = || std::fs::read_to_string(&file).ok()?.lines().any(|line| line == link).then_some(());
-    Ok(wait_for(link, is_open)?)
+    let opened = || std::fs::read_to_string(&file).unwrap_or_default();
+    Ok(wait_for(link, is_open).map_err(|error| format!("{error}, only of:\n{}", opened()))?)
 }
 
 fn run_tests() -> Outcome {
@@ -766,6 +766,30 @@ fn the_menus_do_what_they_say() -> Outcome {
         wait_for_link(link)?;
     }
 
+    let file = folder.path().join("a.torrent");
+    std::fs::write(&file, "")?;
+    choose_in_bar("_Add Torrent File...")?;
+    choose_file("Open Torrent Files", &file)?;
+    let path = |path: &std::path::Path| path.to_str().map(str::to_owned).ok_or("no path");
+    let sent = wait_for("the file", || Some(asked()).filter(|asked| !asked.is_empty()))?;
+    assert_eq!(sent, [Asked::Add(vec![path(&file)?])]);
+    assert_eq!(settings.get("MainWindow/LastDir", String::new()), path(folder.path())?);
+    let chosen = folder.path().join("chosen");
+    std::fs::create_dir(&chosen)?;
+    let target = Utf8PathBuf::try_from(chosen.clone())?;
+    for (label, title, expected) in [
+        ("Set loc_ation...", "Choose save path", Asked::Edit(ids.clone(), Edit::Location(target.clone()))),
+        (
+            "E_xport .torrent...",
+            "Choose folder to save exported .torrent files",
+            Asked::Export(ids.clone(), target.clone()),
+        ),
+    ] {
+        choose_entry(&menu, &main.list().table, label)?;
+        choose_file(title, &chosen)?;
+        assert_eq!(wait_for(label, || Some(asked()).filter(|asked| !asked.is_empty()))?, [expected]);
+    }
+
     // The parts of the window come and go, and the settings remember it.
     let limits = |button: &gtk4::ToggleButton| {
         button.tooltip_text().is_some_and(|text| text == "Click to switch to alternative speed limits")
@@ -869,6 +893,21 @@ fn the_menus_do_what_they_say() -> Outcome {
     click(&managing, "Apply")?;
     assert_eq!(asked(), [edit(Edit::Files(vec![("t/sub/a".into(), "t/new/a".into())]))]);
     managing.close();
+
+    for (name, is_button) in [("menu", false), ("button", true)] {
+        let location = Utf8PathBuf::try_from(folder.path().join(name))?;
+        std::fs::create_dir_all(location.join("t"))?;
+        let mut moved = (*session.torrents[&ids[0]]).clone();
+        moved.location = location.clone();
+        session.torrents.insert(ids[0], Arc::new(moved));
+        main.update(&session);
+        if is_button {
+            press(&main.window, "torrent.open-folder")?;
+        } else {
+            choose_in_menu("Open destination _folder")?;
+        }
+        wait_for_link(location.join("t").as_str())?;
+    }
 
     // Each kind of message can be left out.
     let log = Log::default();
@@ -2213,6 +2252,13 @@ fn feeds_and_rules_work(
         find::<Label>(main.window.upcast_ref(), &is_wanted)
     };
     let wait = |text: &str| wait_for(text, || label(text));
+    let bar = find::<gtk4::PopoverMenuBar>(main.window.upcast_ref(), &|_| true).ok_or("no menu bar")?;
+    let bar = bar.menu_model().ok_or("no menus")?;
+    for is_shown in [true, false] {
+        choose_entry(&bar, &main.window, "_RSS Reader")?;
+        pause()?;
+        assert_eq!(label("RSS (0)").is_some(), is_shown);
+    }
     main.window.activate_action("win.show-rss", None)?;
     wait("Fetching of RSS feeds is disabled now! You can enable it in application settings.")?;
     let list = || {
@@ -3125,6 +3171,31 @@ fn option_buttons_work(
     pause()?;
     assert!(window_with("WebUI password must be at least 6 characters long").is_none());
     assert_eq!(password(), new);
+
+    let window = open("options")?;
+    let is_add = |button: &Button| {
+        let next = button.next_sibling().and_downcast::<Button>().and_then(|next| next.label());
+        button.label().as_deref() == Some("Add...") && next.as_deref() == Some("Options..")
+    };
+    find::<Button>(window.upcast_ref(), &is_add).ok_or("no button to add a folder")?.emit_clicked();
+    choose_file("Select folder to monitor", monitored.as_std_path())?;
+    let asking = wait_for("the options of the new folder", || dialog("Watched Folder Options"))?;
+    find_check(&asking, "Recursive mode")?.set_active(true);
+    click(&asking, "OK")?;
+    assert!(row(&window).is_some() && watched.folders().is_empty());
+    find_check(&window, "Update my dynamic domain name")?.set_active(true);
+    let service = field(&window, "Service:")?.downcast::<DropDown>().map_err(|_| "no choice")?;
+    for (index, link) in [(0, "https://account.dyn.com/entrance/"), (1, "https://www.noip.com/remote-access")] {
+        service.set_selected(index);
+        click(&window, "Register")?;
+        wait_for_link(link)?;
+    }
+    find_check(&window, "Update my dynamic domain name")?.set_active(false);
+    service.set_selected(0);
+    close(&window, "OK")?;
+    let is_watched = || watched.folders().get(&monitored).is_some_and(|options| options.recursive).then_some(());
+    wait_for("the new watched folder", is_watched)?;
+    watched.update(|folders| folders.clear());
     Ok(())
 }
 

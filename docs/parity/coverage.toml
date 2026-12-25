@@ -3466,3 +3466,35 @@ by = "`crates/mr-gui/tests/widgets.rs`"
 [[covered]]
 items = "7.9/mainwindow/actionDonateMoney"
 by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionOpen"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionRSSReader"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionOpenDestinationFolder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Open destination &folder"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#Set loc&ation..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/transferlistwidget#E&xport .torrent..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/addWatchedFolderButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/registerDNSBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
