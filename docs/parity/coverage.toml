@@ -3962,3 +3962,67 @@ by = "`crates/millrace/tests/program.rs`"
 [[covered]]
 items = "7.9/stacktracedialog/errorText"
 by = "`crates/mr-gui/tests/widgets/crash.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkAdditionDialogFront"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboColorScheme"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseSystemIcon"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/customThemeFilePath"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/buttonCustomizeUITheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/checkUseCustomTheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog/tabWidget"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog/buttonBox"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog#Edit..."
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog#Reset"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.9/uithemedialog#Browse..."
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/UseCustomUITheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/CustomUIThemePath"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/Advanced/useSystemIconTheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"
+
+[[covered]]
+items = "7.5/key:Appearance/ColorScheme"
+by = "`crates/mr-gui/tests/widgets/appearance.rs`"

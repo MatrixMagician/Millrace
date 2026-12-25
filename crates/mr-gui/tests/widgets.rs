@@ -3121,6 +3121,7 @@ fn option_buttons_work(
         ("Close Millrace to notification area", "General/CloseToTray", true),
         ("Show Millrace in notification area", "General/SystrayEnabled", true),
         ("Bring torrent dialog to the front", "", true),
+        ("Use icons from system theme", "Advanced/useSystemIconTheme", false),
         ("Display notifications", "", true),
         ("Display notifications for added torrents", "", false),
     ] {
@@ -3145,12 +3146,17 @@ fn option_buttons_work(
     timeout.downcast::<SpinButton>().map_err(|_| "no number")?.set_value(7000.0);
     let style = field(&window, "Tray icon style:")?;
     style.downcast::<DropDown>().map_err(|_| "no choice")?.set_selected(1);
+    // The first of the schemes is the dark one.
+    let scheme = field(&window, "Color scheme:")?;
+    scheme.downcast::<DropDown>().map_err(|_| "no choice")?.set_selected(0);
     close(&window, "OK")?;
     let is_saved = || {
         let style = settings.get("Appearance/TrayIconStyle", String::new());
-        (settings.get("GUI/Notifications/Timeout", -1) == 7000 && style == "Monochrome").then_some(())
+        let scheme = settings.get("Appearance/ColorScheme", String::new());
+        let is_saved = style == "Monochrome" && scheme == "Dark";
+        (settings.get("GUI/Notifications/Timeout", -1) == 7000 && is_saved).then_some(())
     };
-    wait_for("the timeout and the style", is_saved)?;
+    wait_for("the timeout, the style and the scheme", is_saved)?;
 
     let window = open("options")?;
     let port =
