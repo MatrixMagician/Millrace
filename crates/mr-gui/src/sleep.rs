@@ -1,6 +1,6 @@
 //! Keeps the computer awake for the torrents. Ported from `MainWindow::updatePowerManagementState`.
 
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 
 use gtk4::glib;
@@ -17,14 +17,17 @@ const INTERVAL: Duration = Duration::from_secs(60);
 /// The time between two looks at the settings, which count at once.
 const PAUSE: Duration = Duration::from_millis(500);
 
-/// Runs until it is aborted.
-pub async fn keep_awake(core: CoreHandle, settings: Arc<SettingsStore>, inhibitor: Arc<SleepInhibitor>) {
+/// Runs until the inhibitor is gone. It only borrows it, because the end of the program has to stop it.
+pub async fn keep_awake(core: CoreHandle, settings: Arc<SettingsStore>, inhibitor: Weak<SleepInhibitor>) {
     if !core.restored().await {
         return;
     }
     loop {
         let (revision, looked_at) = (settings.revision(), Instant::now());
-        inhibitor.set_busy(is_busy(&settings, &core.view()));
+        match inhibitor.upgrade() {
+            Some(inhibitor) => inhibitor.set_busy(is_busy(&settings, &core.view())),
+            None => return,
+        }
         while settings.revision() == revision && looked_at.elapsed() < INTERVAL {
             glib::timeout_future(PAUSE).await;
         }

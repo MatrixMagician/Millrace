@@ -91,7 +91,7 @@ pub fn run(
     };
     let (notifier, mut clicks) = notifier;
     let notices = Rc::new(Notices::new(notifier, Arc::clone(&settings)));
-    let waking = glib::spawn_future_local(keep_awake(core.clone(), Arc::clone(&settings), Arc::clone(&inhibitor)));
+    let waking = glib::spawn_future_local(keep_awake(core.clone(), Arc::clone(&settings), Arc::downgrade(&inhibitor)));
     let (downloader, network) = (core.downloader().clone(), runtime.clone());
     let favicons = Favicons::new(Arc::clone(&settings), move |url| -> Fetched {
         let downloader = downloader.clone();

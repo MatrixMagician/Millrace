@@ -99,6 +99,9 @@ async fn answer(bus: &Connection, call: &Message, calls: &Calls) -> zbus::Result
             note(method);
             // Whoever waits for this has not done anything else in the meantime.
             tokio::time::sleep(Duration::from_millis(300)).await;
+            if header.member().is_some_and(|member| member.as_str() == "Uninhibit") {
+                note("Uninhibit is done".to_owned());
+            }
             bus.reply(&header, &()).await
         }
     }
@@ -159,7 +162,8 @@ fn the_desktop_hears_of_downloads_and_goes_to_sleep() -> Result<()> {
     ensure!(session.calls() == ["Inhibit"], "{:?}", session.calls());
     kill(Pid::from_raw(program.0.id().try_into()?), Signal::SIGTERM)?;
     ensure!(program.0.wait()?.success());
-    ensure!(session.calls() == ["Inhibit", "Uninhibit"], "{:?}", session.calls());
+    // The program waits for the answer. Otherwise the computer could not sleep right after it.
+    ensure!(session.calls() == ["Inhibit", "Uninhibit", "Uninhibit is done"], "{:?}", session.calls());
     ensure!(system.calls() == ["Suspend"], "{:?}", system.calls());
     Ok(())
 }
