@@ -182,8 +182,18 @@ mod tests {
         };
         let shown = labels(torrent_menu(&offer, &["films_old".to_owned()], &tags, true).upcast_ref());
         let has = |label: &str| shown.iter().any(|shown| shown == label);
-        for label in ["Sto_p", "Re_name...", "films__old", "✓ a__b", "c", "− Download in sequential order", "_Queue"]
-        {
+        for label in [
+            "Sto_p",
+            "Re_name...",
+            "films__old",
+            "✓ a__b",
+            "c",
+            "− Download in sequential order",
+            "_Queue",
+            "Categor_y",
+            "Ta_gs",
+            "_Copy",
+        ] {
             assert!(has(label), "{label} {shown:?}");
         }
         for label in ["_Start", "Force Star_t", "Super seeding mode", "Force rec_heck"] {

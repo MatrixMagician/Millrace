@@ -81,7 +81,7 @@ fn run_on_new_display() -> Outcome {
 
 fn run_tests() -> Outcome {
     gtk4::init()?;
-    let tests: [(&str, Test); 29] = [
+    let tests: [(&str, Test); 30] = [
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -89,6 +89,7 @@ fn run_tests() -> Outcome {
         ("the_window_sends_commands", the_window_sends_commands),
         ("the_window_asks_before_it_quits", the_window_asks_before_it_quits),
         ("the_menu_changes_the_selected_torrents", the_menu_changes_the_selected_torrents),
+        ("the_menus_do_what_they_say", the_menus_do_what_they_say),
         ("the_columns_keep_their_layout", the_columns_keep_their_layout),
         ("the_window_starts_as_the_user_wants", the_window_starts_as_the_user_wants),
         ("the_rows_follow_the_options", the_rows_follow_the_options),
@@ -588,6 +589,253 @@ fn the_menu_changes_the_selected_torrents() -> Outcome {
     // The enter key and a double click stop a torrent that is not finished.
     main.list().table.emit_by_name::<()>("activate", &[&0_u32]);
     assert_eq!(commands.take(), [Asked::Stop(vec![ids[0]])]);
+    main.window.destroy();
+    Ok(())
+}
+
+/// The labels of a menu, with those of everything below it.
+fn menu_labels(menu: &gio::MenuModel) -> Vec<String> {
+    let mut found = Vec::new();
+    for index in 0..menu.n_items() {
+        let label = menu.item_attribute_value(index, "label", None);
+        found.extend(label.and_then(|label| label.get::<String>()));
+        for link in ["section", "submenu"] {
+            found.extend(menu.item_link(index, link).iter().flat_map(menu_labels));
+        }
+    }
+    found
+}
+
+fn the_menus_do_what_they_say() -> Outcome {
+    let folder = tempfile::tempdir()?;
+    let settings = settings(&folder)?;
+    settings.set("Preferences/Advanced/confirmTorrentDeletion", &false);
+    settings.set("TransferListFilters/SeparateTrackerStatusFilter", &true);
+    let commands: Rc<RefCell<Vec<Asked>>> = Rc::default();
+    let sent = Rc::clone(&commands);
+    let session = SessionSettings::new(Arc::clone(&settings), "/downloads".into());
+    let main = MainWindow::new(Arc::clone(&settings), session, move |command| sent.borrow_mut().push(command));
+    main.window.present();
+    let file = |path: &str| FileView {
+        path: path.into(),
+        size: 1,
+        priority: 1,
+        progress: 0.0,
+        disk_path: path.into(),
+        engine_index: 0,
+    };
+    let mut session = view(vec![
+        torrent(1, |torrent| {
+            torrent.category = "films".to_owned();
+            torrent.tags.extend(Tag::new("a"));
+            torrent.location = "/downloads".into();
+            torrent.files = [file("t/sub/a"), file("t/sub/b")].into();
+            (torrent.hashes.has_v2, torrent.hashes.v2) = (true, [0xab; 32]);
+            let url = "http://t.example/announce".to_owned();
+            let status = AnnounceStatus { state: mr_core::TrackerState::TrackerError, ..AnnounceStatus::default() };
+            torrent.trackers = [TrackerStatus { url, status, ..TrackerStatus::default() }].into();
+        }),
+        torrent(2, |torrent| (torrent.is_stopped, torrent.state) = (true, TorrentState::StoppedDownloading)),
+    ]);
+    Arc::make_mut(&mut session.categories).add("films", Default::default());
+    session.status.is_queueing = true;
+    settings.set("BitTorrent/Session/QueueingSystemEnabled", &true);
+    let ids: Vec<TorrentId> = session.torrents.keys().copied().collect();
+    main.update(&session);
+    let run = |action: &str| main.window.activate_action(&format!("win.{action}"), None);
+    let asked = || {
+        let commands = commands.take().into_iter().filter(|command| !matches!(command, Asked::Ask(_)));
+        commands.collect::<Vec<_>>()
+    };
+    let model = main.list().table.model().ok_or("no model")?;
+
+    let bar = find::<gtk4::PopoverMenuBar>(main.window.upcast_ref(), &|_| true).ok_or("no menu bar")?;
+    let bar = bar.menu_model().ok_or("no menus")?;
+    let titles: Vec<_> =
+        (0..bar.n_items()).filter_map(|item| bar.item_attribute_value(item, "label", None)?.get::<String>()).collect();
+    assert_eq!(titles, ["_File", "_Edit", "_View", "_Tools", "_Plugins", "_Help"]);
+    let labels = menu_labels(&bar);
+    for label in ["Status _Bar", "Critical Messages", "_Exit Millrace", "Bottom of Queue"] {
+        assert!(labels.iter().any(|shown| shown == label), "{label}");
+    }
+
+    model.select_all();
+    for action in ["start", "force-start", "stop", "queue-top", "queue-up", "queue-down", "queue-bottom", "remove"] {
+        run(action)?;
+    }
+    let mut expected = vec![
+        Asked::Start(ids.clone(), OperatingMode::AutoManaged),
+        Asked::Start(ids.clone(), OperatingMode::Forced),
+        Asked::Stop(ids.clone()),
+    ];
+    let steps = [QueueStep::Top, QueueStep::Up, QueueStep::Down, QueueStep::Bottom];
+    expected.extend(steps.map(|step| Asked::MoveInQueue(ids.clone(), step)));
+    expected.push(Asked::Remove(ids.clone(), false));
+    assert_eq!(asked(), expected);
+
+    // The parts of the window come and go, and the settings remember it.
+    let limits = |button: &gtk4::ToggleButton| {
+        button.tooltip_text().is_some_and(|text| text == "Click to switch to alternative speed limits")
+    };
+    let limits = find::<gtk4::ToggleButton>(main.window.upcast_ref(), &limits).ok_or("no button for the limits")?;
+    limits.emit_clicked();
+    assert_eq!(asked(), [Asked::UseAlternativeLimits(true)]);
+    let sidebar = main.sidebar().widget.clone();
+    for (action, key, part) in [
+        ("status-bar", "Preferences/General/StatusbarDisplayed", limits.upcast_ref::<Widget>()),
+        ("sidebar", "GUI/MainWindow/FiltersSidebarVisible", sidebar.upcast_ref()),
+    ] {
+        pause()?;
+        assert!(part.is_mapped(), "{action}");
+        run(action)?;
+        pause()?;
+        assert!(!part.is_mapped() && !settings.get(key, true), "{action}");
+        run(action)?;
+        assert!(settings.get(key, false), "{action}");
+    }
+    run("speed-in-title")?;
+    main.configure();
+    assert!(main.window.title().is_some_and(|title| title.starts_with("[D: ")));
+    const EXITS: &str = "Preferences/Downloads/AutoShutDownqBTOnCompletion";
+    for (choice, exits) in [("exit", true), ("nothing", false)] {
+        main.window.activate_action("win.when-done", Some(&choice.to_variant()))?;
+        assert_eq!(settings.get(EXITS, !exits), exits);
+    }
+
+    // Every section of the sidebar acts on the torrents that it lets through.
+    for title in ["Status", "Categories", "Tags", "Trackers", "Tracker status"] {
+        let (_, list) = section(main.sidebar(), title).map_err(|error| format!("{title}: {error}"))?;
+        let rows = texts(&list);
+        let only_one = rows.iter().find(|text| text.ends_with("(1)")).ok_or_else(|| format!("{title}: {rows:?}"))?;
+        choose(main.sidebar(), title, only_one)?;
+        let shown = main.list().shown();
+        assert_eq!(shown.len(), 1, "{title}");
+        // A right click selects the row under it, so it has to hit the chosen one.
+        pause()?;
+        let row = list.selected_row().ok_or("nothing is selected")?;
+        let bounds = row.compute_bounds(&list).ok_or("not in the list")?;
+        let y = f64::from(bounds.y() + bounds.height() / 2.0);
+        let widgets = std::iter::successors(Some(list.clone().upcast::<Widget>()), |widget| widget.parent());
+        let click = widgets.take(4).find_map(|widget| {
+            let controllers = widget.observe_controllers();
+            let clicks = controllers.iter::<glib::Object>().flatten().collect::<Vec<_>>().into_iter();
+            let mut clicks = clicks.filter_map(|found| found.downcast::<GestureClick>().ok());
+            clicks.find(|click| click.button() == gdk::BUTTON_SECONDARY)
+        });
+        click.ok_or_else(|| format!("{title}: no right click"))?.emit_by_name::<()>("pressed", &[&1_i32, &5.0, &y]);
+        let is_open = |menu: &PopoverMenu| menu.is_visible();
+        let menu = wait_for("the menu", || find::<PopoverMenu>(main.window.upcast_ref(), &is_open))?;
+        let labels = menu_labels(&menu.menu_model().ok_or("no entries")?);
+        for label in ["Start torrents", "Force start torrents", "Stop torrents", "Remove torrents"] {
+            assert!(labels.iter().any(|shown| shown == label), "{title}: {labels:?}");
+        }
+        menu.popdown();
+        while glib::MainContext::default().iteration(false) {}
+        assert_eq!(main.list().shown(), shown, "{title}");
+        for action in ["start-shown", "force-start-shown", "stop-shown", "remove-shown"] {
+            run(action)?;
+        }
+        let expected = [
+            Asked::Start(shown.clone(), OperatingMode::AutoManaged),
+            Asked::Start(shown.clone(), OperatingMode::Forced),
+            Asked::Stop(shown.clone()),
+            Asked::Remove(shown, false),
+        ];
+        assert_eq!(asked(), expected, "{title}");
+        choose(main.sidebar(), title, &texts(&list)[0])?;
+    }
+    assert_eq!(main.list().shown().len(), 2);
+
+    // Copies of the first torrent.
+    let position = main.list().shown().iter().position(|id| *id == ids[0]).ok_or("not in the list")?;
+    model.select_item(u32::try_from(position)?, true);
+    let v1 = "01".repeat(20);
+    let v2 = "ab".repeat(32);
+    let magnet = session.torrents[&ids[0]].magnet_uri();
+    assert!(magnet.starts_with(&format!("magnet:?xt=urn:btih:{v1}")));
+    let copies = [
+        ("copy-name", "torrent 1"),
+        ("copy-hash-v1", &v1),
+        ("copy-hash-v2", &v2),
+        ("copy-magnet", &magnet),
+        ("copy-path", "/downloads/t"),
+    ];
+    for (action, expected) in copies {
+        main.window.activate_action(&format!("torrent.{action}"), None)?;
+        let copied = glib::MainContext::default().block_on(main.window.clipboard().read_text_future())?;
+        assert_eq!(copied.as_deref(), Some(expected), "{action}");
+    }
+    main.window.activate_action("torrent.new-category", None)?;
+    let adding = dialog("Torrent Category Properties").ok_or("no dialog for a category")?;
+    let is_name = |entry: &Entry| entry.text() == "New Category";
+    find::<Entry>(adding.upcast_ref(), &is_name).ok_or("no name")?.set_text("music");
+    click(&adding, "OK")?;
+    let edit = |edit| Asked::Edit(vec![ids[0]], edit);
+    let added = Asked::AddCategory("music".to_owned(), CategoryOptions::default());
+    assert_eq!(asked(), [added, edit(Edit::Category("music".to_owned()))]);
+    main.window.activate_action("torrent.manage-content", None)?;
+    let managing = dialog("Manage Torrent Content").ok_or("no dialog for the content")?;
+    let common = find::<Entry>(managing.upcast_ref(), &|_| true).ok_or("no common path")?;
+    // As in upstream, only the first file is selected.
+    assert_eq!(common.text(), "t/sub/a");
+    pause()?;
+    let mut paths = Vec::new();
+    all::<EditableLabel>(managing.upcast_ref(), &mut paths);
+    let paths: Vec<_> = paths.iter().map(|path| path.text().to_string()).collect();
+    assert_eq!(paths, ["t/sub/a", "t/sub/b"]);
+    for index in ["0", "1"] {
+        let is_index = |label: &Label| label.is_mapped() && label.text() == index;
+        assert!(find::<Label>(managing.upcast_ref(), &is_index).is_some(), "{index}");
+    }
+    common.set_text("t/new/a");
+    click(&managing, "Apply")?;
+    assert_eq!(asked(), [edit(Edit::Files(vec![("t/sub/a".into(), "t/new/a".into())]))]);
+    managing.close();
+
+    // Each kind of message can be left out.
+    let log = Log::default();
+    let kinds = [
+        ("log-normal", LogKind::Normal),
+        ("log-info", LogKind::Info),
+        ("log-warning", LogKind::Warning),
+        ("log-critical", LogKind::Critical),
+    ];
+    for (name, kind) in kinds {
+        log.add(kind, name);
+    }
+    run("show-log")?;
+    main.update_log(&log);
+    let shown = || {
+        let is_shown = |name: &str| {
+            let is_wanted = |label: &Label| label.is_mapped() && label.text() == name;
+            find::<Label>(main.window.upcast_ref(), &is_wanted).is_some()
+        };
+        kinds.map(|(name, _)| is_shown(name))
+    };
+    wait_for("all messages", || (shown() == [true; 4]).then_some(()))?;
+    for (index, (name, _)) in kinds.iter().enumerate() {
+        run(name)?;
+        let expected: [bool; 4] = std::array::from_fn(|other| other != index);
+        wait_for(name, || (shown() == expected).then_some(()))?;
+        run(name)?;
+        wait_for("the message again", || (shown() == [true; 4]).then_some(()))?;
+    }
+
+    // Each graph can be left out.
+    run("show-transfers")?;
+    run("tab-5")?;
+    pause()?;
+    let is_graph = |area: &DrawingArea| area.is_mapped() && !area.has_css_class("pieces");
+    let graph = find::<DrawingArea>(main.window.upcast_ref(), &is_graph).ok_or("no graph")?;
+    for number in 0..10 {
+        let key = format!("SpeedWidget/graph_enable_{number}");
+        let is_on = || settings.get(&key, false);
+        graph.activate_action(&format!("speed.graph-{number}"), None)?;
+        assert!(settings.contains(&key), "{number}");
+        let first = is_on();
+        graph.activate_action(&format!("speed.graph-{number}"), None)?;
+        assert_ne!(is_on(), first, "{number}");
+    }
     main.window.destroy();
     Ok(())
 }
