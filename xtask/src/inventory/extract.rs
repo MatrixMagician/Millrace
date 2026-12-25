@@ -285,7 +285,9 @@ pub fn signals_and_lua(source: &Source) -> Result<Vec<Item>> {
     let session = source.code("src/base/bittorrent/session.h")?;
     let signals = captures(r"void (\w+)\(", between(&session, "signals:", "};")?);
     let mut items: Vec<Item> =
-        signals.into_iter().map(|name| Item::new(format!("signal:{name}"), "Session signal")).collect();
+        // Upstream declares this one and listens to it, but nothing emits it.
+        signals.into_iter().filter(|name| name != "subcategoriesSupportChanged")
+            .map(|name| Item::new(format!("signal:{name}"), "Session signal")).collect();
     let engine = source.code("src/base/plugins/pluginsengine.cpp")?;
     items.extend(
         captures(r#""(on[A-Z]\w+)""#, &engine)

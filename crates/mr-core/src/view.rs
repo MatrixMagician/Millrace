@@ -19,6 +19,8 @@ pub struct SessionView {
     pub tags: Arc<BTreeSet<Tag>>,
     /// False until every saved torrent is back.
     pub is_restored: bool,
+    /// How many percent of the saved torrents are back.
+    pub restore_progress: u8,
     pub status: SessionStatus,
 }
 

@@ -240,6 +240,8 @@ pub struct Session {
     status: SessionStatus,
     statistics: Statistics,
     restored: bool,
+    /// Saved torrents that were read, whether or not the engine has them yet.
+    read_torrents: usize,
     skipped_ids: HashSet<TorrentId>,
     recovered_categories: HashSet<String>,
     /// The profile is from before qBittorrent 4.4, where torrents had no download path of their own.
@@ -299,6 +301,7 @@ impl Session {
             queue_save_needed: false,
             status: SessionStatus { free_disk_space: -1, ..SessionStatus::default() },
             restored: false,
+            read_torrents: 0,
             skipped_ids: HashSet::new(),
             recovered_categories: HashSet::new(),
             lacks_download_paths: false,
@@ -479,6 +482,7 @@ impl Session {
             categories: Arc::clone(&self.categories),
             tags: Arc::clone(&self.tags),
             is_restored: self.restored,
+            restore_progress: self.restore_progress(),
             status: self.status.clone(),
         })
     }
@@ -636,6 +640,7 @@ impl Session {
 
     /// Takes the next saved torrent. Ported from `SessionImpl::processNextResumeData`.
     pub(crate) fn restore(&mut self, mut id: TorrentId, loaded: Result<TorrentParams, ResumeError>) {
+        self.read_torrents += 1;
         if self.skipped_ids.contains(&id) {
             return;
         }
@@ -745,6 +750,16 @@ impl Session {
 
     pub(crate) fn has_pending_adds(&self) -> bool {
         !self.pending_adds.is_empty()
+    }
+
+    /// Ported from the signal `startupProgressUpdated`.
+    fn restore_progress(&self) -> u8 {
+        if self.restored {
+            return 100;
+        }
+        let done = self.read_torrents.saturating_sub(self.pending_adds.len());
+        let percent = (done * 100).checked_div(self.store.torrents().len()).unwrap_or(0);
+        u8::try_from(percent.min(100)).unwrap_or(100)
     }
 
     pub(crate) fn finish_restoring(&mut self) {
