@@ -542,3 +542,32 @@ async fn a_file_manager_that_is_not_on_the_bus_starts_with_the_item() {
     rig.desktop.show_in_folder(&file).await.unwrap();
     assert_eq!(rig.opened().await, format!("xdg-open|{root}|"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_program_that_we_wait_for_does_not_outlive_us() {
+    let rig = Rig::new();
+    let root = Utf8Path::from_path(rig.root.path()).unwrap().to_owned();
+    let (number, path) = (root.join("number"), root.join("xdg-mime"));
+    let script = format!("#!/bin/sh\necho $$ >'{number}.new'\nmv '{number}.new' '{number}'\nexec sleep 60\n");
+    fs::write(&path, script).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    let desktop = rig.desktop.clone();
+    let shown = root.join("xdg-open");
+    let showing = tokio::spawn(async move { desktop.show_in_folder(&shown).await });
+    let started = async {
+        while !number.exists() {
+            sleep(Duration::from_millis(10)).await;
+        }
+    };
+    timeout(PATIENCE, started).await.expect("the program did not start");
+    let process = Utf8Path::new("/proc").join(fs::read_to_string(&number).unwrap().trim());
+    assert!(process.exists());
+    // The end of the runtime does the same to its tasks.
+    showing.abort();
+    let ended = async {
+        while process.exists() {
+            sleep(Duration::from_millis(10)).await;
+        }
+    };
+    timeout(PATIENCE, ended).await.expect("the program still runs");
+}

@@ -626,3 +626,32 @@ fn programs_run_for_added_and_finished_torrents() -> Result<()> {
     assert_eq!(rig.log().matches("external program").count(), known);
     program.stop(Signal::SIGTERM)
 }
+
+/// Old kernels do not have this call, and some sandboxes refuse it.
+#[test]
+fn it_runs_without_getrandom() -> Result<()> {
+    const SOURCE: &str = "#include <errno.h>
+#include <stddef.h>
+#include <unistd.h>
+long getrandom(void *buffer, size_t size, unsigned flags) {
+    (void)buffer, (void)size, (void)flags;
+    write(2, \"refused\\n\", 8);
+    errno = ENOSYS;
+    return -1;
+}
+";
+    let rig = Rig::new("")?;
+    let (source, library) = (rig.path("refuse.c"), rig.path("refuse.so"));
+    fs::write(&source, SOURCE)?;
+    let compiled = Command::new("cc").args(["-shared", "-fPIC", "-o"]).arg(&library).arg(&source).status()?;
+    ensure!(compiled.success(), "{compiled}");
+    let mut program = Running(rig.command(&[]).env("LD_PRELOAD", &library).stderr(Stdio::piped()).spawn()?);
+    let mut errors = program.0.stderr.take().context("the errors are piped")?;
+    // It makes a password for the Web UI and an ID for the session on the way.
+    rig.wait_for_log("Peer ID", 1)?;
+    program.stop(Signal::SIGTERM)?;
+    let mut text = String::new();
+    errors.read_to_string(&mut text)?;
+    ensure!(text.contains("refused"), "nothing asked for random numbers: {text}");
+    Ok(())
+}

@@ -50,9 +50,11 @@ impl Desktop {
         started.is_ok()
     }
 
-    /// What a program prints. Empty if it does not run.
+    /// What a program prints. Empty if it does not run. It ends with us, should it still run then.
     async fn ask(&self, program: &str, arguments: &[&str]) -> String {
-        let output = Command::new(self.program(program)).args(arguments).stdin(Stdio::null()).output().await;
+        let mut command = Command::new(self.program(program));
+        command.args(arguments).stdin(Stdio::null()).kill_on_drop(true);
+        let output = command.output().await;
         output.map(|output| String::from_utf8_lossy(&output.stdout).into_owned()).unwrap_or_default()
     }
 
