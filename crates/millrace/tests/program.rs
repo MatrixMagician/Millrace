@@ -118,17 +118,17 @@ fn the_splash_screen_shows_only_if_wanted() -> Result<()> {
     let main_title = concat!("Millrace ", env!("CARGO_PKG_VERSION"));
     let wanted = "\n[Preferences]\nGeneral\\NoSplashScreen=false\n";
     // Without the setting it stays away, as in upstream.
-    let cases: [(&str, &[&str], &[(&str, &str)], bool); 4] = [
-        (wanted, &[], &[], true),
-        (wanted, &["--no-splash"], &[], false),
-        (wanted, &[], &[("QBT_NO_SPLASH", "1")], false),
-        ("", &[], &[], false),
+    let cases = [
+        (wanted, None, None, true),
+        (wanted, Some("--no-splash"), None, false),
+        (wanted, None, Some(("QBT_NO_SPLASH", "1")), false),
+        ("", None, None, false),
     ];
-    for (settings, arguments, environment, expected) in cases {
+    for (settings, argument, variable, expected) in cases {
         let rig = Rig::with_settings(settings)?;
         let (display, _) = x11rb::connect(Some(&rig.display))?;
         let mut command = rig.command(&["--confirm-legal-notice"]);
-        let _program = Running(command.args(arguments).envs(environment.iter().copied()).spawn()?);
+        let _program = Running(command.args(argument).envs(variable).spawn()?);
         let end = Instant::now() + Duration::from_secs(30);
         let (mut was_seen, mut main_since) = (false, None);
         // It comes with the window and stays for less than two seconds.
@@ -140,7 +140,7 @@ fn the_splash_screen_shows_only_if_wanted() -> Result<()> {
             }
             thread::sleep(Duration::from_millis(20));
         }
-        ensure!(was_seen == expected, "{arguments:?} {environment:?} {settings:?}: {was_seen}");
+        ensure!(was_seen == expected, "{argument:?} {variable:?} {settings:?}: {was_seen}");
         ensure!(find_window(&display, "Millrace")?.is_none(), "it stays");
     }
     Ok(())

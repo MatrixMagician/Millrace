@@ -4038,3 +4038,11 @@ by = "`crates/mr-gui/tests/widgets/appearance.rs`"
 [[covered]]
 items = "7.5/key:Preferences/General/NoSplashScreen"
 by = "`crates/millrace/tests/program.rs`"
+
+[[covered]]
+items = "7.9/optionsdialog/comboLanguage"
+by = "`crates/mr-gui/tests/widgets/options_language.rs`"
+
+[[covered]]
+items = "7.5/key:Preferences/General/Locale"
+by = "`crates/mr-gui/tests/widgets/options_language.rs`"

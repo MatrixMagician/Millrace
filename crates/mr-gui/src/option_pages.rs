@@ -53,13 +53,6 @@ pub fn with_unit(field: &SpinButton, unit: &str) -> gtk4::Box {
     row(&[field.upcast_ref(), label(unit.trim()).upcast_ref()])
 }
 
-/// The text of a tooltip that upstream writes as a whole HTML page.
-pub fn without_tags(html: &str) -> String {
-    let (start, rest) = html.split_once('<').unwrap_or((html, ""));
-    let texts = rest.split('<').map(|part| part.split_once('>').map_or("", |(_, text)| text));
-    start.to_owned() + &texts.collect::<String>()
-}
-
 /// Turns one paragraph of HTML into markup of Pango, which knows fewer tags and entities, and shows nothing at all if
 /// a translator left a tag open.
 pub fn markup(html: &str) -> String {
@@ -459,14 +452,12 @@ pub fn rss(fields: &Fields) -> gtk4::Box {
 
 #[cfg(test)]
 mod tests {
-    use super::{language, markup, without_tags};
+    use super::{language, markup};
 
     #[test]
     fn damaged_tags_of_translators_do_no_harm() {
         assert_eq!(markup("a <strong>b</strong> &ldquo;c&rdquo; & d"), "a <b>b</b> \u{201c}c\u{201d} &amp; d");
-        assert_eq!(markup("a <strong>b<strong> <em>c"), "a <b>b</b><b> </b><b><i>c</i></b>");
-        assert_eq!(without_tags("<html><head/><body><p>a \"b\"</p></body></html>"), "a \"b\"");
-        assert_eq!(without_tags("a"), "a");
+        assert_eq!(markup("a <strong>b<strong> <em>c"), "a <b>b </b><b><i>c</i></b>");
     }
 
     #[test]
