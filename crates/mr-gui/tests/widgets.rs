@@ -41,6 +41,8 @@ mod appearance;
 mod crash;
 #[path = "widgets/dialogs.rs"]
 mod dialogs;
+#[path = "widgets/language.rs"]
+mod language;
 #[path = "widgets/menu_icons.rs"]
 mod menu_icons;
 #[path = "widgets/search_and_panel.rs"]
@@ -125,8 +127,9 @@ fn wait_for_link(link: &str) -> Outcome {
 }
 
 fn run_tests() -> Outcome {
+    language::choose()?;
     gtk4::init()?;
-    let tests: [(&str, Test); 58] = [
+    let tests: &[(&str, Test)] = &[
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -174,6 +177,7 @@ fn run_tests() -> Outcome {
         ("addresses_can_be_taken_off_their_lists", dialogs::addresses_can_be_taken_off_their_lists),
         ("cookies_can_be_edited_and_versions_copied", dialogs::cookies_can_be_edited_and_versions_copied),
         ("the_text_dialog_grows_with_its_text", dialogs::the_text_dialog_grows_with_its_text),
+        ("the_dialogs_speak_the_language_of_the_user", dialogs_language::the_dialogs_speak_the_language_of_the_user),
         ("the_crash_dialog_shows_the_report", crash::the_crash_dialog_shows_the_report),
         ("the_menu_bar_shows_icons", menu_icons::the_menu_bar_shows_icons),
         ("the_torrent_menu_shows_icons", menu_icons::the_torrent_menu_shows_icons),
@@ -194,7 +198,7 @@ fn run_tests() -> Outcome {
     }));
     let only = std::env::var("MILLRACE_TEST_ONLY").ok();
     let mut passed = 0;
-    for (name, test) in tests.into_iter().filter(|(name, _)| only.as_deref().is_none_or(|only| only == *name)) {
+    for (name, test) in tests.iter().filter(|(name, _)| only.as_deref().is_none_or(|only| only == *name)) {
         test().map_err(|error| format!("{name}: {error}"))?;
         println!("test {name} ... ok");
         passed += 1;
