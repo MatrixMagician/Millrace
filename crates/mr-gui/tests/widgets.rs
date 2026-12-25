@@ -42,6 +42,8 @@ const OFFLINE: &str = "[Network]\nPortForwardingEnabled=false\n\n[BitTorrent]\nS
     Session\\Port=0\nSession\\DHTEnabled=false\nSession\\LSDEnabled=false\n";
 
 const INSIDE: &str = "MILLRACE_TEST_DISPLAY";
+/// The file with the links that the browser was asked to open.
+const LINKS: &str = "MILLRACE_TEST_LINKS";
 
 fn main() -> ExitCode {
     let outcome = if std::env::var_os(INSIDE).is_some() { run_tests() } else { run_on_new_display() };
@@ -63,8 +65,13 @@ fn run_on_new_display() -> Outcome {
         .spawn()?;
     let mut number = String::new();
     BufReader::new(server.stdout.take().ok_or("no output")?).read_line(&mut number)?;
+    let desktop = tempfile::tempdir()?;
+    add_browser(desktop.path())?;
     let status = Command::new(std::env::current_exe()?)
         .env(INSIDE, "1")
+        .env(LINKS, desktop.path().join("links"))
+        .env("XDG_DATA_HOME", desktop.path())
+        .env("XDG_CONFIG_HOME", desktop.path())
         .env("DISPLAY", format!(":{}", number.trim()))
         .envs([
             ("GDK_BACKEND", "x11"),
@@ -77,6 +84,30 @@ fn run_on_new_display() -> Outcome {
     server.wait()?;
     let status = status?;
     if status.success() { Ok(()) } else { Err(format!("the widget tests failed: {status}").into()) }
+}
+
+/// Makes a program the browser of the user that only writes down the links.
+fn add_browser(folder: &std::path::Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let program = folder.join("browser");
+    std::fs::write(&program, format!("#!/bin/sh\necho \"$1\" >>'{}'\n", folder.join("links").display()))?;
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))?;
+    std::fs::create_dir(folder.join("applications"))?;
+    let types = "x-scheme-handler/http;x-scheme-handler/https;";
+    let entry =
+        format!("[Desktop Entry]\nType=Application\nName=Browser\nExec={} %u\nMimeType={types}\n", program.display());
+    std::fs::write(folder.join("applications/browser.desktop"), entry)?;
+    let defaults =
+        "[Default Applications]\nx-scheme-handler/http=browser.desktop\nx-scheme-handler/https=browser.desktop\n";
+    std::fs::write(folder.join("mimeapps.list"), defaults)
+}
+
+/// Waits until the browser has got the link.
+fn wait_for_link(link: &str) -> Outcome {
+    let file = std::env::var_os(LINKS).ok_or("no browser")?;
+    let is_open = || std::fs::read_to_string(&file).ok()?.lines().any(|line| line == link).then_some(());
+    Ok(wait_for(link, is_open)?)
 }
 
 fn run_tests() -> Outcome {
@@ -617,7 +648,10 @@ fn choose_entry(menu: &gio::MenuModel, owner: &impl IsA<Widget>, label: &str) ->
 /// The menu of a right click in the middle of `target`, which is somewhere in `clicked`.
 fn context_menu(clicked: &impl IsA<Widget>, target: &impl IsA<Widget>) -> Result<gio::MenuModel, String> {
     let bounds = target.compute_bounds(clicked).ok_or("not in the widget")?;
-    let (x, y) = (bounds.x() + bounds.width() / 2.0, bounds.y() + bounds.height() / 2.0);
+    context_menu_at(clicked, bounds.x() + bounds.width() / 2.0, bounds.y() + bounds.height() / 2.0)
+}
+
+fn context_menu_at(clicked: &impl IsA<Widget>, x: f32, y: f32) -> Result<gio::MenuModel, String> {
     let clicks = clicked.observe_controllers().iter::<glib::Object>().flatten().collect::<Vec<_>>();
     let mut clicks = clicks.into_iter().filter_map(|found| found.downcast::<GestureClick>().ok());
     let click = clicks.find(|click| click.button() == gdk::BUTTON_SECONDARY).ok_or("no right click")?;
@@ -723,6 +757,14 @@ fn the_menus_do_what_they_say() -> Outcome {
     }
     expected.remove(1);
     assert_eq!(asked(), expected);
+
+    for (label, link) in [
+        ("_Documentation", "https://wiki.qbittorrent.org"),
+        ("Do_nate to qBittorrent", "https://www.qbittorrent.org/donate"),
+    ] {
+        choose_in_bar(label)?;
+        wait_for_link(link)?;
+    }
 
     // The parts of the window come and go, and the settings remember it.
     let limits = |button: &gtk4::ToggleButton| {
@@ -1729,6 +1771,14 @@ fn click(window: &Window, label: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Clicks the button that runs an action.
+fn press(window: &impl IsA<Widget>, action: &str) -> Result<(), String> {
+    let is_wanted = |button: &Button| button.is_mapped() && button.action_name().as_deref() == Some(action);
+    let button = || find::<Button>(window.as_ref(), &is_wanted);
+    wait_for(action, button)?.emit_clicked();
+    Ok(())
+}
+
 fn dialogs_ask_before_they_act() -> Outcome {
     const REMOVAL: &str = "Remove torrent(s)";
     const LINKS: &str = "Download from URLs";
@@ -2074,7 +2124,8 @@ fn searches_run_and_come_back() -> Outcome {
 }
 
 /// Answers every request with the feed, or with a picture if the path ends so. Returns its address.
-fn serve_feed() -> Result<String, Box<dyn std::error::Error>> {
+/// Returns the address and how often a feed was read.
+fn serve_feed() -> Result<(String, Arc<std::sync::atomic::AtomicUsize>), Box<dyn std::error::Error>> {
     const FEED: &str = "<rss version='2.0'><channel><title>Shows</title>
         <item><title>Old film</title><guid>1</guid><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate>
         <link>http://a.example/1</link><author>Someone</author><enclosure url='http://a.example/1.torrent'
@@ -2086,18 +2137,25 @@ fn serve_feed() -> Result<String, Box<dyn std::error::Error>> {
     let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
     let url = format!("http://{}", listener.local_addr()?);
     let feed = FEED.replace("{url}", &url);
+    let reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
     std::thread::spawn(move || {
         for mut stream in listener.incoming().flatten() {
             let mut lines = BufReader::new(&stream).lines().map_while(Result::ok);
             let first = lines.next().unwrap_or_default();
             lines.take_while(|line| !line.is_empty()).for_each(drop);
-            let body = if first.contains(".svg") { &picture[..] } else { feed.as_bytes() };
+            let body = if first.contains(".svg") {
+                &picture[..]
+            } else {
+                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                feed.as_bytes()
+            };
             let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
             // The program may have given up.
             let _ = stream.write_all(head.as_bytes()).and_then(|()| stream.write_all(body));
         }
     });
-    Ok(url)
+    Ok((url, reads))
 }
 
 fn feeds_can_be_read_and_changed() -> Outcome {
@@ -2135,6 +2193,21 @@ fn feeds_can_be_read_and_changed() -> Outcome {
         log: Arc::clone(&log),
         runtime: runtime.handle().clone(),
     });
+    // The session has to end before an error can be shown, because dropping it while it runs blocks.
+    let outcome = feeds_and_rules_work(&main, &rss, &commands, &profile, folder.path());
+    main.window.destroy();
+    runtime.block_on(rss.stop());
+    runtime.block_on(core.shut_down());
+    outcome
+}
+
+fn feeds_and_rules_work(
+    main: &MainWindow,
+    rss: &Rss,
+    commands: &RefCell<Vec<Asked>>,
+    profile: &Profile,
+    folder: &std::path::Path,
+) -> Outcome {
     let label = |text: &str| {
         let is_wanted = |label: &Label| label.is_mapped() && label.text() == text;
         find::<Label>(main.window.upcast_ref(), &is_wanted)
@@ -2167,8 +2240,8 @@ fn feeds_can_be_read_and_changed() -> Outcome {
     fill("Please choose a folder name", &["films"])?;
     wait("films  (0)")?;
     // The folder is selected now, so the feed goes into it. It takes the title of the feed as its name.
-    let url = serve_feed()?;
-    run("new-feed")?;
+    let (url, reads) = serve_feed()?;
+    press(&main.window, "feeds.new-feed")?;
     fill("RSS Feed Options", &[&url])?;
     wait_for("the feed", || rss.view().item(&format!("films\\{url}")).map(|_| ()))?;
     run("new-feed")?;
@@ -2240,25 +2313,83 @@ fn feeds_can_be_read_and_changed() -> Outcome {
     click(&window, "OK")?;
     let interval = || rss.view().item("films\\series")?.feed.as_ref().map(|feed| feed.refresh_interval);
     assert_eq!(interval(), Some(90));
-    rules_can_be_edited(&main, &rss, &url)?;
+    rules_can_be_edited(main, rss, &url)?;
+    every_field_of_a_rule_counts(main, rss, folder)?;
+
+    // The menus of a feed, of an article and of the free place below the feeds.
+    filter.set_text("");
+    let row_menu = |text: &str| -> Result<gio::MenuModel, Box<dyn std::error::Error>> {
+        pause()?;
+        Ok(context_menu(&feeds, &wait(text)?)?)
+    };
+    choose_entry(&row_menu("series  (0)")?, &feeds, "Copy feed URL")?;
+    let copied = glib::MainContext::default().block_on(main.window.clipboard().read_text_future())?;
+    assert_eq!(copied.as_deref(), Some(url.as_str()));
+    wait_for("the articles", || (model.n_items() == 2).then_some(()))?;
+    let articles = table()?;
+    for (title, link) in [("Old film", Some("http://a.example/1")), ("New film", None)] {
+        pause()?;
+        let is_title = |label: &Label| label.is_mapped() && label.text() == title;
+        let cell = find::<Label>(articles.upcast_ref(), &is_title).ok_or("no such article")?;
+        choose_entry(&context_menu(&articles, &cell)?, &articles, "Open news URL")?;
+        match link {
+            Some(link) => wait_for_link(link)?,
+            None => dismiss(
+                "Blocked opening RSS article URL. The following article URL is pointing to local file and it may be \
+                malicious behaviour:\nNew film",
+            )?,
+        }
+    }
+    let reads = || reads.load(std::sync::atomic::Ordering::SeqCst);
+    let below = || context_menu_at(&feeds, 5.0, feeds.height() as f32 - 2.0);
+    for is_button in [true, false] {
+        // A feed that is still being read is not read again.
+        pause()?;
+        let before = reads();
+        if is_button {
+            press(&main.window, "feeds.update-all")?;
+        } else {
+            choose_entry(&below()?, &feeds, "Update all feeds")?;
+        }
+        wait_for("the update", || (reads() > before).then_some(()))?;
+    }
+    for (number, is_button) in [(2, true), (3, false)] {
+        let address = format!("{url}/{number}");
+        select("films  (0)")?;
+        press(&main.window, "feeds.new-feed")?;
+        fill("RSS Feed Options", &[&address])?;
+        let added = || {
+            let view = rss.view();
+            let is_it = |item: &&mr_rss::ItemView| item.feed.as_ref().is_some_and(|feed| feed.url == address);
+            view.items.iter().find(is_it).map(|item| item.name().to_owned())
+        };
+        wait_for("the new feed", added)?;
+        press(&main.window, "feeds.update-all")?;
+        wait_for("its articles", || (rss.view().unread() == 2).then_some(()))?;
+        pause()?;
+        let shown = format!("{}  (2)", added().ok_or("no feed")?);
+        select(&shown)?;
+        if is_button {
+            press(&main.window, "feeds.mark-read")?;
+        } else {
+            choose_entry(&row_menu(&shown)?, &feeds, "Mark items read")?;
+        }
+        wait_for("no unread articles", || (rss.view().unread() == 0).then_some(()))?;
+        wait("films  (0)")?;
+    }
     select("films  (0)")?;
     run("delete")?;
     let question = "Are you sure you want to delete the selected RSS feeds?";
     click(&wait_for("the question", || window_with(question))?, "Yes")?;
     wait_for("the end of the folder", || rss.view().items.is_empty().then_some(()))?;
     wait_for("an empty list", || label("films  (0)").is_none().then_some(()))?;
-
-    main.window.destroy();
-    runtime.block_on(rss.stop());
-    runtime.block_on(core.shut_down());
     Ok(())
 }
 
 /// The feed `series` has an article with the title "Old film".
 fn rules_can_be_edited(main: &MainWindow, rss: &Rss, url: &str) -> Outcome {
-    main.window.activate_action("win.rss-rules", None)?;
+    press(&main.window, "win.rss-rules")?;
     let window = wait_for("the rules", || dialog("RSS Downloader"))?;
-    let run = |action: &str| window.activate_action(&format!("rules.{action}"), None);
     let name = |title: &str, name: &str| -> Outcome {
         let asking = wait_for(title, || dialog(title))?;
         find::<Entry>(asking.upcast_ref(), &|_| true).ok_or("no entry")?.set_text(name);
@@ -2269,7 +2400,7 @@ fn rules_can_be_edited(main: &MainWindow, rss: &Rss, url: &str) -> Outcome {
         let is_wanted = |check: &CheckButton| check.label().as_deref() == Some(title);
         find::<CheckButton>(window.upcast_ref(), &is_wanted).ok_or("no check button")
     };
-    run("new")?;
+    press(&window, "rules.new")?;
     name("New rule name", "mine")?;
     let mut entries = Vec::new();
     all::<Entry>(window.upcast_ref(), &mut entries);
@@ -2298,9 +2429,9 @@ fn rules_can_be_edited(main: &MainWindow, rss: &Rss, url: &str) -> Outcome {
     mode.set_selected(1);
     save_path.set_text("/tv");
 
-    run("rename")?;
+    press(&window, "rules.rename")?;
     name("Rule renaming", "films")?;
-    run("clone")?;
+    press(&window, "rules.clone")?;
     name("Rule cloning", "films")?;
     dismiss("A rule with this name already exists, please choose another name.")?;
     name("Rule cloning", "copy")?;
@@ -2323,7 +2454,7 @@ fn rules_can_be_edited(main: &MainWindow, rss: &Rss, url: &str) -> Outcome {
     assert!(rule("copy")?.feeds.is_empty() && rule("films")?.feeds.is_empty());
     list.unselect_all();
     list.select_row(list.row_at_index(0).as_ref());
-    run("delete")?;
+    press(&window, "rules.delete")?;
     let question = "Are you sure you want to remove the download rule named 'copy'?";
     click(&wait_for("the question", || window_with(question))?, "Yes")?;
     wait_for("one rule", || (rss.rule_list().len() == 1).then_some(()))?;
@@ -2333,6 +2464,152 @@ fn rules_can_be_edited(main: &MainWindow, rss: &Rss, url: &str) -> Outcome {
     must_not_contain.set_text("last");
     click(&window, "Close")?;
     wait_for("the saved rule", || (rule("films").ok()?.must_not_contain == "last").then_some(()))?;
+    Ok(())
+}
+
+/// Uses the rule `films`, which is the only one.
+fn every_field_of_a_rule_counts(main: &MainWindow, rss: &Rss, folder: &std::path::Path) -> Outcome {
+    let mut known = view(vec![torrent(1, |torrent| torrent.tags.extend(Tag::new("old")))]);
+    Arc::make_mut(&mut known.categories).add("music", CategoryOptions::default());
+    main.update(&known);
+    let open = || -> Result<(Window, ListBox), Box<dyn std::error::Error>> {
+        press(&main.window, "win.rss-rules")?;
+        let window = wait_for("the rules", || dialog("RSS Downloader"))?;
+        let is_wanted = |list: &ListBox| list.selection_mode() == gtk4::SelectionMode::Multiple;
+        let list = find::<ListBox>(window.upcast_ref(), &is_wanted).ok_or("no list of rules")?;
+        list.select_row(list.row_at_index(0).as_ref());
+        Ok((window, list))
+    };
+    let rule = |name: &str| rss.rule_list().into_iter().find(|rule| rule.name == name).ok_or("no rule");
+    let fields = |window: &Window| {
+        let (mut entries, mut choices, mut numbers) = (Vec::new(), Vec::new(), Vec::new());
+        all::<Entry>(window.upcast_ref(), &mut entries);
+        all::<DropDown>(window.upcast_ref(), &mut choices);
+        all::<SpinButton>(window.upcast_ref(), &mut numbers);
+        let entries = <[Entry; 6]>::try_from(entries).map_err(|found| format!("{} entries", found.len()))?;
+        let choices = <[DropDown; 12]>::try_from(choices).map_err(|found| format!("{} choices", found.len()))?;
+        let numbers = <[SpinButton; 5]>::try_from(numbers).map_err(|found| format!("{} numbers", found.len()))?;
+        Ok::<_, String>((entries, choices, numbers))
+    };
+    let titles = [
+        "Torrent Management Mode:",
+        "Use another path for incomplete torrents:",
+        "Category:",
+        "Content layout:",
+        "Start torrent:",
+        "Stop condition:",
+        "Add to top of queue:",
+        "Ratio:",
+        "Seeding time:",
+        "Inactive seeding time:",
+        "Mode:",
+        "Action when the limit is reached:",
+    ];
+    // Manual, yes, music, no subfolder, no, files checked, yes, three limits, match all, stop.
+    let chosen = [1, 1, 1, 3, 2, 3, 1, 2, 2, 2, 2, 1];
+    let values = [-7.0, 12.0, 2.5, 60.0, 30.0];
+
+    let (window, _) = open()?;
+    let ([_, _, episodes, save, download, tags], choices, numbers) = fields(&window)?;
+    for ((choice, title), index) in choices.iter().zip(titles).zip(chosen) {
+        assert_eq!(title_of(choice.upcast_ref()), title);
+        choice.set_selected(index);
+    }
+    numbers.iter().zip(values).for_each(|(number, value)| number.set_value(value));
+    save.set_text("/new");
+    download.set_text("/partial");
+    let has_sign = || {
+        let is_sign = |image: &Image| image.icon_name().as_deref() == Some("mr-dialog-warning") && image.is_visible();
+        find::<Image>(window.upcast_ref(), &is_sign).is_some()
+    };
+    episodes.set_text("1x2");
+    assert!(has_sign());
+    episodes.set_text("1x2;");
+    assert!(!has_sign());
+    for title in ["Use Smart Episode Filter", "Seed mode"] {
+        let field = find_check(&window, title)?;
+        assert!(!field.is_active(), "{title}");
+        field.set_active(true);
+    }
+    let is_edit = |button: &Button| button.tooltip_text().as_deref() == Some("Add/remove tags");
+    find::<Button>(window.upcast_ref(), &is_edit).ok_or("no button for the tags")?.emit_clicked();
+    let tagging = wait_for("the tags", || dialog("Torrent Tags"))?;
+    find_check(&tagging, "old")?.set_active(true);
+    click(&tagging, "OK")?;
+    assert_eq!(tags.text(), "old");
+    click(&window, "Close")?;
+    wait_for("the end of the window", || dialog("RSS Downloader").is_none().then_some(()))?;
+    let films = rule("films")?;
+    assert_eq!((films.priority, films.ignore_days, films.is_smart), (-7, 12, true));
+    assert_eq!(films.episode_filter, "1x2;");
+    let expected = AddOptions {
+        category: "music".to_owned(),
+        tags: Tag::new("old").into_iter().collect(),
+        save_path: "/new".into(),
+        use_download_path: Some(true),
+        download_path: "/partial".into(),
+        to_queue_top: Some(true),
+        stopped: Some(true),
+        stop_condition: Some(StopCondition::FilesChecked),
+        seed_mode: true,
+        content_layout: Some(mr_core::ContentLayout::NoSubfolder),
+        auto_tmm: Some(false),
+        share_limits: ShareLimits {
+            ratio: 2.5,
+            seeding_minutes: 60,
+            inactive_seeding_minutes: 30,
+            mode: ShareLimitsMode::MatchAll,
+            action: ShareLimitAction::Stop,
+        },
+        ..AddOptions::default()
+    };
+    assert_eq!(films.add, expected);
+
+    // Everything shows again.
+    let (window, list) = open()?;
+    let ([_, _, episodes, save, download, tags], choices, numbers) = fields(&window)?;
+    let texts = [episodes, save, download, tags].map(|entry| entry.text().to_string());
+    assert_eq!(texts, ["1x2;", "/new", "/partial", "old"]);
+    // The category of the rule is the first one offered now.
+    let category = choices[2].selected_item().and_downcast::<StringObject>().map(|text| text.string());
+    assert_eq!(category.as_deref(), Some("music"));
+    let mut shown = choices.map(|choice| choice.selected());
+    assert_eq!(std::mem::replace(&mut shown[2], chosen[2]), 0);
+    assert_eq!(shown, chosen);
+    assert_eq!(numbers.map(|number| number.value()), values);
+    assert!(
+        find_check(&window, "Use Smart Episode Filter")?.is_active() && find_check(&window, "Seed mode")?.is_active()
+    );
+
+    let file = folder.join("in.json");
+    std::fs::write(&file, r#"{"imported": {"mustContain": "x", "previouslyMatchedEpisodes": ["1x2"]}}"#)?;
+    click(&window, "_Import...")?;
+    choose_file("Import RSS rules", &file)?;
+    wait_for("the imported rule", || rule("imported").ok())?;
+    let episodes = || rss.rules()["imported"]["previouslyMatchedEpisodes"].as_array().map(Vec::len);
+    assert_eq!(episodes(), Some(1));
+    click(&window, "_Export...")?;
+    choose_file("Export RSS rules", &folder.join("out"))?;
+    let file = folder.join("out.json");
+    let exported = || serde_json::from_slice::<serde_json::Value>(&std::fs::read(&file).ok()?).ok();
+    assert_eq!(wait_for("the exported rules", exported)?, rss.rules());
+
+    let menu = |name: &str| -> Result<gio::MenuModel, Box<dyn std::error::Error>> {
+        pause()?;
+        let is_name = |label: &Label| label.is_mapped() && label.text() == name;
+        Ok(context_menu(&list, &find::<Label>(list.upcast_ref(), &is_name).ok_or("no such rule")?)?)
+    };
+    choose_entry(&menu("imported")?, &list, "Clear downloaded episodes...")?;
+    let question = "Are you sure you want to clear the list of downloaded episodes for the selected rule?";
+    click(&wait_for("the question", || window_with(question))?, "Yes")?;
+    wait_for("no episodes", || (episodes() == Some(0)).then_some(()))?;
+    list.select_all();
+    choose_entry(&menu("films")?, &list, "Delete selected rules")?;
+    let question = "Are you sure you want to remove the selected download rules?";
+    click(&wait_for("the question", || window_with(question))?, "Yes")?;
+    wait_for("no rules", || rss.rule_list().is_empty().then_some(()))?;
+    click(&window, "Close")?;
+    wait_for("the end of the window", || dialog("RSS Downloader").is_none().then_some(()))?;
     Ok(())
 }
 
@@ -3435,13 +3712,29 @@ fn the_add_dialog_collects_options() -> Outcome {
 fn choose_file(title: &str, path: &std::path::Path) -> Outcome {
     let window = wait_for(title, || dialog(title))?;
     let chooser = window.clone().dynamic_cast::<gtk4::FileChooser>().map_err(|_| "not a file chooser")?;
-    if chooser.action() == gtk4::FileChooserAction::Save {
-        chooser.set_current_folder(path.parent().map(gio::File::for_path).as_ref())?;
-        chooser.set_current_name(path.file_name().and_then(|name| name.to_str()).ok_or("no name")?);
-    } else {
-        chooser.set_file(&gio::File::for_path(path))?;
-    }
-    wait_for("the chosen file", || (chooser.file()?.path()? == path).then_some(()))?;
+    let choose = || -> Outcome {
+        if chooser.action() == gtk4::FileChooserAction::Save {
+            chooser.set_current_folder(path.parent().map(gio::File::for_path).as_ref())?;
+            chooser.set_current_name(path.file_name().and_then(|name| name.to_str()).ok_or("no name")?);
+        } else {
+            chooser.set_file(&gio::File::for_path(path))?;
+        }
+        Ok(())
+    };
+    choose()?;
+    // The chooser forgets the file if it was still loading its first folder.
+    let mut chosen_at = Instant::now();
+    let is_chosen = || {
+        if chooser.file().and_then(|file| file.path()).is_some_and(|chosen| chosen == path) {
+            return Some(Ok(()));
+        }
+        if chosen_at.elapsed() > Duration::from_secs(1) {
+            chosen_at = Instant::now();
+            return choose().err().map(Err);
+        }
+        None
+    };
+    wait_for("the chosen file", is_chosen)??;
     window.downcast::<gtk4::Dialog>().map_err(|_| "not a dialog")?.response(gtk4::ResponseType::Accept);
     wait_for("the end of the chooser", || dialog(title).is_none().then_some(()))?;
     Ok(())

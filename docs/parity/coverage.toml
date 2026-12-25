@@ -3318,3 +3318,151 @@ by = "`crates/mr-gui/tests/widgets.rs`"
 [[covered]]
 items = "7.9/filterpatternformatmenu#Regular expression"
 by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/comboTTM"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/savePathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/useDownloadPathComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/downloadPathEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/categoryComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/tagsLineEdit"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/tagsEditButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/startTorrentComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/contentLayoutComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/stopConditionComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/addToQueueTopComboBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/seedModeCheckBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/addtorrentparamswidget/torrentShareLimitsWidget"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/cloneRuleBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/renameRuleBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/removeRuleBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/addRuleBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/prioritySpinBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/lineEFilter"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/checkSmart"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/spinIgnorePeriod"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/importBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/exportBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader/buttonBox"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/newFeedButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/markReadButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/updateAllButton"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/rssDownloaderBtn"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionUpdateAllFeeds"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionMarkItemsRead"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionOpenNewsURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/rsswidget/actionCopyFeedURL"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader#Delete selected rules"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/rss/automatedrssdownloader#Clear downloaded episodes..."
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDocumentation"
+by = "`crates/mr-gui/tests/widgets.rs`"
+
+[[covered]]
+items = "7.9/mainwindow/actionDonateMoney"
+by = "`crates/mr-gui/tests/widgets.rs`"
