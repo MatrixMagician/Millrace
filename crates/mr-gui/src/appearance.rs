@@ -14,8 +14,8 @@ use crate::theme::{Mode, Theme};
 use crate::{icons, pieces_bar, theme_style};
 
 const COLOR_SCHEME: &str = "Appearance/ColorScheme";
-const USES_THEME: &str = "Preferences/General/UseCustomUITheme";
-const THEME: &str = "Preferences/General/CustomUIThemePath";
+pub const USES_THEME: &str = "Preferences/General/UseCustomUITheme";
+pub const THEME: &str = "Preferences/General/CustomUIThemePath";
 const USES_SYSTEM_ICONS: &str = "Preferences/Advanced/useSystemIconTheme";
 
 thread_local! {

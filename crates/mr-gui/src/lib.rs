@@ -71,6 +71,7 @@ mod status_bar;
 mod testing;
 mod text_filter;
 mod theme;
+mod theme_dialog;
 mod theme_style;
 mod torrent_actions;
 mod torrent_menu;

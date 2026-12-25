@@ -9,7 +9,7 @@ use mr_config::Utf8PathBuf;
 /// Names of kinds of files, each with its patterns, such as `*.pem`.
 pub type Kinds = &'static [(&'static str, &'static [&'static str])];
 
-fn filters(kinds: Kinds) -> ListStore {
+pub fn filters(kinds: Kinds) -> ListStore {
     let filters = ListStore::new::<FileFilter>();
     for (name, patterns) in kinds {
         let filter = FileFilter::new();

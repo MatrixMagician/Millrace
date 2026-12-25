@@ -11,14 +11,14 @@ type Sent = Rc<RefCell<Vec<Asked>>>;
 type AddressList<'a> = (&'a str, &'a str, &'a dyn Fn() -> Vec<String>, [&'a str; 3]);
 
 /// The main window with a session that is offline.
-struct Program {
-    main: MainWindow,
-    settings: Arc<SettingsStore>,
-    core: CoreHandle,
+pub struct Program {
+    pub main: MainWindow,
+    pub settings: Arc<SettingsStore>,
+    pub core: CoreHandle,
 }
 
 /// Runs `test` and ends the session before it returns, also after an error.
-fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> Outcome) -> Outcome {
+pub fn with_program(folder: &tempfile::TempDir, test: impl FnOnce(&Program) -> Outcome) -> Outcome {
     let root = Utf8PathBuf::try_from(folder.path().join("profile"))?;
     std::fs::create_dir_all(root.join("test/config"))?;
     std::fs::write(root.join("test/config/test.conf"), OFFLINE)?;

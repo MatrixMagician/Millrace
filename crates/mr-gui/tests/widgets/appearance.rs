@@ -2,6 +2,7 @@
 
 use mr_gui::{Mode, apply_color_scheme, apply_theme, mode};
 
+use super::dialogs::{Program, with_program};
 use super::*;
 
 pub fn the_color_scheme_follows_its_setting() -> Outcome {
@@ -67,6 +68,134 @@ pub fn icons_come_from_the_desktop_or_the_theme() -> Outcome {
     std::fs::remove_dir_all(folder.path().join("themes"))?;
     apply_theme(&settings);
     assert_eq!(icons::name("speedometer"), "mr-speedometer");
+    Ok(())
+}
+
+pub fn the_theme_dialog_saves_colors_and_icons() -> Outcome {
+    with_program(&tempfile::tempdir()?, customize_the_theme)
+}
+
+/// Answers the dialog for a color. Without a portal, GTK shows its own.
+#[allow(deprecated)]
+fn choose_color(color: &str) -> Outcome {
+    const TITLE: &str = "Select Color";
+    let window = wait_for(TITLE, || dialog(TITLE))?;
+    let chooser = window.clone().dynamic_cast::<gtk4::ColorChooser>().map_err(|_| "not a color chooser")?;
+    chooser.set_rgba(&gdk::RGBA::parse(color)?);
+    window.downcast::<gtk4::Dialog>().map_err(|_| "not a dialog")?.response(gtk4::ResponseType::Ok);
+    Ok(wait_for("the end of the color dialog", || dialog(TITLE).is_none().then_some(()))?)
+}
+
+fn customize_the_theme(program: &Program) -> Outcome {
+    const TITLE: &str = "UI Theme Configuration";
+    const PICTURE: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"/>";
+    let folder = program.settings.folder().as_std_path().to_owned();
+    let own = folder.join("themes/default");
+    let light = own.join("icons/light");
+    std::fs::create_dir_all(&light)?;
+    std::fs::write(light.join("upload.svg"), PICTURE)?;
+    let picture = folder.join("picture.svg");
+    std::fs::write(&picture, PICTURE)?;
+    std::fs::write(own.join("config.json"), r##"{"colors.light": {"Log.Info": "#010203", "Log.Normal": "#040506"}}"##)?;
+    let saved = || -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+        Ok(serde_json::from_slice(&std::fs::read(own.join("config.json"))?)?)
+    };
+
+    program.main.window.activate_action("win.options", None)?;
+    let options = wait_for("the options", || dialog("Preferences"))?;
+    let uses_theme = find_check(&options, "Use custom UI Theme")?;
+    let is_customize = |button: &Button| button.label().as_deref() == Some("Customize UI Theme...");
+    let customize = find::<Button>(options.upcast_ref(), &is_customize).ok_or("no button for the theme")?;
+    wait_for("the button", || customize.is_sensitive().then_some(()))?;
+    uses_theme.set_active(true);
+    assert!(!customize.is_sensitive());
+    uses_theme.set_active(false);
+
+    let open = || -> Result<Window, Box<dyn std::error::Error>> {
+        click(&options, "Customize UI Theme...")?;
+        let window = wait_for(TITLE, || dialog(TITLE))?;
+        pause()?;
+        Ok(window)
+    };
+    // The field for a name, on a light or on a dark background.
+    let swatch = |window: &Window, id: &str, column: i32| -> Result<Widget, String> {
+        let is_name = |label: &Label| label.text() == id;
+        let name = find::<Label>(window.upcast_ref(), &is_name).ok_or_else(|| format!("no {id}"))?;
+        let grid = name.parent().and_downcast::<gtk4::Grid>().ok_or("no grid")?;
+        grid.child_at(column, grid.query_child(&name).1).ok_or_else(|| format!("no field for {id}"))
+    };
+    let choose_in = |swatch: &Widget, label: &str| choose_entry(&context_menu(swatch, swatch)?, swatch, label);
+    let shows_system = |swatch: &Widget| find::<Label>(swatch, &|label| label.is_visible()).is_some();
+    let show_icons = |window: &Window| -> Outcome {
+        find::<Notebook>(window.upcast_ref(), &|_| true).ok_or("no pages")?.set_current_page(Some(1));
+        Ok(pause()?)
+    };
+
+    let window = open()?;
+    choose_in(&swatch(&window, "Log.Info", 1)?, "Reset")?;
+    let normal = swatch(&window, "Log.Normal", 1)?;
+    assert!(!shows_system(&normal));
+    choose_in(&normal, "Reset")?;
+    assert!(shows_system(&normal));
+    choose_in(&swatch(&window, "Log.Critical", 1)?, "Edit...")?;
+    choose_color("#0a0b0c")?;
+    // A double click does the same as the entry of the menu.
+    let dark = swatch(&window, "Log.Normal", 2)?;
+    let clicks = dark.observe_controllers().iter::<glib::Object>().flatten().collect::<Vec<_>>();
+    let mut clicks = clicks.into_iter().filter_map(|found| found.downcast::<GestureClick>().ok());
+    let left = clicks.find(|click| click.button() == gdk::BUTTON_PRIMARY).ok_or("no left click")?;
+    left.emit_by_name::<()>("pressed", &[&1_i32, &1.0_f64, &1.0_f64]);
+    left.emit_by_name::<()>("pressed", &[&2_i32, &1.0_f64, &1.0_f64]);
+    choose_color("#0d0e0f")?;
+    assert!(!shows_system(&dark));
+    show_icons(&window)?;
+    choose_in(&swatch(&window, "upload", 1)?, "Reset")?;
+    choose_in(&swatch(&window, "speedometer", 2)?, "Browse...")?;
+    choose_file("Select icon", &picture)?;
+    assert!(light.join("upload.svg").exists(), "nothing changes before the dialog is accepted");
+    click(&window, "OK")?;
+    wait_for("the end of the dialog", || dialog(TITLE).is_none().then_some(()))?;
+    let expected = serde_json::json!({
+        "version": 2,
+        "colors.light": { "Log.Critical": "#0a0b0c" },
+        "colors.dark": { "Log.Normal": "#0d0e0f" },
+    });
+    assert_eq!(saved()?, expected);
+    assert!(!light.join("upload.svg").exists());
+    assert_eq!(std::fs::read_to_string(own.join("icons/dark/speedometer.svg"))?, PICTURE);
+
+    // The dialog shows what was saved, and forgets the changes that are cancelled.
+    let window = open()?;
+    let dark = swatch(&window, "Log.Normal", 2)?;
+    assert!(!shows_system(&dark));
+    choose_in(&dark, "Reset")?;
+    show_icons(&window)?;
+    choose_in(&swatch(&window, "speedometer", 2)?, "Reset")?;
+    click(&window, "Cancel")?;
+    wait_for("the end of the dialog", || dialog(TITLE).is_none().then_some(()))?;
+    assert_eq!(saved()?, expected);
+    assert!(own.join("icons/dark/speedometer.svg").exists());
+
+    // What cannot be saved is told.
+    std::fs::remove_file(own.join("config.json"))?;
+    std::fs::create_dir(own.join("config.json"))?;
+    let window = open()?;
+    click(&window, "OK")?;
+    dismiss("The UI Theme changes could not be fully applied. The details can be found in the Log.")?;
+    let messages = program.core.log().since(None);
+    let is_told =
+        messages.iter().any(|message| message.text.starts_with("Couldn't save UI Theme configuration. Reason: "));
+    assert!(is_told, "{:?}", messages.iter().map(|message| &message.text).collect::<Vec<_>>());
+
+    // The file of a theme is an option as any other.
+    uses_theme.set_active(true);
+    let group = uses_theme.parent().ok_or("no group")?;
+    find::<Entry>(&group, &|_| true).ok_or("no file")?.set_text("/themes/mine/config.json");
+    click(&options, "OK")?;
+    wait_for("the end of the options", || dialog("Preferences").is_none().then_some(()))?;
+    assert!(program.settings.get("Preferences/General/UseCustomUITheme", false));
+    let path = program.settings.get("Preferences/General/CustomUIThemePath", String::new());
+    assert_eq!(path, "/themes/mine/config.json");
     Ok(())
 }
 

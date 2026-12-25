@@ -23,6 +23,7 @@ use crate::option_fields::Fields;
 use crate::option_pages::{Schedule, behavior, rss, search, speed};
 use crate::rss_tab::splitter;
 use crate::saved_size::keep_size;
+use crate::theme_dialog::customize_theme;
 use crate::trackers_tab::warn;
 use crate::watched_list::WatchedList;
 use crate::web_options::{WebPage, web};
@@ -269,6 +270,9 @@ impl Options {
             actions.add_action(&action);
         };
         on("rss-rules", |options| (options.links.open_rules)(&options.window));
+        on("customize-theme", |options| {
+            customize_theme(&options.window, &options.settings, options.engine.core.clone());
+        });
         on("test-mail", |options| {
             let _guard = options.engine.runtime.enter();
             options.engine.preferences.send_test_email();
