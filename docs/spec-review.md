@@ -58,7 +58,7 @@ Cargo merges the features of one package across a workspace build. If `gui` is a
 | C5 | 6.9 | Standard libraries as upstream opens them. | Also reproduce the sandbox: upstream removes 11 base functions and `string.dump`, limits a plugin file to 1 MiB and stops a call after 1 second. |
 | C6 | 6.6 | SMTP through `lettre`. | Upstream uses CRAM-MD5 when the server offers it. `lettre` supports PLAIN, LOGIN and XOAUTH2 only, so CRAM-MD5 needs our own code. |
 | C7 | 3 (D10), 8 | Everything is GPL-2.0-or-later. | Upstream's source is GPL-2.0-or-later with an OpenSSL linking exception. Its binaries are GPL-3.0-or-later because some icons are. Millrace vendors those icons, so its binaries are GPL-3.0-or-later too, and `cargo deny` should check against version 3. The repository `LICENSE` is already the version 3 text. The OpenSSL exception must be carried over for code ported from upstream. |
-| C8 | 3 (D14), 12 | glibc targets only, and a static `millrace-nox`. | A static glibc binary cannot load name-service modules, so host lookups inside libtorrent may fail. Use the musl targets for the static binary, or ship a dynamic one. Decide by M11. |
+| C8 | 3 (D14), 12 | glibc targets only, and a static `millrace-nox`. | A static glibc binary cannot load name-service modules, so host lookups inside libtorrent may fail. Decided in M11: the static binary uses the musl targets, and `containers/static` builds it with the static libtorrent of Alpine, so there is no `vendored` feature. The aarch64 one finds host names and loads HTTPS pages on Fedora. |
 | C9 | 7.3 | One settings list. | Some `settings_pack` fields need libtorrent 2.0.12, 2.0.13 or 2.1. The checklist marks the ones that are absent from 2.0.11, the version Debian 13 ships. |
 | C10 | 7.9 | The GUI checklist comes from `.ui` files and column enums. | Upstream builds many menu actions in C++ code, including the whole transfer-list context menu. The checklist lists those too. |
 | C11 | 6.3 | The `Engine` trait names torrents by `TorrentId`, an info-hash. | It names them by a number that the caller chooses. A hybrid torrent gains a second hash when its metadata arrives. `TorrentId` stays the name used above the engine. |
@@ -77,7 +77,19 @@ The window appears in the language of the user, with these gaps:
 - OK, Cancel, Apply, the text of the crash report and a few sentences of our own stay in English, because upstream's files have no translation for them. So do the lines of the log and the reasons of errors from other crates.
 - The tests show the window in German only. Nobody has looked at the layout from right to left, or at how longer texts fit.
 
-The window does not meet the performance goal of M8 yet. With 10,000 rows, the first sort by name takes 50 to 57 ms, and the frame after it 46 to 57 ms. Later sorts take 4 to 17 ms, and scrolling fits a 60 Hz frame except when it jumps. These numbers come from Xvfb without a GPU. Nobody has run the window on a real display yet.
+The window does not meet the performance goal of section 9 yet. With 10,000 rows, the first sort takes 57 to 63 ms, because GTK then makes about 200 new rows. The slowest frame after the sorts takes 59 to 84 ms. Later sorts take 6 to 26 ms, and scrolling mostly fits a 60 Hz frame except when it jumps. These numbers come from Xvfb without a GPU. Nobody has run the window on a real display yet.
+
+`millrace-nox` compares with `qbittorrent-nox` 5.3.1 as follows, on aarch64 with libtorrent 2.0 and 10,000 stopped torrents. The scripts are in `containers/performance`.
+
+| Metric | Upstream | Millrace | Ratio | Goal |
+|---|---|---|---|---|
+| Start to Web API ready | 0.28 s | 0.27 s | 0.94 | 1.2 |
+| Resident memory when idle | 195 MiB | 209 MiB | 1.07 | 1.2 |
+| Full `sync/maindata` | 263 ms | 69 ms | 0.26 | 1.0 |
+| `sync/maindata` with 1% changed | 4.92 ms | 4.98 ms | 1.01 | 1.0 |
+| Download over loopback, TCP | 552 MiB/s | 584 MiB/s | 1.06 | 0.95 or more |
+
+The incremental answer is as fast as upstream's within the spread of the runs, not clearly faster. Single downloads vary from 469 to 939 MiB/s, and other containers ran at the same time, so the throughput shows no loss but does not prove the 5%. The memory of the window has not been compared with upstream's.
 
 The window differs from upstream in these points:
 

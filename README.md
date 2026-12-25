@@ -52,6 +52,8 @@ cargo xtask record-translations folder  # record what is in the .qm files that Q
 cargo xtask cross-profile    # take a profile from upstream to Millrace and back
 ```
 
+`containers/static folder [arm64|amd64]` builds a `millrace-nox` that needs no libraries of the system. The scripts in `containers/performance` compare the speed and memory of `millrace-nox` with upstream's.
+
 `record-states`, `record-api` and `cross-profile` run test programs beside upstream. Build them first with `containers/run cargo build --workspace`.
 
 All of them from `parity` on need the image from `containers/upstream-nox.Containerfile`, tagged `millrace-upstream-nox:5.3.1`, and one of `container`, `docker` or `podman`. Set `MR_CONTAINER` to choose one. On macOS, give Apple's builder enough memory:
