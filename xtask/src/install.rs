@@ -5,12 +5,29 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
+use clap::ValueEnum;
 use walkdir::WalkDir;
 
 use crate::upstream::repo_root;
 
 const ID: &str = "org.millrace.Millrace";
-const PROGRAMS: [&str; 2] = ["millrace", "millrace-nox"];
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+pub enum Program {
+    Millrace,
+    MillraceNox,
+}
+
+impl Program {
+    const ALL: [Self; 2] = [Self::Millrace, Self::MillraceNox];
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Millrace => "millrace",
+            Self::MillraceNox => "millrace-nox",
+        }
+    }
+}
 
 pub struct Places {
     /// Where the files are once the package is installed.
@@ -19,6 +36,8 @@ pub struct Places {
     pub destdir: Option<PathBuf>,
     /// The folder with the built programs.
     pub binaries: PathBuf,
+    /// The program to install, with only the files it needs. Both if there is none.
+    pub only: Option<Program>,
 }
 
 pub fn run(places: &Places) -> Result<()> {
@@ -30,25 +49,36 @@ pub fn run(places: &Places) -> Result<()> {
     let dist = repo_root().join("dist");
     let share = root.join("share");
 
-    for program in PROGRAMS {
-        let built = places.binaries.join(program);
+    for program in Program::ALL.into_iter().filter(|program| places.only.is_none_or(|only| only == *program)) {
+        let name = program.name();
+        let built = places.binaries.join(name);
         ensure!(built.is_file(), "{} is missing. Run `cargo build --release --workspace` first.", built.display());
-        write(&root.join("bin").join(program), &fs::read(built)?, 0o755)?;
-        let page = format!("{program}.1");
+        write(&root.join("bin").join(name), &fs::read(built)?, 0o755)?;
+        let page = format!("{name}.1");
         copy(&dist.join("man").join(&page), &share.join("man/man1").join(&page))?;
         copy(&dist.join("man/ru").join(&page), &share.join("man/ru/man1").join(&page))?;
+        match program {
+            Program::Millrace => {
+                metainfo(&dist, &share, ID)?;
+                let entry = format!("{ID}.desktop");
+                copy(&dist.join(&entry), &share.join("applications").join(&entry))?;
+                icons(&share.join("icons/hicolor"))?;
+            }
+            Program::MillraceNox => {
+                metainfo(&dist, &share, &format!("{ID}-nox"))?;
+                let unit = fs::read_to_string(dist.join("millrace-nox@.service.in"))?;
+                let binaries = places.prefix.join("bin");
+                let unit = unit.replace("@BINDIR@", binaries.to_str().context("the prefix is not UTF-8")?);
+                write(&root.join("lib/systemd/system/millrace-nox@.service"), unit.as_bytes(), 0o644)?;
+            }
+        }
     }
-    for name in [format!("{ID}.metainfo.xml"), format!("{ID}-nox.metainfo.xml")] {
-        copy(&dist.join(&name), &share.join("metainfo").join(&name))?;
-    }
-    let entry = format!("{ID}.desktop");
-    copy(&dist.join(&entry), &share.join("applications").join(&entry))?;
+    Ok(())
+}
 
-    let unit = fs::read_to_string(dist.join("millrace-nox@.service.in"))?;
-    let binaries = places.prefix.join("bin");
-    let unit = unit.replace("@BINDIR@", binaries.to_str().context("the prefix is not UTF-8")?);
-    write(&root.join("lib/systemd/system/millrace-nox@.service"), unit.as_bytes(), 0o644)?;
-    icons(&share.join("icons/hicolor"))
+fn metainfo(dist: &Path, share: &Path, id: &str) -> Result<()> {
+    let name = format!("{id}.metainfo.xml");
+    copy(&dist.join(&name), &share.join("metainfo").join(&name))
 }
 
 /// The tray draws its own picture, so only the icons of the program are needed.
@@ -94,18 +124,18 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let binaries = folder.path().join("built");
         fs::create_dir(&binaries).unwrap();
-        for program in PROGRAMS {
+        for program in Program::ALL.map(Program::name) {
             fs::write(binaries.join(program), program).unwrap();
         }
         let destdir = folder.path().join("package");
-        let places = Places { prefix: "/usr".into(), destdir: Some(destdir.clone()), binaries };
+        let places = Places { prefix: "/usr".into(), destdir: Some(destdir.clone()), binaries, only: None };
         run(&places).unwrap();
         // A second time replaces the files.
         run(&places).unwrap();
 
         let root = destdir.join("usr");
         let mode = |path: &str| fs::metadata(root.join(path)).unwrap().permissions().mode() & 0o777;
-        for program in PROGRAMS {
+        for program in Program::ALL.map(Program::name) {
             assert_eq!(text(&root.join("bin").join(program)), program);
             assert_eq!(mode(&format!("bin/{program}")), 0o755);
             assert_eq!(mode(&format!("share/man/man1/{program}.1")), 0o644);
@@ -131,9 +161,34 @@ mod tests {
     }
 
     #[test]
+    fn one_program_can_be_installed_without_the_other() {
+        for (program, other_files) in [
+            (Program::Millrace, ["nox", ".service"].as_slice()),
+            (Program::MillraceNox, &["bin/millrace", "millrace.1", ".desktop", "Millrace.metainfo", "icons"]),
+        ] {
+            let folder = tempfile::tempdir().unwrap();
+            // The other one does not even have to exist.
+            fs::write(folder.path().join(program.name()), "").unwrap();
+            let root = folder.path().join("usr");
+            let places =
+                Places { prefix: root.clone(), destdir: None, binaries: folder.path().into(), only: Some(program) };
+            run(&places).unwrap();
+            let files = WalkDir::new(&root).into_iter().map(|file| file.unwrap());
+            let files: Vec<_> = files.filter(|file| file.file_type().is_file()).collect();
+            assert!(files.iter().any(|file| file.path() == root.join("bin").join(program.name())));
+            for file in files {
+                let name = file.path().strip_prefix(&root).unwrap().display().to_string();
+                let is_other = |part: &&str| name.contains(*part) && name != format!("bin/{}", program.name());
+                assert!(!other_files.iter().any(is_other), "{name}");
+            }
+        }
+    }
+
+    #[test]
     fn a_program_that_was_not_built_is_named() {
         let folder = tempfile::tempdir().unwrap();
-        let places = Places { prefix: folder.path().join("usr"), destdir: None, binaries: folder.path().into() };
+        let binaries = folder.path().into();
+        let places = Places { prefix: folder.path().join("usr"), destdir: None, binaries, only: None };
         let error = run(&places).unwrap_err().to_string();
         assert!(error.contains("/millrace is missing"), "{error}");
     }

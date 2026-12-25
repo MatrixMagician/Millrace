@@ -100,6 +100,9 @@ enum Command {
         /// The folder with the built programs.
         #[arg(long, default_value = "target/release")]
         binaries: PathBuf,
+        /// Install one program without the files of the other.
+        #[arg(long)]
+        only: Option<install::Program>,
     },
 }
 
@@ -121,6 +124,8 @@ fn main() -> Result<()> {
         Command::RecordProfile { port } => parity::record_profile(port),
         Command::RecordDatabase { port } => parity::record_database(port),
         Command::RecordTranslations { folder } => translations::record(&folder),
-        Command::Install { prefix, destdir, binaries } => install::run(&install::Places { prefix, destdir, binaries }),
+        Command::Install { prefix, destdir, binaries, only } => {
+            install::run(&install::Places { prefix, destdir, binaries, only })
+        }
     }
 }
