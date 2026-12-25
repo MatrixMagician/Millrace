@@ -1,5 +1,6 @@
 //! The peers of a torrent. Ported from upstream's `peerlistwidget.cpp` and `peersadditiondialog.cpp`.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::net::IpAddr;
 use std::rc::Rc;
@@ -17,6 +18,7 @@ use crate::menus::append;
 use crate::peer_rows::{Column, Peer, PeerRow};
 use crate::properties::Question;
 use crate::row_table::RowTable;
+use crate::texts::{fill, tr};
 use crate::trackers_tab::warn;
 
 pub const RESOLVES_COUNTRIES: &str = "Preferences/Connection/ResolvePeerCountries";
@@ -80,9 +82,9 @@ impl PeersTab {
         self.table.enable("copy", has_selection);
         self.table.enable("ban", has_selection);
         let (menu, first, last) = (Menu::new(), Menu::new(), Menu::new());
-        append(&first, "Add peers...", "table.add", "peers-add");
-        append(&first, "Copy IP:port", "table.copy", "edit-copy");
-        append(&last, "Ban peer permanently", "table.ban", "peers-remove");
+        append(&first, &tr("PeerListWidget", "Add peers..."), "table.add", "peers-add");
+        append(&first, &tr("PeerListWidget", "Copy IP:port"), "table.copy", "edit-copy");
+        append(&last, &tr("PeerListWidget", "Ban peer permanently"), "table.ban", "peers-remove");
         menu.append_section(None, &first);
         menu.append_section(None, &last);
         menu
@@ -98,8 +100,11 @@ impl PeersTab {
         if addresses.is_empty() {
             return;
         }
-        let question = "Are you sure you want to permanently ban the selected peers?";
-        let dialog = AlertDialog::builder().message("Ban peer permanently").detail(question).buttons(["No", "Yes"]);
+        let question = tr("PeerListWidget", "Are you sure you want to permanently ban the selected peers?");
+        let dialog = AlertDialog::builder()
+            .message(tr("PeerListWidget", "Ban peer permanently"))
+            .detail(question)
+            .buttons([tr("TransferListModel", "No"), tr("TransferListModel", "Yes")].map(Cow::into_owned));
         let dialog = dialog.cancel_button(0).default_button(1).modal(true).build();
         let send = Rc::clone(&self.send);
         dialog.choose(self.window().as_ref(), None::<&Cancellable>, move |answer| {
@@ -113,12 +118,19 @@ impl PeersTab {
         let (Some(parent), Some(id)) = (self.window(), self.torrent.borrow().as_ref().map(|torrent| torrent.id)) else {
             return;
         };
-        let (window, content) = new_dialog(&parent, "Add Peers");
+        let (window, content) = new_dialog(&parent, &tr("PeersAdditionDialog", "Add Peers"));
         window.set_default_size(360, 260);
-        content.append(&Label::builder().label("List of peers to add (one IP per line):").xalign(0.0).build());
+        content.append(
+            &Label::builder()
+                .label(tr("PeersAdditionDialog", "List of peers to add (one IP per line):"))
+                .xalign(0.0)
+                .build(),
+        );
         let text = TextView::new();
         content.append(&ScrolledWindow::builder().child(&text).vexpand(true).has_frame(true).build());
-        content.append(&Label::builder().label("Format: IPv4:port / [IPv6]:port").xalign(0.0).build());
+        content.append(
+            &Label::builder().label(tr("PeersAdditionDialog", "Format: IPv4:port / [IPv6]:port")).xalign(0.0).build(),
+        );
         let (_, accept) = add_buttons(&window, &content, "OK");
         let (send, asking, typed) = (Rc::clone(&self.send), window.downgrade(), text.buffer());
         accept.connect_clicked(move |_| {
@@ -128,7 +140,7 @@ impl PeersTab {
                     send(Command::Ask(Question::AddPeers(id, peers)));
                     window.close();
                 }
-                Err((title, problem)) => warn(&window, title, &problem),
+                Err((title, problem)) => warn(&window, &title, &problem),
             }
         });
         window.present();
@@ -137,11 +149,11 @@ impl PeersTab {
     /// Takes over what the session answered to `Question::AddPeers`.
     pub fn added(&self, count: usize, asked: usize) {
         let text = if count < asked {
-            "Some peers cannot be added. Check the Log for details."
+            tr("PeerListWidget", "Some peers cannot be added. Check the Log for details.")
         } else {
-            "Peers are added to this torrent."
+            tr("PeerListWidget", "Peers are added to this torrent.")
         };
-        self.window().inspect(|window| warn(window, "Adding peers", text));
+        self.window().inspect(|window| warn(window, &tr("PeerListWidget", "Adding peers"), &text));
     }
 }
 
@@ -158,12 +170,19 @@ fn can_add_peers(torrent: &TorrentView) -> bool {
 }
 
 /// One peer per line. An error has a title and a text.
-fn read_peers(text: &str) -> Result<Vec<PeerAddress>, (&'static str, String)> {
+fn read_peers(text: &str) -> Result<Vec<PeerAddress>, (Cow<'static, str>, String)> {
     if text.trim().is_empty() {
-        return Err(("No peer entered", "Please type at least one peer.".to_owned()));
+        return Err((
+            tr("PeersAdditionDialog", "No peer entered"),
+            tr("PeersAdditionDialog", "Please type at least one peer.").into_owned(),
+        ));
     }
-    let read =
-        |line| PeerAddress::parse(line).ok_or_else(|| ("Invalid peer", format!("The peer '{line}' is invalid.")));
+    let read = |line| {
+        PeerAddress::parse(line).ok_or_else(|| {
+            let text = fill(&tr("PeersAdditionDialog", "The peer '%1' is invalid."), &[line]);
+            (tr("PeersAdditionDialog", "Invalid peer"), text)
+        })
+    };
     text.trim().split('\n').map(read).collect()
 }
 

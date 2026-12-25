@@ -1,6 +1,7 @@
 //! The dialog with the search plugins. Ported from upstream's `searchpluginselectdialog.cpp` and
 //! `searchpluginsourcedialog.cpp`.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::cmp::Ordering;
 use std::rc::Rc;
@@ -40,12 +41,12 @@ impl Row for PluginRow {
     type Column = Column;
     const COLUMNS: &'static [Column] = &[Column::Name, Column::Version, Column::Url, Column::Enabled];
 
-    fn title(column: Column) -> &'static str {
+    fn title(column: Column) -> Cow<'static, str> {
         match column {
-            Column::Name => "Name",
-            Column::Version => "Version",
-            Column::Url => "Url",
-            Column::Enabled => "Enabled",
+            Column::Name => "Name".into(),
+            Column::Version => "Version".into(),
+            Column::Url => "Url".into(),
+            Column::Enabled => "Enabled".into(),
         }
     }
 

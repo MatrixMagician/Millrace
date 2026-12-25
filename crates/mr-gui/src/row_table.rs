@@ -1,5 +1,6 @@
 //! A table whose rows change while the user works with them. Selected and open rows stay so.
 
+use std::borrow::Cow;
 use std::cell::{Ref, RefCell};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
@@ -29,7 +30,7 @@ pub trait Row: PartialEq + 'static {
     const IS_TREE: bool = false;
     const IS_OPEN_AT_FIRST: bool = false;
 
-    fn title(column: Self::Column) -> &'static str;
+    fn title(column: Self::Column) -> Cow<'static, str>;
 
     fn is_number(_column: Self::Column) -> bool {
         false

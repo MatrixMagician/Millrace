@@ -1,5 +1,6 @@
 //! The tab that searches for torrents. Ported from upstream's `searchwidget.cpp`.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
@@ -22,6 +23,7 @@ use crate::icons::{self, titled};
 use crate::main_window::{Command, shortcuts};
 use crate::plugin_dialog::show_plugins;
 use crate::search_page::{SearchEngine, SearchPage, SearchState};
+use crate::texts::{Phrase, phrase, tr, tr_as};
 use crate::trackers_tab::warn;
 
 const STORES_TABS: &str = "Search/StoreSearchJobs";
@@ -31,10 +33,35 @@ const CLOSES_WITH_MIDDLE_CLICK: &str = "Search/CloseSearchTabWithMiddleClick";
 const ALL: &str = "all";
 const ENABLED: &str = "enabled";
 const SELECT: &str = "multi";
-const HINT: &str = "A phrase to search for.\nSpaces in a search term may be protected by double quotes.\n\nExample:\n\
-    <b>foo bar</b>: search for <b>foo</b> and <b>bar</b>\n<b>\"foo bar\"</b>: search for <b>foo bar</b>";
-const NO_PLUGINS: &str = "There aren't any search plugins installed.\n\
-    Click the \"Search plugins...\" button at the bottom right of the window to install some.";
+const NO_PLUGINS: Phrase = phrase(
+    "SearchWidget",
+    "There aren't any search plugins installed.\nClick the \"Search plugins...\" button at the bottom right of the window to install some.",
+    "",
+);
+
+/// The comments are those of upstream.
+fn hint() -> String {
+    [
+        tr("SearchWidget", "A phrase to search for."),
+        "\n".into(),
+        tr("SearchWidget", "Spaces in a search term may be protected by double quotes."),
+        "\n\n".into(),
+        tr_as("SearchWidget", "Example:", "Search phrase example"),
+        "\n".into(),
+        tr_as(
+            "SearchWidget",
+            "<b>foo bar</b>: search for <b>foo</b> and <b>bar</b>",
+            "Search phrase example, illustrates quotes usage, a pair of space delimited words, individual words are highlighted",
+        ),
+        "\n".into(),
+        tr_as(
+            "SearchWidget",
+            "<b>&quot;foo bar&quot;</b>: search for <b>foo bar</b>",
+            "Search phrase example, illustrates quotes usage, double quotedpair of space delimited words, the whole pair is highlighted",
+        ),
+    ]
+    .concat()
+}
 
 /// What the settings say about what outlives the program.
 #[derive(Clone, Copy, PartialEq)]
@@ -134,10 +161,10 @@ impl SearchTab {
         send: Rc<dyn Fn(Command)>,
         on_end: impl Fn(&Self, bool) + 'static,
     ) -> Rc<Self> {
-        let pattern = Entry::builder().hexpand(true).tooltip_markup(HINT).build();
+        let pattern = Entry::builder().hexpand(true).tooltip_markup(hint()).build();
         let (category, choice) = (DropDown::from_strings(&[]), DropDown::from_strings(&[]));
-        let search = Button::builder().child(&titled("edit-find", "Search").0).build();
-        let stop = Button::builder().label("Stop").visible(false).build();
+        let search = Button::builder().child(&titled("edit-find", &tr("SearchWidget", "Search")).0).build();
+        let stop = Button::builder().label(tr("SearchWidget", "Stop")).visible(false).build();
         let line = gtk4::Box::new(Orientation::Horizontal, 6);
         for part in [pattern.upcast_ref::<Widget>(), category.upcast_ref(), choice.upcast_ref()] {
             line.append(part);
@@ -147,8 +174,11 @@ impl SearchTab {
         let pages = Notebook::builder().scrollable(true).vexpand(true).build();
         let body = Stack::new();
         body.add_child(&pages);
-        body.add_child(&Label::builder().label(NO_PLUGINS).justify(gtk4::Justification::Center).build());
-        let plugins = Button::builder().child(&titled("plugins", "Search plugins...").0).halign(Align::End).build();
+        body.add_child(&Label::builder().label(NO_PLUGINS.tr()).justify(gtk4::Justification::Center).build());
+        let plugins = Button::builder()
+            .child(&titled("plugins", &tr("SearchWidget", "Search plugins...")).0)
+            .halign(Align::End)
+            .build();
         let widget = gtk4::Box::builder().orientation(Orientation::Vertical).spacing(6).margin_top(6).build();
         widget.append(&line);
         widget.append(&body);
@@ -289,8 +319,12 @@ impl SearchTab {
         let has_plugins = !plugins.is_empty();
         let mut enabled: Vec<_> = plugins.iter().filter(|plugin| plugin.is_enabled).collect();
         enabled.sort_by(|left, right| ignoring_case(&left.full_name, &right.full_name));
-        let fixed = [("Only enabled", ENABLED), ("All plugins", ALL), ("Select...", SELECT)];
-        let enabled = enabled.into_iter().map(|plugin| (plugin.full_name.as_str(), plugin.name.as_str()));
+        let fixed = [
+            (tr("SearchWidget", "Only enabled"), ENABLED),
+            (tr("SearchWidget", "All plugins"), ALL),
+            (tr("SearchWidget", "Select..."), SELECT),
+        ];
+        let enabled = enabled.into_iter().map(|plugin| (Cow::from(plugin.full_name.as_str()), plugin.name.as_str()));
         let choices: Vec<_> = fixed.into_iter().chain(enabled).collect();
         self.fill(&self.choice, &self.choices, &choices);
         *self.plugins.borrow_mut() = plugins;
@@ -309,10 +343,10 @@ impl SearchTab {
     }
 
     /// Takes titles and IDs, and selects the first.
-    fn fill(&self, field: &DropDown, ids: &RefCell<Vec<String>>, entries: &[(&str, &str)]) {
+    fn fill(&self, field: &DropDown, ids: &RefCell<Vec<String>>, entries: &[(Cow<str>, &str)]) {
         self.is_filling.set(true);
         *ids.borrow_mut() = entries.iter().map(|(_, id)| (*id).to_owned()).collect();
-        let titles: Vec<_> = entries.iter().map(|(title, _)| *title).collect();
+        let titles: Vec<_> = entries.iter().map(|(title, _)| title.as_ref()).collect();
         field.set_model(Some(&StringList::new(&titles)));
         field.set_selected(0);
         self.is_filling.set(false);
@@ -320,7 +354,7 @@ impl SearchTab {
 
     fn fill_categories(&self) {
         let chosen = self.chosen_plugins();
-        let mut entries: Vec<(&str, String)> = Vec::new();
+        let mut entries: Vec<(Cow<str>, String)> = Vec::new();
         for plugin in self.plugins.borrow().iter().filter(|plugin| chosen.contains(&plugin.name)) {
             for id in &plugin.categories {
                 if !entries.iter().any(|(_, known)| known == id) {
@@ -328,8 +362,8 @@ impl SearchTab {
                 }
             }
         }
-        entries.sort_by(|left, right| ignoring_case(left.0, right.0));
-        let entries = entries.iter().map(|(title, id)| (*title, id.as_str()));
+        entries.sort_by(|left, right| ignoring_case(&left.0, &right.0));
+        let entries = entries.iter().map(|(title, id)| (title.clone(), id.as_str()));
         let entries: Vec<_> = [(category_name(ALL), ALL)].into_iter().chain(entries).collect();
         self.fill(&self.category, &self.categories, &entries);
     }
@@ -361,8 +395,8 @@ impl SearchTab {
         self.is_new_pattern.set(false);
         let pattern = self.pattern.text().trim().to_owned();
         if pattern.is_empty() {
-            let text = "Please type a search pattern first";
-            self.window().inspect(|window| warn(window, "Empty search pattern", text));
+            let text = tr("SearchWidget", "Please type a search pattern first");
+            self.window().inspect(|window| warn(window, &tr("SearchWidget", "Empty search pattern"), &text));
             return;
         }
         let query = self.query(pattern.clone());
@@ -387,8 +421,8 @@ impl SearchTab {
             if has_python {
                 return work(&tab);
             }
-            let text = "Please install Python to use the Search Engine.";
-            tab.window().inspect(|window| warn(window, "Search Engine", text));
+            let text = tr("SearchWidget", "Please install Python to use the Search Engine.");
+            tab.window().inspect(|window| warn(window, &tr("SearchWidget", "Search Engine"), &text));
         });
     }
 
@@ -474,12 +508,12 @@ impl SearchTab {
         self.pages.insert_action_group("tab", Some(&actions));
         let (menu, first, last) = (Menu::new(), Menu::new(), Menu::new());
         if tab.page.state() == SearchState::Ongoing {
-            first.append(Some("Stop search"), Some("tab.stop"));
+            first.append(Some(&tr("SearchWidget", "Stop search")), Some("tab.stop"));
         } else {
-            first.append(Some("Refresh tab"), Some("tab.refresh"));
+            first.append(Some(&tr("SearchWidget", "Refresh tab")), Some("tab.refresh"));
         }
-        last.append(Some("Close tab"), Some("tab.close"));
-        last.append(Some("Close all tabs"), Some("tab.close-all"));
+        last.append(Some(&tr("SearchWidget", "Close tab")), Some("tab.close"));
+        last.append(Some(&tr("SearchWidget", "Close all tabs")), Some("tab.close-all"));
         menu.append_section(None, &first);
         menu.append_section(None, &last);
         pop_up(&menu, &self.pages, &tab.title, x, y);
@@ -645,7 +679,7 @@ fn show_state(tab: &Tab) {
     tab.text.set_text(&tab.page.pattern());
     tab.icon.set_visible(state.icon().is_some());
     tab.icon.set_icon_name(state.icon().map(icons::name).as_deref());
-    tab.title.set_tooltip_text(Some(state.text()).filter(|text| !text.is_empty()));
+    tab.title.set_tooltip_text(Some(state.text().as_ref()).filter(|text| !text.is_empty()));
 }
 
 /// The oldest come first.

@@ -1,14 +1,16 @@
 //! What the list of peers shows. Ported from upstream's `peerlistwidget.cpp` and `peerlistsortmodel.cpp`.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use mr_core::PeerView;
 use mr_net::{country_name, friendly_unit};
 
-use crate::columns::{NOT_AVAILABLE, cut, speed};
+use crate::columns::{cut, not_available, speed};
 use crate::compare::{ignoring_case, natural};
 use crate::icons;
 use crate::row_table::Row;
+use crate::texts::{tr, tr_as};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Column {
@@ -75,23 +77,31 @@ impl Row for PeerRow {
         Column::Contribution,
     ];
 
-    fn title(column: Column) -> &'static str {
+    fn title(column: Column) -> Cow<'static, str> {
         match column {
-            Column::Country => "Country/Region",
-            Column::Address => "IP/Address",
-            Column::Port => "Port",
-            Column::Connection => "Connection",
-            Column::Flags => "Flags",
-            Column::Client => "Client",
-            Column::PeerIdClient => "Peer ID Client",
-            Column::Progress => "Progress",
-            Column::DownSpeed => "Down Speed",
-            Column::UpSpeed => "Up Speed",
-            Column::Downloaded => "Downloaded",
-            Column::Uploaded => "Uploaded",
-            Column::Relevance => "Relevance",
-            Column::Contribution => "Contribution",
-            Column::Files => "Files",
+            Column::Country => tr("PeerListWidget", "Country/Region"),
+            Column::Address => tr("PeerListWidget", "IP/Address"),
+            Column::Port => tr("PeerListWidget", "Port"),
+            Column::Connection => tr("PeerListWidget", "Connection"),
+            Column::Flags => tr("PeerListWidget", "Flags"),
+            Column::Client => tr_as("PeerListWidget", "Client", "i.e.: Client application"),
+            Column::PeerIdClient => tr_as("PeerListWidget", "Peer ID Client", "i.e.: Client resolved from Peer ID"),
+            Column::Progress => tr_as("PeerListWidget", "Progress", "i.e: % downloaded"),
+            Column::DownSpeed => tr_as("PeerListWidget", "Down Speed", "i.e: Download speed"),
+            Column::UpSpeed => tr_as("PeerListWidget", "Up Speed", "i.e: Upload speed"),
+            Column::Downloaded => tr_as("PeerListWidget", "Downloaded", "i.e: total data downloaded"),
+            Column::Uploaded => tr_as("PeerListWidget", "Uploaded", "i.e: total data uploaded"),
+            Column::Relevance => tr_as(
+                "PeerListWidget",
+                "Relevance",
+                "i.e: How relevant this peer is to us. How many pieces it has that we don't.",
+            ),
+            Column::Contribution => tr_as(
+                "PeerListWidget",
+                "Contribution",
+                "i.e: How much of this peer's current progress was provided by us",
+            ),
+            Column::Files => tr_as("PeerListWidget", "Files", "i.e. files that are being downloaded right now"),
         }
     }
 
@@ -130,7 +140,7 @@ impl Row for PeerRow {
         match column {
             Column::Country => String::new(),
             Column::Address => self.address().to_owned(),
-            Column::Port if peer.is_i2p => NOT_AVAILABLE.to_owned(),
+            Column::Port if peer.is_i2p => not_available(),
             Column::Port => peer.port.to_string(),
             Column::Connection => peer.connection.to_owned(),
             Column::Flags => peer.flags.clone(),

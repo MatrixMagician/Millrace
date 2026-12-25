@@ -1,5 +1,6 @@
 //! The web seeds of a torrent. Ported from the page of HTTP sources in upstream's `propertieswidget.cpp`.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::rc::Rc;
@@ -15,6 +16,7 @@ use crate::dialogs::ask_for_text;
 use crate::main_window::Command;
 use crate::menus::append;
 use crate::row_table::{Row, RowTable};
+use crate::texts::{fill, tr, tr_as};
 use crate::torrent_actions::Edit;
 use crate::trackers_tab::warn;
 
@@ -40,8 +42,8 @@ impl Row for WebSeed {
     type Column = Column;
     const COLUMNS: &'static [Column] = &[Column::Url];
 
-    fn title(_column: Column) -> &'static str {
-        "URL"
+    fn title(_column: Column) -> Cow<'static, str> {
+        "URL".into()
     }
 
     fn key(&self) -> String {
@@ -70,7 +72,15 @@ pub struct WebSeedsTab {
 impl WebSeedsTab {
     pub fn new(send: Rc<dyn Fn(Command)>) -> Rc<Self> {
         let tab = Rc::new(Self { table: RowTable::new(None), torrent: RefCell::default(), send });
-        tab.on("add", |tab| tab.ask(("Add web seed", "Add web seed:"), None));
+        tab.on("add", |tab| {
+            tab.ask(
+                (
+                    &tr_as("PropertiesWidget", "Add web seed", "Add HTTP source"),
+                    &tr("PropertiesWidget", "Add web seed:"),
+                ),
+                None,
+            )
+        });
         tab.on("edit", Self::edit);
         tab.on("remove", |tab| tab.change(tab.table.selected(|seed| Some(seed.url.clone())), Vec::new()));
         tab.on("copy", |tab| {
@@ -114,7 +124,10 @@ impl WebSeedsTab {
 
     fn edit(self: &Rc<Self>) {
         if let [seed] = &self.table.selected(|seed| Some(seed.clone()))[..] {
-            self.ask(("Web seed editing", "Web seed URL:"), Some(seed.clone()));
+            self.ask(
+                (&tr("PropertiesWidget", "Web seed editing"), &tr("PropertiesWidget", "Web seed URL:")),
+                Some(seed.clone()),
+            );
         }
     }
 
@@ -131,11 +144,11 @@ impl WebSeedsTab {
             let torrent = tab.torrent.borrow().clone();
             let Some(torrent) = torrent.filter(|torrent| torrent.id == id) else { return true };
             if torrent.url_seeds.iter().any(|url| WebSeed::new(url).shown.to_lowercase() == text.to_lowercase()) {
-                warn(window, "Millrace", "This web seed is already in the list.");
+                warn(window, "Millrace", &tr("PropertiesWidget", "This web seed is already in the list."));
                 return false;
             }
             let Some(url) = Url::parse(text) else {
-                warn(window, "Millrace", "This is not a valid URL.");
+                warn(window, "Millrace", &fill(&tr("TorrentsController", "\"%1\" is not a valid URL"), &[text]));
                 return false;
             };
             tab.change(old.iter().map(|old| old.url.clone()).collect(), vec![url.to_string()]);
@@ -145,11 +158,11 @@ impl WebSeedsTab {
 
     fn menu(&self) -> Menu {
         let (menu, first, last) = (Menu::new(), Menu::new(), Menu::new());
-        append(&first, "Add web seed...", "table.add", "list-add");
+        append(&first, &tr("PropertiesWidget", "Add web seed..."), "table.add", "list-add");
         if !self.table.selected(|_| Some(())).is_empty() {
-            append(&first, "Remove web seed", "table.remove", "edit-clear");
-            append(&last, "Copy web seed URL", "table.copy", "edit-copy");
-            append(&last, "Edit web seed URL...", "table.edit", "edit-rename");
+            append(&first, &tr("PropertiesWidget", "Remove web seed"), "table.remove", "edit-clear");
+            append(&last, &tr("PropertiesWidget", "Copy web seed URL"), "table.copy", "edit-copy");
+            append(&last, &tr("PropertiesWidget", "Edit web seed URL..."), "table.edit", "edit-rename");
         }
         menu.append_section(None, &first);
         menu.append_section(None, &last);

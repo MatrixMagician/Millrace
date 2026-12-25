@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 
 use crate::context_menu::select_in_list;
 use crate::icons;
+use crate::texts::{fill, tr};
 
 const OPEN_FOLDERS: &str = "GUI/RSSWidget/OpenedFolders";
 /// JSON, because upstream stores a Qt type.
@@ -53,8 +54,10 @@ struct Row {
 /// The rows that show, from top to bottom. The two for all feeds come first in any order.
 fn rows(view: &RssView, open: &HashSet<String>, is_descending: bool) -> Vec<Row> {
     let sticky = |key, text| Row { key, depth: 0, text, icon: Icon::Named("mail-inbox"), is_open: None };
-    let mut rows =
-        vec![sticky(Key::All, "All".to_owned()), sticky(Key::Unread, format!("Unread  ({})", view.unread()))];
+    let mut rows = vec![
+        sticky(Key::All, tr("FeedListWidget", "All").into_owned()),
+        sticky(Key::Unread, fill(&tr("FeedListWidget", "Unread  (%1)"), &[&view.unread().to_string()])),
+    ];
     let mut below: HashMap<&str, Vec<(String, &ItemView)>> = HashMap::new();
     for item in &view.items {
         let text = format!("{}  ({})", item.name(), item.unread);
@@ -137,7 +140,7 @@ impl FeedList {
         list.add_css_class("navigation-sidebar");
         let title = gtk4::Box::new(Orientation::Horizontal, 6);
         let arrow = Image::new();
-        title.append(&Label::new(Some("RSS feeds")));
+        title.append(&Label::new(Some(&tr("FeedListWidget", "RSS feeds"))));
         title.append(&arrow);
         let header = Button::builder().child(&title).has_frame(false).build();
         let widget = gtk4::Box::new(Orientation::Vertical, 0);

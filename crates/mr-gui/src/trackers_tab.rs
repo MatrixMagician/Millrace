@@ -1,5 +1,6 @@
 //! The trackers of a torrent. Ported from upstream's `trackerlistwidget.cpp` and `trackersadditiondialog.cpp`.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -23,6 +24,7 @@ use crate::menus::append;
 use crate::properties::Question;
 use crate::row_table::RowTable;
 use crate::saved_size::keep_size;
+use crate::texts::{fill, tr};
 use crate::torrent_actions::Edit;
 use crate::tracker_rows::{Column, DHT, Kind, TrackerRow, rows};
 
@@ -156,8 +158,8 @@ impl TrackersTab {
         let (Some(old), Some(window)) = (self.selected().pop(), self.window()) else { return };
         let Some(id) = self.torrent.borrow().as_ref().map(|torrent| torrent.id) else { return };
         let weak = Rc::downgrade(self);
-        let texts = ("Tracker editing", "Tracker URL:");
-        ask_for_text(&window, texts, &old.clone(), -1, move |window, new| {
+        let texts = (tr("TrackerListWidget", "Tracker editing"), tr("TrackerListWidget", "Tracker URL:"));
+        ask_for_text(&window, (&texts.0, &texts.1), &old.clone(), -1, move |window, new| {
             let Some(tab) = weak.upgrade() else { return true };
             let torrent = tab.torrent.borrow().clone();
             let Some(torrent) = torrent.filter(|torrent| torrent.id == id) else { return true };
@@ -167,7 +169,7 @@ impl TrackersTab {
                     true
                 }
                 Err(problem) => {
-                    warn(window, "Tracker editing failed", problem);
+                    warn(window, &tr("TrackerListWidget", "Tracker editing failed"), &problem);
                     false
                 }
             }
@@ -181,18 +183,28 @@ impl TrackersTab {
     fn menu(&self) -> Menu {
         let is_stopped = self.torrent.borrow().as_ref().is_none_or(|torrent| torrent.is_stopped);
         let (menu, first, all) = (Menu::new(), Menu::new(), Menu::new());
-        append(&first, "Add trackers...", "table.add", "list-add");
+        append(&first, &tr("TrackerListWidget", "Add trackers..."), "table.add", "list-add");
         if !self.selected().is_empty() {
-            append(&first, "Edit tracker URL...", "table.edit", "edit-rename");
-            append(&first, "Remove tracker", "table.remove", "edit-clear");
-            append(&first, "Copy tracker URL", "table.copy", "edit-copy");
+            append(&first, &tr("TrackerListWidget", "Edit tracker URL..."), "table.edit", "edit-rename");
+            append(&first, &tr("TrackerListWidget", "Remove tracker"), "table.remove", "edit-clear");
+            append(&first, &tr("TrackerListWidget", "Copy tracker URL"), "table.copy", "edit-copy");
             if !is_stopped {
-                append(&first, "Force reannounce to selected trackers", "table.reannounce", "reannounce");
+                append(
+                    &first,
+                    &tr("TrackerListWidget", "Force reannounce to selected trackers"),
+                    "table.reannounce",
+                    "reannounce",
+                );
             }
         }
         menu.append_section(None, &first);
         if !is_stopped {
-            append(&all, "Force reannounce to all trackers", "table.reannounce-all", "reannounce");
+            append(
+                &all,
+                &tr("TrackerListWidget", "Force reannounce to all trackers"),
+                "table.reannounce-all",
+                "reannounce",
+            );
             menu.append_section(None, &all);
         }
         menu
@@ -202,28 +214,39 @@ impl TrackersTab {
         let (Some(parent), Some(id)) = (self.window(), self.torrent.borrow().as_ref().map(|torrent| torrent.id)) else {
             return;
         };
-        let (window, content) = new_dialog(&parent, "Add trackers");
+        let (window, content) = new_dialog(&parent, &tr("TrackersAdditionDialog", "Add trackers"));
         keep_size(&window, &self.settings, "AddTrackersDialog", (500, 400));
-        content.append(&Label::builder().label("List of trackers to add (one per line):").xalign(0.0).build());
+        content.append(
+            &Label::builder()
+                .label(tr("TrackersAdditionDialog", "List of trackers to add (one per line):"))
+                .xalign(0.0)
+                .build(),
+        );
         let text = TextView::new();
         content.append(&ScrolledWindow::builder().child(&text).vexpand(true).has_frame(true).build());
-        content.append(&Label::builder().label("µTorrent compatible list URL:").xalign(0.0).build());
+        content.append(
+            &Label::builder().label(tr("TrackersAdditionDialog", "µTorrent compatible list URL:")).xalign(0.0).build(),
+        );
         let url = Entry::builder().text(self.settings.get(LIST_URL, String::new())).hexpand(true).build();
         let download = Button::builder()
             .child(&Image::from_icon_name(&icons::name("downloading")))
-            .tooltip_text("Download trackers list")
+            .tooltip_text(tr("TrackersAdditionDialog", "Download trackers list"))
             .build();
         let line = gtk4::Box::new(Orientation::Horizontal, 6);
         line.append(&url);
         line.append(&download);
         content.append(&line);
-        let (_, accept) = add_buttons(&window, &content, "Add");
+        let (_, accept) = add_buttons(&window, &content, &tr("TrackersAdditionDialog", "Add"));
 
         let (weak, typed, asking, list) = (Rc::downgrade(self), url.clone(), window.downgrade(), text.buffer());
         download.connect_clicked(move |button| {
             let (Some(tab), Some(window)) = (weak.upgrade(), asking.upgrade()) else { return };
             if typed.text().is_empty() {
-                return warn(&window, "Trackers list URL error", "The trackers list URL cannot be empty");
+                return warn(
+                    &window,
+                    &tr("TrackersAdditionDialog", "Trackers list URL error"),
+                    &tr("TrackersAdditionDialog", "The trackers list URL cannot be empty"),
+                );
             }
             button.set_sensitive(false);
             let waiting = ListDownload { window: asking.clone(), button: button.clone(), text: list.clone() };
@@ -264,8 +287,10 @@ impl TrackersTab {
                 text.insert_at_cursor(list.trim());
             }
             Err(reason) => {
-                let problem = format!("Error occurred when downloading the trackers list. Reason: \"{reason}\"");
-                warn(&window, "Download trackers list error", &problem);
+                let problem =
+                    tr("TrackersAdditionDialog", "Error occurred when downloading the trackers list. Reason: \"%1\"");
+                let problem = fill(&problem, &[&reason]);
+                warn(&window, &tr("TrackersAdditionDialog", "Download trackers list error"), &problem);
             }
         }
     }
@@ -285,8 +310,12 @@ fn below(current: &[TrackerStatus], mut new: Vec<TrackerSpec>) -> Vec<TrackerSpe
 }
 
 /// `None` if the URL stays the same.
-fn with_new_url(current: &[TrackerStatus], old: &str, new: &str) -> Result<Option<Vec<TrackerSpec>>, &'static str> {
-    let new = Url::parse(new).ok_or("The tracker URL entered is invalid.")?;
+fn with_new_url(
+    current: &[TrackerStatus],
+    old: &str,
+    new: &str,
+) -> Result<Option<Vec<TrackerSpec>>, Cow<'static, str>> {
+    let new = Url::parse(new).ok_or(tr("TrackerListWidget", "The tracker URL entered is invalid."))?;
     let old = Url::parse(old);
     if old.as_ref() == Some(&new) {
         return Ok(None);
@@ -295,7 +324,7 @@ fn with_new_url(current: &[TrackerStatus], old: &str, new: &str) -> Result<Optio
         current.iter().map(|tracker| TrackerSpec { url: tracker.url.clone(), tier: tracker.tier }).collect();
     let urls: Vec<_> = current.iter().map(|tracker| Url::parse(&tracker.url)).collect();
     if urls.contains(&Some(new.clone())) {
-        return Err("The tracker URL already exists.");
+        return Err(tr("TrackerListWidget", "The tracker URL already exists."));
     }
     if let Some(index) = urls.iter().position(|url| *url == old) {
         trackers[index].url = new.to_string();
@@ -324,9 +353,9 @@ mod tests {
         let edit = |new| with_new_url(&current, "http://b/", new);
         assert_eq!(edit("http://c/"), Ok(Some(vec![spec("http://a/", 0), spec("http://c/", 3)])));
         assert_eq!(edit("HTTP://B/"), Ok(None));
-        assert_eq!(edit("http://A/"), Err("The tracker URL already exists."));
+        assert_eq!(edit("http://A/"), Err("The tracker URL already exists.".into()));
         for text in ["", "http://a b/"] {
-            assert_eq!(edit(text), Err("The tracker URL entered is invalid."), "{text}");
+            assert_eq!(edit(text), Err("The tracker URL entered is invalid.".into()), "{text}");
         }
     }
 

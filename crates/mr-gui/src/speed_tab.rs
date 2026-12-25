@@ -11,8 +11,10 @@ use gtk4::prelude::*;
 use gtk4::{Align, DrawingArea, DropDown, Label, MenuButton, Orientation, Stack, cairo, glib};
 use mr_config::SettingsStore;
 use mr_core::SessionStatus;
+use mr_net::{per_second, unit_name};
 
 use crate::context_menu::opens;
+use crate::texts::{Phrase, phrase, tr};
 
 const ENABLED: &str = "SpeedWidget/Enabled";
 const PERIOD: &str = "SpeedWidget/period";
@@ -20,20 +22,20 @@ const GRAPH: &str = "graph";
 const NOTICE: &str = "notice";
 
 type Sample = [i64; 10];
-type Graph = (&'static str, fn(&SessionStatus) -> i64);
+type Graph = (Phrase, fn(&SessionStatus) -> i64);
 
 /// The numbers in the settings follow this order. Uploads are blue and downloads are green.
 const GRAPHS: [Graph; 10] = [
-    ("Total Upload", |status| status.rates.upload),
-    ("Total Download", |status| status.rates.download),
-    ("Payload Upload", |status| status.payload_upload_rate),
-    ("Payload Download", |status| status.payload_download_rate),
-    ("Overhead Upload", |status| status.rates.overhead_upload),
-    ("Overhead Download", |status| status.rates.overhead_download),
-    ("DHT Upload", |status| status.rates.dht_upload),
-    ("DHT Download", |status| status.rates.dht_download),
-    ("Tracker Upload", |status| status.rates.tracker_upload),
-    ("Tracker Download", |status| status.rates.tracker_download),
+    (phrase("SpeedWidget", "Total Upload", ""), |status| status.rates.upload),
+    (phrase("SpeedWidget", "Total Download", ""), |status| status.rates.download),
+    (phrase("SpeedWidget", "Payload Upload", ""), |status| status.payload_upload_rate),
+    (phrase("SpeedWidget", "Payload Download", ""), |status| status.payload_download_rate),
+    (phrase("SpeedWidget", "Overhead Upload", ""), |status| status.rates.overhead_upload),
+    (phrase("SpeedWidget", "Overhead Download", ""), |status| status.rates.overhead_download),
+    (phrase("SpeedWidget", "DHT Upload", ""), |status| status.rates.dht_upload),
+    (phrase("SpeedWidget", "DHT Download", ""), |status| status.rates.dht_download),
+    (phrase("SpeedWidget", "Tracker Upload", ""), |status| status.rates.tracker_upload),
+    (phrase("SpeedWidget", "Tracker Download", ""), |status| status.rates.tracker_download),
 ];
 const COLORS: [(f64, f64, f64); 2] = [(50.0 / 255.0, 153.0 / 255.0, 1.0), (134.0 / 255.0, 196.0 / 255.0, 63.0 / 255.0)];
 /// Lines and gaps of each pair of graphs, in widths of the pen.
@@ -41,14 +43,14 @@ const DASHES: [&[f64]; 5] = [&[], &[4.0, 2.0], &[4.0, 2.0, 1.0, 2.0], &[4.0, 2.0
 const PEN: f64 = 1.5;
 
 /// Title, minutes, and which of the averages has the samples.
-const PERIODS: [(&str, u64, usize); 7] = [
-    ("1 Minute", 1, 0),
-    ("5 Minutes", 5, 0),
-    ("30 Minutes", 30, 1),
-    ("3 Hours", 180, 2),
-    ("6 Hours", 360, 2),
-    ("12 Hours", 720, 3),
-    ("24 Hours", 1440, 4),
+const PERIODS: [(Phrase, u64, usize); 7] = [
+    (phrase("SpeedWidget", "1 Minute", ""), 1, 0),
+    (phrase("SpeedWidget", "5 Minutes", ""), 5, 0),
+    (phrase("SpeedWidget", "30 Minutes", ""), 30, 1),
+    (phrase("SpeedWidget", "3 Hours", ""), 180, 2),
+    (phrase("SpeedWidget", "6 Hours", ""), 360, 2),
+    (phrase("SpeedWidget", "12 Hours", ""), 720, 3),
+    (phrase("SpeedWidget", "24 Hours", ""), 1440, 4),
 ];
 /// How long the samples of each average last in minutes, and the seconds that one sample stands for.
 const AVERAGES: [(u64, u64); 5] = [(5, 1), (30, 6), (360, 36), (720, 72), (1440, 144)];
@@ -144,7 +146,8 @@ impl SpeedTab {
             let _ = drawn.draw(area, context, width.into(), height.into());
         });
 
-        let periods = DropDown::from_strings(&PERIODS.map(|(title, ..)| title));
+        let titles = PERIODS.map(|(title, ..)| title.tr());
+        let periods = DropDown::from_strings(&titles.each_ref().map(|title| title.as_ref()));
         periods.set_selected(u32::try_from(plot.period.get()).unwrap_or(1));
         let (chosen, store, redrawn) = (Rc::clone(&plot), Arc::clone(&settings), area.clone());
         periods.connect_selected_notify(move |periods| {
@@ -156,7 +159,7 @@ impl SpeedTab {
         let (menu, actions) = (Menu::new(), SimpleActionGroup::new());
         for (number, (title, _)) in GRAPHS.iter().enumerate() {
             let name = format!("graph-{number}");
-            menu.append(Some(title), Some(&format!("speed.{name}")));
+            menu.append(Some(&title.tr()), Some(&format!("speed.{name}")));
             let action = SimpleAction::new_stateful(&name, None, &plot.is_shown[number].get().to_variant());
             let (toggled, store, redrawn) = (Rc::clone(&plot), Arc::clone(&settings), area.clone());
             action.connect_activate(move |action, _| {
@@ -169,15 +172,19 @@ impl SpeedTab {
             actions.add_action(&action);
         }
         let line = gtk4::Box::new(Orientation::Horizontal, 6);
-        line.append(&Label::builder().label("<b>Period:</b>").use_markup(true).build());
+        line.append(
+            &Label::builder().label(format!("<b>{}</b>", tr("SpeedWidget", "Period:"))).use_markup(true).build(),
+        );
         line.append(&periods);
         line.append(&gtk4::Box::builder().hexpand(true).build());
-        line.append(&MenuButton::builder().label("Select Graphs").menu_model(&menu).build());
+        line.append(&MenuButton::builder().label(tr("SpeedWidget", "Select Graphs")).menu_model(&menu).build());
         let content = gtk4::Box::new(Orientation::Vertical, 3);
         content.append(&line);
         content.append(&area);
 
-        let text = "<b>Speed graphs are disabled</b>\n\nYou can enable it in <a href=\"options\">Advanced Options</a>";
+        let title = tr("PropertiesWidget", "Speed graphs are disabled");
+        let way = tr("PropertiesWidget", "You can enable it in Advanced Options");
+        let text = format!("<b>{title}</b>\n\n<a href=\"options\">{way}</a>");
         let notice = Label::builder().label(text).use_markup(true).justify(gtk4::Justification::Center);
         let notice = notice.valign(Align::Center).build();
         opens(&notice, "win.speed-options");
@@ -289,7 +296,8 @@ impl Plot {
         }
         context.restore()?;
 
-        let names: Vec<_> = shown.iter().map(|number| area.create_pango_layout(Some(GRAPHS[*number].0))).collect();
+        let names: Vec<_> =
+            shown.iter().map(|number| area.create_pango_layout(Some(&GRAPHS[*number].0.tr()))).collect();
         let legend_width = names.iter().map(|name| name.pixel_size().0).max().unwrap_or(0);
         let legend_height = 1.5 * line_height * names.len() as f64;
         // Lets the graph shine through behind the names, whether the theme is light or dark.
@@ -345,9 +353,9 @@ fn round_scale(largest: i64) -> (f64, i32) {
 }
 
 fn label(value: f64, unit: i32) -> String {
-    const UNITS: [(&str, usize); 7] =
-        [("B/s", 0), ("KiB/s", 1), ("MiB/s", 1), ("GiB/s", 2), ("TiB/s", 3), ("PiB/s", 3), ("EiB/s", 3)];
-    let (name, decimals) = usize::try_from(unit).ok().and_then(|unit| UNITS.get(unit)).copied().unwrap_or(UNITS[6]);
+    const DECIMALS: [usize; 7] = [0, 1, 1, 2, 3, 3, 3];
+    let unit = usize::try_from(unit).unwrap_or(DECIMALS.len()).min(DECIMALS.len() - 1);
+    let (name, decimals) = (unit_name(unit) + &per_second(), DECIMALS[unit]);
     let decimals = if value < 10.0 { decimals } else { 0 };
     // Only 1040 needs a separator.
     let number = if value >= 1000.0 { format!("1,{:03.0}", value - 1000.0) } else { format!("{value:.decimals$}") };

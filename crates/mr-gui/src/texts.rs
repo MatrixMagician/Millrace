@@ -24,7 +24,18 @@ pub fn choose_language(settings: &SettingsStore) {
 
 /// The translations speak of the program that they were written for.
 fn renamed(text: Cow<'static, str>) -> Cow<'static, str> {
-    if text.contains("qBittorrent") { text.replace("qBittorrent", "Millrace").into() } else { text }
+    const NAME: &str = "qBittorrent";
+    // Some languages have the mnemonic inside the name, as in `qBitt_orrent`. It moves to the front.
+    let marked = (1..NAME.len()).map(|at| format!("{}_{}", &NAME[..at], &NAME[at..])).find(|name| text.contains(name));
+    let text = marked.map_or(text.clone(), |name| text.replace(&name, "_Millrace").into());
+    // Two translations spell it in their own way. The one in small letters is part of links.
+    let spellings = [NAME, "qBitTorrent", "qBIttorrent"];
+    spellings.into_iter().fold(
+        text,
+        |text, name| {
+            if text.contains(name) { text.replace(name, "Millrace").into() } else { text }
+        },
+    )
 }
 
 /// If `source` has a mnemonic, then the widget needs `use_underline`.
@@ -40,6 +51,32 @@ pub fn tr_as(context: &str, source: &'static str, comment: &str) -> Cow<'static,
 /// The form for `n` things.
 pub fn tr_plural(context: &str, source: &'static str, comment: &str, n: usize) -> String {
     renamed(mr_i18n::tr_plural(context, source, comment, n).into()).into_owned()
+}
+
+/// For a tooltip or a title, which show no mnemonic. Languages without Latin letters add theirs as `(_F)`.
+pub fn plain(text: &str) -> String {
+    let mut output = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find('_') {
+        let (before, after) = (&rest[..at], &rest[at + 1..]);
+        let end = after.char_indices().nth(1).map_or(after.len(), |(end, _)| end);
+        if let (Some(before), Some(tail)) = (before.strip_suffix('('), after[end..].strip_prefix(')')) {
+            output += before;
+            rest = tail;
+        } else {
+            // The letter after the mark can be an underscore itself.
+            output += before;
+            output += &after[..end];
+            rest = &after[end..];
+        }
+    }
+    output + rest
+}
+
+/// Upstream has HTML in a few texts, of which GTK knows only little. Paragraphs get an empty line between them.
+pub fn without_tags(text: &str) -> String {
+    let text = text.replace("</p><p>", "\n\n");
+    text.split('<').map(|part| part.split_once('>').map_or(part, |(_, text)| text)).collect()
 }
 
 /// A text in a constant, which is translated when it is shown.
@@ -69,7 +106,7 @@ mod tests {
 
     use pcre2::bytes::Regex;
 
-    use super::{phrase, tr};
+    use super::{phrase, plain, renamed, tr, without_tags};
 
     const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
@@ -77,6 +114,34 @@ mod tests {
     fn the_program_has_its_own_name() {
         assert_eq!(tr("AboutDialog", "About qBittorrent"), "About Millrace");
         assert_eq!(phrase("MainWindow", "&File", "").tr(), "_File");
+    }
+
+    #[test]
+    fn the_name_changes_with_a_mnemonic_inside_too() {
+        let cases = [
+            ("_qBittorrent", "_Millrace"),
+            ("qBitt_orrent sperren", "_Millrace sperren"),
+            ("_Lock", "_Lock"),
+            ("O qBitTorrent", "O Millrace"),
+            ("github.com/qbittorrent", "github.com/qbittorrent"),
+        ];
+        for (text, expected) in cases {
+            assert_eq!(renamed(text.into()), expected);
+        }
+    }
+
+    #[test]
+    fn tags_go_and_paragraphs_stay() {
+        assert_eq!(without_tags("<html><p>One <b>two</b></p><p>three</p></html>"), "One two\n\nthree");
+    }
+
+    #[test]
+    fn a_plain_text_has_no_mnemonic() {
+        for (text, expected) in
+            [("_File", "File"), ("ファイル(_F)", "ファイル"), ("a__b _c", "a_b c"), ("a (b)", "a (b)")]
+        {
+            assert_eq!(plain(text), expected, "{text}");
+        }
     }
 
     /// Undoes the escapes of a literal, also the one that joins two lines.
@@ -104,8 +169,13 @@ mod tests {
         let call = format!(r"\b(tr|tr_as|tr_plural|phrase)\(\s*{LITERAL},\s*{LITERAL}(?:,\s*{LITERAL})?");
         let call = Regex::new(&call)?;
         let (mut found, mut unknown) = (0, Vec::new());
-        for file in fs::read_dir(Path::new(ROOT).join("src"))? {
+        let folders =
+            ["src", "../mr-net/src", "../mr-search/src"].map(|folder| fs::read_dir(Path::new(ROOT).join(folder)));
+        for file in folders.into_iter().collect::<Result<Vec<_>, _>>()?.into_iter().flatten() {
             let path = file?.path();
+            if path.extension().is_none_or(|extension| extension != "rs") {
+                continue;
+            }
             let code = fs::read_to_string(&path)?;
             for call in call.captures_iter(code.as_bytes()) {
                 let call = call?;

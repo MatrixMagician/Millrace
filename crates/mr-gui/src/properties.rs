@@ -17,6 +17,7 @@ use crate::peer_rows::Peer;
 use crate::peers_tab::PeersTab;
 use crate::row_style::configure_stripes;
 use crate::speed_tab::SpeedTab;
+use crate::texts::{Phrase, phrase};
 use crate::trackers_tab::TrackersTab;
 use crate::web_seeds_tab::WebSeedsTab;
 
@@ -32,13 +33,13 @@ const WEB_SEEDS: i32 = 3;
 const CONTENT: i32 = 4;
 const SPEED: i32 = 5;
 /// Number, title, icon and key.
-pub const TABS: [(i32, &str, &str, &str); 6] = [
-    (GENERAL, "General", "help-about", "<Alt>g"),
-    (TRACKERS, "Trackers", "trackers", "<Alt>c"),
-    (PEERS, "Peers", "peers", "<Alt>r"),
-    (WEB_SEEDS, "HTTP Sources", "network-server", "<Alt>b"),
-    (CONTENT, "Content", "directory", "<Alt>z"),
-    (SPEED, "Speed", "chart-line", "<Alt>d"),
+pub const TABS: [(i32, Phrase, &str, &str); 6] = [
+    (GENERAL, phrase("PropTabBar", "General", ""), "help-about", "<Alt>g"),
+    (TRACKERS, phrase("PropTabBar", "Trackers", ""), "trackers", "<Alt>c"),
+    (PEERS, phrase("PropTabBar", "Peers", ""), "peers", "<Alt>r"),
+    (WEB_SEEDS, phrase("PropTabBar", "HTTP Sources", ""), "network-server", "<Alt>b"),
+    (CONTENT, phrase("PropTabBar", "Content", ""), "directory", "<Alt>z"),
+    (SPEED, phrase("PropTabBar", "Speed", ""), "chart-line", "<Alt>d"),
 ];
 
 /// What only the engine or the network knows.
@@ -123,7 +124,7 @@ impl Properties {
         let tab_bar = gtk4::Box::builder().spacing(3).margin_top(5).margin_bottom(5).build();
         let mut buttons = Vec::new();
         for (tab, title, icon, _) in TABS {
-            let button = ToggleButton::builder().child(&titled(icon, title).0).build();
+            let button = ToggleButton::builder().child(&titled(icon, &title.tr()).0).build();
             tab_bar.append(&button);
             buttons.push((tab, button));
         }

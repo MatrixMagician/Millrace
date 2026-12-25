@@ -40,7 +40,7 @@ pub use host_names::HostNames;
 pub use mail::Mailer;
 pub use report::{Reporter, Severity};
 pub use services::{Services, Sites};
-pub use size::{friendly_duration, friendly_unit, friendly_unit_with};
+pub use size::{friendly_duration, friendly_speed, friendly_unit, friendly_unit_with, per_second, unit_name};
 pub use url::Url;
 
 use crate::dynamic_dns::DynamicDns;

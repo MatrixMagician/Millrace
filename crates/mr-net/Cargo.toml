@@ -17,6 +17,7 @@ hmac = "0.12"
 jiff = "1"
 md-5 = "0.10"
 mr-config = { path = "../mr-config" }
+mr-i18n = { path = "../mr-i18n" }
 nix = { version = "0.31", features = ["hostname"] }
 thiserror = "2"
 percent-encoding = "2"

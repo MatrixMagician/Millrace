@@ -1,6 +1,7 @@
 //! The bars that show the pieces of a torrent. Ported from upstream's `piecesbar.cpp`, `downloadedpiecesbar.cpp` and
 //! `pieceavailabilitybar.cpp`.
 
+use crate::texts::tr;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -141,15 +142,15 @@ impl Inner {
             let files = files_in(torrent, metadata, index);
             let title = match files[..] {
                 [] => return None,
-                [file] if file.size == piece_size(metadata, index) => "File in this piece:",
-                [_] => "File in these pieces:",
-                _ => "Files in this piece:",
+                [file] if file.size == piece_size(metadata, index) => tr("PiecesBar", "File in this piece:"),
+                [_] => tr("PiecesBar", "File in these pieces:"),
+                _ => tr("PiecesBar", "Files in this piece:"),
             };
             let line = |file: &&FileView| {
                 let path = glib::markup_escape_text(file.path.as_str());
                 format!("\n{}  {path}", friendly_unit(file.size.try_into().ok()))
             };
-            return Some(title.to_owned() + &files.iter().map(line).collect::<String>());
+            return Some(title.into_owned() + &files.iter().map(line).collect::<String>());
         }
         let line = |color: RGBA, text: &str| {
             let part = |part: f32| (part * 255.0).round() as u8;
@@ -158,17 +159,22 @@ impl Inner {
         };
         let legend = match self.kind {
             Kind::Progress => {
-                let partial = line(partial_color(piece), "Partial pieces");
-                format!("□ Missing pieces\n{partial}{}", line(piece, "Completed pieces"))
+                let partial = line(partial_color(piece), &tr("DownloadedPiecesBar", "Partial pieces"));
+                let missing = tr("DownloadedPiecesBar", "Missing pieces");
+                let completed = line(piece, &tr("DownloadedPiecesBar", "Completed pieces"));
+                format!("□ {missing}\n{partial}{completed}")
             }
-            Kind::Availability => format!("□ Unavailable pieces\n{}", line(piece, "Available pieces")),
+            Kind::Availability => {
+                let unavailable = tr("PieceAvailabilityBar", "Unavailable pieces");
+                format!("□ {unavailable}\n{}", line(piece, &tr("PieceAvailabilityBar", "Available pieces")))
+            }
         };
         let hint = if has_shift {
-            "Wait until metadata become available to see detailed information"
+            tr("PiecesBar", "Wait until metadata become available to see detailed information")
         } else {
-            "Hold Shift key for detailed information"
+            tr("PiecesBar", "Hold Shift key for detailed information")
         };
-        Some(legend + hint)
+        Some(legend + &hint)
     }
 }
 

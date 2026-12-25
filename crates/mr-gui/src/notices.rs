@@ -6,6 +6,8 @@ use mr_config::SettingsStore;
 use mr_core::Event;
 use mr_desktop::Notifier;
 
+use crate::texts::{fill, tr, tr_as};
+
 const ENABLED: &str = "GUI/Notifications/Enabled";
 const TELLS_ADDED: &str = "GUI/Notifications/TorrentAdded";
 const TIMEOUT: &str = "GUI/Notifications/Timeout";
@@ -30,17 +32,36 @@ impl Notices {
     pub fn tell(&self, event: &Event) {
         match event {
             Event::TorrentIoError { torrent, message } => {
-                let text = format!("An I/O error occurred for torrent '{}'.\n Reason: {message}", torrent.name);
-                self.show("I/O Error", &text);
+                let text = tr_as(
+                    "Application",
+                    "An I/O error occurred for torrent '%1'.\n Reason: %2",
+                    "e.g: An error occurred for torrent 'xxx.avi'.\n Reason: disk is full.",
+                );
+                let text = fill(&text, &[&torrent.name, message]);
+                self.show(&tr_as("Application", "I/O Error", "i.e: Input/Output Error"), &text);
             }
             Event::TorrentFinished(torrent) => {
-                self.show("Download completed", &format!("'{}' has finished downloading.", torrent.name));
+                self.show(
+                    &tr("Application", "Download completed"),
+                    &fill(
+                        &tr_as(
+                            "Application",
+                            "'%1' has finished downloading.",
+                            "e.g: xxx.avi has finished downloading.",
+                        ),
+                        &[&torrent.name],
+                    ),
+                );
             }
             Event::SourceAdded { torrent, .. } if self.settings.get(TELLS_ADDED, false) => {
-                self.show("Torrent added", &format!("'{}' was added.", torrent.name));
+                let text = tr_as("Application", "'%1' was added.", "e.g: xxx.avi was added.");
+                self.show(&tr("Application", "Torrent added"), &fill(&text, &[&torrent.name]));
             }
             Event::SourceRefused { source, reason } => {
-                self.show("Add torrent failed", &format!("Couldn't add torrent '{source}', reason: {reason}."));
+                self.show(
+                    &tr("Application", "Add torrent failed"),
+                    &fill(&tr("Application", "Couldn't add torrent '%1', reason: %2."), &[source, reason]),
+                );
             }
             _ => {}
         }

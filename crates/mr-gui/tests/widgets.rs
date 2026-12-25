@@ -41,12 +41,16 @@ mod appearance;
 mod crash;
 #[path = "widgets/dialogs.rs"]
 mod dialogs;
+#[path = "widgets/language.rs"]
+mod language;
 #[path = "widgets/menu_icons.rs"]
 mod menu_icons;
 #[path = "widgets/search_and_panel.rs"]
 mod search_and_panel;
 #[path = "widgets/visibility.rs"]
 mod visibility;
+#[path = "widgets/window_language.rs"]
+mod window_language;
 
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 type Test = fn() -> Outcome;
@@ -125,8 +129,9 @@ fn wait_for_link(link: &str) -> Outcome {
 }
 
 fn run_tests() -> Outcome {
+    language::choose()?;
     gtk4::init()?;
-    let tests: [(&str, Test); 58] = [
+    let tests: &[(&str, Test)] = &[
         ("every_icon_can_be_drawn", every_icon_can_be_drawn),
         ("the_sidebar_filters_the_list", the_sidebar_filters_the_list),
         ("the_sidebar_keeps_its_state", the_sidebar_keeps_its_state),
@@ -183,6 +188,7 @@ fn run_tests() -> Outcome {
         ("the_window_can_be_locked", visibility::the_window_can_be_locked),
         ("the_color_scheme_follows_its_setting", appearance::the_color_scheme_follows_its_setting),
         ("icons_come_from_the_desktop_or_the_theme", appearance::icons_come_from_the_desktop_or_the_theme),
+        ("the_window_speaks_the_language_of_the_user", window_language::the_window_speaks_the_language_of_the_user),
         ("a_theme_colors_the_window", appearance::a_theme_colors_the_window),
         ("the_theme_dialog_saves_colors_and_icons", appearance::the_theme_dialog_saves_colors_and_icons),
     ];
@@ -194,7 +200,7 @@ fn run_tests() -> Outcome {
     }));
     let only = std::env::var("MILLRACE_TEST_ONLY").ok();
     let mut passed = 0;
-    for (name, test) in tests.into_iter().filter(|(name, _)| only.as_deref().is_none_or(|only| only == *name)) {
+    for (name, test) in tests.iter().filter(|(name, _)| only.as_deref().is_none_or(|only| only == *name)) {
         test().map_err(|error| format!("{name}: {error}"))?;
         println!("test {name} ... ok");
         passed += 1;
@@ -801,7 +807,7 @@ fn the_menus_do_what_they_say() -> Outcome {
 
     for (label, link) in [
         ("_Documentation", "https://wiki.qbittorrent.org"),
-        ("Do_nate to qBittorrent", "https://www.qbittorrent.org/donate"),
+        ("Do_nate! (qBittorrent)", "https://www.qbittorrent.org/donate"),
     ] {
         choose_in_bar(label)?;
         wait_for_link(link)?;
@@ -3573,7 +3579,7 @@ fn the_window_acts_when_downloads_finish() -> Outcome {
         assert!(window_with(&text).is_some(), "{text}");
         assert!(!find_check(&asking, "Don't show again")?.is_visible());
         assert_eq!(exits.get(), count - 1);
-        click(&asking, &format!("{label} Now"))?;
+        click(&asking, &format!("_{label} Now"))?;
         assert_eq!((exits.get(), done.get()), (count, Some(action)));
         assert!(!settings.get(&key(name), true) && settings.get(EXITS, false), "{name}");
     }

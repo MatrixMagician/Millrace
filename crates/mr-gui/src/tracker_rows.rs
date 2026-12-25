@@ -1,14 +1,16 @@
 //! What the list of trackers shows. Ported from upstream's `trackerlistmodel.cpp` and `trackerlistitemdelegate.cpp`.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use mr_core::{AnnounceStatus, TorrentView, TrackerState};
 use mr_engine::TorrentFlags;
 use mr_net::friendly_duration;
 
-use crate::columns::NOT_AVAILABLE;
+use crate::columns::not_available;
 use crate::compare::ignoring_case;
 use crate::row_table::Row;
+use crate::texts::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Column {
@@ -41,7 +43,7 @@ pub const DHT: Kind = Kind::Source(0);
 pub struct TrackerRow {
     pub name: String,
     pub kind: Kind,
-    state: &'static str,
+    state: Cow<'static, str>,
     /// The announce times are the seconds left.
     status: AnnounceStatus,
 }
@@ -59,15 +61,16 @@ pub fn rows(
     let source = |(place, name): (u8, &str)| {
         let index = usize::from(place);
         let state = if !is_enabled[index] {
-            "Disabled"
+            tr("TrackerListModel", "Disabled")
         } else if is_private || flags.contains(switches[index]) {
-            "Disabled for this torrent"
+            tr("TrackerListModel", "Disabled for this torrent")
         } else {
-            "Working"
+            tr("TrackerListModel", "Working")
         };
         let count = |count: usize| i32::try_from(count).unwrap_or(i32::MAX);
         let (seeds, leeches) = sources.map_or((-1, -1), |sources| (count(sources[index].0), count(sources[index].1)));
-        let message = if is_private { "This torrent is private".to_owned() } else { String::new() };
+        let message =
+            if is_private { tr("TrackerListModel", "This torrent is private").into_owned() } else { String::new() };
         let status = AnnounceStatus { message, num_seeds: seeds, num_leeches: leeches, ..AnnounceStatus::default() };
         (TrackerRow { name: format!("** [{name}] **"), kind: Kind::Source(place), state, status }, Vec::new())
     };
@@ -86,14 +89,14 @@ pub fn rows(
     [(0, "DHT"), (1, "PeX"), (2, "LSD")].map(source).into_iter().chain(trackers).collect()
 }
 
-fn state_text(status: &AnnounceStatus) -> &'static str {
+fn state_text(status: &AnnounceStatus) -> Cow<'static, str> {
     match status.state {
-        _ if status.is_updating => "Updating...",
-        TrackerState::Working => "Working",
-        TrackerState::NotWorking => "Not working",
-        TrackerState::TrackerError => "Tracker error",
-        TrackerState::Unreachable => "Unreachable",
-        TrackerState::NotContacted => "Not contacted yet",
+        _ if status.is_updating => tr("TrackerListModel", "Updating..."),
+        TrackerState::Working => tr("TrackerListModel", "Working"),
+        TrackerState::NotWorking => tr("TrackerListModel", "Not working"),
+        TrackerState::TrackerError => tr("TrackerListModel", "Tracker error"),
+        TrackerState::Unreachable => tr("TrackerListModel", "Unreachable"),
+        TrackerState::NotContacted => tr("TrackerListModel", "Not contacted yet"),
     }
 }
 
@@ -135,19 +138,19 @@ impl Row for TrackerRow {
     ];
     const IS_TREE: bool = true;
 
-    fn title(column: Column) -> &'static str {
+    fn title(column: Column) -> Cow<'static, str> {
         match column {
-            Column::Url => "URL/Announce Endpoint",
-            Column::Tier => "Tier",
-            Column::Protocol => "BT Protocol",
-            Column::Status => "Status",
-            Column::Peers => "Peers",
-            Column::Seeds => "Seeds",
-            Column::Leeches => "Leeches",
-            Column::TimesDownloaded => "Times Downloaded",
-            Column::Message => "Message",
-            Column::NextAnnounce => "Next Announce",
-            Column::MinAnnounce => "Min Announce",
+            Column::Url => tr("TrackerListModel", "URL/Announce Endpoint"),
+            Column::Tier => tr("TrackerListModel", "Tier"),
+            Column::Protocol => tr("TrackerListModel", "BT Protocol"),
+            Column::Status => tr("TrackerListModel", "Status"),
+            Column::Peers => tr("TrackerListModel", "Peers"),
+            Column::Seeds => tr("TrackerListModel", "Seeds"),
+            Column::Leeches => tr("TrackerListModel", "Leeches"),
+            Column::TimesDownloaded => tr("TrackerListModel", "Times Downloaded"),
+            Column::Message => tr("TrackerListModel", "Message"),
+            Column::NextAnnounce => tr("TrackerListModel", "Next Announce"),
+            Column::MinAnnounce => tr("TrackerListModel", "Min Announce"),
         }
     }
 
@@ -174,7 +177,7 @@ impl Row for TrackerRow {
         let number = self.number(column);
         match column {
             Column::Url => self.name.clone(),
-            Column::Status => self.state.to_owned(),
+            Column::Status => self.state.clone().into_owned(),
             Column::Tier if number < 0 => String::new(),
             Column::Tier => number.to_string(),
             Column::Protocol if number < 0 => String::new(),
@@ -183,7 +186,7 @@ impl Row for TrackerRow {
             _ if is_open => String::new(),
             Column::Message => self.status.message.clone(),
             Column::NextAnnounce | Column::MinAnnounce => duration(number),
-            _ if number < 0 => NOT_AVAILABLE.to_owned(),
+            _ if number < 0 => not_available(),
             _ => number.to_string(),
         }
     }
@@ -195,7 +198,7 @@ impl Row for TrackerRow {
     fn compare(&self, other: &Self, column: Column) -> Ordering {
         match column {
             Column::Url => ignoring_case(&self.name, &other.name),
-            Column::Status => ignoring_case(self.state, other.state),
+            Column::Status => ignoring_case(&self.state, &other.state),
             Column::Message => ignoring_case(&self.status.message, &other.status.message),
             _ => self.number(column).cmp(&other.number(column)),
         }

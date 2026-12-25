@@ -1,5 +1,6 @@
 //! One search with its results. Ported from upstream's `searchjobwidget.cpp`.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -12,6 +13,7 @@ use gtk4::{DropDown, Entry, Label, Orientation, SortType, SpinButton, UriLaunche
 use mr_config::SettingsStore;
 use mr_core::{Log, LogKind};
 use mr_net::Url;
+use mr_net::unit_name;
 use mr_search::{Query, SearchEnd, SearchPlugin, SearchPlugins, SearchResult, TabStore};
 use tokio::runtime::Handle;
 use tokio::sync::{mpsc, oneshot};
@@ -22,12 +24,13 @@ use crate::menus::{append, append_submenu};
 use crate::number_field::name_least;
 use crate::row_table::RowTable;
 use crate::search_results::{Column, ResultFilter, ResultRow, size_in_bytes};
+use crate::texts::{fill, phrase, tr, tr_as, without_tags};
 use crate::trackers_tab::warn;
 
 const FILTERING_MODE: &str = "Search/FilteringMode";
+/// In the settings.
 const EVERYWHERE: &str = "Everywhere";
 const USES_REGEX: &str = "SearchTab/UseRegexAsFilteringPattern";
-const UNITS: [&str; 7] = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
 const MEBIBYTES: u32 = 2;
 const GIBIBYTES: u32 = 3;
 /// How many batches of results one update of the list takes at most.
@@ -63,14 +66,14 @@ pub enum SearchState {
 }
 
 impl SearchState {
-    pub fn text(self) -> &'static str {
+    pub fn text(self) -> Cow<'static, str> {
         match self {
-            Self::Ready => "",
-            Self::Ongoing => "Searching...",
-            Self::Finished => "Search has finished",
-            Self::Failed => "An error occurred during search...",
-            Self::Aborted => "Search aborted",
-            Self::NoResults => "Search returned no results",
+            Self::Ready => "".into(),
+            Self::Ongoing => tr("SearchJobWidget", "Searching..."),
+            Self::Finished => tr("SearchJobWidget", "Search has finished"),
+            Self::Failed => tr("SearchJobWidget", "An error occurred during search..."),
+            Self::Aborted => tr("SearchJobWidget", "Search aborted"),
+            Self::NoResults => tr("SearchJobWidget", "Search returned no results"),
         }
     }
 
@@ -118,23 +121,35 @@ impl SearchPage {
         on_state: impl Fn(&Rc<Self>) + 'static,
     ) -> Rc<Self> {
         let regex_menu = Menu::new();
-        regex_menu.append(Some("Use regular expressions"), Some("results.regex"));
-        let filter_text =
-            Entry::builder().placeholder_text("Filter search results...").extra_menu(&regex_menu).hexpand(true).build();
+        regex_menu.append(Some(&tr("SearchJobWidget", "Use regular expressions")), Some("results.regex"));
+        let filter_text = Entry::builder()
+            .placeholder_text(tr("SearchJobWidget", "Filter search results..."))
+            .extra_menu(&regex_menu)
+            .hexpand(true)
+            .build();
         let count = Label::builder().use_markup(true).build();
-        let mode = DropDown::from_strings(&["Torrent names only", EVERYWHERE]);
-        mode.set_tooltip_text(Some(
-            "Some search engines search in torrent description and in torrent file names too. Whether such results will \
-             be shown in the list below is controlled by this mode.\n\nEverywhere disables filtering and shows \
-             everything returned by the search engines.\n\nTorrent names only shows only torrents whose names match the \
-             search query.",
-        ));
+        let mode = DropDown::from_strings(&[
+            &tr("SearchJobWidget", "Torrent names only"),
+            &tr("SearchJobWidget", "Everywhere"),
+        ]);
+        let hint = tr(
+            "SearchJobWidget",
+            "<html><head/><body><p>Some search engines search in torrent description and in torrent file names too. Whether such results will be shown in the list below is controlled by this mode.</p><p><span style=\" font-weight:600;\">Everywhere </span>disables filtering and shows everything returned by the search engines.</p><p><span style=\" font-weight:600;\">Torrent names only</span> shows only torrents whose names match the search query.</p></body></html>",
+        );
+        mode.set_tooltip_text(Some(&without_tags(&hint)));
         let is_everywhere = settings.get(FILTERING_MODE, String::new()) == EVERYWHERE;
         mode.set_selected(is_everywhere.into());
-        let seeds = [limit(0, "Minimum number of seeds"), limit(0, "Maximum number of seeds")];
-        let sizes = [limit(2, "Minimum torrent size"), limit(2, "Maximum torrent size")];
+        let seeds = [
+            limit(0, &tr("SearchJobWidget", "Minimum number of seeds")),
+            limit(0, &tr("SearchJobWidget", "Maximum number of seeds")),
+        ];
+        let sizes = [
+            limit(2, &tr("SearchJobWidget", "Minimum torrent size")),
+            limit(2, &tr("SearchJobWidget", "Maximum torrent size")),
+        ];
+        let names: [String; 7] = std::array::from_fn(unit_name);
         let units = [MEBIBYTES, GIBIBYTES].map(|unit| {
-            let units = DropDown::from_strings(&UNITS);
+            let units = DropDown::from_strings(&names.each_ref().map(String::as_str));
             units.set_selected(unit);
             units
         });
@@ -146,16 +161,16 @@ impl SearchPage {
         first.append(&filter_text);
         first.append(&count);
         let line = gtk4::Box::new(Orientation::Horizontal, 6);
-        line.append(&Label::new(Some("Search in:")));
+        line.append(&Label::new(Some(&tr("SearchJobWidget", "Search in:"))));
         line.append(&mode);
-        line.append(&Label::new(Some("Seeds:")));
+        line.append(&Label::new(Some(&tr("SearchJobWidget", "Seeds:"))));
         line.append(&seeds[0]);
-        line.append(&Label::new(Some("to")));
+        line.append(&Label::new(Some(&tr("SearchJobWidget", "to"))));
         line.append(&seeds[1]);
-        line.append(&Label::new(Some("Size:")));
+        line.append(&Label::new(Some(&tr("SearchJobWidget", "Size:"))));
         line.append(&sizes[0]);
         line.append(&units[0]);
-        line.append(&Label::new(Some("to")));
+        line.append(&Label::new(Some(&tr("SearchJobWidget", "to"))));
         line.append(&sizes[1]);
         line.append(&units[1]);
         let table = RowTable::new(Some((&settings, "SearchTab", Column::Name, SortType::Descending)));
@@ -368,7 +383,8 @@ impl SearchPage {
             (ResultRow { index, result: Rc::clone(result), is_visited: visited.contains(&index) }, Vec::new())
         });
         let rows: Vec<_> = rows.collect();
-        let text = format!("Results (showing <i>{}</i> out of <i>{}</i>):", rows.len(), results.len());
+        let text = tr_as("SearchJobWidget", "Results (showing <i>%1</i> out of <i>%2</i>):", "i.e: Search results");
+        let text = fill(&text, &[&rows.len().to_string(), &results.len().to_string()]);
         self.count.set_markup(&text);
         self.table.update(rows);
     }
@@ -435,31 +451,35 @@ impl Drop for SearchPage {
 
 /// Links to local files matter more than missing ones.
 fn describe_problems(without: &[String], local: &[String]) -> Option<String> {
-    let (mut text, more, noun) = if let [first, more @ ..] = local {
-        let text = format!(
-            "Blocked opening search result description page URL. The following result URL is pointing to local file and it may be malicious behaviour:\n{first}"
+    let (text, first, more, rest) = if let [first, more @ ..] = local {
+        let text = tr(
+            "SearchJobWidget",
+            "Blocked opening search result description page URL. The following result URL is pointing to local file and it may be malicious behaviour:\n%1",
         );
-        (text, more.len(), "results")
+        (text, first, more.len(), phrase("SearchJobWidget", "There are %1 more results with the same issue.", ""))
     } else if let [first, more @ ..] = without {
-        (format!("Entry \"{first}\" has no description page URL provided."), more.len(), "entries")
+        let text = tr("SearchJobWidget", "Entry \"%1\" has no description page URL provided.");
+        (text, first, more.len(), phrase("SearchJobWidget", "There are %1 more entries with the same issue.", ""))
     } else {
         return None;
     };
+    let mut text = fill(&text, &[first]);
     if more > 0 {
-        text += &format!("\nThere are {more} more {noun} with the same issue.");
+        text += "\n";
+        text += &fill(&rest.tr(), &[&more.to_string()]);
     }
     Some(text)
 }
 
 fn menu() -> Menu {
     let (menu, first, last, copy) = (Menu::new(), Menu::new(), Menu::new(), Menu::new());
-    append(&first, "Open download window", "table.open-download", "download");
-    append(&first, "Download", "table.skip-dialog", "downloading");
-    append(&last, "Open description page", "table.open-page", "application-url");
-    append(&copy, "Name", "table.copy-name", "name");
-    append(&copy, "Download link", "table.copy-link", "insert-link");
-    append(&copy, "Description page URL", "table.copy-page", "application-url");
-    append_submenu(&last, "Copy", "edit-copy", &copy);
+    append(&first, &tr("SearchJobWidget", "Open download window"), "table.open-download", "download");
+    append(&first, &tr("SearchJobWidget", "Download"), "table.skip-dialog", "downloading");
+    append(&last, &tr("SearchJobWidget", "Open description page"), "table.open-page", "application-url");
+    append(&copy, &tr("SearchJobWidget", "Name"), "table.copy-name", "name");
+    append(&copy, &tr("SearchJobWidget", "Download link"), "table.copy-link", "insert-link");
+    append(&copy, &tr("SearchJobWidget", "Description page URL"), "table.copy-page", "application-url");
+    append_submenu(&last, &tr("SearchJobWidget", "Copy"), "edit-copy", &copy);
     menu.append_section(None, &first);
     menu.append_section(None, &last);
     menu

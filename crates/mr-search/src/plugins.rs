@@ -1,6 +1,7 @@
 //! The plugins of the search engine. Ported from upstream's `searchpluginmanager.cpp`,
 //! `searchhandler.cpp` and `searchdownloadhandler.cpp`.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::future::pending;
 use std::io::{self, Write};
@@ -10,6 +11,7 @@ use std::{fs, mem};
 
 use mr_config::{SettingsStore, Utf8Path, Utf8PathBuf, clean_path};
 use mr_core::{ExcludedNames, Log, LogKind};
+use mr_i18n::tr;
 use mr_net::{Downloaded, Downloader};
 use percent_encoding::percent_decode_str;
 use tempfile::NamedTempFile;
@@ -549,18 +551,18 @@ fn replace(source: &Utf8Path, target: &Utf8Path, backup: &Utf8Path) -> io::Resul
 }
 
 /// What users call a category. Empty for one that does not exist.
-pub fn category_name(id: &str) -> &'static str {
+pub fn category_name(id: &str) -> Cow<'static, str> {
     match id {
-        "all" => "All categories",
-        "anime" => "Anime",
-        "books" => "Books",
-        "games" => "Games",
-        "movies" => "Movies",
-        "music" => "Music",
-        "pictures" => "Pictures",
-        "software" => "Software",
-        "tv" => "TV shows",
-        _ => "",
+        "all" => tr("SearchPluginManager", "All categories"),
+        "anime" => tr("SearchPluginManager", "Anime"),
+        "books" => tr("SearchPluginManager", "Books"),
+        "games" => tr("SearchPluginManager", "Games"),
+        "movies" => tr("SearchPluginManager", "Movies"),
+        "music" => tr("SearchPluginManager", "Music"),
+        "pictures" => tr("SearchPluginManager", "Pictures"),
+        "software" => tr("SearchPluginManager", "Software"),
+        "tv" => tr("SearchPluginManager", "TV shows"),
+        _ => "".into(),
     }
 }
 

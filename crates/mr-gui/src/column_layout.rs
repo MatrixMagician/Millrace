@@ -1,6 +1,7 @@
 //! The columns of a table: which ones show, their order and widths, and how they sort. A right click on a header opens a
 //! menu for them. The layout is JSON under a key of its own, because upstream stores a Qt type.
 
+use crate::texts::tr;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -99,7 +100,7 @@ impl ColumnLayout {
         });
         actions.add_action(&resize);
         let last = Menu::new();
-        last.append(Some("Resize columns"), Some("columns.resize"));
+        last.append(Some(&tr("TransferListWidget", "Resize columns")), Some("columns.resize"));
         menu.append_section(None, &last);
         table.insert_action_group("columns", Some(&actions));
         for column in columns(table) {

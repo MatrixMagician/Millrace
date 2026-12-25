@@ -1,5 +1,6 @@
 //! What the window does when downloads finish. Ported from upstream's `application.cpp` and `shutdownconfirmdialog.cpp`.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -14,6 +15,7 @@ use crate::add_manager::AddManager;
 use crate::dialogs::{add_buttons, new_dialog};
 use crate::icons;
 use crate::notices::Notices;
+use crate::texts::{Phrase, fill, phrase, tr};
 
 const EXITS: &str = "Preferences/Downloads/AutoShutDownqBTOnCompletion";
 const SUSPENDS: &str = "Preferences/Downloads/AutoSuspendOnCompletion";
@@ -21,12 +23,12 @@ const HIBERNATES: &str = "Preferences/Downloads/AutoHibernateOnCompletion";
 const REBOOTS: &str = "Preferences/Downloads/AutoRebootOnCompletion";
 const SHUTS_DOWN: &str = "Preferences/Downloads/AutoShutDownOnCompletion";
 /// The entries of the menu, their names and their settings. At most one of them is on.
-pub const CHOICES: [(&str, &str, &str); 5] = [
-    ("_Exit Millrace", "exit", EXITS),
-    ("_Suspend System", "suspend", SUSPENDS),
-    ("_Hibernate System", "hibernate", HIBERNATES),
-    ("_Reboot System", "reboot", REBOOTS),
-    ("Sh_utdown System", "shutdown", SHUTS_DOWN),
+pub const CHOICES: [(Phrase, &str, &str); 5] = [
+    (phrase("MainWindow", "&Exit qBittorrent", ""), "exit", EXITS),
+    (phrase("MainWindow", "&Suspend System", ""), "suspend", SUSPENDS),
+    (phrase("MainWindow", "&Hibernate System", ""), "hibernate", HIBERNATES),
+    (phrase("MainWindow", "&Reboot System", ""), "reboot", REBOOTS),
+    (phrase("MainWindow", "Sh&utdown System", ""), "shutdown", SHUTS_DOWN),
 ];
 const SKIPS_QUESTION: &str = "ShutdownConfirmDlg/DontConfirmAutoExit";
 const IGNORES_INNER_TORRENTS: &str = "Preferences/Advanced/DisableRecursiveDownload";
@@ -103,9 +105,13 @@ async fn offer(
     files: Vec<Utf8PathBuf>,
 ) {
     let name = &torrent.name;
-    let text = format!("The torrent '{name}' contains .torrent files, do you want to proceed with their downloads?");
-    let question = AlertDialog::builder().message("Recursive download confirmation").detail(text).modal(true);
-    let question = question.buttons(["Yes", "No", "Never"]).default_button(0).cancel_button(1).build();
+    let text =
+        tr("Application", "The torrent '%1' contains .torrent files, do you want to proceed with their downloads?");
+    let text = fill(&text, &[name]);
+    let question =
+        AlertDialog::builder().message(tr("Application", "Recursive download confirmation")).detail(text).modal(true);
+    let answers = [tr("TransferListModel", "Yes"), tr("TransferListModel", "No"), tr("Application", "Never")];
+    let question = question.buttons(answers.map(Cow::into_owned)).default_button(0).cancel_button(1).build();
     match question.choose_future(Some(&window)).await {
         // The torrent may be gone by now.
         Ok(0) if core.view().torrents.contains_key(&torrent.id) => {
@@ -135,26 +141,47 @@ fn confirm(
     quit: Quit,
 ) {
     let (title, news, button) = match action {
-        None => ("Exit confirmation", "Millrace will now exit.", "Exit Now"),
-        Some(PowerAction::ShutDown) => ("Shutdown confirmation", "The computer is going to shutdown.", "Shutdown Now"),
-        Some(PowerAction::Suspend) => {
-            ("Suspend confirmation", "The computer is going to enter suspend mode.", "Suspend Now")
-        }
-        Some(PowerAction::Hibernate) => {
-            ("Hibernate confirmation", "The computer is going to enter hibernation mode.", "Hibernate Now")
-        }
-        Some(PowerAction::Reboot) => ("Reboot confirmation", "The computer is going to reboot.", "Reboot Now"),
+        None => (
+            tr("ShutdownConfirmDialog", "Exit confirmation"),
+            tr("ShutdownConfirmDialog", "qBittorrent will now exit."),
+            tr("ShutdownConfirmDialog", "E&xit Now"),
+        ),
+        Some(PowerAction::ShutDown) => (
+            tr("ShutdownConfirmDialog", "Shutdown confirmation"),
+            tr("ShutdownConfirmDialog", "The computer is going to shutdown."),
+            tr("ShutdownConfirmDialog", "&Shutdown Now"),
+        ),
+        Some(PowerAction::Suspend) => (
+            tr("ShutdownConfirmDialog", "Suspend confirmation"),
+            tr("ShutdownConfirmDialog", "The computer is going to enter suspend mode."),
+            tr("ShutdownConfirmDialog", "&Suspend Now"),
+        ),
+        Some(PowerAction::Hibernate) => (
+            tr("ShutdownConfirmDialog", "Hibernate confirmation"),
+            tr("ShutdownConfirmDialog", "The computer is going to enter hibernation mode."),
+            tr("ShutdownConfirmDialog", "&Hibernate Now"),
+        ),
+        Some(PowerAction::Reboot) => (
+            tr("ShutdownConfirmDialog", "Reboot confirmation"),
+            tr("ShutdownConfirmDialog", "The computer is going to reboot."),
+            tr("ShutdownConfirmDialog", "&Reboot Now"),
+        ),
     };
-    let (window, content) = new_dialog(parent, title);
-    let text = move |seconds| format!("{news}\nYou can cancel the action within {seconds} seconds.");
+    let (window, content) = new_dialog(parent, &title);
+    let text = move |seconds: u32| {
+        let rest = tr("ShutdownConfirmDialog", "You can cancel the action within %1 seconds.");
+        format!("{news}\n{}", fill(&rest, &[&seconds.to_string()]))
+    };
     let label = Label::builder().label(text(COUNTDOWN)).xalign(0.0).build();
     let message = gtk4::Box::new(Orientation::Horizontal, 12);
     message.append(&Image::builder().icon_name(icons::name("dialog-warning")).pixel_size(32).build());
     message.append(&label);
     content.append(&message);
-    let never_again = CheckButton::builder().label("Don't show again").visible(action.is_none()).build();
+    let never_again =
+        CheckButton::builder().label(tr("ShutdownConfirmDialog", "Don't show again")).visible(action.is_none()).build();
     content.append(&never_again);
-    let (cancel, accept) = add_buttons(&window, &content, button);
+    let (cancel, accept) = add_buttons(&window, &content, &button);
+    accept.set_use_underline(true);
 
     let (settings, closed) = (Arc::clone(settings), window.downgrade());
     accept.connect_clicked(move |_| {
